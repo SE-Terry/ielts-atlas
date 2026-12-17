@@ -37,6 +37,8 @@ export const aiConfigSchema = z.object({
   LOCAL_AI_MODEL: z.string().default("qwen4-ielts-64k"),
   LOCAL_AI_FAST_MODEL: z.string().optional(),
   /** Extra JSON merged into local chat requests, e.g. {"chat_template_kwargs":{"enable_thinking":false}}. */
+  /** Context window of the local model as configured in llama-swap (prompt + answer must fit). */
+  LOCAL_AI_CONTEXT_TOKENS: count(8192),
   LOCAL_AI_EXTRA_BODY: z
     .string()
     .optional()
@@ -77,10 +79,15 @@ export const aiConfigSchema = z.object({
   AI_MAX_RECORDING_BYTES: count(3_000_000),
   AI_RECORDING_RETENTION_DAYS: count(180),
   STT_ENABLED: flag,
-  STT_BASE_URL: loopbackUrl.default("http://127.0.0.1:8080/api/v1"),
+  STT_BASE_URL: loopbackUrl.default("http://127.0.0.1:11437/v1"),
   STT_API_KEY: z.string().optional(),
-  STT_MODEL: z.string().default("whisper-1"),
+  STT_MODEL: z.string().default("whisper-small.en-q5_1"),
   STT_TIMEOUT_MS: count(600_000),
+
+  // Search by meaning (local embeddings server, loopback only)
+  EMBEDDINGS_ENABLED: flag,
+  EMBEDDINGS_BASE_URL: loopbackUrl.default("http://127.0.0.1:11436/v1"),
+  EMBEDDINGS_MODEL: z.string().default("bge-small-en-v1.5"),
   /** Test only: "scripted" replaces both providers with deterministic fakes (refused unless the database is a test database). */
   AI_TEST_PROVIDERS: z.enum(["none", "scripted"]).default("none"),
   /** Per-model prices, USD per 1M tokens, overriding the built-in table (JSON). */

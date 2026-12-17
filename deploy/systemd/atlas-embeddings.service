@@ -1,0 +1,23 @@
+# IELTS Atlas search by meaning: llama.cpp server with bge-small-en-v1.5 (CPU only, no GPU), loopback only.
+# Paths assume llama.cpp built under /mnt/data/llama.cpp and models under /mnt/data/ielts-atlas/models.
+[Unit]
+Description=IELTS Atlas embeddings (llama.cpp, bge-small)
+After=network-online.target
+
+[Service]
+Type=simple
+# Hide the GPU: the V100 is shared by llama-swap and Frigate.
+Environment=CUDA_VISIBLE_DEVICES=
+Environment=LD_LIBRARY_PATH=/mnt/data/llama.cpp/build/bin
+ExecStart=/mnt/data/llama.cpp/build/bin/llama-server \
+  --host 127.0.0.1 --port 11436 \
+  --model /mnt/data/ielts-atlas/models/bge-small-en-v1.5-f16.gguf \
+  --alias bge-small-en-v1.5 --embedding --pooling cls \
+  -ngl 0 --threads 2 --ctx-size 2048 --batch-size 2048 --ubatch-size 512 --parallel 4
+Nice=10
+CPUQuota=200%
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

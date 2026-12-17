@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { SQL } from "drizzle-orm";
-import { db, rows, sql } from "../database";
+import { db, log, rows, sql } from "../database";
+import { type EmbeddingOptions, nearest } from "./embeddings";
 
 /**
  * Knowledge retrieval for grounding AI feedback.
@@ -274,7 +275,56 @@ export type Hit = {
  * Ranked full-text search with filters, quality and criterion weighting, and diversity
  * (at most `perRecord` chunks from one record). External requests never see local-only chunks.
  */
+let semantic: EmbeddingOptions | null = null;
+/** Turn on search by meaning (call once at start-up with embeddingOptions(config)). */
+export function useEmbeddings(options: EmbeddingOptions | null) {
+  semantic = options;
+}
+
+/**
+ * Hybrid search: keyword (full-text) and meaning (embeddings) results are merged by
+ * reciprocal rank fusion, so neither score scale dominates. Without embeddings, or if the
+ * embedding service is down, this is keyword search alone.
+ */
 export async function search(query: string, filters: SearchFilters, limit = 6, perRecord = 2): Promise<Hit[]> {
+  if (!semantic) return lexical(query, filters, limit, perRecord);
+  const wide = Math.max(limit * 4, 20);
+  const [words, meaning] = await Promise.all([
+    lexical(query, filters, wide, perRecord),
+    nearest(semantic, query, filters, wide, perRecord).catch((e) => {
+      log.warn({ event: "embedding-search-failed", reason: e instanceof Error ? e.message : String(e) });
+      return null;
+    }),
+  ]);
+  if (!meaning) return words.slice(0, limit);
+  const K = 60;
+  const fused = new Map<string, number>();
+  for (const [i, h] of words.entries()) fused.set(h.id, (fused.get(h.id) ?? 0) + 1 / (K + i + 1));
+  for (const [i, m] of meaning.entries()) fused.set(m.id, (fused.get(m.id) ?? 0) + 1 / (K + i + 1));
+  const missing = meaning.map((m) => m.id).filter((id) => !words.some((h) => h.id === id));
+  const extra = missing.length
+    ? (
+        await rows<Hit & { local_only: boolean }>(sql`
+          select id, source, record, kind, title, locator, origin, content, checksum, local_only, 0::float8 score
+          from knowledge_chunks where id = any(${`{${missing.join(",")}}`}::text[])`)
+      ).map(({ local_only, ...h }) => ({ ...h, localOnly: local_only }))
+    : [];
+  const byId = new Map([...words, ...extra].map((h) => [h.id, h]));
+  const perRec = new Map<string, number>();
+  const out: Hit[] = [];
+  for (const [id, score] of [...fused].sort((a, b) => b[1] - a[1])) {
+    const h = byId.get(id);
+    if (!h || (filters.external && h.localOnly)) continue;
+    const n = perRec.get(h.record) ?? 0;
+    if (n >= perRecord) continue;
+    perRec.set(h.record, n + 1);
+    out.push({ ...h, score });
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+async function lexical(query: string, filters: SearchFilters, limit: number, perRecord: number): Promise<Hit[]> {
   const where: SQL[] = [sql`true`];
   if (filters.external) where.push(sql`not local_only`);
   if (filters.kinds?.length) where.push(sql`kind = any(${`{${filters.kinds.join(",")}}`}::text[])`);

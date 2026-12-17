@@ -88,17 +88,63 @@ describe("Gemini provider", () => {
 });
 
 describe("local OpenAI-compatible provider", () => {
-  it("posts chat completions with a JSON schema and reads usage", async () => {
-    const f = await fake(() => ({
-      json: { id: "c1", model: "qwen", choices: [{ message: { content: '{"a":1}' }, finish_reason: "stop" }], usage: { prompt_tokens: 50, completion_tokens: 9 } },
-    }));
+  const sse = (chunks: unknown[]) => chunks.map((c) => `data: ${JSON.stringify(c)}\n\n`).join("") + "data: [DONE]\n\n";
+  async function streaming(chunks: unknown[], opts: { delayMs?: number; status?: number; error?: string } = {}) {
+    const seen: { url: string; body: Record<string, unknown> }[] = [];
+    const server = createServer(async (req, res) => {
+      let body = "";
+      for await (const chunk of req) body += chunk;
+      seen.push({ url: req.url ?? "", body: JSON.parse(body) });
+      if (opts.delayMs) await new Promise((r) => setTimeout(r, opts.delayMs));
+      if (opts.status) {
+        res.writeHead(opts.status, { "content-type": "application/json" });
+        res.end(opts.error ?? "{}");
+        return;
+      }
+      res.writeHead(200, { "content-type": "text/event-stream" });
+      // Split mid-line to exercise buffering.
+      const text = sse(chunks);
+      res.write(text.slice(0, 17));
+      setTimeout(() => res.end(text.slice(17)), 20);
+    });
+    await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+    servers.push(server);
+    return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, seen };
+  }
+  it("streams chat completions with a JSON schema, ignores reasoning and reads usage", async () => {
+    const f = await streaming([
+      { id: "c1", model: "qwen", choices: [{ delta: { reasoning_content: "thinking..." } }] },
+      { id: "c1", model: "qwen", choices: [{ delta: { content: '{"a"' } }] },
+      { id: "c1", model: "qwen", choices: [{ delta: { content: ":1}" }, finish_reason: "stop" }] },
+      { id: "c1", model: "qwen", choices: [], usage: { prompt_tokens: 50, completion_tokens: 9 } },
+    ]);
     const p = new OpenAICompatibleProvider({ baseUrl: `${f.url}/v1`, defaultModel: "qwen", timeoutMs: 5000 });
     const r = await p.generate({ ...ask, jsonSchema: { type: "object" } });
     expect(r.text).toBe('{"a":1}');
-    expect(r.usage.outputTokens).toBe(9);
+    expect(r.usage).toMatchObject({ inputTokens: 50, outputTokens: 9 });
+    expect(r.truncated).toBe(false);
     expect(f.seen[0].url).toBe("/v1/chat/completions");
-    expect(f.seen[0].body).toMatchObject({ model: "qwen", response_format: { type: "json_schema" } });
+    expect(f.seen[0].body).toMatchObject({ model: "qwen", stream: true, response_format: { type: "json_schema" } });
     expect(p.capabilities().external).toBe(false);
+  });
+  it("marks a reply cut off by the token limit as truncated", async () => {
+    const f = await streaming([{ choices: [{ delta: { content: '{"a":' }, finish_reason: "length" }] }]);
+    const p = new OpenAICompatibleProvider({ baseUrl: `${f.url}/v1`, defaultModel: "qwen", timeoutMs: 5000 });
+    expect((await p.generate(ask)).truncated).toBe(true);
+  });
+  it("reports a context-size error as a bad request with the server's message", async () => {
+    const f = await streaming([], { status: 400, error: '{"error":{"code":400,"message":"request (8245 tokens) exceeds the available context size (8192 tokens)"}}' });
+    const p = new OpenAICompatibleProvider({ baseUrl: `${f.url}/v1`, defaultModel: "qwen", timeoutMs: 5000 });
+    const e = await p.generate(ask).catch((x) => x);
+    expect(e.kind).toBe("bad_request");
+    expect(e.message).toContain("exceeds the available context size");
+  });
+  it("applies only the caller's deadline, not a fixed header timeout", async () => {
+    const f = await streaming([{ choices: [{ delta: { content: "ok" }, finish_reason: "stop" }] }], { delayMs: 1500 });
+    const slow = new OpenAICompatibleProvider({ baseUrl: `${f.url}/v1`, defaultModel: "qwen", timeoutMs: 5000 });
+    expect((await slow.generate(ask)).text).toBe("ok");
+    const strict = new OpenAICompatibleProvider({ baseUrl: `${f.url}/v1`, defaultModel: "qwen", timeoutMs: 500 });
+    expect((await strict.generate(ask).catch((x) => x)).kind).toBe("timeout");
   });
   it("refuses audio instead of pretending to hear it", async () => {
     const p = new OpenAICompatibleProvider({ baseUrl: "http://127.0.0.1:9/v1", defaultModel: "qwen", timeoutMs: 1000 });

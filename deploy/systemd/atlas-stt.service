@@ -1,0 +1,23 @@
+# IELTS Atlas speech recognition: whisper.cpp server (small.en, CPU only), loopback only.
+# Used by the assessment worker to transcribe Speaking recordings. Never exposed by Funnel or Vercel.
+# Paths assume whisper.cpp built under /mnt/data/whisper.cpp and models under /mnt/data/ielts-atlas/models.
+[Unit]
+Description=IELTS Atlas speech recognition (whisper.cpp)
+After=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/mnt/data/whisper.cpp/build/bin/whisper-server \
+  --host 127.0.0.1 --port 11437 \
+  --model /mnt/data/ielts-atlas/models/ggml-small.en-q5_1.bin \
+  --threads 4 --language en --convert \
+  --inference-path /v1/audio/transcriptions \
+  --tmp-dir /mnt/data/ielts-atlas/stt-tmp
+# Lower priority than the web app and API; at most 4 of the 8 CPU threads.
+Nice=10
+CPUQuota=400%
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

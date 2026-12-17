@@ -1,12 +1,18 @@
-// Benchmark the real Writing review (rubric context, compact schema, validation) on the local model.
+// Benchmark the real Writing review (rubric context, compact schema, validation) on the local model,
+// or on Gemini when the model name starts with "gemini" (needs .env.ai; cloud-eligible references only; paid).
 // Usage: DATABASE_URL=<db with knowledge_chunks> node --env-file=.env --import tsx scripts/ai-pipeline-bench.ts <label> [extraBodyJson]
 // Uses a synthetic essay; never touches learner data. Appends one JSON line per run to the output file.
 import { appendFileSync } from "node:fs";
 import { OpenAICompatibleProvider } from "../packages/ai/providers/openai-compatible";
+import { GeminiProvider } from "../packages/ai/providers/gemini";
+import { aiConfig } from "../packages/ai/config";
+import { costUsd } from "../packages/ai/pricing";
 import { generateStructured } from "../packages/ai/structured";
 import { rubricChunks, search } from "../packages/ai/retrieval";
 import { reviewMessages, validateReview, writingReview, type WritingContext } from "../packages/ai/assessment/writing";
 import { pool } from "../packages/database";
+import { fitLocal } from "../packages/ai/assessment/service";
+import { jsonSchemaOf } from "../packages/ai/structured";
 
 const [label, extra, model = "qwen4-35b-a3b", out = "/mnt/data/ielts-atlas/benchmarks/pipeline.jsonl"] = process.argv.slice(2);
 const essay = `Some people believe that governments should spend money on public transport rather than building new roads. In my opinion, investing in public transport is the better choice, although roads remain necessary in some areas.
@@ -19,7 +25,13 @@ However, I think the advantages of public transport outweight these problems. Ro
 
 In conclusion, while roads are still needed for rural communities and trade, governments should spend most of their transport budget on public transport because it reduces congestion and pollution and serves more citizens.`;
 const question = "Some people think governments should spend money on public transport rather than on building new roads. To what extent do you agree or disagree?";
-const local = [...(await rubricChunks("writing", "task2", false)), ...(await search(`${question} ${essay.slice(0, 600)}`, { skill: "writing", task: "task2", kinds: ["examiner_script", "key_criteria", "phrase"], external: false }, 4))];
+const cloudModel = model.startsWith("gemini");
+const refs = async (external: boolean) => [
+  ...(await rubricChunks("writing", "task2", external)),
+  ...(await search(`${question} ${essay.slice(0, 600)}`, { skill: "writing", task: "task2", kinds: ["examiner_script", "key_criteria", "phrase"], external }, 4)),
+];
+const local = cloudModel ? [] : await refs(false);
+const cloud = cloudModel ? await refs(true) : [];
 const ctx: WritingContext = {
   rubricVersion: "bench",
   promptVersion: "bench",
@@ -28,21 +40,30 @@ const ctx: WritingContext = {
   response: essay,
   words: essay.split(/\s+/).length,
   visual: null,
-  references: { cloud: [], local },
+  references: { cloud, local },
   referenceDifferences: [],
   excludedRecords: [],
 };
-const provider = new OpenAICompatibleProvider({ baseUrl: "http://127.0.0.1:11434/v1", defaultModel: model, timeoutMs: 1_800_000, extraBody: extra ? JSON.parse(extra) : undefined });
-const { system, messages } = reviewMessages(ctx, "local");
+const c = aiConfig();
+const provider = cloudModel
+  ? new GeminiProvider({ apiKey: String(c.GEMINI_API_KEY), baseUrl: c.GEMINI_BASE_URL, apiRevision: c.GEMINI_API_REVISION, defaultModel: model, timeoutMs: c.GEMINI_TIMEOUT_MS, thinkingLevel: c.GEMINI_THINKING_LEVEL })
+  : new OpenAICompatibleProvider({ baseUrl: "http://127.0.0.1:11434/v1", defaultModel: model, timeoutMs: 1_800_000, extraBody: extra ? JSON.parse(extra) : undefined });
+// The local path uses the worker's own context fitting (same budget and answer limit).
+const localMax = 3000;
+const fitted = cloudModel ? null : fitLocal(c, ctx, localMax, (x) => reviewMessages(x, "local"), jsonSchemaOf(writingReview));
+const { system, messages } = fitted ?? reviewMessages(ctx, "gemini");
 const start = performance.now();
 let record: Record<string, unknown>;
+let detail: unknown = null;
 try {
-  const r = await generateStructured(provider, { purpose: "benchmark", system, messages, maxOutputTokens: 5000 }, writingReview, 1);
+  const r = await generateStructured(provider, { purpose: "benchmark", system, messages, maxOutputTokens: cloudModel ? 12_000 : localMax }, writingReview, 1);
   const v = validateReview(ctx, r.value);
-  record = { label, model, ok: true, ms: Math.round(performance.now() - start), repairs: r.repairs, inputTokens: r.usage.inputTokens, outputTokens: r.usage.outputTokens, band: v.estimatedTaskBand, bands: v.criteria.map((c) => c.band), annotations: v.annotations.length, rejectedQuotes: v.rejectedQuotes.length };
+  detail = v;
+  record = { label, model, ok: true, ms: Math.round(performance.now() - start), repairs: r.repairs, inputTokens: r.usage.inputTokens, outputTokens: r.usage.outputTokens, thoughtTokens: r.usage.thoughtTokens, costUsd: costUsd(r.model, r.usage), band: v.estimatedTaskBand, bands: v.criteria.map((c) => c.band), annotations: v.annotations.length, rejectedQuotes: v.rejectedQuotes.length };
 } catch (e) {
   record = { label, model, ok: false, ms: Math.round(performance.now() - start), error: String(e).slice(0, 300) };
 }
-appendFileSync(out, `${JSON.stringify({ at: new Date().toISOString(), referenceChunks: local.length, ...record })}\n`);
+appendFileSync(out, `${JSON.stringify({ at: new Date().toISOString(), referenceChunks: local.length, referencesUsed: fitted?.referencesUsed ?? cloud.length, estimatedPromptTokens: fitted?.estimatedTokens ?? null, ...record })}\n`);
 console.log(JSON.stringify(record));
+if (detail && process.env.BENCH_DETAIL) appendFileSync(process.env.BENCH_DETAIL, `${JSON.stringify({ label, model, review: detail })}\n`);
 await pool.end();

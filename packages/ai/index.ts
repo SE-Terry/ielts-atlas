@@ -11,6 +11,7 @@ export * from "./structured";
 export * from "./pricing";
 export * from "./gateway";
 export { BudgetExceeded, spending } from "./budget";
+export { embeddingOptions, indexEmbeddings } from "./embeddings";
 export { GeminiProvider } from "./providers/gemini";
 export { OpenAICompatibleProvider } from "./providers/openai-compatible";
 export { MockAIProvider } from "./providers/mock";

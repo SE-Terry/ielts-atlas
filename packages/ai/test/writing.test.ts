@@ -132,3 +132,21 @@ describe("independence and prompt safety", () => {
     expect(JSON.stringify(reviewMessages(c2, "local").messages)).toContain("content-private");
   });
 });
+
+describe("local context fitting", () => {
+  it("drops the lowest-priority references first and keeps official descriptors", async () => {
+    const { fitLocal } = await import("../assessment/service");
+    const hit = (kind: string, n: number) => ({ id: `${kind}${n}`, source: "s", record: `${kind}${n}`, kind, title: kind, locator: "", origin: null, content: "x".repeat(2000), checksum: "", localOnly: false, score: 1 }) as unknown as import("../retrieval").Hit;
+    const refs = [hit("phrase", 1), hit("band_descriptor", 1), hit("key_criteria", 1), hit("band_descriptor", 2), hit("examiner_script", 1), hit("phrase", 2)];
+    const ctx = { references: { local: refs } };
+    const build = (c: typeof ctx) => ({ system: "s", messages: [{ role: "user" as const, parts: [{ kind: "text" as const, text: c.references.local.map((h) => h.content).join("") }] }] });
+    const config = { LOCAL_AI_CONTEXT_TOKENS: 8192 } as never;
+    // Budget 8192 - 5000 - 256 = 2936 tokens ≈ 9400 chars: room for four 2000-char references.
+    const r = fitLocal(config, ctx, 5000, build, {});
+    expect(r.referencesUsed).toBe(4);
+    const kept = JSON.stringify(r.messages).length;
+    expect(kept).toBeLessThan(9400);
+    // Too small even for the descriptors: a clear error, never a silent overflow.
+    expect(() => fitLocal(config, { references: { local: [hit("band_descriptor", 1), hit("band_descriptor", 2), hit("band_descriptor", 3), hit("band_descriptor", 4), hit("band_descriptor", 5)] } }, 7000, build, {})).toThrow(/local model has room/);
+  });
+});

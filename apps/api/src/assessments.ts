@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { aiConfig, createProviders } from "../../../packages/ai";
+import { aiConfig, createProviders, embeddingOptions } from "../../../packages/ai";
+import { useEmbeddings } from "../../../packages/ai/retrieval";
 import { RUBRIC_VERSION } from "../../../packages/ai/assessment/rubric";
 import { WRITING_PROMPT_VERSION } from "../../../packages/ai/assessment/writing";
 import { SPEAKING_PROMPT_VERSION } from "../../../packages/ai/assessment/speaking";
@@ -20,6 +21,7 @@ export const CONSENT_VERSION = "cloud-2026-12-17";
 
 const config = aiConfig();
 const providers = createProviders(config);
+useEmbeddings(embeddingOptions(config));
 const expected: [number, number] = [config.AI_ASSESSMENT_EXPECTED_MINUTES_MIN, config.AI_ASSESSMENT_EXPECTED_MINUTES_MAX];
 
 async function preferences(owner: string) {

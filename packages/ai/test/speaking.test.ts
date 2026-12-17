@@ -64,3 +64,16 @@ describe("speaking consolidation", () => {
     expect(r.dual).toBe(false);
   });
 });
+
+describe("audio detection", () => {
+  it("identifies audio by its signature, not its claimed type", async () => {
+    const { detectAudio } = await import("../speech");
+    const pad = (b: number[]) => Buffer.concat([Buffer.from(b), Buffer.alloc(16)]);
+    expect(detectAudio(pad([0x1a, 0x45, 0xdf, 0xa3]))?.mime).toBe("audio/webm");
+    expect(detectAudio(Buffer.concat([Buffer.from("OggS"), Buffer.alloc(16)]))?.mime).toBe("audio/ogg");
+    expect(detectAudio(Buffer.concat([Buffer.alloc(4), Buffer.from("ftypM4A "), Buffer.alloc(8)]))?.mime).toBe("audio/mp4");
+    expect(detectAudio(Buffer.concat([Buffer.from("RIFF"), Buffer.alloc(4), Buffer.from("WAVE"), Buffer.alloc(8)]))?.mime).toBe("audio/wav");
+    expect(detectAudio(Buffer.from("<html><script>alert(1)</script></html>"))).toBeNull();
+    expect(detectAudio(Buffer.from("%PDF-1.7 something long enough"))).toBeNull();
+  });
+});

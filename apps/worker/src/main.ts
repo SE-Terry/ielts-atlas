@@ -1,6 +1,6 @@
-import { aiConfig, createProviders } from "../../../packages/ai";
+import { aiConfig, createProviders, embeddingOptions, indexEmbeddings } from "../../../packages/ai";
 import { assessmentExecutors, assessmentHandlers } from "../../../packages/ai/assessment/service";
-import { reindex } from "../../../packages/ai/retrieval";
+import { reindex, useEmbeddings } from "../../../packages/ai/retrieval";
 import { startWorker } from "../../../packages/ai/worker";
 import { log, pool, rows, sql } from "../../../packages/database";
 
@@ -23,6 +23,14 @@ const [{ stale }] = await rows<{ stale: boolean }>(sql`
   select not exists(select 1 from knowledge_chunks k join publication p on p.v = k.v)
       or exists(select 1 from knowledge_chunks k join publication p on p.v <> k.v) stale`);
 if (stale) log.info({ event: "knowledge-reindexed", ...(await reindex()) });
+
+// Search by meaning: add vectors for new chunks in the background; search falls back to keywords meanwhile.
+const embeddings = embeddingOptions(config);
+useEmbeddings(embeddings);
+if (embeddings)
+  indexEmbeddings(embeddings)
+    .then((n) => log.info({ event: "embeddings-indexed", added: n }))
+    .catch((e) => log.warn({ event: "embeddings-index-failed", reason: e instanceof Error ? e.message : String(e) }));
 
 const ctx = { config, providers };
 const worker = startWorker({
