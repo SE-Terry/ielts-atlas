@@ -52,3 +52,8 @@ Machine-specific facts (paths, model files, hostnames, measurements) live in the
 - Running: pipeline benchmark of the real Writing review with thinking on vs off.
 - Waiting on the owner: Gemini key in .env.ai; STT option; embedding option.
 - Real Gemini request succeeded (2026-12-17): gemini-3.5-flash-lite through the Interactions API, structured JSON output valid, 23 in / 43 out tokens, $0.000114, 1.3 s. First attempts returned 402 payment_required (no prepaid credit) and were classified as `payment` (not retried), as designed.
+- Real Gemini Writing review (gemini-4-hydrogen, sample essay): valid on first try, 17.8 s, 8,807 in / 1,667 out / 2,286 thinking tokens, $0.043; caught both planted errors and the under-length essay; 5/5 quotes verified.
+- Owner chose whisper.cpp small.en (STT) and local bge-small (embeddings). Both installed as CPU-only loopback user services (atlas-stt :11437, atlas-embeddings :11436); 22,446 chunks embedded in 7 min. STT: 30 s clip in 25 s, 120 s in 67 s.
+- Retrieval eval: hybrid hit@5 0.83 vs keyword 0.78; precision@5 0.52 vs 0.60 (reports/phase5-retrieval-evaluation.md).
+- Bugs found by the real local runs and fixed: fetch's 300 s header timeout (now node:http streaming); prompts over the 8k context (now fitted, clear error).
+- BLOCKER for the real local reviewer: official band descriptors are a garbled, column-interleaved PDF extraction (~16k chars for Task 2) — too big for 8k context and poor input for both models. Next: re-extract them faithfully as per-band, per-criterion text.
