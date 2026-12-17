@@ -34,7 +34,7 @@ def normalize():
         for row, _ in rows.values():
             print(row.model_dump_json(), file=f)
     tmp.replace(JL)
-    dump(META, dict(stats=stats, refs={key: refs for key, (_, refs) in rows.items()}))
+    dump(META, {"stats": stats, "refs": {key: refs for key, (_, refs) in rows.items()}})
     return len(rows)
 
 

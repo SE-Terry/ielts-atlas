@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+from typing import Annotated
 
 import typer
 from rich import print
@@ -43,7 +44,7 @@ def status():
 
 
 @app.command()
-def import_notion(input: Path = typer.Option(..., exists=True)):
+def import_notion(input: Annotated[Path, typer.Option(exists=True)]):
     ingest(input, storage.K)
 
 

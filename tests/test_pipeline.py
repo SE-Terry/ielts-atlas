@@ -24,8 +24,9 @@ def test_export(tmp_path, monkeypatch):
 
 def test_views_and_integrity(tmp_path, monkeypatch):
     import json
-    from ielts_kb.acquisition.browser import save
     from pathlib import Path
+
+    from ielts_kb.acquisition.browser import save
 
     monkeypatch.chdir(tmp_path)
     raw = Path("data/raw/blacktim", K)
@@ -54,3 +55,12 @@ def test_views_and_integrity(tmp_path, monkeypatch):
     assert records()[0]["question"] == "A question?"
     path.write_bytes(b"broken")
     assert validate()["status"] == "partial"
+
+
+def test_rich_date():
+    from ielts_kb.normalization import rich
+
+    assert (
+        rich([["‣", [["d", {"type": "date", "start_date": "2010-01-04"}]]]])
+        == "2010-01-04"
+    )

@@ -58,7 +58,7 @@ def fetch(browser, k, url, nested=False):
                 if v.get("parent_table") == "collection" and v.get("alive"):
                     ids.add(id)
             log(k, response=name, count=len(ids), **state)
-        except Exception as e:
+        except (ValueError, TypeError, KeyError, Error) as e:
             log(k, error=str(e))
 
     page.on("response", capture)
@@ -115,7 +115,7 @@ def collect(keys):
         )
         b = engine.new_context()
         for k in keys:
-            rows, stats = read_browser(k)
+            _rows, stats = read_browser(k)
             if not stats["exhausted"]:
                 for attempt in range(3):
                     url = cfg["alternate" if attempt != 1 else "blacktim"][k]
@@ -124,7 +124,7 @@ def collect(keys):
                         break
                     if attempt < 2:
                         time.sleep(max(int(result), 90 * 2**attempt))
-                rows, stats = read_browser(k)
+                _rows, stats = read_browser(k)
             if stats["exhausted"]:
                 for rid in stats["missing_ids"]:
                     time.sleep(12)

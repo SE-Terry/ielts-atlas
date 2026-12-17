@@ -102,5 +102,5 @@ def exported(k, rows, stats):
                                     )
                                     if path not in row.attachments:
                                         row.attachments.append(path)
-                except Exception as e:
+                except (ValueError, TypeError, IndexError, KeyError) as e:
                     stats["errors"].append([ref, str(e)[:250]])

@@ -46,3 +46,9 @@ CSV exports can omit Notion page IDs. The importer retains explicit page identif
 A size hint alone cannot verify completeness. Validation checks unique source IDs, pagination, missing page bodies, typed fields, SHA-256, CSV and SQLite equality and database integrity. Exact duplicates use whitespace-normalized text. RapidFuzz ratios of at least 90 flag other pairs for review. Neither filter deletes distinct source rows. Raw properties preserve original rich text, dates and punctuation. Only explicit full dates in supported formats are parsed.
 
 [IELTS Passport Academic Task 1](https://ieltspassport.com/writing/task1?section=academic) is metadata only. Its [terms](https://ieltspassport.com/terms) prohibit automated extraction. Obtain authorization from the provider before importing material.
+
+## Interpreting results
+
+The collection page ID appears in the registry. Each row carries its underlying Notion collection ID and page UUID. Repeated observations across views merge by UUID. Similar wording and exact matches across different UUIDs retain separate rows. The flat view must end with no further pages and its distinct UUID count must match the source count. The grouped view can contain the same row in multiple themes.
+
+The Academic table determines module and task. The report flags rows whose original Task property is zero, and raw_properties retains that value. Yearless dates stay unparsed. The parsed date range describes only rows with full recognizable dates. Nested text may be incomplete in the source. Browser media blocks, if encountered, flag the acquisition as partial and require an authorized file export.

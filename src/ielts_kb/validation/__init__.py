@@ -81,10 +81,23 @@ def validate():
         failures.append("source count unconfirmed or mismatch")
     if stats["missing_bodies"]:
         failures.append("nested pages missing")
+    if stats.get("pending_files"):
+        failures.append("missing media")
     if not stats.get("exhausted"):
         failures.append("pagination not verified")
+    conflicts = [
+        r["source_record_id"]
+        for r in rows
+        if r["raw_properties"].get("BTAH") == [["0"]]
+    ]
+    dates = sorted(r["report_date"] for r in rows if r["report_date"])
     result = dict(
-        **stats, issues=failures, checksums=sums, exact_groups=exact, near_pairs=near
+        task_zero_ids=conflicts,
+        **stats,
+        issues=failures,
+        checksums=sums,
+        exact_groups=exact,
+        near_pairs=near,
     )
     dump(REPORT / "validation-report.json", result)
     paths = [JL, CSV, MD, DB, META, Path("data/sources.json")]
@@ -99,32 +112,57 @@ def validate():
         methods.append("Playwright public browser responses")
     if any("#" in ref for refs in meta["refs"].values() for ref in refs):
         methods.append("Notion CSV")
-    report = dict(
-        dataset=K,
-        status=status,
-        methods=methods,
-        source=cfg["blacktim"][K],
-        historical_estimate=950,
-        source_size_hint=stats["expected"],
-        records=len(rows),
-        unique_ids=len(set(ids)),
-        unique_questions=len(groups),
-        exact_duplicate_rows=len(rows) - len(groups),
-        near_pairs=len(near),
-        attachments=len(assets),
-        missing_bodies=stats["missing_bodies"],
-        repeated_observations=sum(len(v) - 1 for v in meta["refs"].values()),
-        bytes=sum(f.stat().st_size for f in files.union(paths) if f.exists()),
-        paths=[str(p.resolve()) for p in [raw, *paths, Path("data/attachments")]],
-        issues=failures,
-        manual_action=actions,
-        resume="uv run ielts-kb acquire --resume",
-        reproduce="uv run ielts-kb rebuild",
-    )
+    report = {
+        "dataset": K,
+        "status": status,
+        "methods": methods,
+        "source": cfg["blacktim"][K],
+        "historical_estimate": cfg["historical_estimates"][K],
+        "alternate_view": cfg["alternate"][K],
+        "pagination_exhausted": stats["exhausted"],
+        "flat_view_ids": stats["flat_unique_ids"],
+        "repeated_table_ids": stats["repeated_table_ids"],
+        "task_zero_in_source": len(conflicts),
+        "parsed_dates": len(dates),
+        "date_range": [dates[0], dates[-1]] if dates else None,
+        "acquired_at_range": [
+            min(r["acquired_at"] for r in rows),
+            max(r["acquired_at"] for r in rows),
+        ]
+        if rows
+        else None,
+        "passport_academic_task1": dict(
+            cfg["passport_academic_task1"],
+            dataset="passport-academic-task1",
+            method="metadata only",
+            url=cfg["ielts-passport"]["academic"],
+            status="blocked",
+            records=0,
+            action="Obtain provider permission or a licensed export.",
+        ),
+        "source_size_hint": stats["expected"],
+        "records": len(rows),
+        "unique_ids": len(set(ids)),
+        "unique_questions": len(groups),
+        "exact_duplicate_rows": len(rows) - len(groups),
+        "near_pairs": len(near),
+        "attachments": len(assets),
+        "missing_bodies": stats["missing_bodies"],
+        "repeated_observations": sum(len(v) - 1 for v in meta["refs"].values()),
+        "bytes": sum(f.stat().st_size for f in files.union(paths) if f.exists()),
+        "paths": [str(p.resolve()) for p in [raw, *paths, Path("data/attachments")]],
+        "issues": failures,
+        "manual_action": actions,
+        "resume": "uv run ielts-kb acquire --resume",
+        "reproduce": "uv run ielts-kb rebuild",
+    }
     for name, obj in [
         ("acquisition-report", report),
-        ("failed-sources", [report] if failures else []),
-        ("dataset-inventory", [report]),
+        (
+            "failed-sources",
+            ([report] if failures else []) + [report["passport_academic_task1"]],
+        ),
+        ("dataset-inventory", [report, report["passport_academic_task1"]]),
     ]:
         dump(REPORT / (name + ".json"), obj)
     (REPORT / "acquisition-report.md").write_text(

@@ -1,7 +1,7 @@
 import hashlib
 import json
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from ielts_kb.acquisition.browser import cfg
@@ -15,7 +15,14 @@ def clean(s):
 def rich(v):
     if isinstance(v, str):
         return clean(v)
-    return clean("".join(seg[0] for seg in v))
+    parts = []
+    for segment in v:
+        text = segment[0]
+        for kind, *args in segment[1] if len(segment) > 1 else []:
+            if kind == "d" and args and isinstance(args[0], dict):
+                text = args[0].get("start_date", text)
+        parts.append(text)
+    return clean("".join(parts))
 
 
 def digest(data):
@@ -23,7 +30,7 @@ def digest(data):
 
 
 def stamp(f):
-    return datetime.fromtimestamp(f.stat().st_mtime, timezone.utc).isoformat()
+    return datetime.fromtimestamp(f.stat().st_mtime, UTC).isoformat()
 
 
 def make(k, fields, raw, ts, rid=None, db=None, body=None, files=None, url=None):
@@ -44,19 +51,19 @@ def make(k, fields, raw, ts, rid=None, db=None, body=None, files=None, url=None)
         return int(m[1]) if m else None
 
     base = cfg["blacktim"][k]
-    args = dict(
-        id=digest((k + ":" + (rid or json.dumps(raw, sort_keys=True))).encode()),
-        dataset=k,
-        source="blacktim",
-        source_database_id=db,
-        source_record_id=rid,
-        source_url=url
+    args = {
+        "id": digest((k + ":" + (rid or json.dumps(raw, sort_keys=True))).encode()),
+        "dataset": k,
+        "source": "blacktim",
+        "source_database_id": db,
+        "source_record_id": rid,
+        "source_url": url
         or ("https://blacktim.notion.site/" + rid.replace("-", "") if rid else base),
-        acquired_at=ts,
-        raw_properties=raw,
-        body=body or [],
-        attachments=files or [],
-    )
+        "acquired_at": ts,
+        "raw_properties": raw,
+        "body": body or [],
+        "attachments": files or [],
+    }
     if len(k) == 2:
         return Vocabulary(
             **args,
@@ -110,6 +117,9 @@ def read_browser(k):
     expected = None
     exhausted = False
     order = []
+    query_counts = {}
+    page_sizes = []
+    pending_files = []
     for f in sorted(Path("data/raw/blacktim", k).glob("*"), key=stamp):
         if f.name.startswith("dom"):
             continue
@@ -119,6 +129,7 @@ def read_browser(k):
         for reducer in d.get("result", {}).get("reducerResults", {}).values():
             if "blockIds" in reducer:
                 order.extend(reducer["blockIds"])
+                page_sizes.append(len(reducer["blockIds"]))
                 if reducer.get("hasMore") is False:
                     exhausted = True
         for id, v in rm.get("collection", {}).items():
@@ -130,6 +141,8 @@ def read_browser(k):
             if b.get("alive"):
                 blocks[id] = b
                 refs.setdefault(id, []).append(str(f))
+                if f.name.startswith("query") and b.get("parent_table") == "collection":
+                    query_counts[id] = query_counts.get(id, 0) + 1
     rows = {}
     errors = []
     missing = []
@@ -144,21 +157,37 @@ def read_browser(k):
             for key, v in raw.items()
         }
         body = []
-        for child in b.get("content", []):
+        queue = list(b.get("content", []))
+        visited = set()
+        while queue:
+            child = queue.pop(0)
+            if child in visited:
+                continue
+            visited.add(child)
             if child not in blocks:
                 missing.append(id)
                 continue
-            body.append(rich(blocks[child].get("properties", {}).get("title", [])))
+            block = blocks[child]
+            queue[:0] = block.get("content", [])
+            if block.get("type") in {"image", "file", "video", "audio", "pdf"}:
+                pending_files.append(child)
+            text = rich(block.get("properties", {}).get("title", []))
+            if text:
+                body.append(text)
         try:
             row = make(k, props, raw, stamp(Path(refs[id][0])), id, db, body)
             rows[row.id] = (row, refs[id])
         except (ValueError, TypeError, IndexError) as e:
             errors.append([id, str(e)[:250]])
-    return rows, dict(
-        expected=expected,
-        exhausted=bool(exhausted and expected == len(rows)),
-        missing_ids=sorted(set(missing)),
-        errors=errors,
-        missing_bodies=len(set(missing)),
-        raw_ids=len(rows) + len(errors),
-    )
+    return rows, {
+        "expected": expected,
+        "flat_page_sizes": page_sizes,
+        "flat_unique_ids": len(set(order)),
+        "pending_files": pending_files,
+        "repeated_table_ids": sum(n > 1 for n in query_counts.values()),
+        "exhausted": bool(exhausted and expected == len(rows) == len(set(order))),
+        "missing_ids": sorted(set(missing)),
+        "errors": errors,
+        "missing_bodies": len(set(missing)),
+        "raw_ids": len(rows) + len(errors),
+    }
