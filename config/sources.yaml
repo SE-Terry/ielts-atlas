@@ -1,0 +1,26 @@
+blacktim:
+  academic-writing-task2: https://blacktim.notion.site/abf76aa1a5bb40c7b4f99ca1c949a51a?v=80e0018e32f849c3bd2aaba232df907f
+  general-training: https://blacktim.notion.site/8e46c84a457a4a59800a10c7fe56b223?v=9b0a0ff199d84ee4b37af66a395e8db2
+  speaking: https://blacktim.notion.site/02c853d9422b48f7afc5fd4d4d84ef40?v=ed974d50a4d04f2cb02e82562314f879
+  b1: https://blacktim.notion.site/c21c33e52bfb42aba8cd6676fceacf84?v=9b0c7857ec734cb4a4ba53140add6bd1
+  b2: https://blacktim.notion.site/0625f2c45dfe4ef992b3402392954aa4?v=efeac9e8048c4fe59bbbb096ee7da55d
+  c1: https://blacktim.notion.site/2e8f6d0ed9f14349ba26d69ade98861d?v=8f90b055ed6a465899d7df588e718bce
+  c2: https://blacktim.notion.site/827ce689b5f04ab182f3f93018660a5f?v=45102f9cd97b46799ea6a53b28fe5cef
+alternate:
+  academic-writing-task2: https://blacktim.notion.site/abf76aa1a5bb40c7b4f99ca1c949a51a?v=2a21ce7c07ee472ca2db54af20ae6902
+historical_estimates: {academic-writing-task2: 950, speaking: 1500}
+references:
+  - https://ieltspassport.com/blog/2022-03-14-ielts---900-writing-tasks-updated-1500-s-624
+  - https://ieltspassport.com/blog/2022-03-24-cp-nht-thm-khong-350-academic-writing-ta-604
+  - https://www.findglocal.com/VN/Ha-Tinh/109733601699608/NVT-English-Camp%3A-L%27espoir
+ielts-passport:
+  home: https://ieltspassport.com/
+  blog: https://ieltspassport.com/blog
+  updates: https://ieltspassport.com/blog/updates
+  task2: https://ieltspassport.com/writing/task2
+  academic: https://ieltspassport.com/writing/task1?section=academic
+  general: https://ieltspassport.com/writing/task1?section=general_training
+passport_academic_task1:
+  reported_samples: 138
+  access: metadata only
+  terms: https://ieltspassport.com/terms

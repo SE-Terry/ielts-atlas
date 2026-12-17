@@ -1,0 +1,28 @@
+[project]
+name = "ielts-kb"
+version = "0.1.0"
+authors = [{name="SE-Terry"}]
+requires-python = ">=3.12"
+dependencies = [
+    "beautifulsoup4>=4.15.0",
+    "httpx>=0.29.0",
+    "playwright>=1.66.0",
+    "pydantic>=2.14.4",
+    "pyyaml>=6.0.5",
+    "rapidfuzz>=3.14.7",
+    "rich>=15.0.0",
+    "typer>=0.29.4",
+]
+
+[build-system]
+requires = ["uv_build>=0.12.5,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.7",
+]
+
+[project.scripts]
+ielts-kb = "ielts_kb.cli:app"
