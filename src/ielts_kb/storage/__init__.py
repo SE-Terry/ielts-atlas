@@ -111,6 +111,10 @@ def export():
     for k in cfg["blacktim"]:
         if paths(k)[0].exists():
             export_one(con, k)
+    if (PROC / "atlas" / "documents.jsonl").exists():
+        from ielts_kb.storage.atlas import populate
+
+        populate(con)
     con.commit()
     con.close()
     tmp.replace(DB)
@@ -210,7 +214,14 @@ def export_one(con, K):
                 file=m,
             )
     con.execute(
-        "insert into sources values(?,?,?)", (K, cfg["blacktim"][K], json.dumps(cfg))
+        "insert into sources values(?,?,?)",
+        (
+            K,
+            cfg["blacktim"][K],
+            json.dumps(
+                {k: v for k, v in cfg.items() if k not in {"expansion", "research"}}
+            ),
+        ),
     )
     for r in rows:
         con.execute(

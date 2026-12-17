@@ -24,3 +24,120 @@ passport_academic_task1:
   reported_samples: 138
   access: metadata only
   terms: https://ieltspassport.com/terms
+expansion:
+  legacy-msg:
+    name: Legacy MsG
+    type: local_directory
+    location: Legacy MsG
+    permission: User-provided for private study
+    classification: local
+    verified: '2026-12-17'
+    resources: {}
+  ielts:
+    name: IELTS Partners
+    type: official_document
+    location: https://ielts.org/take-a-test/preparation-resources/sample-test-questions
+    permission: IELTS Partners, personal non-commercial study only. https://ielts.org/legal/ielts-copyright-and-trade-mark-statement
+    classification: official
+    verified: '2026-12-17'
+    resources:
+      writing-key-assessment-criteria: https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-key-assessment-criteria.pdf
+      writing-band-descriptors: https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf
+      speaking-key-assessment-criteria: https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-speaking-key-assessment-criteria.pdf
+      speaking-band-descriptors: https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-speaking-band-descriptors.pdf
+      academic-writing: https://ielts.org/cdn/Sample-tests/ielts-academic-writing-sample-tasks-2023.pdf
+      general-training-writing: https://ielts.org/cdn/Sample-tests/ielts-general-training-writing-sample-tasks-2023.pdf
+      listening: https://ielts.org/cdn/Sample-tests/ielts-listening-sample-tasks-2023.pdf
+      academic-reading: https://ielts.org/cdn/Sample-tests/ielts-academic-reading-sample-tasks-2023.pdf
+      general-reading: https://ielts.org/cdn/Sample-tests/ielts-general-reading-sample-tasks-2023.pdf
+      writing-examiner-a: https://ielts.org/cdn/computer-delivered-sample-tests-academic-writing/ielts-academic-writing-example-responses-to-parts-1-and-2-with-band-scores-and-examiner-comments.pdf
+      writing-examiner-g: https://ielts.org/cdn/computer-delivered-sample-tests-general-training-writing/ielts-general-training-writing-example-responses-to-parts-1-and-2-with-band-scores-and-examiner-comments.pdf
+      speaking: https://ielts.org/cdn/ielts-downloadable-assets/ielts-sample-tests/ielts-speaking-sample-tasks-2023.pdf
+      scoring: https://ielts.org/take-a-test/your-results/ielts-scoring-in-detail
+      teachers: https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-for-teachers/ielts-teachers-guide.pdf
+      teaching-tips: https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-for-teachers/ielts-teaching-tips.pdf
+      listening-1: https://ielts.org/cdn/Sample-tests/Listening/ielts-listening-sample-task-1-form-completion.mp3
+      listening-2: https://ielts.org/cdn/Sample-tests/Listening/ielts-listening-sample-task-2-multiple-choice.mp3
+      listening-3: https://ielts.org/cdn/Sample-tests/Listening/ielts-listening-sample-task-3-short-answer-questions.mp3
+      listening-4: https://ielts.org/cdn/Sample-tests/Listening/ielts-listening-sample-task-4-sentence-completion.mp3
+      listening-5: https://ielts.org/cdn/Sample-tests/Listening/ielts-listening-sample-task-5-matching.mp3
+      listening-6: https://ielts.org/cdn/Sample-tests/Listening/ielts-listening-sample-task-6-matching.mp3
+      listening-7: https://ielts.org/cdn/Sample-tests/Listening/ielts-listening-sample-task-7-plan-map-diagram-labelling.mp3
+      listening-8: https://ielts.org/cdn/Sample-tests/Listening/ielts-listening-sample-task-8-note-completion.mp3
+      speaking-1: https://ielts.org/cdn/Sample-tests/Speaking/ielts-speaking-part-1-sample-recording.mp3
+      speaking-2: https://ielts.org/cdn/Sample-tests/Speaking/ielts-speaking-part-2-sample-recording.mp3
+      speaking-3: https://ielts.org/cdn/Sample-tests/Speaking/ielts-speaking-part-3-sample-recording.mp3
+  idp:
+    name: IDP IELTS
+    limitations: Official downloadable sample papers only for personal practice. No IDP website text or workbook reproduction. Review before any further reuse at https://ielts.idp.com/vietnam/legal-notices/en-gb
+    type: official_document
+    location: https://ielts.idp.com/prepare/practice-test
+    permission: IELTS Partners, personal non-commercial study only. https://ielts.org/legal/ielts-copyright-and-trade-mark-statement
+    classification: official
+    verified: '2026-12-17'
+    resources:
+      IELTS_General_Training_Writing_Task_1_and_2__03__-_Question: https://assets.ctfassets.net/unrdeg6se4ke/74BBn3cEfupPuKUJm9QL2n/1bf82af8d0ab9035c8450af8a7b03e40/IELTS_General_Training_Writing_Task_1_and_2__03__-_Question.pdf
+      IELTS_General_Training_Writing_Task_1_and_2__05__-_Question__-: https://assets.ctfassets.net/unrdeg6se4ke/7rABKeeDNQLN7y3zMF3trB/c7cfbe5d0830d42020ff339513179c7a/IELTS_General_Training_Writing_Task_1_and_2__05__-_Question__-.pdf
+      reading-gt-3-key: https://assets.ctfassets.net/unrdeg6se4ke/4BM3m9jW2MLMa8sAKy0qLM/bfeda2d09c431f8ef81782e5df68e467/IELTS_General_Training_Practice_Reading_test__3__-_Answers.pdf
+      reading-gt-3-paper: https://assets.ctfassets.net/unrdeg6se4ke/56RqsjtEmqSaIENhDj71VH/ce264e35c3be000ca24e54b2535f542f/IELTS_General_Training_Practice_Reading_test__3__-_Questions.pdf
+      reading-gt-2-key: https://assets.ctfassets.net/unrdeg6se4ke/56Kagqz8fxFVRUkC2cdDLN/07f9e09645c7e67d63b22960ce150c38/IELTS_General_Training_Practice_Reading_test__2__-_Answers.pdf
+      reading-gt-2-paper: https://assets.ctfassets.net/unrdeg6se4ke/5K6WC5jqKsyJUgVW40kslG/76065c64cae18b669c5850a3f5077409/IELTS_General_Training_Practice_Reading_test__2__-_Questions.pdf
+      reading-ac-2-key: https://assets.ctfassets.net/unrdeg6se4ke/79OtUZK4b4Rybz7FcKGZIK/ff4be1efba7d07636f24bcee77ab537b/IELTS_Academic_Practice_Reading_test__2__-_Answers.pdf
+      reading-ac-2-paper: https://assets.ctfassets.net/unrdeg6se4ke/4MmcNNrInc2gJDrg4IRujq/dc83e15670a8decad10a03c06fb1f27f/IELTS_Academic_Practice_Reading_test__2__-_Questions.pdf
+      reading-ac-1-key: https://assets.ctfassets.net/unrdeg6se4ke/53TjA2Re8t75scac3y6dUg/bd5817cb641f5ba1ec776f192ad18571/IELTS_Academic_Practice_Reading_test__1__-_Answers.pdf
+      reading-ac-1-paper: https://assets.ctfassets.net/unrdeg6se4ke/66u1u4P2VHvJlVAtqiMH6k/32cebfc393c3d9473692f045c27585a6/IELTS_Academic_Practice_Reading_test__1__-_Questions.pdf
+      IELTS_General_Training_Writing_Task_2-_Old_people_-__Answers_: https://assets.ctfassets.net/unrdeg6se4ke/6OeGSHqo76HDRMgr7cTUr5/9b792e3e83d40dc588dba7cf7b278c0a/IELTS_General_Training_Writing_Task_2-_Old_people_-__Answers_.pdf
+      IELTS_A1216_Academic_Writing_Task_1_and_Task_2__06__-_Questions: https://assets.ctfassets.net/unrdeg6se4ke/5hLCITBJNL1cPoG0K5H7so/6ef98820ced400651c65f947a0add546/IELTS_A1216_Academic_Writing_Task_1_and_Task_2__06__-_Questions.pdf
+      IELTS_Academic_Writing_Task_1_and_2__03__-_Question_: https://assets.ctfassets.net/unrdeg6se4ke/6Gco2nQ3T69UrTmi6vpIO1/435a43113e54d733e2954f4ebb9e139d/IELTS_Academic_Writing_Task_1_and_2__03__-_Question_.pdf
+      IELTS_Academic_Writing_Task_2__02__-Question: https://assets.ctfassets.net/unrdeg6se4ke/4hNG5YJPMlhk7Yo0Wi0pD3/f6d0b69bc7fc9e9178ad470a1c8ddcbf/IELTS_Academic_Writing_Task_2__02__-Question.pdf
+      IELTS_Academic_Writing_Task_1__02__-_Question_: https://assets.ctfassets.net/unrdeg6se4ke/5fe6qB31OM1yYVHtXrNtZ8/462b20b1ce5278f578da9b05b94d9da5/IELTS_Academic_Writing_Task_1__02__-_Question_.pdf
+      IELTS_Academic_Writing_Task_2__10__-Question: https://assets.ctfassets.net/unrdeg6se4ke/3kKCzFFQAs4HV7bz8e2jFS/9117fa4977c084d89631d7f32d305f48/IELTS_Academic_Writing_Task_2__10__-Question.pdf
+      IELTS_Academic_Writing_Task_1_school_travel_-_Answers_-: https://assets.ctfassets.net/unrdeg6se4ke/60CLhFtHf7hg7z985TY6V5/2495737a7764c12a1b4c3c8633c72399/IELTS_Academic_Writing_Task_1_school_travel_-_Answers_-.pdf
+  cambridge:
+    name: Cambridge English
+    type: official_document
+    location: https://www.cambridgeenglish.org/exams-and-tests/ielts/preparation/
+    permission: IELTS Partners, personal non-commercial study only. https://ielts.org/legal/ielts-copyright-and-trade-mark-statement
+    classification: official
+    verified: '2026-12-17'
+    resources:
+      academic-data: https://www.cambridgeenglish.org/Images/231749-ielts-academic-writing-task-1-describing-data-.pdf
+      guide: https://www.cambridgeenglish.org/Images/23436-ielts-guide-for-test-takers.pdf
+  oewn:
+    name: Open English Wordnet Community
+    type: dictionary_dataset
+    location: https://en-word.net/downloads
+    permission: CC BY 4.0. Derived from Princeton WordNet. https://creativecommons.org/licenses/by/4.0/
+    classification: lexical
+    verified: '2026-12-17'
+    resources:
+      '2026': https://en-word.net/downloads/english-wordnet-2026.xml.gz
+  openstax:
+    name: OpenStax, Rice University
+    type: downloadable_dataset
+    location: https://openstax.org/books/writing-guide/pages/handbook
+    permission: CC BY-NC-SA 4.0 Rice University 2026 OpenStax Writing Guide with Handbook, see embedded copyright page and exceptions
+    classification: supplementary
+    verified: '2026-12-17'
+    resources:
+      grammar: https://assets.openstax.org/oscms-prodcms/media/documents/WritingGuide-WEB.pdf
+  british-council:
+    name: British Council
+    type: official_document
+    location: https://takeielts.britishcouncil.org/teach-ielts/teaching-resources/lesson-plans-writing
+    permission: Personal study only, retain original copyright notices
+    classification: official
+    verified: '2026-12-17'
+    resources:
+      graphics: https://takeielts.britishcouncil.org/sites/default/files/writing_task_1_-_which_graphics.pdf
+research:
+  ielts-passport: [authorization_required, https://ieltspassport.com/terms, Automated extraction prohibited. Metadata only.]
+  vietop: [requires_review, https://vietop.edu.vn/blog/tong-hop-de-thi-ielts-writing-2025/, Vietnamese 2025 reports and model answers. No verified exam attribution or bulk license.]
+  liz: [requires_review, https://ieltsliz.com/ielts-speaking-topics-2026/, Teacher topic lists for 2026. No verified reuse license or confirmed exam dates.]
+  liz-writing: [requires_review, https://ieltsliz.com/ielts-essay-topics-for-2026/, Topic predictions only. No reuse grant established.]
+  wiktionary: [requires_review, 'https://en.wiktionary.org/wiki/Wiktionary:Copyrights', CC BY-SA text. Derivation and audio licensing require separate review.]
+  princeton: [discovered, https://wordnet.princeton.edu/license-and-commercial-use, Lexical database. Prefer newer Open English Wordnet with pronunciations.]
+  hf-essays: [requires_review, https://huggingface.co/datasets/chillies/ielts-writing-task2-essays, Third-party scripts. Original author permissions and scoring authority unverified.]
+  idp-focus1: [authorization_required, https://info.ielts.idp.com/rs/561-EIU-022/images/IELTS%20Focus%20-%20AC%20Writing%20T1%20-%20Student%20Updated.pdf, IDP Focus student workbook requires written permission for reproduction. Excluded.]
+  idp-focus2: [authorization_required, https://info.ielts.idp.com/rs/561-EIU-022/images/IELTS%20Focus%20-%20AC%20Writing%20T2%20-%20Student%20updated.pdf, IDP Focus student workbook requires written permission for reproduction. Excluded.]
+  idp-conversation: [authorization_required, https://info.ielts.idp.com/rs/561-EIU-022/images/IELTS%20Focus%20-%20Speaking%20-%20Student%20-%20Updated.pdf, IDP Focus student workbook requires written permission for reproduction. Excluded.]

@@ -71,3 +71,62 @@ The Academic table supplies its task classification. Three original Task values 
 Speaking has several prompts per source row. The question field preserves the full normalized Text, with the original rich text in raw_properties. Theme maps to topic and Year remains a list of source labels. For Parts 1 and 3 the questions list keeps question lines, splits adjacent numbered prompts and excludes headings. The parser also accepts observed unpunctuated lines beginning with What, Do or Should. Part 2 keeps the whole card including its instructions. Part 3 discussion prompts populate follow_up_questions. No explicit relation property links Part 3 to particular Part 2 cards, so no pairings are inferred. Derived prompt counts are separate from the number of source rows.
 
 General Training uses the original Task multi-select to separate letters and essays. Some grouped views load additional rows through browser sync responses. The pipeline excludes Notion templates, verifies distinct row IDs against both group totals and the overall count, and retains all prompt instructions.
+
+## Phase 2 local archive
+
+Start with the seven Phase 1 datasets in place. `uv run ielts-kb run --phase 2` checks the expansion registry, downloads missing permitted files, normalizes, enriches, exports and validates. It does not open Notion. Phase 1 commands continue to work. Once expansion manifests exist, an offline rebuild also refreshes the combined catalog.
+
+Install Poppler (`pdftotext`, `pdftoppm`), FFmpeg (`ffprobe`) and Tesseract with English data for local document processing. The current workstation has an additional Tesseract installation inside .venv/ocr. Back up the archive and local review manifest before replacing the environment. OCR is local and may have errors. The original file and page take precedence.
+
+```sh
+uv sync --locked
+uv run ielts-kb sources inspect
+uv run ielts-kb acquire --source legacy-msg
+uv run ielts-kb acquire --source ielts
+uv run ielts-kb run --phase 2
+uv run ielts-kb enrich vocabulary
+uv run ielts-kb coverage
+uv run ielts-kb validate
+uv run ielts-kb rebuild
+uv run pytest -q
+uv run ruff check
+```
+
+The expansion and research sections in config/sources.yaml distinguish downloadable inputs from metadata-only references. The configured download command uses one HTTP request at a time, validates existing SHA-256 files and checkpoints each source. HTTP 429 stops that source. Errors are retained across runs. Review the recorded permission and retry time before updating a failed URL or clearing a failed entry from its local manifest. Browser acquisition and authorized ZIP imports remain available through Phase 1.
+
+### Storage and privacy
+
+- Source files remain untouched. data/raw/resources/{source}/manifest.json maps each original location to a content-addressed file, size, MIME type, timestamp and SHA-256. Audio records include duration in seconds.
+- Local files default to private. The untracked data/raw/resources/legacy-msg/review.json contains the reviewed SHA-256 keys. Set approved to true only for reviewed educational content. For a Task 1 image record visual_type, has_prompt, full_instructions and, if visible, reported_label. Preserve this file with the local backup. Unreviewed or changed files remain outside the general educational tables. The original local files, private text, binary copies and review decisions must never be committed.
+- data/private/ includes private study material and separately quarantined files with restrictive notices. The latter are excluded from the general index. Do not reuse restricted documents without permission.
+- data/processed/atlas/ holds JSONL and selected CSV tables. data/enrichment/vocabulary/ contains separate matches, lexemes and senses. data/processed/knowledge-base/ holds per-source Markdown. Binary inputs are in data/attachments/. Raw OCR and text caches are under data/raw/text/.
+- data/processed/ielts.sqlite retains the Phase 1 tables. The local Phase 1 reference copy in data/phase1/ allows row-by-row comparison. Reports and artifacts use the current workstation's measured coverage. The data directory size includes the reference copy, private materials and caches.
+- reports/initial-coverage.json records the pre-expansion snapshot. Read coverage-report.md, phase2-acquisition-report.md, source-inventory.json, source-eligibility.json, phase2-validation-report.json, vocabulary-enrichment-report.json, deduplication-report.json and asset-integrity-report.json for current evidence.
+
+### Using the data
+
+Prompts link to canonical_questions. Exact whitespace-normalized questions share a canonical ID. Visual identity also includes the figure and page. Similar prompts stay separate. Scripts link to the observed prompt only when supported. Retain multiple publisher copies as evidence. Official examiner scores apply to the cited sample alone. A scanned script has a page span and examiner feedback but no invented transcription or word count. PDF creation dates are technical metadata. They do not establish exam dates.
+
+Reading papers link to sections, question groups and numbered items. Use the whole section for the passage, options, instructions and figures. A group's instructions_and_items preserves the item context. Numbered answers are indexed separately. Multi-answer sets may allow any order. Keep the original key for grading rules. A complete Reading paper must have all 40 answer positions. Listening exercises require recording, transcript, questions and key. These samples do not constitute a continuous Listening mock or a complete four-skill test.
+
+The readiness flag is a conservative structural screen. BlackTim essays require an explicit question ending or recognized discussion instruction. Letter tasks need a letter instruction and multiple lines. Speaking cards need multiple lines of instructions. Academic Task 1 needs a reviewed visual with a usable prompt. Local pictures missing instructions remain available for review. Source row counts include repeated copies. Readiness counts distinct prompt IDs. For Reading and Listening the counting unit is an answer position.
+
+Vocabulary candidates come from [Open English Wordnet 2026](https://en-word.net/downloads), derived from Princeton WordNet and distributed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). IELTS Atlas filters the XML and links its senses to local entries. A single compatible spelling, part of speech and sense without a disambiguating guideword can match automatically. A unique guideword hit remains probable. Unresolved candidates never populate matches.sense_id. Examples, forms and pronunciation varieties are retained only where supplied.
+
+```sql
+SELECT p.area, count(DISTINCT p.canonical_id)
+FROM prompts p WHERE p.ready GROUP BY p.area;
+
+SELECT t.id, s.page, g.kind, i.number, i.answer, a.path
+FROM tests t JOIN sections s ON s.test_id=t.id
+JOIN groups g ON g.section_id=s.id JOIN items i ON i.group_id=g.id
+JOIN assets a ON a.id=s.asset ORDER BY t.id,i.number;
+
+SELECT json_extract(v.record_json,'$.word'), json_extract(s.record_json,'$.definitions')
+FROM vocabulary_entries v JOIN matches m ON v.id=m.id
+JOIN senses s ON s.id=m.sense_id WHERE m.status='exact_match';
+```
+
+### Permissions
+
+Use official sample downloads for personal study and retain all document notices. Review [IELTS Partners' copyright terms](https://ielts.org/legal/ielts-copyright-and-trade-mark-statement) and [IDP legal notices](https://ielts.idp.com/vietnam/legal-notices/en-gb) before further use. The IDP Focus workbooks require written permission for reproduction. The official sample downloads are separate files. [Writing Guide with Handbook](https://openstax.org/books/writing-guide/pages/handbook) is credited to OpenStax, Rice University, under CC BY-NC-SA 4.0 with exceptions identified in the book. No acquired educational content is licensed by this repository. Do not redistribute the archive or expose private materials through a shared service.
