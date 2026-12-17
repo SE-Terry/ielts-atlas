@@ -262,3 +262,64 @@ it("measures authenticated local requests", async () => {
   }
   writeFileSync("reports/phase3-latency.json", JSON.stringify(stats, null, 2));
 });
+it("isolates every kind of learner data between accounts", async () => {
+  // Alice's writing draft, speaking submission, card, review, bookmark and preferences.
+  const [w] = await call("writing/questions?ready=true&limit=1&offset=3");
+  const draft: Practice = await call("practice", { skill: "writing", selection: [{ id: w.id }] });
+  const written = { kind: "written", responses: ["Alice's private draft"] };
+  await call(`practice/${draft.id}/draft`, written, "PUT");
+  const [sp] = await call("speaking/questions?part=2&ready=true&limit=1");
+  const talk: Practice = await call("practice", { skill: "speaking", selection: [{ id: sp.id }] });
+  await call(`practice/${talk.id}/submit`, { kind: "written", responses: ["Alice's notes"] });
+  const [entry] = await call("vocabulary?status=exact_match&limit=1&offset=5");
+  await call(`vocabulary/${entry.id}/learn`, {});
+  await call(`vocabulary/${entry.id}/review`, { grade: 3, expectedReviews: 0 });
+  await call("bookmarks", { id: w.id });
+  await call("me/preferences", { target: 8, exam: "2027-03-01" }, "PUT");
+
+  // Bob can neither read nor change any of it, and his lists never include it.
+  for (const s of [draft, talk]) {
+    await call(`practice/${s.id}`, undefined, "GET", 404, other);
+    await call(`practice/${s.id}/draft`, written, "PUT", 404, other);
+    await call(`practice/${s.id}/submit`, written, "POST", 404, other);
+    await call(`practice/${s.id}/abandon`, {}, "POST", 404, other);
+  }
+  const bobHistory: Practice[] = await call("practice?limit=100", undefined, "GET", 200, other);
+  expect(bobHistory.some((s) => s.id === draft.id || s.id === talk.id)).toBe(false);
+  await call(`vocabulary/${entry.id}/review`, { grade: 1, expectedReviews: 1 }, "POST", 404, other);
+  await call(`vocabulary/${entry.id}/suspend`, {}, "POST", 404, other);
+  const bobCards = await call("vocabulary/reviews/collection?limit=100", undefined, "GET", 200, other);
+  expect(bobCards.some((c: { id: string }) => c.id === entry.id)).toBe(false);
+  const bobReviews = await call("vocabulary/reviews/history?limit=100", undefined, "GET", 200, other);
+  expect(bobReviews.some((r: { entry: string }) => r.entry === entry.id)).toBe(false);
+  await call(`bookmarks/${w.id}`, undefined, "DELETE", 404, other);
+  expect((await call("bookmarks?limit=100")).some((b: { id: string }) => b.id === w.id)).toBe(true);
+  expect((await call("me", undefined, "GET", 200, other)).preferences.target).toBeUndefined();
+  const bobSkills: { skill: string; started: number }[] = await call("progress/skills", undefined, "GET", 200, other);
+  const aliceSkills: { skill: string; started: number }[] = await call("progress/skills");
+  const started = (list: typeof bobSkills) => list.reduce((n, s) => n + s.started, 0);
+  expect(started(aliceSkills)).toBeGreaterThan(started(bobSkills));
+
+  // Alice's data is intact after Bob's attempts.
+  expect((await call(`practice/${draft.id}`)).submission.payload.responses[0]).toBe("Alice's private draft");
+  expect((await call("vocabulary/reviews/collection?limit=100")).find((c: { id: string }) => c.id === entry.id).suspended).toBe(false);
+}, 60000);
+
+it("requires a session on every learner and catalogue route", async () => {
+  const spec = await (await fetch(`${base}/docs-json`)).json();
+  let checked = 0;
+  for (const [path, ops] of Object.entries(spec.paths as Record<string, Record<string, unknown>>)) {
+    if (path === "/api/v1/health") continue;
+    for (const method of Object.keys(ops)) {
+      const url = `${base}${path.replace(/\{[^}]+\}/g, "x")}`;
+      const r = await fetch(url, {
+        method: method.toUpperCase(),
+        headers: { origin, "content-type": "application/json" },
+        body: method === "get" ? undefined : "{}",
+      });
+      expect(r.status, `${method} ${path}`).toBe(401);
+      checked += 1;
+    }
+  }
+  expect(checked).toBeGreaterThan(30);
+});

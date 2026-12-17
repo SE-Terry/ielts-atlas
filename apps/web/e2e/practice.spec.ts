@@ -39,7 +39,9 @@ test("reading: answers are scored against the keys only after submitting", async
   await startFrom(page, `/reading/${passage.id}`);
   const questions = page.getByRole("region", { name: "Questions" });
   await expect(page.getByText("Accepted answer")).toHaveCount(0);
+  // Wait for the answer controls to render before deciding which kind this passage uses.
   const label = questions.locator("fieldset label").first();
+  await expect(label.or(questions.getByRole("textbox").first())).toBeVisible();
   if (await label.count()) await label.click();
   else await questions.getByRole("textbox").first().fill("test");
   await expect(page.getByText(/1 of \d+ answered/)).toBeVisible();

@@ -1,9 +1,8 @@
 import type { NextConfig } from "next";
 
 // The browser only ever talks to this origin. Requests under /api are forwarded
-// to the loopback NestJS backend, so cookies, Range requests and streaming
-// responses stay same-origin over localhost and the tailnet alike.
-const api = process.env.API_INTERNAL_URL ?? "http://127.0.0.1:3100";
+// to the loopback NestJS backend by proxy.ts (read at runtime, not build time),
+// so cookies, Range requests and streaming responses stay same-origin.
 
 const config: NextConfig = {
   poweredByHeader: false,
@@ -11,8 +10,6 @@ const config: NextConfig = {
   transpilePackages: ["@atlas/contracts"],
   async rewrites() {
     return [
-      { source: "/api/v1/:path*", destination: `${api}/api/v1/:path*` },
-      { source: "/api/auth/:path*", destination: `${api}/api/auth/:path*` },
       { source: "/favicon.ico", destination: "/icon.svg" },
     ];
   },

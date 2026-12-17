@@ -11,12 +11,12 @@ Node 24, pnpm 10.34, Docker Compose and Poppler (`pdftoppm`) on Linux. Install a
 | `pnpm dev:api` / `pnpm dev:web` | One of them. |
 | `pnpm build` | Production builds of the API (`apps/api/dist`) and web app (`apps/web/.next`). |
 | `pnpm start:api` / `pnpm start:web` | Run the production builds in the foreground. Persistent services: [tailnet access](tailnet-access.md). |
-| `pnpm test` | Backend tests (Vitest). They create and drop temporary `atlas_test_*` databases. |
-| `pnpm test:e2e` | Playwright end-to-end tests against a running web app (see below). |
+| `pnpm test` | Backend and web unit tests (see Tests). |
+| `pnpm test:e2e` | Playwright end-to-end tests on an isolated stack (see Tests). |
 | `pnpm typecheck` | TypeScript for the workspace and the web app. |
 | `pnpm lint` | Biome. |
 
-The web app reads `API_INTERNAL_URL` at build time for its same-origin forwarding (default `http://127.0.0.1:3100`). Rebuild after changing it.
+The web app forwards `/api/v1` and `/api/auth` to `API_INTERNAL_URL` (default `http://127.0.0.1:3100`), read at runtime by `apps/web/proxy.ts`.
 
 ## Environment
 
@@ -30,21 +30,18 @@ There is no public sign-up. Create each learner from a shell:
 read -rs -p 'Password ' pw; printf '%s' "$pw" | pnpm user:create someone@example.com "Display name"; unset pw
 ```
 
-## End-to-end tests
+## Tests
 
-The suite signs in as a designated test learner and runs against a real server, so it exercises the same proxy, cookies and asset delivery a learner uses. It writes practice sessions, bookmarks, review cards and preferences for that account only.
+| Command | What it runs |
+|---|---|
+| `pnpm test` | Backend tests (Vitest, temporary `atlas_test_*` databases: API contracts, scoring, drafts, lockout, learner isolation, sign-in required on every route) and web unit tests (front-door signature, client classification, throttle, proxy header handling). |
+| `pnpm test:e2e` | Rebuilds the isolated `atlas_e2e` database, then Playwright against its own API (127.0.0.1:3110) and web server (127.0.0.1:3010). Never touches the live learning database. Needs `pnpm build` first. |
+| `ATLAS_E2E_BASE_URL=<url> pnpm test:smoke` | Read-only checks against a running deployment (redirect to sign-in, 401s, origin check, security headers). Never signs in or writes. |
 
-1. Create the account once (any address you control or a reserved one such as `e2e-learner@atlas.invalid`) with `pnpm user:create`.
-2. Store its credentials in `apps/web/e2e/.auth/credentials.json` as `{"email": "...", "password": "..."}`, or export `ATLAS_E2E_EMAIL` and `ATLAS_E2E_PASSWORD`. The `.auth` folder is git-ignored; keep it mode 700.
-3. Install the browser once: `pnpm --filter @atlas/web exec playwright install chromium`.
-4. Run against the loopback server, or the tailnet URL:
+### The isolated end-to-end stack
 
-```bash
-pnpm test:e2e
-ATLAS_E2E_BASE_URL=https://<project>.vercel.app pnpm test:e2e   # through the public front door
-# From the server itself, the ts.net URL counts as public and redirects to the front door.
-```
+`scripts/e2e-db.sh` drops and recreates `atlas_e2e` from the live database with `pg_dump --exclude-table-data` for every learner table (`user`, `session`, `account`, `verification`, `profiles`, `bookmarks`, `practices`, `selections`, `submissions`, `cards`, `reviews`), checks that each of those tables is empty in the copy, and provisions one test learner with a random password. Credentials and the stack's random auth secret go to `apps/web/e2e/.auth/` (git-ignored, mode 600). Playwright's `webServer` starts the API with `DATABASE_URL` pointing at `atlas_e2e` and the web server with `API_INTERNAL_URL` pointing at that API (the web server reads it at runtime), then stops both.
 
-Projects: `setup` (sign in once), `desktop` (1440×900) and `mobile` (390×844). Specs cover sign-in and CSRF origin checks, catalogue counts against the API, Writing draft save, reload, offline recovery and submit, Reading scoring, Listening byte-range seeking, Speaking cue-card timers, FSRS review, bookmarks, settings, axe WCAG 2.2 A/AA checks in light and dark themes, 200% text, reduced motion, and layouts at 375, 390, 667 landscape and 768.
+Projects: `smoke`, `setup` (signs in once), `desktop` (1440×900) and `mobile` (390×844). Specs cover sign-in and CSRF origin checks, catalogue counts against the API, Writing draft save, reload, offline recovery and submit, Reading scoring, Listening byte-range seeking, Speaking cue-card timers, FSRS review, bookmarks, settings, axe WCAG 2.2 A/AA checks in light and dark themes, 200% text, reduced motion, and layouts at 375, 390, 667 landscape and 768.
 
-Reports go to `apps/web/playwright-report/` and `apps/web/test-results/` (git-ignored; they can contain screenshots of the test account).
+Install the browser once: `pnpm --filter @atlas/web exec playwright install chromium`. Reports go to `apps/web/playwright-report/` and `apps/web/test-results/` (git-ignored).

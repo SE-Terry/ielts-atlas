@@ -56,20 +56,26 @@ Trade-off: because public visitors share one budget, a flood or a password-guess
 
 ## Backups
 
-`deploy/backup.sh` writes a compressed `pg_dump` (accounts, sessions, answers, cards, bookmarks and the catalogue), checks that it can be read, copies `data/uploads` when that folder exists, and keeps 14 days. It runs nightly at 03:30 from the user timer `atlas-backup.timer` (missed runs happen at next boot). Backups go to `~/Backups/ielts-atlas` (mode 700) unless `ATLAS_BACKUP_DIR` is set. They are on the same disk: copy them elsewhere from time to time.
+`deploy/backup.sh` runs nightly at 03:30 from the user timer `atlas-backup.timer` (missed runs happen at next boot) and writes to `~/Backups/ielts-atlas` (mode 700; set `ATLAS_BACKUP_DIR` to move it):
+
+| File | Contents | Kept |
+|---|---|---|
+| `atlas-<stamp>.dump` | `pg_dump` of the whole database: accounts, learner data, the published catalogue. Checked with `pg_restore --list` before it counts | 14 days |
+| `config-<stamp>.tar.gz` | `.env`, `.env.web`, the atlas systemd units, the Tailscale Serve config, `reports/` (import and validation provenance), `data/sources.json` | 14 days |
+| `data-<fingerprint>.tar.gz` | `data/` (educational assets, exports, manifests, future learner uploads) and `Legacy MsG/`. Written only when their contents change | newest 3 |
+
+The archives hold secrets and private study material: keep the folder private, off Git, and copy it to another disk or machine from time to time.
+
+`deploy/restore-check.sh` proves the newest backup restores without touching anything live: it restores the dump into a scratch database (`atlas_restore_check`) and compares every table's row count with the live database, extracts the archives into a scratch folder and compares every educational file's SHA-256 with the live copy, then removes both.
 
 ```bash
 cp deploy/systemd/atlas-backup.service deploy/systemd/atlas-backup.timer ~/.config/systemd/user/
 systemctl --user daemon-reload && systemctl --user enable --now atlas-backup.timer
 systemctl --user start atlas-backup.service          # run one now
-# Restore into a fresh database (then point DATABASE_URL at it, or rename):
-docker compose exec -T postgres createdb -U atlas atlas_restored
-docker compose exec -T postgres pg_restore -U atlas -d atlas_restored --no-owner < ~/Backups/ielts-atlas/atlas-<stamp>.dump
+./deploy/restore-check.sh                            # verify the newest backup
 ```
 
-The unit files assume the checkout is at `~/Project/ielts-atlas` and Node is at `/usr/bin/node`; adjust them if not. User services start at boot only if lingering is enabled for the account (`loginctl show-user $USER -p Linger`); enabling it is the operator's decision.
-
-After `git pull`: `pnpm install --frozen-lockfile && pnpm db:migrate && pnpm build && systemctl --user restart atlas-api atlas-web`.
+Real restore (after stopping the services): restore the dump into a new database and point `DATABASE_URL` at it (or rename it into place), and extract `data-*.tar.gz` and `config-*.tar.gz` at the repository root. Never restore over the live database while the API is running.
 
 ## Who can open it
 

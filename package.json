@@ -11,7 +11,7 @@
     "dataset:import": "node --env-file=.env --import tsx packages/dataset-importer/cli.ts",
     "dev:api": "node --env-file=.env --import tsx apps/api/src/main.ts",
     "start": "node --env-file=.env apps/api/dist/main.js",
-    "test": "node --env-file=.env node_modules/vitest/vitest.mjs run apps/api/test",
+    "test": "node --env-file=.env node_modules/vitest/vitest.mjs run apps/api/test && pnpm --filter @atlas/web test",
     "typecheck": "tsc --noEmit && pnpm --filter @atlas/web typecheck",
     "lint": "biome lint apps packages",
     "build": "turbo run build",
@@ -21,7 +21,8 @@
     "dev:web": "pnpm --filter @atlas/web dev",
     "start:api": "node --env-file=.env apps/api/dist/main.js",
     "start:web": "pnpm --filter @atlas/web start",
-    "test:e2e": "pnpm --filter @atlas/web test:e2e"
+    "test:e2e": "./scripts/e2e-db.sh && pnpm --filter @atlas/web test:e2e",
+    "test:smoke": "pnpm --filter @atlas/web exec playwright test --project=smoke"
   },
   "dependencies": {
     "@nestjs/common": "12.7.2",

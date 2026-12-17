@@ -1,8 +1,22 @@
+import { existsSync, readFileSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
 
-// Runs against a running production server. Default: the private tailnet URL from
-// ATLAS_E2E_BASE_URL, falling back to the loopback web server.
-const baseURL = process.env.ATLAS_E2E_BASE_URL ?? "http://127.0.0.1:3000";
+/**
+ * End-to-end tests run against an isolated stack, never the live learning database:
+ * `scripts/e2e-db.sh` builds the `atlas_e2e` database (catalogue only, plus one test
+ * learner), and Playwright starts its own API (127.0.0.1:3110) and web server
+ * (127.0.0.1:3010) pointed at it. Run with `pnpm test:e2e` from the repository root.
+ *
+ * ATLAS_E2E_BASE_URL points the suite at an already running server instead. Against the
+ * live deployment only `smoke.spec.ts` is safe: it never signs in or writes.
+ */
+const external = process.env.ATLAS_E2E_BASE_URL;
+const stackFile = new URL("./e2e/.auth/stack.json", import.meta.url);
+const stack = existsSync(stackFile) ? JSON.parse(readFileSync(stackFile, "utf8")) : null;
+if (!external && !stack) throw new Error("Run scripts/e2e-db.sh first (pnpm test:e2e does this).");
+
+const WEB = "http://127.0.0.1:3010";
+const API_PORT = "3110";
 
 export default defineConfig({
   testDir: "./e2e",
@@ -11,14 +25,44 @@ export default defineConfig({
   retries: 0,
   timeout: 45_000,
   reporter: [["list"], ["html", { open: "never" }]],
-  use: { baseURL, trace: "retain-on-failure", screenshot: "only-on-failure" },
+  use: { baseURL: external ?? WEB, trace: "retain-on-failure", screenshot: "only-on-failure" },
+  webServer: external
+    ? undefined
+    : [
+        {
+          name: "test API",
+          command: "node --env-file=.env apps/api/dist/main.js",
+          cwd: "../..",
+          url: `http://127.0.0.1:${API_PORT}/api/v1/health`,
+          reuseExistingServer: false,
+          timeout: 60_000,
+          // Environment values win over .env, so this API sees only the test database.
+          env: {
+            DATABASE_URL: stack.databaseUrl,
+            API_PORT,
+            AUTH_SECRET: stack.authSecret,
+            AUTH_BASE_URL: WEB,
+            ALLOWED_ORIGINS: WEB,
+            ALLOW_SIGNUP: "false",
+          },
+        },
+        {
+          name: "test web",
+          command: "node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3010",
+          url: `${WEB}/login`,
+          reuseExistingServer: false,
+          timeout: 60_000,
+          env: { API_INTERNAL_URL: `http://127.0.0.1:${API_PORT}`, ATLAS_PUBLIC_URL: "", ATLAS_EDGE_SECRET: "" },
+        },
+      ],
   projects: [
+    { name: "smoke", testMatch: /smoke\.spec\.ts/ },
     { name: "setup", testMatch: /auth\.setup\.ts/ },
     {
       name: "desktop",
       use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 }, storageState: "e2e/.auth/state.json" },
       dependencies: ["setup"],
-      testIgnore: /mobile\.spec\.ts/,
+      testIgnore: /(mobile|smoke)\.spec\.ts/,
     },
     {
       name: "mobile",

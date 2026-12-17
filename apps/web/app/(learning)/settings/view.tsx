@@ -46,7 +46,16 @@ function StudyForm({ initial, name, email }: { initial: Preferences; name: strin
       onSubmit={(e) => {
         e.preventDefault();
         // The server replaces the whole preferences object, so send all of it.
-        save.mutate({ ...p, timezone: p.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone }, { onSuccess: () => setSaved(true) });
+        save.mutate(
+          { ...p, timezone: p.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone },
+          {
+            // Adopt what the server stored (it includes the timezone added here), so the form is clean.
+            onSuccess: (stored) => {
+              setP(stored);
+              setSaved(true);
+            },
+          },
+        );
       }}
       className="space-y-5"
     >

@@ -2,6 +2,8 @@ import { type NextRequest, NextResponse } from "next/server";
 import { LIMITS, classify, hit } from "@/lib/guard";
 
 const SESSION = ["__Secure-better-auth.session_token", "better-auth.session_token"];
+// Read per request, so one build can serve the real API or an isolated test API.
+const API = () => process.env.API_INTERNAL_URL ?? "http://127.0.0.1:3100";
 
 function tooMany(seconds: number, api: boolean) {
   const headers = { "Retry-After": String(seconds), "Cache-Control": "no-store" };
@@ -36,7 +38,8 @@ export function proxy(request: NextRequest) {
   forwarded.set("x-atlas-client-ip", client.ip);
   forwarded.delete("x-real-ip");
   forwarded.delete("x-atlas-edge");
-  if (api) return NextResponse.next({ request: { headers: forwarded } });
+  // Same origin for the browser: /api/v1 and /api/auth are forwarded to the loopback API.
+  if (api) return NextResponse.rewrite(new URL(pathname + search, API()), { request: { headers: forwarded } });
 
   const signedIn = SESSION.some((name) => request.cookies.has(name));
   if (pathname !== "/login" && !signedIn) {
