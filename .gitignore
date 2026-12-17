@@ -15,3 +15,12 @@ __pycache__/
 *.sqlite-*
 *.db
 *.har
+node_modules/
+dist/
+.turbo/
+coverage/
+uploads/
+backups/
+pgdata/
+*.log
+*.dump

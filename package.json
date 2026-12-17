@@ -1,0 +1,47 @@
+{
+  "name": "ielts-atlas",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.34.10",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "db:migrate": "node --env-file=.env --import tsx packages/database/migrate.ts",
+    "dataset:import": "node --env-file=.env --import tsx packages/dataset-importer/cli.ts",
+    "dev:api": "node --env-file=.env --import tsx apps/api/src/main.ts",
+    "start": "node --env-file=.env apps/api/dist/main.js",
+    "test": "node --env-file=.env node_modules/vitest/vitest.mjs run apps/api/test",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome lint apps packages",
+    "build": "turbo run build",
+    "user:create": "node --env-file=.env --import tsx packages/database/provision.ts",
+    "dataset:verify": "node --env-file=.env --import tsx packages/dataset-importer/verify.ts"
+  },
+  "dependencies": {
+    "@nestjs/common": "12.7.2",
+    "@nestjs/core": "12.7.2",
+    "@nestjs/platform-express": "12.7.2",
+    "@nestjs/swagger": "12.1.3",
+    "better-auth": "1.7.30",
+    "drizzle-orm": "0.45.4",
+    "express": "5.3.0",
+    "pg": "8.23.1",
+    "pino": "10.4.0",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "ts-fsrs": "6.0.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@types/express": "5.0.6",
+    "@types/node": "24.19.5",
+    "@types/pg": "8.23.1",
+    "esbuild": "0.28.2",
+    "tsx": "4.23.16",
+    "turbo": "2.11.17",
+    "typescript": "5.9.3",
+    "vitest": "4.1.12"
+  }
+}

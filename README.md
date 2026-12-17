@@ -2,7 +2,11 @@
 
 A local archive of seven public BlackTim Notion databases for IELTS practice. The source registry includes two views of Academic Writing Task 2, both mapped to one dataset. The public repository contains the pipeline and source URLs. All data, exports, logs and reports stay local.
 
-## Local setup
+## Local application API
+
+The [backend guide](docs/backend.md) covers the TypeScript workspace, development PostgreSQL, account provisioning, HTTP examples, API contracts, migrations and verification. Run the Python pipeline separately to create the educational exports. A public clone contains no educational data. The backend reads local exports only during an operator import.
+
+## Python setup
 
 Run from the repository root with Python 3.12 or newer and uv. Browser acquisition requires Google Chrome. An existing archive can be rebuilt offline without Chrome.
 

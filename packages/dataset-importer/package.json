@@ -1,0 +1,6 @@
+{
+  "name": "@atlas/dataset-importer",
+  "private": true,
+  "type": "module",
+  "exports": "./index.ts"
+}

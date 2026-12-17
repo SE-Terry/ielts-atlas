@@ -1,0 +1,264 @@
+import { spawnSync } from "node:child_process";
+import { afterAll, beforeAll, expect, it } from "vitest";
+import { Pool } from "pg";
+import { randomUUID } from "node:crypto";
+import { writeFileSync } from "node:fs";
+import type { INestApplication } from "@nestjs/common";
+import type { Practice, Prompt } from "../../../packages/contracts";
+const admin = new Pool({ connectionString: process.env.DATABASE_URL });
+const url = new URL(String(process.env.DATABASE_URL));
+if (!["127.0.0.1", "localhost"].includes(url.hostname)) throw Error("Use local PostgreSQL");
+const database = `atlas_test_${randomUUID().replaceAll("-", "")}`;
+url.pathname = `/${database}`;
+process.env.DATABASE_URL = url.href;
+process.env.ALLOW_SIGNUP = "true";
+let app: INestApplication, base: string, cookie: string, other: string;
+let catalog: typeof import("../../../packages/dataset-importer");
+let store: typeof import("../../../packages/database");
+let data: ReturnType<typeof catalog.stage>;
+const latency: Record<string, number[]> = {};
+const origin = String(process.env.AUTH_BASE_URL);
+const password = randomUUID();
+async function login(name: string) {
+  const email = `${name}@example.test`;
+  let token = "";
+  for (const action of ["sign-up", "sign-in"]) {
+    const r = await fetch(`${base}/api/auth/${action}/email`, {
+      method: "POST",
+      headers: { origin, "content-type": "application/json" },
+      body: JSON.stringify({ name, email, password }),
+    });
+    expect(r.status, await r.clone().text()).toBe(200);
+    token = String(r.headers.get("set-cookie")).split(";")[0];
+  }
+  return token;
+}
+async function call(
+  path: string,
+  body?: unknown,
+  method = body ? "POST" : "GET",
+  status = 200,
+  session = cookie,
+) {
+  const start = performance.now();
+  const r = await fetch(`${base}/api/v1/${path}`, {
+    method,
+    headers: { origin, cookie: session, "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const json = await r.json();
+  expect(r.status, `${path} ${JSON.stringify(json).slice(0, 80)}`).toBe(status);
+  const samples = latency[path] ?? [];
+  samples.push(performance.now() - start);
+  latency[path] = samples;
+  return json;
+}
+beforeAll(async () => {
+  await admin.query(`create database ${database}`);
+  store = await import("../../../packages/database");
+  expect((await store.pool.query("select current_database() db")).rows[0].db).toBe(database);
+  await (await import("../../../packages/database/migrate")).migrate();
+  catalog = await import("../../../packages/dataset-importer");
+  data = catalog.stage();
+  await catalog.publish(data);
+  app = await (await import("../src/app")).application();
+  await app.listen(0, "127.0.0.1");
+  base = await app.getUrl();
+  cookie = await login("alice");
+  other = await login("bob");
+}, 90000);
+afterAll(async () => {
+  await app?.close();
+  await store?.pool.end();
+  await admin.query(`drop database if exists ${database}`);
+  await admin.end();
+}, 30000);
+it("rejects incompatible schemas and checks the live OpenAPI surface", async () => {
+  await expect(catalog.publish({ ...data, manifest: { ...data.manifest, schema: 999 } })).rejects.toThrow();
+  const spec = await (await fetch(`${base}/docs-json`)).json();
+  expect(JSON.stringify(spec)).not.toContain("#/$defs/");
+  expect(
+    spec.paths["/api/v1/practice/{id}/submit"].post.requestBody.content["application/json"].schema,
+  ).toBeTruthy();
+  expect(await call("supplements")).toHaveLength(
+    data.tables.documents.filter((d) => ["supplementary", "grammar and writing"].includes(d.category)).length,
+  );
+  const [topic] = await call("speaking/topics");
+  await call("bookmarks", { id: topic.id });
+  await call(`bookmarks/${topic.id}`, undefined, "DELETE");
+});
+it("protects catalog and import boundary, publishes real filters and stable pages", async () => {
+  await call("catalog/overview", undefined, "GET", 401, "");
+  await call("admin/import", {}, "POST", 404);
+  const overview = await call("catalog/overview");
+  expect(overview.entities).toEqual(data.manifest.counts);
+  for (const key of [
+    "catalog/sources",
+    "catalog/coverage",
+    "catalog/themes",
+    "catalog/question-types",
+    "catalog/modules",
+    "catalog/skills",
+    "speaking/topics",
+    "assessment/resources",
+    "assessment/exemplars",
+    "phrases",
+    "vocabulary/topics",
+    "vocabulary/levels",
+    "dictionary/search?q=test",
+  ])
+    expect((await call(key)).length).toBeGreaterThan(0);
+  await call("writing/questions?limit=500", undefined, "GET", 400);
+  const path = "writing/questions?module=Academic&task=2&ready=true";
+  const list: Prompt[] = await call(path);
+  expect(list.every((x) => x.ready && x.module === "Academic" && x.part === 2)).toBe(true);
+  expect((await call(`${path}&offset=1`))[0].id).toEqual(list[1].id);
+  const theme = list.find((x) => x.themes.length)?.themes[0];
+  expect((await call(`writing/questions?theme=${encodeURIComponent(String(theme))}`))[0].themes).toContain(
+    theme,
+  );
+  const [sample] = await call("writing/questions?samples=true");
+  expect((await call(`writing/questions/${sample.id}/sample-answers`)).length).toBeGreaterThan(0);
+  await call(`writing/questions/${sample.id}`);
+  const [res] = await call("assessment/resources");
+  await call(`assessment/resources/${res.id}`);
+});
+it("supports real cards, candidate isolation and review conflicts", async () => {
+  await call("me/preferences", { target: 7, dailyGoal: 15 }, "PUT");
+  expect((await call("me")).preferences.target).toBe(7);
+  const [candidate] = await call("vocabulary?status=multiple_candidates&level=B2");
+  expect(candidate.level).toBe("B2");
+  const senses = await call(`vocabulary/${candidate.id}/senses`);
+  expect(senses.length).toBeGreaterThan(1);
+  expect(senses.some((s: { confirmed: boolean }) => s.confirmed)).toBe(false);
+  await call(`vocabulary/${candidate.id}/learn`, { sense: senses[0].id }, "POST", 404);
+  const [unmatched] = await call("vocabulary?status=unmatched");
+  expect(await call(`vocabulary/${unmatched.id}/senses`)).toEqual([]);
+  const [entry] = await call("vocabulary?status=exact_match");
+  expect((await call(`vocabulary/${entry.id}/senses`))[0].confirmed).toBe(true);
+  await call(`vocabulary/${entry.id}`);
+  await call(`vocabulary/${entry.id}/learn`, { sense: entry.sense_id });
+  expect(await call("vocabulary/reviews/due")).toHaveLength(1);
+  const path = `vocabulary/${entry.id}/review`;
+  const card = await call(path, { grade: 3, expectedReviews: 0 });
+  expect(card.state.reps).toBe(1);
+  await call(path, { grade: 3, expectedReviews: 0 }, "POST", 409);
+  expect(await call("vocabulary/reviews/history")).toHaveLength(1);
+  expect(await call("vocabulary/reviews/history", undefined, "GET", 200, other)).toHaveLength(0);
+});
+it("keeps drafts private, finalizes once and preserves sessions across revisions", async () => {
+  const [w] = await call("writing/questions?ready=true");
+  await call("bookmarks", { id: w.id });
+  await call("bookmarks", { id: w.id });
+  const s: Practice = await call("practice", { skill: "writing", selection: [{ id: w.id }] });
+  const path = `practice/${s.id}`;
+  await call(path, undefined, "GET", 404, other);
+  const answer = { kind: "written", responses: ["My test response"] };
+  await call(`${path}/draft`, answer, "PUT");
+  await call(`${path}/submit`, answer, "POST", 404, other);
+  const result = await call(`${path}/submit`, answer);
+  expect(result.words).toBe(3);
+  expect(result.evaluation).toBe("unassessed");
+  await call(`${path}/submit`, answer, "POST", 409);
+  expect((await catalog.publish(data)).reused).toBe(true);
+  const modified = structuredClone(data);
+  modified.v = "test-update";
+  const body = (await call(path)).content[0].body;
+  for (const row of modified.tables.canonical) if (row.body === body) row.body = "Changed in isolated test";
+  await catalog.publish(modified);
+  expect((await call(path)).content[0].body).toBe(body);
+  expect((await call(`writing/questions/${w.id}`)).body).not.toBe(body);
+  expect(await call("bookmarks")).toHaveLength(1);
+  expect(await call("bookmarks", undefined, "GET", 200, other)).toHaveLength(0);
+  expect((await call("progress/vocabulary")).reviews).toBe(1);
+  const broken = { ...modified, v: "broken" };
+  broken.tables.prompts[0].source = "missing";
+  await expect(catalog.publish(broken)).rejects.toThrow();
+  expect((await call("catalog/overview")).version).toBe(modified.v);
+  await catalog.publish(data);
+  const [speaker] = await call("speaking/questions?part=1&ready=true");
+  const talk = await call("practice", { skill: "speaking", selection: [{ id: speaker.id }] });
+  await call(`practice/${talk.id}/submit`, answer);
+  expect(await call("progress/skills")).toHaveLength(2);
+}, 60000);
+it("protects objective answers, serves authorized pages and byte ranges", async () => {
+  for (const skill of ["listening", "reading"]) {
+    const path = skill === "listening" ? "listening/exercises" : "reading/tests";
+    const choices = await call(path);
+    const item = skill === "listening" ? choices.find((x: { page: number }) => x.page === 11) : choices[0];
+    const detail = await call(`${path}/${item.id}`);
+    const s = await call("practice", { skill, selection: [{ id: item.id }] });
+    const active = await call(`practice/${s.id}`);
+    expect(JSON.stringify(active)).not.toMatch(/"(answer|transcript|key_text|explanation)":/);
+    const first = active.content[0];
+    const position = first.groups[0].items[0];
+    const key = data.tables.items.find((x) => x.id === position.id);
+    const input = {
+      kind: "objective",
+      answers: { [position.id]: { kind: "text", value: skill === "listening" ? "language" : key?.answer } },
+    };
+    const result = await call(`practice/${s.id}/submit`, input);
+    expect(result.result.raw).toBe(1);
+    expect(result.result.maximum).toBe(skill === "listening" ? first.groups[0].items.length : 40);
+    const url = `${base}/api/v1/assets/${first.asset}/content`;
+    const image = await fetch(`${url}?page=${first.page}`, { headers: { cookie } });
+    expect(image.headers.get("content-type")).toContain("image/png");
+    expect((await image.arrayBuffer()).byteLength).toBeGreaterThan(1000);
+    expect((await fetch(url, { headers: { cookie } })).status).toBe(404);
+    if (skill === "listening") {
+      expect(result.result.transcripts).toHaveLength(1);
+      const audio = await fetch(`${base}/api/v1/assets/${detail.audio}/content`, {
+        headers: { cookie, range: "bytes=5-12" },
+      });
+      expect(audio.status).toBe(206);
+      expect((await audio.arrayBuffer()).byteLength).toBe(8);
+    }
+  }
+  await call("assets/missing", undefined, "GET", 404);
+  await call("assets/..%2Fsecret", undefined, "GET", 400);
+  const blocked = data.tables.assets.find((x) => x.delivery === "blocked");
+  await call(`assets/${blocked?.id}`, undefined, "GET", 404);
+}, 20000);
+it("provisions through the local operator CLI and revokes login on logout", async () => {
+  const email = "operator-test@example.test";
+  const result = spawnSync(
+    process.execPath,
+    ["--import", "tsx", "packages/database/provision.ts", email, "Local"],
+    { input: password, env: { ...process.env, DATABASE_URL: url.href, ALLOW_SIGNUP: "false" } },
+  );
+  expect(result.status).toBe(0);
+  const request = await fetch(`${base}/api/auth/sign-in/email`, {
+    method: "POST",
+    headers: { origin, "content-type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+  expect(request.status).toBe(200);
+  const session = String(request.headers.get("set-cookie")).split(";")[0];
+  expect((await call("me", undefined, "GET", 200, session)).email).toBe(email);
+  const out = await fetch(`${base}/api/auth/sign-out`, {
+    method: "POST",
+    headers: { origin, cookie: session, "content-type": "application/json" },
+    body: "{}",
+  });
+  expect(out.status).toBe(200);
+  await call("me", undefined, "GET", 401, session);
+}, 20000);
+it("measures authenticated local requests", async () => {
+  const stats: Record<string, number> = {};
+  for (const path of [
+    "catalog/overview",
+    "writing/questions?ready=true",
+    "vocabulary?prefix=ab",
+    "listening/exercises",
+    "progress/skills",
+  ]) {
+    for (let i = 0; i < 11; i++) await call(path);
+    stats[path] = Number(
+      latency[path]
+        .slice(-11)
+        .sort((a, b) => a - b)[5]
+        .toFixed(2),
+    );
+  }
+  writeFileSync("reports/phase3-latency.json", JSON.stringify(stats, null, 2));
+});

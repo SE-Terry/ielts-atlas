@@ -1,0 +1,8 @@
+{
+  "name": "@atlas/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/main.ts --bundle --platform=node --format=esm --packages=external --target=node24 --outfile=dist/main.js"
+  }
+}
