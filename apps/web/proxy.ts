@@ -17,8 +17,12 @@ function tooMany(seconds: number, api: boolean) {
 //    still verifies the session with the API).
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
-  const client = classify(request.headers.get("x-forwarded-for"));
+  const client = classify(request.headers.get("x-forwarded-for"), request.headers.get("x-atlas-edge"));
   const api = pathname.startsWith("/api/");
+  // Public traffic must come through the front door, which identifies each visitor.
+  const front = process.env.ATLAS_PUBLIC_URL;
+  if (client.kind === "public" && front)
+    return new NextResponse(null, { status: 308, headers: { Location: new URL(pathname + search, front).toString() } });
   const bucket = client.kind === "public" ? "public" : `${client.kind}:${client.ip}`;
 
   const wait = hit(`req:${bucket}`, LIMITS.requests[client.kind], LIMITS.requests.windowMs);
@@ -31,14 +35,14 @@ export function proxy(request: NextRequest) {
   const forwarded = new Headers(request.headers);
   forwarded.set("x-atlas-client-ip", client.ip);
   forwarded.delete("x-real-ip");
+  forwarded.delete("x-atlas-edge");
   if (api) return NextResponse.next({ request: { headers: forwarded } });
 
   const signedIn = SESSION.some((name) => request.cookies.has(name));
   if (pathname !== "/login" && !signedIn) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    url.search = pathname === "/" ? "" : `?next=${encodeURIComponent(pathname + search)}`;
-    return NextResponse.redirect(url);
+    // Relative, so it stays on whichever host the visitor used (tailnet name or front door).
+    const target = pathname === "/" ? "/login" : `/login?next=${encodeURIComponent(pathname + search)}`;
+    return new NextResponse(null, { status: 307, headers: { Location: target } });
   }
   // Pass the requested path to server layouts so an expired session can return here.
   forwarded.set("x-atlas-path", pathname + search);

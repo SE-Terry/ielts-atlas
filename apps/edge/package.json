@@ -1,0 +1,9 @@
+{
+  "name": "@atlas/edge",
+  "private": true,
+  "type": "module",
+  "description": "Vercel front door: gives IELTS Atlas a public domain and forwards to the home server with a signed visitor address.",
+  "dependencies": {
+    "@vercel/functions": "^4.0.3"
+  }
+}

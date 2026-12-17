@@ -9,6 +9,8 @@ Wants=atlas-api.service
 Type=simple
 WorkingDirectory=%h/Project/ielts-atlas/apps/web
 Environment=NODE_ENV=production
+# Front-door secret and public URL (git-ignored; see docs/tailnet-access.md).
+EnvironmentFile=-%h/Project/ielts-atlas/.env.web
 ExecStart=/usr/bin/node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3000
 Restart=on-failure
 RestartSec=3
