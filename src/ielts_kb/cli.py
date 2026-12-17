@@ -44,16 +44,20 @@ def status():
 
 
 @app.command()
-def import_notion(input: Annotated[Path, typer.Option(exists=True)]):
-    ingest(input, storage.K)
+def import_notion(
+    input: Annotated[Path, typer.Option(exists=True)], dataset: str = storage.K
+):
+    if dataset not in storage.cfg["blacktim"]:
+        raise typer.BadParameter("Unknown dataset")
+    ingest(input, dataset)
 
 
 @app.command()
-def acquire(source: str = "blacktim", dataset: str = storage.K, resume: bool = False):
-    if dataset != storage.K or source != "blacktim":
-        raise typer.BadParameter("Academic Writing Task 2 only")
+def acquire(source: str = "blacktim", dataset: str = "all", resume: bool = False):
+    if dataset not in ["all", *storage.cfg["blacktim"]] or source != "blacktim":
+        raise typer.BadParameter("Unknown BlackTim dataset")
     try:
-        collect([dataset])
+        collect(list(storage.cfg["blacktim"]) if dataset == "all" else [dataset])
     except KeyboardInterrupt:
         raise typer.Exit(130)
 
@@ -68,4 +72,5 @@ def run():
 def inspect():
     from ielts_kb.normalization import read_browser
 
-    print(read_browser(storage.K)[1])
+    for k in storage.cfg["blacktim"]:
+        print(k, read_browser(k)[1])

@@ -68,7 +68,10 @@ def make(k, fields, raw, ts, rid=None, db=None, body=None, files=None, url=None)
         return Vocabulary(
             **args,
             cefr_level=k.upper(),
-            word=get("word", "name", "title"),
+            word=get("word", "phrase", "baseword", "name", "title"),
+            is_new={"yes": True, "no": False, "true": True, "false": False}.get(
+                (get("new") or "").lower()
+            ),
             base_word=get("baseword"),
             guideword=get("guideword"),
             part_of_speech=get("partofspeech", "pos"),
@@ -83,7 +86,9 @@ def make(k, fields, raw, ts, rid=None, db=None, body=None, files=None, url=None)
     args.update(
         keywords=multi("keywords"),
         report_date_raw=date,
-        question=get("question", "topic", "title"),
+        question=get("text", "question", "questions", "title")
+        if k == "speaking"
+        else get("question", "topic", "title"),
     )
     if date:
         for fmt in ("@%B %d, %Y", "%Y-%m-%d", "%B %d, %Y"):
@@ -93,12 +98,24 @@ def make(k, fields, raw, ts, rid=None, db=None, body=None, files=None, url=None)
             except ValueError:
                 pass
     if k == "speaking":
+        part = number("part")
+        topic = get("theme", "topic")
+        text = args["question"] or ""
+        # Preserve complete Text separately, including headings and cue instructions.
+        lines = [
+            line.strip()
+            for line in re.split(r"\n|(?<=\?)(?=Q\d+:)", text)
+            if "?" in line or re.match(r"^(?:\d+ )?(?:What|Do|Should) ", line)
+        ]
         return Speaking(
             **args,
-            part=number("part"),
-            topic=get("topic"),
-            cue_card=get("cuecard"),
-            follow_up_questions=(get("followupquestions") or "").splitlines(),
+            part=part,
+            topic=topic,
+            years=multi("year"),
+            questions=lines if part in (1, 3) else [],
+            cue_card=get("cuecard") or (text if part == 2 else None),
+            follow_up_questions=(get("followupquestions") or "").splitlines()
+            or (lines if part == 3 else []),
         )
     return Writing(
         **args,
@@ -119,6 +136,9 @@ def read_browser(k):
     order = []
     query_counts = {}
     page_sizes = []
+    templates = set()
+    grouped = {}
+    group_counts = {}
     pending_files = []
     for f in sorted(Path("data/raw/blacktim", k).glob("*"), key=stamp):
         if f.name.startswith("dom"):
@@ -127,6 +147,17 @@ def read_browser(k):
         rm = d.get("recordMap", {})
         expected = d.get("result", {}).get("sizeHint", expected)
         for reducer in d.get("result", {}).get("reducerResults", {}).values():
+            if "blockResults" in reducer and not reducer.get("hasMore"):
+                for group, result in reducer["blockResults"].items():
+                    grouped.setdefault(group, set()).update(result.get("blockIds", []))
+                    count = (
+                        reducer.get("aggregationResults", {})
+                        .get(group, {})
+                        .get("aggregationResult", {})
+                        .get("value")
+                    )
+                    if isinstance(count, int):
+                        group_counts[group] = count
             if "blockIds" in reducer:
                 order.extend(reducer["blockIds"])
                 page_sizes.append(len(reducer["blockIds"]))
@@ -138,6 +169,9 @@ def read_browser(k):
                 schema[id] = s
         for id, v in rm.get("block", {}).items():
             b = v["value"].get("value", {})
+            if b.get("is_template"):
+                templates.add(id)
+                continue
             if b.get("alive"):
                 blocks[id] = b
                 refs.setdefault(id, []).append(str(f))
@@ -177,15 +211,38 @@ def read_browser(k):
         try:
             row = make(k, props, raw, stamp(Path(refs[id][0])), id, db, body)
             rows[row.id] = (row, refs[id])
+            # Notion can hydrate all remaining group members in a separate sync response.
+            if k in {"general-training", "speaking"}:
+                group = (
+                    f"multi_select:{row.task if k == 'general-training' else row.part}"
+                )
+                if group in grouped:
+                    grouped[group].add(id)
         except (ValueError, TypeError, IndexError) as e:
             errors.append([id, str(e)[:250]])
+    group_complete = bool(
+        grouped
+        and grouped.keys() == group_counts.keys()
+        and all(len(ids) == group_counts[name] for name, ids in grouped.items())
+        and len(set.union(*grouped.values())) == expected
+    )
     return rows, {
+        "excluded_templates": sorted(templates),
+        "group_counts": group_counts,
+        "group_sizes": {g: len(v) for g, v in grouped.items()},
+        "schema": {
+            db: {key: prop["name"] for key, prop in props.items()}
+            for db, props in schema.items()
+        },
         "expected": expected,
         "flat_page_sizes": page_sizes,
         "flat_unique_ids": len(set(order)),
         "pending_files": pending_files,
         "repeated_table_ids": sum(n > 1 for n in query_counts.values()),
-        "exhausted": bool(exhausted and expected == len(rows) == len(set(order))),
+        "exhausted": bool(
+            (group_complete or (exhausted and expected == len(set(order))))
+            and expected == len(rows)
+        ),
         "missing_ids": sorted(set(missing)),
         "errors": errors,
         "missing_bodies": len(set(missing)),

@@ -10,7 +10,9 @@ from ielts_kb.normalization import make, stamp
 
 
 def ingest(path, dataset=None):
-    for f in sorted(path.rglob("*") if path.is_dir() else [path]):
+    if path.is_dir() and (path / dataset).is_dir():
+        path = path / dataset
+    for f in sorted(path.iterdir() if path.is_dir() else [path]):
         if f.suffix.lower() in (".zip", ".csv"):
             save(
                 Path("data/raw/notion-exports") / (dataset or "auto"),
@@ -35,20 +37,41 @@ def members(data, name):
 def exported(k, rows, stats):
     # Use the original numeric property and prompt together when CSV omits page UUIDs.
     def key(raw, title):
-        num = raw.get("Id", raw.get("ID", raw.get("DFlx")))
+        num = raw.get("Id", raw.get("ID", raw.get("DFlx", raw.get("x=^\\"))))
         if isinstance(num, list):
             num = num[0][0]
         return str(num), " ".join(title.split())
 
-    known = {key(row.raw_properties, row.question): id for id, (row, _) in rows.items()}
-    for f in Path("data/raw/notion-exports", k).glob("*"):
+    known = {
+        key(row.raw_properties, getattr(row, "question", None) or row.word): id
+        for id, (row, _) in rows.items()
+    }
+    for f in sorted(Path("data/raw/notion-exports", k).glob("*")):
         files = dict(members(f.read_bytes(), f.name[:-65]))
         for name, data in files.items():
             if not name.lower().endswith(".csv"):
                 continue
             reader = csv.DictReader(io.StringIO(data.decode("utf-8-sig")))
-            if not {"Topic", "Question", "Title"}.intersection(reader.fieldnames or []):
+            if not {
+                "Topic",
+                "Question",
+                "Title",
+                "Base Word",
+                "Word",
+                "Phrase",
+                "\ufeffBase Word",
+                "Questions",
+                "Text",
+            }.intersection(reader.fieldnames or []):
                 stats["errors"].append([name, "No question column"])
+                continue
+            if len(k) == 2 and not {
+                "Base Word",
+                "Word",
+                "Phrase",
+                "\ufeffBase Word",
+            }.intersection(reader.fieldnames):
+                stats["errors"].append([name, "Wrong vocabulary export"])
                 continue
             for i, raw in enumerate(reader, 2):
                 ref = f"{f}#{name}:{i}"
@@ -62,7 +85,7 @@ def exported(k, rows, stats):
                     if rid and re.fullmatch("[0-9a-f]{32}", rid):
                         rid = str(uuid.UUID(rid))
                     row = make(k, raw, raw, stamp(f), rid, url=url)
-                    match = key(raw, row.question)
+                    match = key(raw, getattr(row, "question", None) or row.word)
                     id = (
                         known.get(match, row.id)
                         if not rid and match[0] != "None"
@@ -79,7 +102,9 @@ def exported(k, rows, stats):
                             continue
                         if (rid and rid.replace("-", "") in md) or body.decode(
                             "utf-8-sig"
-                        ).splitlines()[:1] == ["# " + row.question]:
+                        ).splitlines()[:1] == [
+                            "# " + (getattr(row, "question", None) or row.word)
+                        ]:
                             text = body.decode("utf-8-sig")
                             if text not in row.body:
                                 row.body.append(text)

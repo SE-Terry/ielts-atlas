@@ -37,6 +37,8 @@ class Writing(Question):
 class Speaking(Question):
     part: Literal[1, 2, 3]
     topic: str | None = None
+    years: list[str] = []
+    questions: list[str] = []
     cue_card: str | None = None
     follow_up_questions: list[str] = []
 
@@ -44,6 +46,7 @@ class Speaking(Question):
 class Vocabulary(Record):
     cefr_level: Literal["B1", "B2", "C1", "C2"]
     word: str = Field(min_length=1)
+    is_new: bool | None = None
     base_word: str | None = None
     guideword: str | None = None
     part_of_speech: str | None = None

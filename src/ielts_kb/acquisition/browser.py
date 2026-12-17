@@ -39,23 +39,37 @@ def fetch(browser, k, url, nested=False):
             "queryCollection",
             "loadCachedPageChunkV2",
             "syncRecordValues",
+            "syncRecordValuesSpaceInitial",
             "loadPageChunk",
         ):
             return
         if r.status != 200:
-            log(k, error=r.status)
+            log(k, error=r.status, retry_after=r.headers.get("retry-after"))
             state["error"] = r.status
             return
         try:
             data = r.body()
             d = json.loads(data)
+            for obj in d.get("recordMap", {}).get("collection", {}).values():
+                schema = obj["value"].get("value", {}).get("schema", {})
+                if schema:
+                    log(k, schema={v["name"]: v["type"] for v in schema.values()})
+            if name == "syncRecordValuesSpaceInitial" and not any(
+                obj["value"].get("value", {}).get("parent_table") == "collection"
+                for obj in d.get("recordMap", {}).get("block", {}).values()
+            ):
+                return
             save(folder, name, data)
             result = d.get("result", {})
             if result.get("sizeHint"):
                 state["expected"] = result["sizeHint"]
             for id, obj in d.get("recordMap", {}).get("block", {}).items():
                 v = obj["value"].get("value", {})
-                if v.get("parent_table") == "collection" and v.get("alive"):
+                if (
+                    v.get("parent_table") == "collection"
+                    and v.get("alive")
+                    and not v.get("is_template")
+                ):
                     ids.add(id)
             log(k, response=name, count=len(ids), **state)
         except (ValueError, TypeError, KeyError, Error) as e:
@@ -65,16 +79,7 @@ def fetch(browser, k, url, nested=False):
     try:
         r = page.goto(url, wait_until="domcontentloaded", timeout=45000)
         log(k, url=url, status=r.status, retry_after=r.headers.get("retry-after"))
-        if r.status == 429:
-            page.wait_for_timeout(60000 if os.getenv("SHOW_BROWSER") else 15000)
-            if not ids:
-                log(k, title=page.title(), error="rate limited")
-                return (
-                    int(r.headers.get("retry-after") or 0)
-                    if r.headers.get("retry-after", "").isdigit()
-                    else 0
-                )
-        elif r.status != 200:
+        if r.status != 200:
             return False
         if nested:
             page.wait_for_timeout(5000)
@@ -89,7 +94,7 @@ def fetch(browser, k, url, nested=False):
                 return True
             idle = idle + 1 if prev == len(ids) else 0
             prev = len(ids)
-            if idle >= 6:
+            if idle >= (8 if ids else 24):
                 break
             more = page.get_by_text("Load more", exact=True)
             if more.count() and more.first.is_visible():
@@ -98,7 +103,12 @@ def fetch(browser, k, url, nested=False):
                 page.evaluate(
                     "document.querySelectorAll('.notion-scroller').forEach(x=>x.scrollTop=x.scrollHeight)"
                 )
-        log(k, error="stalled", count=len(ids))
+        log(
+            k,
+            error="stalled",
+            count=len(ids),
+            end=page.locator("body").inner_text()[-150:],
+        )
     except Error as e:
         log(k, error=str(e)[:200])
     finally:
@@ -106,36 +116,55 @@ def fetch(browser, k, url, nested=False):
     return False
 
 
+def cooldown():
+    from email.utils import parsedate_to_datetime
+
+    path = Path("logs/events.jsonl")
+    if not path.exists():
+        return
+    until = 0
+    for line in path.read_text().splitlines():
+        event = json.loads(line)
+        wait = event.get("retry_after") or (
+            "120" if 429 in (event.get("error"), event.get("status")) else "15"
+        )
+        deadline = (
+            event["time"] + int(wait)
+            if wait.isdigit()
+            else parsedate_to_datetime(wait).timestamp()
+        )
+        until = max(until, deadline)
+    time.sleep(max(0, until - time.time()))
+
+
 def collect(keys):
     from ielts_kb.normalization import read_browser
 
+    work = {}
+    for k in keys:
+        _, stats = read_browser(k)
+        if not stats["exhausted"] or stats["missing_ids"]:
+            work[k] = stats
+    if not work:
+        return
     with sync_playwright() as p:
         engine = p.chromium.launch(
             channel="chrome", headless=not os.getenv("SHOW_BROWSER")
         )
         b = engine.new_context()
-        for k in keys:
-            _rows, stats = read_browser(k)
+        for k, stats in work.items():
             if not stats["exhausted"]:
-                for attempt in range(3):
-                    url = cfg["alternate" if attempt != 1 else "blacktim"][k]
-                    result = fetch(b, k, url)
-                    if result is True:
-                        break
-                    if attempt < 2:
-                        time.sleep(max(int(result), 90 * 2**attempt))
-                _rows, stats = read_browser(k)
+                cooldown()
+                fetch(b, k, cfg["alternate"].get(k, cfg["blacktim"][k]))
+                _, stats = read_browser(k)
             if stats["exhausted"]:
                 for rid in stats["missing_ids"]:
-                    time.sleep(12)
-                    if (
-                        fetch(
-                            b,
-                            k,
-                            "https://blacktim.notion.site/" + rid.replace("-", ""),
-                            True,
-                        )
-                        is not True
+                    cooldown()
+                    if not fetch(
+                        b,
+                        k,
+                        "https://blacktim.notion.site/" + rid.replace("-", ""),
+                        True,
                     ):
                         break
         engine.close()
