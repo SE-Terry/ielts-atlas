@@ -2,7 +2,8 @@
 import type { Preferences } from "@atlas/contracts";
 import { useEffect, useId, useState } from "react";
 import { messageOf } from "@/lib/api";
-import { useMe, useSavePreferences } from "@/lib/queries";
+import { useAIPreferences, useMe, useSaveAIPreferences, useSavePreferences } from "@/lib/queries";
+import { CloudDisclosure } from "@/components/ai/request";
 import { Button, Failure, Input, Label, PageHeader, SectionTitle, Select, Skeleton, cx } from "@/components/ui";
 
 const skillList = ["writing", "speaking", "reading", "listening"] as const;
@@ -22,6 +23,7 @@ export function Settings() {
         {me.isPending ? <Skeleton className="h-96" /> : me.error ? <Failure message={messageOf(me.error)} retry={() => me.refetch()} /> : <StudyForm initial={me.data.preferences} name={me.data.name} email={me.data.email} />}
         <Display />
       </div>
+      <AISettings />
     </>
   );
 }
@@ -190,6 +192,46 @@ function Display() {
           Some people believe that unpaid community service should be a compulsory part of high school programmes.
         </p>
       </fieldset>
+    </section>
+  );
+}
+
+function AISettings() {
+  const prefs = useAIPreferences();
+  const save = useSaveAIPreferences();
+  const [agree, setAgree] = useState(false);
+  if (!prefs.data?.enabled) return null;
+  const p = prefs.data;
+  const both = p.providers.gemini && p.providers.local;
+  return (
+    <section id="ai" aria-labelledby="ai-title" className="mt-12 max-w-3xl space-y-4">
+      <SectionTitle id="ai-title">AI feedback</SectionTitle>
+      <p className="text-sm">
+        Current setting:{" "}
+        <strong>{p.cloudConsent && p.mode === "dual" ? "two reviewers (local AI and Google Gemini)" : "local AI reviewer only"}</strong>
+        {p.consentAt ? <span className="text-ink-muted"> · agreed {new Date(p.consentAt).toLocaleDateString()}</span> : null}
+      </p>
+      {both ? <CloudDisclosure /> : null}
+      {p.cloudConsent ? (
+        <Button busy={save.isPending} onClick={() => save.mutate({ mode: "local", cloudConsent: false })}>
+          Use the local reviewer only (stop sending work to Google)
+        </Button>
+      ) : both ? (
+        <div className="space-y-3">
+          <label className="flex cursor-pointer items-start gap-3 text-sm">
+            <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-1 size-4 accent-[var(--primary)]" />
+            I agree to send my Writing answers to Google Gemini for review.
+          </label>
+          <Button variant="primary" disabled={!agree} busy={save.isPending} onClick={() => save.mutate({ mode: "dual", cloudConsent: true })}>
+            Use two reviewers
+          </Button>
+        </div>
+      ) : null}
+      {save.error ? (
+        <p role="alert" className="text-sm text-wrong">
+          {messageOf(save.error)}
+        </p>
+      ) : null}
     </section>
   );
 }

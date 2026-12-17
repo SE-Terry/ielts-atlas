@@ -1,0 +1,78 @@
+import { z } from "zod";
+
+/**
+ * AI configuration, read from the server-side environment only (the API and the
+ * assessment worker load `.env` and the git-ignored, mode-600 `.env.ai`). The web server
+ * and the Vercel front door never see these values. Every limit has a safe default, so a
+ * missing variable never means "unlimited".
+ */
+const flag = z.enum(["true", "false"]).default("false").transform((v) => v === "true");
+const positive = (fallback: number) => z.coerce.number().positive().default(fallback);
+const count = (fallback: number) => z.coerce.number().int().min(0).default(fallback);
+
+/** Local inference must stay on this machine: only loopback hosts are accepted. */
+const loopbackUrl = z
+  .url()
+  .refine((u) => ["127.0.0.1", "localhost", "[::1]"].includes(new URL(u).hostname), "LOCAL_AI_BASE_URL must be a loopback address");
+
+export const aiConfigSchema = z.object({
+  AI_ENABLED: flag,
+  AI_ASSESSMENT_DEFAULT_MODE: z.enum(["dual", "local", "cloud"]).default("dual"),
+  AI_ASSESSMENT_EXPECTED_MINUTES_MIN: count(5),
+  AI_ASSESSMENT_EXPECTED_MINUTES_MAX: count(15),
+
+  GEMINI_ENABLED: flag,
+  GEMINI_API_KEY: z.string().min(20).optional(),
+  GEMINI_BASE_URL: z.url().default("https://generativelanguage.googleapis.com/v1beta"),
+  GEMINI_API_REVISION: z.string().default("2026-05-20"),
+  GEMINI_ASSESSMENT_MODEL: z.string().default("gemini-4-hydrogen"),
+  GEMINI_RECONCILIATION_MODEL: z.string().default("gemini-4-hydrogen"),
+  GEMINI_FAST_MODEL: z.string().default("gemini-3.5-flash-lite"),
+  GEMINI_THINKING_LEVEL: z.enum(["low", "medium", "high"]).default("medium"),
+  GEMINI_MAX_CONCURRENT_REQUESTS: count(2),
+  GEMINI_TIMEOUT_MS: count(300_000),
+
+  LOCAL_AI_ENABLED: flag,
+  LOCAL_AI_BASE_URL: loopbackUrl.default("http://127.0.0.1:11434/v1"),
+  LOCAL_AI_MODEL: z.string().default("qwen4-ielts-64k"),
+  LOCAL_AI_FAST_MODEL: z.string().optional(),
+  LOCAL_AI_MAX_CONCURRENT_REQUESTS: count(1),
+  LOCAL_AI_TIMEOUT_MS: count(1_800_000),
+
+  AI_CROSS_REVIEW_ENABLED: flag.default(true),
+  AI_DISAGREEMENT_THRESHOLD: positive(1.0),
+  AI_MAX_CROSS_REVIEW_ROUNDS: count(1),
+  AI_MAX_REPAIR_ATTEMPTS: count(1),
+
+  AI_DAILY_BUDGET_USD: positive(2),
+  AI_MONTHLY_BUDGET_USD: positive(20),
+  AI_USER_DAILY_ASSESSMENT_LIMIT: count(6),
+  AI_USER_MAX_PENDING_ASSESSMENTS: count(2),
+  AI_USER_DAILY_TUTOR_MESSAGES: count(60),
+  AI_MAX_ESSAY_WORDS: count(1200),
+
+  AI_WORKER_CONCURRENCY: count(2),
+  AI_JOB_LEASE_SECONDS: count(120),
+  AI_JOB_MAX_ATTEMPTS: count(4),
+
+  AI_STORAGE_PATH: z.string().default("/mnt/data/ielts-atlas"),
+  /** Test only: "scripted" replaces both providers with deterministic fakes (refused unless the database is a test database). */
+  AI_TEST_PROVIDERS: z.enum(["none", "scripted"]).default("none"),
+  /** Per-model prices, USD per 1M tokens, overriding the built-in table (JSON). */
+  AI_PRICING_JSON: z.string().optional(),
+});
+
+export type AIConfig = z.infer<typeof aiConfigSchema>;
+
+let cached: AIConfig | undefined;
+export function aiConfig(env: NodeJS.ProcessEnv = process.env): AIConfig {
+  if (env === process.env && cached) return cached;
+  const parsed = aiConfigSchema.safeParse(env);
+  if (!parsed.success) {
+    // Never echo values: they may include the API key.
+    const fields = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
+    throw new Error(`Invalid AI configuration (${fields})`);
+  }
+  if (env === process.env) cached = parsed.data;
+  return parsed.data;
+}

@@ -1,0 +1,231 @@
+import { randomUUID } from "node:crypto";
+import { Pool } from "pg";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+
+// A throwaway database per run, like apps/api/test/http.test.ts. Never the live database.
+const admin = new Pool({ connectionString: process.env.DATABASE_URL });
+const url = new URL(String(process.env.DATABASE_URL));
+if (!["127.0.0.1", "localhost"].includes(url.hostname)) throw Error("Use local PostgreSQL");
+const database = `atlas_test_${randomUUID().replaceAll("-", "")}`;
+url.pathname = `/${database}`;
+process.env.DATABASE_URL = url.href;
+
+let store: typeof import("../../database");
+let q: typeof import("../queue");
+let orch: typeof import("../orchestrator");
+let w: typeof import("../worker");
+let cfg: import("../config").AIConfig;
+let owner: string;
+let session: string;
+
+beforeAll(async () => {
+  await admin.query(`create database ${database}`);
+  store = await import("../../database");
+  await (await import("../../database/migrate")).migrate();
+  q = await import("../queue");
+  orch = await import("../orchestrator");
+  w = await import("../worker");
+  cfg = (await import("../config")).aiConfigSchema.parse({ AI_JOB_MAX_ATTEMPTS: "3", AI_JOB_LEASE_SECONDS: "30" });
+  const { sql, rows } = store;
+  owner = randomUUID();
+  await rows(sql`insert into "user"(id, name, email, "emailVerified", "createdAt", "updatedAt") values(${owner}, 'Test', ${`${owner}@example.test`}, true, now(), now())`);
+  await rows(sql`insert into versions(v, manifest) values('test-v', '{}') on conflict do nothing`);
+  const [p] = await rows<{ id: string }>(sql`insert into practices(owner, v, skill, mode, status) values(${owner}, 'test-v', 'writing', 'individual', 'completed') returning id`);
+  session = p.id;
+}, 60_000);
+afterAll(async () => {
+  await store?.pool.end();
+  await admin.query(`drop database if exists ${database} with (force)`);
+  await admin.end();
+});
+
+async function newJob(mode: "dual" | "local" | "cloud" = "dual") {
+  const { sql, rows } = store;
+  const [rev] = await rows<{ id: string }>(sql`
+    insert into submission_revisions(owner, session_id, ordinal, skill, prompt_id, prompt, response, words, checksum)
+    values(${owner}, ${session}, 0, 'writing', 'p1', '{"question":"Q"}', 'An essay.', 2, ${randomUUID()}) returning id`);
+  const [job] = await rows<{ id: string }>(sql`
+    insert into assessment_jobs(owner, revision_id, skill, mode, status, rubric_version, prompt_version)
+    values(${owner}, ${rev.id}, 'writing', ${mode}, 'queued', 'r1', 'p1') returning id`);
+  return job.id;
+}
+
+type Seen = { role: string; context: unknown };
+function handlers(opts: { available?: ("gemini" | "local")[]; cross?: boolean } = {}): import("../orchestrator").Handlers {
+  return {
+    available: async () => opts.available ?? ["gemini", "local"],
+    prepare: async () => ({ rubric: "r1" }),
+    disagreement: () => ({ crossReview: opts.cross ?? false, reasons: opts.cross ? ["bands differ by 1.0"] : [] }),
+    consolidator: (_job, avail) => (avail.includes("gemini") ? "gemini" : "local"),
+    outcome: (_job, _c, okCount) => (okCount === 2 ? "completed" : "partially_completed"),
+  };
+}
+
+function executors(seen: Seen[], behaviour: Partial<Record<string, () => Promise<unknown>>> = {}) {
+  const make = (): import("../worker").Executor => async (run, job) => {
+    seen.push({ role: run.role, context: job.context });
+    const custom = behaviour[run.role];
+    if (custom) return { output: await custom() };
+    return { output: { role: run.role }, model: "mock" };
+  };
+  return { review: make(), cross: make(), consolidate: make() };
+}
+
+function must<T>(value: T | null): T {
+  if (value === null) throw new Error("expected a claimed run");
+  return value;
+}
+
+async function runUntil(jobId: string, _worker: ReturnType<typeof import("../worker").startWorker>, terminal: string[], ms = 15_000) {
+  const start = Date.now();
+  for (;;) {
+    const [job] = await store.rows<{ status: string }>(store.sql`select status from assessment_jobs where id = ${jobId}`);
+    if (terminal.includes(job.status)) return job.status;
+    if (Date.now() - start > ms) throw new Error(`job stuck in ${job.status}`);
+    await new Promise((r) => setTimeout(r, 100));
+  }
+}
+
+beforeEach(async () => {
+  const open = await store.rows<{ id: string }>(store.sql`select id from assessment_jobs where status not in ('completed','completed_with_uncertainty','partially_completed','failed','cancelled')`);
+  for (const j of open) await q.cancelJob(j.id);
+});
+
+describe("assessment queue", () => {
+  it("runs both independent reviews, consolidates, and notifies", async () => {
+    const id = await newJob();
+    const seen: Seen[] = [];
+    const worker = w.startWorker({ config: cfg, handlers: handlers(), executors: executors(seen), limits: { gemini: 2, local: 1 }, pollMs: 50 });
+    expect(await runUntil(id, worker, ["completed"])).toBe("completed");
+    await worker.stop();
+    const runs = await q.runsOf(id);
+    expect(runs.map((r) => `${r.role}:${r.status}`).sort()).toEqual(["consolidate:completed", "review:gemini:completed", "review:local:completed"]);
+    const events = await store.rows<{ stage: string; status: string }>(store.sql`select stage, status from assessment_events where job_id = ${id} order by id`);
+    expect(events.map((e) => e.stage)).toEqual(expect.arrayContaining(["preparing", "review:gemini", "review:local", "consolidating", "ready"]));
+    const notes = await store.rows(store.sql`select kind from notifications where job_id = ${id}`);
+    expect(notes).toEqual([{ kind: "assessment_ready" }]);
+    // Both reviews got the same prepared context.
+    expect(seen.filter((s) => s.role.startsWith("review:")).every((s) => JSON.stringify(s.context) === '{"rubric":"r1"}')).toBe(true);
+  });
+
+  it("creates cross-review runs when the reviews disagree", async () => {
+    const id = await newJob();
+    const worker = w.startWorker({ config: cfg, handlers: handlers({ cross: true }), executors: executors([]), limits: { gemini: 2, local: 1 }, pollMs: 50 });
+    await runUntil(id, worker, ["completed"]);
+    await worker.stop();
+    expect((await q.runsOf(id)).map((r) => r.role).sort()).toEqual(["consolidate", "cross:gemini", "cross:local", "review:gemini", "review:local"]);
+  });
+
+  it("labels a single-provider result as partial and keeps the other review's output", async () => {
+    const id = await newJob();
+    const { ProviderError } = await import("../types");
+    const worker = w.startWorker({
+      config: cfg,
+      handlers: handlers(),
+      executors: executors([], { "review:gemini": async () => { throw new ProviderError("gemini", "auth", "bad key"); } }),
+      limits: { gemini: 2, local: 1 },
+      pollMs: 50,
+    });
+    expect(await runUntil(id, worker, ["partially_completed", "completed"])).toBe("partially_completed");
+    await worker.stop();
+    const runs = await q.runsOf(id);
+    expect(runs.find((r) => r.role === "review:gemini")?.status).toBe("unavailable");
+    expect(runs.find((r) => r.role === "review:local")?.output).toEqual({ role: "review:local" });
+  });
+
+  it("marks a provider unavailable up front when it is not permitted", async () => {
+    const id = await newJob();
+    const worker = w.startWorker({ config: cfg, handlers: handlers({ available: ["local"] }), executors: executors([]), limits: { gemini: 2, local: 1 }, pollMs: 50 });
+    expect(await runUntil(id, worker, ["partially_completed", "completed"])).toBe("partially_completed");
+    await worker.stop();
+    expect((await q.runsOf(id)).find((r) => r.role === "review:gemini")?.status).toBe("unavailable");
+  });
+
+  it("retries a retryable failure with backoff, then fails after the attempt limit", async () => {
+    const id = await newJob("local");
+    await orch.advance(id, handlers());
+    const run = must(await q.claim("local", 1, "w1", 30));
+    const { ProviderError } = await import("../types");
+    expect(await q.failRun(cfg, run, "w1", new ProviderError("local", "timeout", "slow"))).toBe("retry_scheduled");
+    const [after] = await store.rows<{ run_after: Date; status: string }>(store.sql`select run_after, status from assessment_runs where id = ${run.id}`);
+    expect(new Date(after.run_after).getTime()).toBeGreaterThan(Date.now() + 10_000);
+    // Not claimable before its time.
+    expect(await q.claim("local", 1, "w1", 30)).toBeNull();
+    await store.rows(store.sql`update assessment_runs set run_after = now(), attempts = 3 where id = ${run.id}`);
+    const again = must(await q.claim("local", 1, "w1", 30));
+    expect(await q.failRun(cfg, again, "w1", new ProviderError("local", "timeout", "slow"))).toBe("failed");
+  });
+
+  it("claims atomically and honours the provider's global concurrency", async () => {
+    const a = await newJob("local");
+    const b = await newJob("local");
+    await orch.advance(a, handlers());
+    await orch.advance(b, handlers());
+    const claims = await Promise.all([q.claim("local", 1, "w1", 30), q.claim("local", 1, "w2", 30), q.claim("local", 1, "w3", 30)]);
+    expect(claims.filter(Boolean)).toHaveLength(1);
+  });
+
+  it("recovers a run whose worker died and never repeats a completed run", async () => {
+    const id = await newJob();
+    await orch.advance(id, handlers());
+    const g = must(await q.claim("gemini", 2, "dead", 30));
+    const l = must(await q.claim("local", 1, "dead", 30));
+    await q.complete(g, "dead", { done: true }, {});
+    // The worker dies holding the local run: its lease runs out.
+    await store.rows(store.sql`update assessment_runs set lease_expires = now() - interval '1 second' where id = ${l.id}`);
+    expect(await q.recoverExpiredLeases()).toBe(1);
+    const executed: string[] = [];
+    const worker = w.startWorker({
+      config: cfg,
+      handlers: handlers(),
+      executors: {
+        review: async (run) => { executed.push(run.role); return { output: { role: run.role } }; },
+        cross: async () => ({ output: {} }),
+        consolidate: async () => ({ output: { consolidated: true } }),
+      },
+      limits: { gemini: 2, local: 1 },
+      pollMs: 50,
+    });
+    expect(await runUntil(id, worker, ["completed"])).toBe("completed");
+    await worker.stop();
+    expect(executed).toEqual(["review:local"]);
+    expect((await q.runsOf(id)).find((r) => r.role === "review:gemini")?.output).toEqual({ done: true });
+  });
+
+  it("does not claim runs of a cancelled job", async () => {
+    const id = await newJob("local");
+    await orch.advance(id, handlers());
+    await q.cancelJob(id);
+    expect(await q.claim("local", 1, "w1", 30)).toBeNull();
+    expect((await q.runsOf(id))[0].status).toBe("cancelled");
+  });
+
+  it("hands a run back on graceful shutdown so a restart resumes it", async () => {
+    const id = await newJob("local");
+    let release!: () => void;
+    const worker = w.startWorker({
+      config: cfg,
+      handlers: handlers(),
+      executors: {
+        review: (_run, _job, signal) => new Promise((_, reject) => { release = () => reject(new Error("aborted")); signal.addEventListener("abort", () => reject(new Error("aborted"))); }),
+        cross: async () => ({ output: {} }),
+        consolidate: async () => ({ output: {} }),
+      },
+      limits: { local: 1 },
+      pollMs: 50,
+    });
+    for (let i = 0; i < 50 && worker.inflight() === 0; i++) await new Promise((r) => setTimeout(r, 50));
+    expect(worker.inflight()).toBe(1);
+    await worker.stop();
+    void release;
+    const [run] = await q.runsOf(id);
+    expect(run.status).toBe("retry_scheduled");
+    expect(run.attempts).toBe(0);
+  });
+
+  it("keeps submission revisions immutable", async () => {
+    const id = await newJob();
+    const [job] = await store.rows<{ revision_id: string }>(store.sql`select revision_id from assessment_jobs where id = ${id}`);
+    await expect(store.rows(store.sql`update submission_revisions set response = 'changed' where id = ${job.revision_id}`)).rejects.toThrow();
+  });
+});

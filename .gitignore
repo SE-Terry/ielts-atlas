@@ -4,6 +4,7 @@ reports/
 exports/
 .env*
 !.env.example
+!.env.ai.example
 .venv/
 __pycache__/
 *.zip

@@ -1,0 +1,61 @@
+"use client";
+import { messageOf } from "@/lib/api";
+import { isOpenAssessment, useAssessments } from "@/lib/queries";
+import { FiledRow, markFor } from "@/components/shelf";
+import { Empty, Failure, LinkButton, PageHeader, RowsSkeleton, Tag } from "@/components/ui";
+
+export const STATUS: Record<string, { label: string; tone: "plain" | "ready" | "warn" | "accent" | "wrong" }> = {
+  queued: { label: "Queued", tone: "plain" },
+  preparing: { label: "Preparing", tone: "plain" },
+  evaluating: { label: "Being reviewed", tone: "accent" },
+  reconciling: { label: "Cross-reviewing", tone: "accent" },
+  finalizing: { label: "Consolidating", tone: "accent" },
+  retry_scheduled: { label: "Retrying", tone: "warn" },
+  completed: { label: "Ready", tone: "ready" },
+  completed_with_uncertainty: { label: "Ready, with disagreements", tone: "ready" },
+  partially_completed: { label: "One reviewer only", tone: "warn" },
+  failed: { label: "Could not finish", tone: "wrong" },
+  cancelled: { label: "Cancelled", tone: "plain" },
+};
+
+export function AssessmentList() {
+  const list = useAssessments();
+  return (
+    <>
+      <PageHeader
+        title="Assessments"
+        lede="AI feedback on your Writing: estimated bands, corrections and next steps. Estimates are for practice, not official scores."
+      />
+      {list.isPending ? (
+        <RowsSkeleton label="Loading assessments" />
+      ) : list.error ? (
+        <Failure message={messageOf(list.error)} retry={() => list.refetch()} />
+      ) : list.data.length === 0 ? (
+        <Empty title="No assessments yet" action={<LinkButton href="/writing">Practise Writing</LinkButton>}>
+          Submit a Writing practice, then choose “Get AI feedback” on its review page.
+        </Empty>
+      ) : (
+        <ul className="divide-y divide-rule border-y border-rule">
+          {list.data.map((a) => {
+            const s = STATUS[a.status] ?? { label: a.status, tone: "plain" as const };
+            return (
+              <FiledRow
+                key={a.id}
+                mark={markFor(a.area)}
+                href={`/assessments/${a.id}`}
+                title={a.question.split("\n")[0].slice(0, 110)}
+                detail={`${a.area} · ${new Date(a.created).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })} · ${a.mode === "dual" ? "two AI reviewers" : "local AI reviewer"}`}
+                state={
+                  <span className="flex flex-wrap items-center justify-end gap-2">
+                    {a.estimatedTaskBand !== null ? <span className="font-serif text-lg font-semibold tabular-nums">{a.estimatedTaskBand.toFixed(1)}</span> : null}
+                    <Tag tone={s.tone}>{isOpenAssessment(a.status) ? `${s.label}…` : s.label}</Tag>
+                  </span>
+                }
+              />
+            );
+          })}
+        </ul>
+      )}
+    </>
+  );
+}

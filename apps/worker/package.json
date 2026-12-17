@@ -1,0 +1,9 @@
+{
+  "name": "@atlas/worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/main.ts --bundle --platform=node --format=esm --packages=external --target=node24 --outfile=dist/main.js",
+    "dev": "cd ../.. && node --env-file=.env --env-file-if-exists=.env.ai --import tsx apps/worker/src/main.ts"
+  }
+}

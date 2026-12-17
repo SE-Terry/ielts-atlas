@@ -341,3 +341,75 @@ export type SpeakingTopic = z.infer<typeof speakingTopic>;
 export type Source = z.infer<typeof source>;
 export type Skill = z.infer<typeof skill>;
 export type ModuleName = z.infer<typeof moduleName>;
+// Phase 5: AI assessment, notifications and learner AI preferences.
+const json = z.any();
+export const aiMode = z.enum(["dual", "local", "cloud"]);
+export const aiPreferences = z.object({
+  mode: aiMode,
+  cloudConsent: z.boolean(),
+  consentVersion: nullable,
+  consentAt: nullable,
+  currentConsentVersion: text,
+  providers: z.object({ gemini: z.boolean(), local: z.boolean() }),
+  enabled: z.boolean(),
+  expectedMinutes: z.tuple([integer, integer]),
+  limits: z.object({ dailyAssessments: integer, maxPending: integer, maxWords: integer }),
+});
+export const aiPreferencesUpdate = z.strictObject({ mode: aiMode, cloudConsent: z.boolean() });
+export const assessmentStart = z.strictObject({ session: z.uuid(), ordinal: integer.min(0).max(19).default(0) });
+export const assessmentStatus = z.enum([
+  "queued", "preparing", "evaluating", "reconciling", "finalizing", "completed",
+  "completed_with_uncertainty", "partially_completed", "retry_scheduled", "failed", "cancelled",
+]);
+export const assessmentSummary = z.object({
+  id: z.uuid(),
+  session: z.uuid(),
+  skill,
+  mode: aiMode,
+  status: assessmentStatus,
+  created: text,
+  finished: nullable,
+  question: text,
+  area: text,
+  estimatedTaskBand: z.number().nullable(),
+});
+export const assessmentRun = z.object({
+  role: text,
+  provider: text,
+  status: text,
+  attempts: integer,
+  model: nullable,
+  started: nullable,
+  finished: nullable,
+});
+export const assessmentEvent = z.object({ at: text, stage: text, status: text, detail: nullable });
+export const assessmentDetail = assessmentSummary.extend({
+  response: text,
+  words: integer,
+  rubricVersion: text,
+  promptVersion: text,
+  runs: assessmentRun.array(),
+  events: assessmentEvent.array(),
+  result: json,
+  expectedMinutes: z.tuple([integer, integer]),
+  retryable: z.boolean(),
+  cancellable: z.boolean(),
+});
+export const assessmentReviews = z.object({
+  reviews: z.record(text, json),
+  crossReviews: z.record(text, json),
+});
+export const notification = z.object({
+  id: integer,
+  kind: text,
+  title: text,
+  body: text,
+  link: nullable,
+  created: text,
+  read: nullable,
+});
+export type AIPreferences = z.infer<typeof aiPreferences>;
+export type AssessmentSummary = z.infer<typeof assessmentSummary>;
+export type AssessmentDetail = z.infer<typeof assessmentDetail>;
+export type AssessmentReviews = z.infer<typeof assessmentReviews>;
+export type Notification = z.infer<typeof notification>;

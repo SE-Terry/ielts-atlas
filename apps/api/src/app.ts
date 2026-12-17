@@ -12,6 +12,7 @@ import "./catalog";
 import "./materials";
 import "./practice";
 import "./personal";
+import "./assessments";
 function schema(s: z.ZodType) {
   const { $schema: _, ...json } = z.toJSONSchema(s, { target: "draft-2020-12" });
   return json;

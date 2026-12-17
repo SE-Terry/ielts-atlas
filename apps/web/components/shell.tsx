@@ -1,5 +1,7 @@
 "use client";
 import {
+  Bell,
+  ClipboardCheck,
   BarChart3,
   BookMarked,
   BookOpen,
@@ -20,7 +22,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { signOut } from "@/lib/auth";
-import { useVocabularyProgress } from "@/lib/queries";
+import { useUnreadNotifications, useVocabularyProgress } from "@/lib/queries";
 import { cx } from "./ui";
 
 type Item = { href: string; label: string; icon: typeof Home; badge?: "due" };
@@ -46,6 +48,7 @@ const groups: { label?: string; items: Item[] }[] = [
     label: "Your work",
     items: [
       { href: "/saved", label: "Saved", icon: BookMarked },
+      { href: "/assessments", label: "Assessments", icon: ClipboardCheck },
       { href: "/history", label: "History", icon: History },
       { href: "/progress", label: "Progress", icon: BarChart3 },
       { href: "/settings", label: "Settings", icon: Settings },
@@ -130,9 +133,12 @@ export function Shell({ name, children }: { name: string; children: React.ReactN
       </a>
       {/* Desktop sidebar */}
       <aside className="sticky top-0 hidden h-dvh flex-col bg-shell text-on-shell lg:flex">
-        <Link href="/" className="block px-5 pt-6 pb-6 font-serif text-xl font-semibold text-white">
-          IELTS Atlas
-        </Link>
+        <div className="flex items-center justify-between pt-4 pr-3 pb-4 pl-5">
+          <Link href="/" className="py-2 font-serif text-xl font-semibold text-white">
+            IELTS Atlas
+          </Link>
+          <NotificationBell />
+        </div>
         {nav()}
         <Account name={name} />
       </aside>
@@ -142,6 +148,8 @@ export function Shell({ name, children }: { name: string; children: React.ReactN
         <Link href="/" className="px-3 font-serif text-lg font-semibold text-white">
           IELTS Atlas
         </Link>
+        <span className="flex items-center">
+          <NotificationBell />
         <button
           ref={menuButton}
           type="button"
@@ -152,6 +160,7 @@ export function Shell({ name, children }: { name: string; children: React.ReactN
         >
           <Menu aria-hidden className="size-6" />
         </button>
+        </span>
       </header>
       <dialog
         ref={drawer}
@@ -243,5 +252,25 @@ function Account({ name }: { name: string }) {
         {busy ? "Signing out…" : "Sign out"}
       </button>
     </div>
+  );
+}
+
+/** Unread assessment notifications. One atomic label, so the count is announced with its meaning. */
+function NotificationBell() {
+  const unread = useUnreadNotifications();
+  const n = unread.data?.unread ?? 0;
+  return (
+    <Link
+      href="/notifications"
+      aria-label={n ? `Notifications, ${n} unread` : "Notifications"}
+      className="relative inline-flex size-11 items-center justify-center rounded-md text-on-shell hover:bg-shell-raised"
+    >
+      <Bell aria-hidden className="size-5" />
+      {n ? (
+        <span aria-hidden className="absolute top-1.5 right-1.5 min-w-5 rounded-full bg-ochre px-1 text-center text-xs font-bold leading-5 tabular-nums text-on-ochre">
+          {n > 9 ? "9+" : n}
+        </span>
+      ) : null}
+    </Link>
   );
 }

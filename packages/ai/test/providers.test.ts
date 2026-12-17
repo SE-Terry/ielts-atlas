@@ -1,0 +1,171 @@
+import { createServer, type IncomingMessage, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { afterEach, describe, expect, it } from "vitest";
+import { z } from "zod";
+import { aiConfigSchema } from "../config";
+import { estimateUsd } from "../gateway";
+import { costUsd, priceFor } from "../pricing";
+import { GeminiProvider } from "../providers/gemini";
+import { MockAIProvider } from "../providers/mock";
+import { OpenAICompatibleProvider } from "../providers/openai-compatible";
+import { extractJson, generateStructured, jsonSchemaOf } from "../structured";
+import { ProviderError } from "../types";
+
+type Handler = (req: IncomingMessage, body: string) => { status?: number; json?: unknown; delayMs?: number; headers?: Record<string, string> };
+const servers: Server[] = [];
+async function fake(handler: Handler) {
+  const seen: { url: string; headers: IncomingMessage["headers"]; body: unknown }[] = [];
+  const server = createServer(async (req, res) => {
+    let body = "";
+    for await (const chunk of req) body += chunk;
+    seen.push({ url: req.url ?? "", headers: req.headers, body: body ? JSON.parse(body) : null });
+    const out = handler(req, body);
+    if (out.delayMs) await new Promise((r) => setTimeout(r, out.delayMs));
+    res.writeHead(out.status ?? 200, { "content-type": "application/json", ...out.headers });
+    res.end(JSON.stringify(out.json ?? {}));
+  });
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  servers.push(server);
+  return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, seen };
+}
+afterEach(async () => {
+  for (const s of servers.splice(0)) await new Promise((r) => s.close(r));
+});
+
+const KEY = "test-key-0123456789abcdefghij";
+const gemini = (url: string, timeoutMs = 5000) =>
+  new GeminiProvider({ apiKey: KEY, baseUrl: url, apiRevision: "2026-05-20", defaultModel: "gemini-4-hydrogen", timeoutMs, thinkingLevel: "medium" });
+const ask = { purpose: "assessment" as const, system: "sys", maxOutputTokens: 500, messages: [{ role: "user" as const, parts: [{ kind: "text" as const, text: "hello" }] }] };
+
+describe("Gemini provider", () => {
+  it("sends the key only as a header, disables storage, and reads text and usage", async () => {
+    const f = await fake(() => ({
+      json: {
+        id: "int-1",
+        status: "completed",
+        model: "gemini-4-hydrogen",
+        steps: [{ type: "user_input" }, { type: "model_output", content: [{ type: "text", text: '{"ok":true}' }] }],
+        usage: { total_input_tokens: 120, total_output_tokens: 30, total_thought_tokens: 200, input_tokens_by_modality: [{ modality: "AUDIO", tokens: 64 }] },
+      },
+    }));
+    const r = await gemini(f.url).generate({ ...ask, jsonSchema: { type: "object" } });
+    expect(r.text).toBe('{"ok":true}');
+    expect(r.usage).toMatchObject({ inputTokens: 120, outputTokens: 30, thoughtTokens: 200, audioInputTokens: 64 });
+    const sent = f.seen[0];
+    expect(sent.url).toBe("/interactions");
+    expect(sent.headers["x-goog-api-key"]).toBe(KEY);
+    expect(sent.url).not.toContain(KEY);
+    expect(sent.body).toMatchObject({ model: "gemini-4-hydrogen", store: false, system_instruction: "sys", response_format: { mime_type: "application/json" } });
+  });
+  it("maps errors to kinds and never includes the key", async () => {
+    const cases: [number, unknown, string, boolean][] = [
+      [401, { error: { code: "authentication", message: "bad key" } }, "auth", false],
+      [402, { error: { code: "payment_required", message: "billing" } }, "payment", false],
+      [429, { error: { code: "rate_limit_exceeded", message: "slow down" } }, "rate_limit", true],
+      [429, { error: { code: "quota_exceeded", message: "daily quota" } }, "quota", false],
+      [503, { error: { code: "service_unavailable", message: "later" } }, "unavailable", true],
+    ];
+    for (const [status, json, kind, retryable] of cases) {
+      const f = await fake(() => ({ status, json, headers: (status === 429 ? { "retry-after": "7" } : {}) as Record<string, string> }));
+      const e = await gemini(f.url).generate(ask).catch((x) => x);
+      expect(e).toBeInstanceOf(ProviderError);
+      expect(e.kind, String(status)).toBe(kind);
+      expect(e.retryable).toBe(retryable);
+      expect(e.message).not.toContain(KEY);
+      if (status === 429) expect(e.options.retryAfterMs).toBe(7000);
+    }
+  });
+  it("marks a timeout as an unknown outcome (the request may have been billed)", async () => {
+    const f = await fake(() => ({ delayMs: 500, json: {} }));
+    const e = await gemini(f.url, 100).generate(ask).catch((x) => x);
+    expect(e.kind).toBe("timeout");
+    expect(e.outcomeUnknown).toBe(true);
+  });
+  it("reports truncated output", async () => {
+    const f = await fake(() => ({ json: { status: "incomplete", steps: [{ type: "model_output", content: [{ type: "text", text: "{" }] }], usage: {} } }));
+    expect((await gemini(f.url).generate(ask)).truncated).toBe(true);
+  });
+});
+
+describe("local OpenAI-compatible provider", () => {
+  it("posts chat completions with a JSON schema and reads usage", async () => {
+    const f = await fake(() => ({
+      json: { id: "c1", model: "qwen", choices: [{ message: { content: '{"a":1}' }, finish_reason: "stop" }], usage: { prompt_tokens: 50, completion_tokens: 9 } },
+    }));
+    const p = new OpenAICompatibleProvider({ baseUrl: `${f.url}/v1`, defaultModel: "qwen", timeoutMs: 5000 });
+    const r = await p.generate({ ...ask, jsonSchema: { type: "object" } });
+    expect(r.text).toBe('{"a":1}');
+    expect(r.usage.outputTokens).toBe(9);
+    expect(f.seen[0].url).toBe("/v1/chat/completions");
+    expect(f.seen[0].body).toMatchObject({ model: "qwen", response_format: { type: "json_schema" } });
+    expect(p.capabilities().external).toBe(false);
+  });
+  it("refuses audio instead of pretending to hear it", async () => {
+    const p = new OpenAICompatibleProvider({ baseUrl: "http://127.0.0.1:9/v1", defaultModel: "qwen", timeoutMs: 1000 });
+    const e = await p
+      .generate({ ...ask, messages: [{ role: "user", parts: [{ kind: "audio", mime: "audio/webm", data: Buffer.from("x") }] }] })
+      .catch((x) => x);
+    expect(e.kind).toBe("unsupported");
+  });
+  it("reports an unreachable server as unavailable", async () => {
+    const p = new OpenAICompatibleProvider({ baseUrl: "http://127.0.0.1:9/v1", defaultModel: "qwen", timeoutMs: 1000 });
+    expect((await p.generate(ask).catch((x) => x)).kind).toBe("unavailable");
+  });
+});
+
+describe("structured output", () => {
+  const schema = z.object({ band: z.number().min(0).max(9), notes: z.array(z.string()) });
+  it("extracts JSON from fenced or chatty replies", () => {
+    expect(extractJson('```json\n{"a":1}\n```')).toEqual({ a: 1 });
+    expect(extractJson('Here you go: {"a":{"b":"}"}} thanks')).toEqual({ a: { b: "}" } });
+  });
+  it("repairs invalid output once, then accepts valid output", async () => {
+    const p = new MockAIProvider("m", ['{"band": 12, "notes": []}', '{"band": 6.5, "notes": ["ok"]}']);
+    const r = await generateStructured(p, ask, schema, 1);
+    expect(r.value.band).toBe(6.5);
+    expect(r.repairs).toBe(1);
+    // The repair turn shows the model its own reply and the validation error only.
+    expect(JSON.stringify(p.calls[1].messages.at(-1))).toContain("did not match");
+  });
+  it("never returns invalid output after the repair budget", async () => {
+    const p = new MockAIProvider("m", ["not json at all"]);
+    const e = await generateStructured(p, ask, schema, 1).catch((x) => x);
+    expect(e.kind).toBe("invalid_output");
+    expect(p.calls).toHaveLength(2);
+  });
+  it("produces a JSON Schema without keywords providers reject", () => {
+    const s = JSON.stringify(jsonSchemaOf(z.object({ t: z.string().min(3) })));
+    expect(s).not.toContain("$schema");
+    expect(s).not.toContain("minLength");
+  });
+});
+
+describe("pricing and budgets", () => {
+  it("applies scheduled price changes by date", () => {
+    expect(priceFor("gemini-3.8-flash", new Date("2026-12-20"))?.input).toBe(0.75);
+    expect(priceFor("gemini-3.8-flash", new Date("2027-01-02"))?.input).toBe(1.5);
+  });
+  it("bills thinking as output and local calls as free", () => {
+    const usage = { inputTokens: 1_000_000, outputTokens: 0, thoughtTokens: 1_000_000, audioInputTokens: 0, imageInputTokens: 0 };
+    expect(costUsd("gemini-4-hydrogen", usage)).toBeCloseTo(9);
+    expect(costUsd("qwen", usage, { local: true })).toBe(0);
+  });
+  it("estimates an upper bound from the output allowance", () => {
+    const config = aiConfigSchema.parse({});
+    const est = estimateUsd(config, "gemini-4-hydrogen", { ...ask, maxOutputTokens: 10_000 });
+    expect(est).toBeGreaterThanOrEqual((10_000 * 7.5) / 1_000_000);
+  });
+});
+
+describe("configuration", () => {
+  it("has safe defaults and keeps AI off unless enabled", () => {
+    const c = aiConfigSchema.parse({});
+    expect(c.AI_ENABLED).toBe(false);
+    expect(c.AI_DAILY_BUDGET_USD).toBeGreaterThan(0);
+    expect(c.LOCAL_AI_MAX_CONCURRENT_REQUESTS).toBe(1);
+  });
+  it("only allows a loopback local endpoint", () => {
+    expect(aiConfigSchema.safeParse({ LOCAL_AI_BASE_URL: "http://192.168.1.5:11434/v1" }).success).toBe(false);
+    expect(aiConfigSchema.safeParse({ LOCAL_AI_BASE_URL: "http://127.0.0.1:11434/v1" }).success).toBe(true);
+  });
+});

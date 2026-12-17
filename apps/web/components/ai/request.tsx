@@ -1,0 +1,93 @@
+"use client";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useId, useState } from "react";
+import { messageOf } from "@/lib/api";
+import { useAIPreferences, useSaveAIPreferences, useStartAssessment } from "@/lib/queries";
+import { Button, Notice } from "@/components/ui";
+
+/** What a learner agrees to before their work is sent to Google (shown here and in Settings). */
+export function CloudDisclosure() {
+  return (
+    <div className="space-y-2 text-sm text-ink">
+      <p>
+        With two reviewers, your answer is reviewed by a local AI model on this server <strong>and</strong> by Google Gemini. For Gemini, we
+        send: your answer, the question, and for Academic Task 1 the task&apos;s chart or diagram, plus official IELTS criteria and public
+        reference material.
+      </p>
+      <p>We never send your name, email address, password, other answers, or private study material.</p>
+      <p className="text-ink-muted">
+        Google&apos;s paid API terms say prompts and responses are not used to train its products, but Google may keep them for a limited
+        time to detect abuse. This is not fully local processing. You can switch back to the local reviewer at any time in Settings.
+      </p>
+    </div>
+  );
+}
+
+export function AssessmentRequest({ session, ordinal = 0 }: { session: string; ordinal?: number }) {
+  const prefs = useAIPreferences();
+  const save = useSaveAIPreferences();
+  const start = useStartAssessment();
+  const router = useRouter();
+  const [agree, setAgree] = useState(false);
+  const id = useId();
+  if (prefs.isPending || prefs.error || !prefs.data?.enabled) {
+    return prefs.data && !prefs.data.enabled ? (
+      <Notice>AI feedback is not switched on for this server yet.</Notice>
+    ) : null;
+  }
+  const p = prefs.data;
+  const go = () =>
+    start.mutate({ session, ordinal }, { onSuccess: (a) => router.push(`/assessments/${a.id}`) });
+  const both = p.providers.gemini && p.providers.local;
+  return (
+    <section aria-labelledby={`${id}-title`} className="rounded-lg border border-label-edge/60 bg-desk-card px-5 py-4">
+      <h2 id={`${id}-title`} className="font-bold text-ink">
+        Get AI feedback on this answer
+      </h2>
+      <p className="mt-1 max-w-prose text-sm text-ink-muted">
+        An estimated band for each criterion, corrections and next steps, checked against the official IELTS criteria. It takes about{" "}
+        {p.expectedMinutes[0]}–{p.expectedMinutes[1]} minutes and runs in the background. Estimates are for practice, not official scores.
+      </p>
+      {p.cloudConsent || !both ? (
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <Button variant="primary" busy={start.isPending} onClick={go}>
+            {p.cloudConsent && both ? "Get feedback from two reviewers" : "Get feedback"}
+          </Button>
+          <span className="text-sm text-ink-muted">
+            {p.cloudConsent && both ? "Local AI and Google Gemini review independently." : "Reviewed by the local AI model only."}{" "}
+            <Link href="/settings#ai" className="text-primary-ink underline underline-offset-4">
+              Change
+            </Link>
+          </span>
+        </div>
+      ) : (
+        <div className="mt-4 space-y-4">
+          <CloudDisclosure />
+          <label className="flex max-w-prose cursor-pointer items-start gap-3 text-sm">
+            <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-1 size-4 accent-[var(--primary)]" />
+            I agree to send this kind of work to Google Gemini for review.
+          </label>
+          <div className="flex flex-wrap gap-3">
+            <Button
+              variant="primary"
+              disabled={!agree}
+              busy={save.isPending || start.isPending}
+              onClick={() => save.mutate({ mode: "dual", cloudConsent: true }, { onSuccess: go })}
+            >
+              Use two reviewers
+            </Button>
+            <Button busy={start.isPending} onClick={go}>
+              Local reviewer only
+            </Button>
+          </div>
+        </div>
+      )}
+      {start.error || save.error ? (
+        <p role="alert" className="mt-3 text-sm text-wrong">
+          {messageOf(start.error ?? save.error)}
+        </p>
+      ) : null}
+    </section>
+  );
+}

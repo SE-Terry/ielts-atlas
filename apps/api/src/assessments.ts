@@ -1,0 +1,195 @@
+import { createHash } from "node:crypto";
+import { z } from "zod";
+import { aiConfig, createProviders } from "../../../packages/ai";
+import { RUBRIC_VERSION } from "../../../packages/ai/assessment/rubric";
+import { WRITING_PROMPT_VERSION } from "../../../packages/ai/assessment/writing";
+import { cancelJob, TERMINAL_JOB } from "../../../packages/ai/queue";
+import * as c from "../../../packages/contracts";
+import { db, rows, sql } from "../../../packages/database";
+import { limit, one, Problem, route } from "./routes";
+
+/**
+ * Learner-facing AI assessment API. Every query filters on the session's account; another
+ * learner's ids return 404. The HTTP request only saves the submission and queues the job;
+ * the assessment worker does the AI work in the background.
+ */
+
+/** Version of the cloud-processing notice the learner agrees to (see docs/ai-privacy.md). */
+export const CONSENT_VERSION = "cloud-2026-12-17";
+
+const config = aiConfig();
+const providers = createProviders(config);
+const expected: [number, number] = [config.AI_ASSESSMENT_EXPECTED_MINUTES_MIN, config.AI_ASSESSMENT_EXPECTED_MINUTES_MAX];
+
+async function preferences(owner: string) {
+  const [p] = await rows<{ mode: "dual" | "local" | "cloud"; cloud_consent_version: string | null; cloud_consent_at: string | null }>(
+    sql`select mode, cloud_consent_version, cloud_consent_at::text from learner_ai_preferences where owner = ${owner}`,
+  );
+  const consent = p?.cloud_consent_version === CONSENT_VERSION;
+  return {
+    mode: p?.mode ?? (consent ? config.AI_ASSESSMENT_DEFAULT_MODE : "local"),
+    cloudConsent: consent,
+    consentVersion: p?.cloud_consent_version ?? null,
+    consentAt: p?.cloud_consent_at ?? null,
+    currentConsentVersion: CONSENT_VERSION,
+    providers: { gemini: Boolean(providers.gemini), local: Boolean(providers.local) },
+    enabled: config.AI_ENABLED && Boolean(providers.gemini || providers.local),
+    expectedMinutes: expected,
+    limits: { dailyAssessments: config.AI_USER_DAILY_ASSESSMENT_LIMIT, maxPending: config.AI_USER_MAX_PENDING_ASSESSMENTS, maxWords: config.AI_MAX_ESSAY_WORDS },
+  };
+}
+
+route("GET", "me/ai", c.empty, c.empty, c.aiPreferences, ({ owner }) => preferences(owner));
+
+route("PUT", "me/ai", c.empty, c.aiPreferencesUpdate, c.aiPreferences, async ({ owner, q }) => {
+  // Any mode that uses Gemini needs the learner's current consent; withdrawing consent means local only.
+  if (q.mode !== "local" && !q.cloudConsent) throw new Problem(400, "Sending work to Google Gemini needs your consent");
+  await rows(sql`
+    insert into learner_ai_preferences(owner, mode, cloud_consent_version, cloud_consent_at, updated)
+    values(${owner}, ${q.cloudConsent ? q.mode : "local"}, ${q.cloudConsent ? CONSENT_VERSION : null}, ${q.cloudConsent ? sql`now()` : null}, now())
+    on conflict(owner) do update set mode = excluded.mode, cloud_consent_version = excluded.cloud_consent_version,
+      cloud_consent_at = case when excluded.cloud_consent_version is null then null
+                              when learner_ai_preferences.cloud_consent_version = excluded.cloud_consent_version then learner_ai_preferences.cloud_consent_at
+                              else now() end,
+      updated = now()`);
+  return preferences(owner);
+});
+
+const summary = sql`
+  select j.id, r.session_id session, j.skill, j.mode, j.status, j.created::text, j.finished::text,
+         r.prompt->>'question' question, r.prompt->>'area' area,
+         (j.result->>'estimatedTaskBand')::float8 "estimatedTaskBand"
+  from assessment_jobs j join submission_revisions r on r.id = j.revision_id`;
+
+route("POST", "assessments", c.empty, c.assessmentStart, c.assessmentSummary, async ({ owner, q }) => {
+  const prefs = await preferences(owner);
+  if (!prefs.enabled) throw new Problem(503, "AI assessment is not available on this server yet");
+  const [s] = await rows<{ id: string; skill: string; status: string; payload: { kind: string; responses?: string[] } | null; entity: string | null; prompt_index: number | null }>(sql`
+    select p.id, p.skill, p.status, s.payload, sel.entity, sel.prompt_index from practices p
+    left join submissions s on s.session_id = p.id
+    left join selections sel on sel.session_id = p.id and sel.ordinal = ${q.ordinal}
+    where p.id = ${q.session} and p.owner = ${owner}`);
+  if (!s) throw new Problem(404, "Not found");
+  if (s.skill !== "writing") throw new Problem(400, "Only Writing practice can be assessed here");
+  if (s.status !== "completed" || s.payload?.kind !== "written") throw new Problem(409, "Submit the practice before asking for an assessment");
+  const response = s.payload.responses?.[q.ordinal]?.trim() ?? "";
+  if (!response || !s.entity) throw new Problem(400, "There is no answer to assess");
+  const words = response.match(/\S+/gu)?.length ?? 0;
+  if (words < 20) throw new Problem(400, "The answer is too short to assess");
+  if (words > config.AI_MAX_ESSAY_WORDS) throw new Problem(413, `Answers over ${config.AI_MAX_ESSAY_WORDS} words cannot be assessed`);
+
+  const [prompt] = await rows<{ area: string; module: string | null; part: number; asset: string | null; page: number | null; source: string; body: string; cue: string | null; ready: boolean }>(sql`
+    select p.area, p.module, p.part, p.asset, p.page, p.source, b.body, p.cue, p.ready from prompts p
+    join canonical b on b.v = p.v and b.id = p.canonical_id where p.v = (select v from publication) and p.id = ${s.entity}`);
+  if (!prompt?.ready) throw new Problem(409, "This question is not available for assessment");
+  const mode = prefs.cloudConsent ? prefs.mode : "local";
+  if (mode !== "local" && !providers.gemini && !providers.local) throw new Problem(503, "No AI reviewer is available");
+
+  return db.transaction(async (tx) => {
+    // Serialise per learner so quota checks cannot race.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`atlas-assess-${owner}`}))`);
+    const checksum = createHash("sha256").update(response).digest("hex");
+    const existing = await rows<{ id: string }>(sql`
+      select j.id from assessment_jobs j join submission_revisions r on r.id = j.revision_id
+      where j.owner = ${owner} and r.session_id = ${q.session} and r.ordinal = ${q.ordinal} and r.checksum = ${checksum} and j.mode = ${mode}`, tx);
+    if (existing.length) return one(sql`${summary} where j.id = ${existing[0].id}`, tx);
+    const [{ pending, today }] = await rows<{ pending: number; today: number }>(sql`
+      select count(*) filter (where status not in ('completed','completed_with_uncertainty','partially_completed','failed','cancelled'))::int pending,
+             count(*) filter (where created >= now() - interval '1 day')::int today
+      from assessment_jobs where owner = ${owner}`, tx);
+    if (pending >= config.AI_USER_MAX_PENDING_ASSESSMENTS)
+      throw new Problem(429, `You already have ${pending} assessment(s) in progress. Wait for one to finish.`);
+    if (today >= config.AI_USER_DAILY_ASSESSMENT_LIMIT)
+      throw new Problem(429, `You have reached today's limit of ${config.AI_USER_DAILY_ASSESSMENT_LIMIT} assessments. Try again tomorrow.`);
+    const snapshot = {
+      question: [prompt.cue, prompt.body].filter(Boolean).join("\n\n"),
+      area: prompt.area,
+      module: prompt.module,
+      task: prompt.part,
+      asset: prompt.asset,
+      page: prompt.page,
+      source: prompt.source,
+    };
+    // Revisions are immutable: reuse an identical one, never update it.
+    const [rev] = [
+      ...(await rows<{ id: string }>(sql`
+        insert into submission_revisions(owner, session_id, ordinal, skill, prompt_id, prompt, response, words, checksum)
+        values(${owner}, ${q.session}, ${q.ordinal}, 'writing', ${s.entity}, ${JSON.stringify(snapshot)}, ${response}, ${words}, ${checksum})
+        on conflict(session_id, ordinal, checksum) do nothing returning id`, tx)),
+      ...(await rows<{ id: string }>(sql`select id from submission_revisions where session_id = ${q.session} and ordinal = ${q.ordinal} and checksum = ${checksum}`, tx)),
+    ];
+    const [job] = await rows<{ id: string }>(sql`
+      insert into assessment_jobs(owner, revision_id, skill, mode, status, rubric_version, prompt_version, consent_version)
+      values(${owner}, ${rev.id}, 'writing', ${mode}, 'queued', ${RUBRIC_VERSION}, ${WRITING_PROMPT_VERSION}, ${mode === "local" ? null : CONSENT_VERSION})
+      returning id`, tx);
+    await rows(sql`insert into assessment_events(job_id, stage, status, detail) values(${job.id}, 'saved', 'completed', 'Response saved')`, tx);
+    return one(sql`${summary} where j.id = ${job.id}`, tx);
+  });
+});
+
+route("GET", "assessments", c.empty, c.page.extend({ open: z.enum(["true", "false"]).optional() }), c.assessmentSummary.array(), ({ owner, q }) =>
+  rows(sql`${summary} where j.owner = ${owner}
+    ${q.open === "true" ? sql`and j.status not in ('completed','completed_with_uncertainty','partially_completed','failed','cancelled')` : sql``}
+    order by j.created desc ${limit(q)}`),
+);
+
+route("GET", "assessments/:id", c.sessionId, c.empty, c.assessmentDetail, async ({ owner, p }) => {
+  const job = await one<Record<string, unknown> & { status: string; response: string; words: number }>(sql`
+    select j.id, r.session_id session, j.skill, j.mode, j.status, j.created::text, j.finished::text,
+      r.prompt->>'question' question, r.prompt->>'area' area, (j.result->>'estimatedTaskBand')::float8 "estimatedTaskBand",
+      r.response, r.words, j.rubric_version "rubricVersion", j.prompt_version "promptVersion", j.result
+    from assessment_jobs j join submission_revisions r on r.id = j.revision_id where j.id = ${p.id} and j.owner = ${owner}`);
+  const runs = await rows(sql`select role, provider, status, attempts, model_version model, started::text, finished::text
+    from assessment_runs where job_id = ${p.id} order by role`);
+  const events = await rows(sql`select at::text, stage, status, detail from assessment_events where job_id = ${p.id} order by id`);
+  const terminal = TERMINAL_JOB.includes(job.status as never);
+  return {
+    ...job,
+    runs,
+    events,
+    expectedMinutes: expected,
+    retryable: ["failed", "partially_completed"].includes(job.status) && runs.some((r) => ["failed", "skipped"].includes(String(r.status))),
+    cancellable: !terminal,
+  };
+});
+
+route("GET", "assessments/:id/reviews", c.sessionId, c.empty, c.assessmentReviews, async ({ owner, p }) => {
+  await one(sql`select id from assessment_jobs where id = ${p.id} and owner = ${owner}`);
+  const runs = await rows<{ role: string; output: unknown; model_version: string | null }>(sql`
+    select role, output, model_version from assessment_runs where job_id = ${p.id} and status = 'completed' and (role like 'review:%' or role like 'cross:%')`);
+  const pick = (prefix: string) =>
+    Object.fromEntries(runs.filter((r) => r.role.startsWith(prefix)).map((r) => [r.role.split(":")[1], { model: r.model_version, ...(r.output as object) }]));
+  return { reviews: pick("review:"), crossReviews: pick("cross:") };
+});
+
+route("POST", "assessments/:id/retry", c.sessionId, c.empty, c.assessmentSummary, async ({ owner, p }) => {
+  const job = await one<{ status: string }>(sql`select status from assessment_jobs where id = ${p.id} and owner = ${owner}`);
+  if (!["failed", "partially_completed"].includes(job.status)) throw new Problem(409, "Only a failed or partial assessment can be retried");
+  // Re-run only the unfinished pieces; completed provider reviews are kept, never repeated.
+  const reset = await rows(sql`update assessment_runs set status = 'pending', run_after = now(), error = null, finished = null
+    where job_id = ${p.id} and status in ('failed','skipped') returning role`);
+  if (!reset.length) throw new Problem(409, "Nothing in this assessment can be retried");
+  await rows(sql`delete from assessment_runs where job_id = ${p.id} and role = 'consolidate'`);
+  await rows(sql`update assessment_jobs set status = 'evaluating', updated = now(), finished = null, error = null where id = ${p.id}`);
+  await rows(sql`insert into assessment_events(job_id, stage, status, detail) values(${p.id}, 'retry', 'started', 'Retrying the unfinished reviews')`);
+  return one(sql`${summary} where j.id = ${p.id}`);
+});
+
+route("POST", "assessments/:id/cancel", c.sessionId, c.empty, c.assessmentSummary, async ({ owner, p }) => {
+  const job = await one<{ status: string }>(sql`select status from assessment_jobs where id = ${p.id} and owner = ${owner}`);
+  if (TERMINAL_JOB.includes(job.status as never)) throw new Problem(409, "This assessment has already finished");
+  await cancelJob(p.id);
+  return one(sql`${summary} where j.id = ${p.id}`);
+});
+
+route("GET", "notifications", c.empty, c.page, c.notification.array(), ({ owner, q }) =>
+  rows(sql`select id::int, kind, title, body, link, created::text, read::text from notifications where owner = ${owner} order by created desc ${limit(q)}`),
+);
+route("GET", "notifications/unread", c.empty, c.empty, z.object({ unread: z.number().int() }), async ({ owner }) => {
+  const [r] = await rows<{ unread: number }>(sql`select count(*)::int unread from notifications where owner = ${owner} and read is null`);
+  return { unread: r.unread };
+});
+route("POST", "notifications/read", c.empty, c.empty, z.object({ ok: z.boolean() }), async ({ owner }) => {
+  await rows(sql`update notifications set read = now() where owner = ${owner} and read is null`);
+  return { ok: true };
+});

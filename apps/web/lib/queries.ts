@@ -228,3 +228,69 @@ export function useReview() {
     },
   });
 }
+
+// AI assessment (Phase 5) ------------------------------------------------------------
+const OPEN = ["queued", "preparing", "evaluating", "reconciling", "finalizing", "retry_scheduled"];
+export const isOpenAssessment = (status: string) => OPEN.includes(status);
+
+export const useAIPreferences = () =>
+  useQuery({ queryKey: ["ai", "preferences"], queryFn: () => api<c.AIPreferences>("me/ai", { schema: c.aiPreferences }) });
+export function useSaveAIPreferences() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { mode: "dual" | "local" | "cloud"; cloudConsent: boolean }) =>
+      api<c.AIPreferences>("me/ai", { method: "PUT", body, schema: c.aiPreferences }),
+    onSuccess: (data) => client.setQueryData(["ai", "preferences"], data),
+  });
+}
+export function useStartAssessment() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { session: string; ordinal?: number }) =>
+      api<c.AssessmentSummary>("assessments", { method: "POST", body, schema: c.assessmentSummary }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["assessments"] }),
+  });
+}
+export const useAssessments = (open?: boolean) =>
+  useQuery({
+    queryKey: ["assessments", open ? "open" : "all"],
+    queryFn: () => api<c.AssessmentSummary[]>(`assessments${qs({ open: open ? "true" : undefined, limit: 50 })}`, { schema: c.assessmentSummary.array() }),
+    refetchInterval: (q) => (q.state.data?.some((a) => isOpenAssessment(a.status)) ? 15_000 : false),
+  });
+/** Polls while the assessment is in progress; stops once it is finished. */
+export const useAssessment = (id: string) =>
+  useQuery({
+    queryKey: ["assessments", "detail", id],
+    queryFn: () => api<c.AssessmentDetail>(`assessments/${id}`, { schema: c.assessmentDetail }),
+    refetchInterval: (q) => (q.state.data && isOpenAssessment(q.state.data.status) ? 8_000 : false),
+    refetchOnWindowFocus: true,
+  });
+export const useAssessmentReviews = (id: string, enabled: boolean) =>
+  useQuery({
+    queryKey: ["assessments", "reviews", id],
+    queryFn: () => api<c.AssessmentReviews>(`assessments/${id}/reviews`, { schema: c.assessmentReviews }),
+    enabled,
+  });
+export function useAssessmentAction() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, action }: { id: string; action: "retry" | "cancel" }) =>
+      api<c.AssessmentSummary>(`assessments/${id}/${action}`, { method: "POST", body: {}, schema: c.assessmentSummary }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["assessments"] }),
+  });
+}
+export const useUnreadNotifications = () =>
+  useQuery({
+    queryKey: ["notifications", "unread"],
+    queryFn: () => api<{ unread: number }>("notifications/unread"),
+    refetchInterval: 60_000,
+  });
+export const useNotifications = () =>
+  useQuery({ queryKey: ["notifications", "list"], queryFn: () => api<c.Notification[]>("notifications?limit=50", { schema: c.notification.array() }) });
+export function useMarkNotificationsRead() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => api("notifications/read", { method: "POST", body: {} }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["notifications"] }),
+  });
+}

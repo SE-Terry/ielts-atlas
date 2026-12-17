@@ -7,7 +7,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 set -a; . ./.env; set +a
 TEST_DB=atlas_e2e
-LEARNER_TABLES=(user session account verification profiles bookmarks practices selections submissions cards reviews)
+LEARNER_TABLES=(user session account verification profiles bookmarks practices selections submissions cards reviews
+  submission_revisions assessment_jobs assessment_runs assessment_events notifications learner_ai_preferences ai_usage)
 exclude=()
 for t in "${LEARNER_TABLES[@]}"; do exclude+=("--exclude-table-data=public.\"$t\""); done
 
@@ -16,13 +17,16 @@ dc dropdb -U atlas --if-exists "$TEST_DB"
 dc createdb -U atlas "$TEST_DB"
 dc pg_dump -U atlas -d atlas --format=custom "${exclude[@]}" | dc pg_restore -U atlas -d "$TEST_DB" --no-owner --exit-on-error
 
+TEST_URL="${DATABASE_URL%/*}/$TEST_DB"
+# Bring the copy up to the current schema (the live database may be behind during development).
+DATABASE_URL="$TEST_URL" node --env-file=.env --import tsx packages/database/migrate.ts
+
 # Prove the copy carries no learner rows.
 for t in "${LEARNER_TABLES[@]}"; do
   n=$(dc psql -U atlas -d "$TEST_DB" -Atc "select count(*) from \"$t\"")
   [ "$n" = "0" ] || { echo "Learner table $t is not empty in $TEST_DB" >&2; exit 1; }
 done
 
-TEST_URL="${DATABASE_URL%/*}/$TEST_DB"
 umask 077
 mkdir -p apps/web/e2e/.auth
 password="$(openssl rand -base64 30 | tr -d '/+=' | cut -c1-28)"

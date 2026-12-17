@@ -1,0 +1,19 @@
+# IELTS Atlas assessment worker: runs AI assessments from the PostgreSQL queue.
+# No network listener. Reads .env and the private .env.ai (API keys, limits).
+[Unit]
+Description=IELTS Atlas assessment worker
+After=network-online.target atlas-api.service
+
+[Service]
+Type=simple
+WorkingDirectory=%h/Project/ielts-atlas
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node --env-file=.env --env-file-if-exists=.env.ai apps/worker/dist/main.js
+Restart=on-failure
+RestartSec=10
+# SIGTERM lets the worker hand its runs back to the queue before exiting.
+KillSignal=SIGTERM
+TimeoutStopSec=45
+
+[Install]
+WantedBy=default.target

@@ -12,6 +12,10 @@ const database = `atlas_test_${randomUUID().replaceAll("-", "")}`;
 url.pathname = `/${database}`;
 process.env.DATABASE_URL = url.href;
 process.env.ALLOW_SIGNUP = "true";
+// AI routes are on for these tests; no provider is ever called by the API itself.
+process.env.AI_ENABLED = "true";
+process.env.LOCAL_AI_ENABLED = "true";
+process.env.AI_USER_MAX_PENDING_ASSESSMENTS = "2";
 let app: INestApplication, base: string, cookie: string, other: string;
 let catalog: typeof import("../../../packages/dataset-importer");
 let store: typeof import("../../../packages/database");
@@ -323,3 +327,50 @@ it("requires a session on every learner and catalogue route", async () => {
   }
   expect(checked).toBeGreaterThan(30);
 });
+
+it("queues AI assessments per learner with consent, idempotency, quotas and isolation", async () => {
+  const essay = (n: number) => `Essay ${n}. ${"Public transport reduces congestion and pollution in large cities, so governments should fund it generously. ".repeat(4)}`;
+  async function submitted(n: number) {
+    const [w] = await call(`writing/questions?ready=true&module=Academic&task=2&limit=1&offset=${10 + n}`);
+    const s: Practice = await call("practice", { skill: "writing", selection: [{ id: w.id }] });
+    await call(`practice/${s.id}/submit`, { kind: "written", responses: [essay(n)] });
+    return s.id;
+  }
+  // Consent rules: any mode that uses Gemini needs consent.
+  await call("me/ai", { mode: "dual", cloudConsent: false }, "PUT", 400);
+  const prefs = await call("me/ai", { mode: "dual", cloudConsent: true }, "PUT");
+  expect(prefs).toMatchObject({ mode: "dual", cloudConsent: true });
+  expect(prefs.consentVersion).toBe(prefs.currentConsentVersion);
+  const local = await call("me/ai", undefined, "GET", 200, other);
+  expect(local).toMatchObject({ mode: "local", cloudConsent: false });
+
+  const s1 = await submitted(1);
+  const a = await call("assessments", { session: s1 });
+  expect(a).toMatchObject({ status: "queued", mode: "dual", skill: "writing" });
+  // Idempotent: the same answer gives the same assessment.
+  expect((await call("assessments", { session: s1 })).id).toBe(a.id);
+  const detail = await call(`assessments/${a.id}`);
+  expect(detail.response).toContain("Essay 1.");
+  expect(detail.expectedMinutes).toEqual([5, 15]);
+  expect(detail.events[0]).toMatchObject({ stage: "saved", status: "completed" });
+
+  // Bob sees nothing of Alice's assessments or notifications and cannot act on them.
+  for (const [path, method] of [[`assessments/${a.id}`, "GET"], [`assessments/${a.id}/reviews`, "GET"], [`assessments/${a.id}/cancel`, "POST"], [`assessments/${a.id}/retry`, "POST"]] as const)
+    await call(path, method === "POST" ? {} : undefined, method, 404, other);
+  expect(await call("assessments", undefined, "GET", 200, other)).toHaveLength(0);
+  await store.pool.query("insert into notifications(owner, kind, title, body) select owner, 'assessment_ready', 't', 'b' from assessment_jobs where id = $1", [a.id]);
+  expect(await call("notifications", undefined, "GET", 200, other)).toHaveLength(0);
+  expect((await call("notifications/unread")).unread).toBe(1);
+  expect((await call("notifications/unread", undefined, "GET", 200, other)).unread).toBe(0);
+
+  // Only one more can be pending (limit 2).
+  await call("assessments", { session: await submitted(2) });
+  await call("assessments", { session: await submitted(3) }, "POST", 429);
+  // Cancelling frees a slot; a cancelled job cannot be cancelled twice.
+  await call(`assessments/${a.id}/cancel`, {});
+  await call(`assessments/${a.id}/cancel`, {}, "POST", 409);
+  expect((await call("assessments?open=true")).map((x: { id: string }) => x.id)).not.toContain(a.id);
+
+  // The stored revision is immutable.
+  await expect(store.pool.query("update submission_revisions set response = 'x' where id = (select revision_id from assessment_jobs where id = $1)", [a.id])).rejects.toThrow();
+}, 60000);

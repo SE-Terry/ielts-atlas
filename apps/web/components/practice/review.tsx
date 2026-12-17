@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useQuestion, useSamples } from "@/lib/queries";
 import { formatDuration } from "@/lib/practice";
 import { LinkButton, Notice, PageHeader, SectionTitle, Tag } from "@/components/ui";
+import { AssessmentRequest } from "@/components/ai/request";
 import { ObjectiveReview } from "./objective";
 import { cleanQuestion } from "./speaking";
 import { TaskPrompt, tidy } from "./writing";
@@ -60,12 +61,13 @@ function ProductiveReview({ session }: { session: PracticeDetail }) {
   return (
     <div className="space-y-12">
       <Notice title="Not assessed">
-        {evaluation === "draft"
-          ? "Only a draft was saved. "
-          : "Your answer is saved. "}
-        IELTS Atlas does not score Writing or Speaking and gives no estimated band. Compare it with the examiner-marked
-        samples and the official band descriptors below.
+        {evaluation === "draft" ? "Only a draft was saved. " : "Your answer is saved. "}
+        Practice itself gives no band.{" "}
+        {session.skill === "writing" && session.status === "completed"
+          ? "You can ask for AI feedback below, or compare your answer with the examiner-marked samples and the official band descriptors."
+          : "Compare it with the examiner-marked samples and the official band descriptors below."}
       </Notice>
+      {session.skill === "writing" && session.status === "completed" && responses[0]?.trim() ? <AssessmentRequest session={session.id} /> : null}
       {prompts.map((prompt, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: the same prompt can appear twice with different questions
         <section key={`${prompt.id}-${i}`} aria-labelledby={`p-${i}`} className="space-y-6">

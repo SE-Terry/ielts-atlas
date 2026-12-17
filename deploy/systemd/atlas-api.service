@@ -8,7 +8,7 @@ After=network-online.target
 Type=simple
 WorkingDirectory=%h/Project/ielts-atlas
 Environment=NODE_ENV=production
-ExecStart=/usr/bin/node --env-file=.env apps/api/dist/main.js
+ExecStart=/usr/bin/node --env-file=.env --env-file-if-exists=.env.ai apps/api/dist/main.js
 Restart=on-failure
 RestartSec=3
 

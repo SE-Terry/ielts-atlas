@@ -1,0 +1,361 @@
+"use client";
+import type { AssessmentDetail } from "@atlas/contracts";
+import { useId, useState } from "react";
+import { useAssessmentReviews } from "@/lib/queries";
+import { Failure, Notice, SectionTitle, Skeleton, Tag, cx } from "@/components/ui";
+
+type Annotation = {
+  category: string;
+  quote: string;
+  suggestion: string;
+  explanation: string;
+  severity: "minor" | "moderate" | "major";
+  start: number;
+  end: number;
+  from?: string[];
+};
+type Criterion = { criterion: string; name?: string; band: number; agreement?: string; basis?: string; rationale?: string; evidence?: string[]; strengths?: string[]; weaknesses?: string[]; providerBands?: Record<string, number> };
+type Report = {
+  estimatedTaskBand: number;
+  bandAverage: number;
+  task: { module: string; task: number };
+  criteria: Criterion[];
+  summary: string;
+  priorities: string[];
+  annotations: Annotation[];
+  disagreements?: string[];
+  limitations: string[];
+  references?: { title: string; source: string; locator: string; origin: string | null }[];
+  reviewers?: string[];
+  dual?: boolean;
+};
+
+const PROVIDER = { gemini: "Google Gemini", local: "Local Qwen" } as const;
+const NAMES: Record<string, string> = {
+  task_achievement: "Task Achievement",
+  task_response: "Task Response",
+  coherence_cohesion: "Coherence and Cohesion",
+  lexical_resource: "Lexical Resource",
+  grammatical_range_accuracy: "Grammatical Range and Accuracy",
+};
+const AGREEMENT: Record<string, { label: string; tone: "ready" | "accent" | "warn" | "plain" }> = {
+  agreed: { label: "Reviewers agreed", tone: "ready" },
+  resolved: { label: "Resolved on evidence", tone: "accent" },
+  unresolved: { label: "Still disputed", tone: "warn" },
+  single: { label: "One reviewer", tone: "plain" },
+};
+
+export function AssessmentReport({ assessment }: { assessment: AssessmentDetail }) {
+  const report = assessment.result as Report | null;
+  const [view, setView] = useState<"consolidated" | "gemini" | "local">("consolidated");
+  const reviews = useAssessmentReviews(assessment.id, view !== "consolidated");
+  const id = useId();
+  const providers = assessment.runs.filter((r) => r.role.startsWith("review:") && r.status === "completed").map((r) => r.provider as "gemini" | "local");
+  const tabs = [
+    { key: "consolidated" as const, label: "Consolidated review" },
+    ...providers.map((p) => ({ key: p, label: `${PROVIDER[p]} independent review` })),
+  ];
+  return (
+    <div className="space-y-8">
+      <div role="tablist" aria-label="Assessment views" className="flex flex-wrap gap-1 border-b border-rule">
+        {tabs.map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            role="tab"
+            id={`${id}-${t.key}`}
+            aria-selected={view === t.key}
+            aria-controls={`${id}-panel`}
+            onClick={() => setView(t.key)}
+            className={cx(
+              "-mb-px min-h-11 border-b-2 px-3 text-sm font-bold",
+              view === t.key ? "border-primary text-ink" : "border-transparent text-ink-muted hover:text-ink",
+            )}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${view}`}>
+        {view === "consolidated" ? (
+          report ? (
+            <ReportBody report={report} response={assessment.response} />
+          ) : (
+            <Notice tone="warn" title="No consolidated report">
+              The independent reviews could not be combined into one report. Open each reviewer&apos;s tab to read their review.
+            </Notice>
+          )
+        ) : reviews.isPending ? (
+          <Skeleton className="h-64" />
+        ) : reviews.error ? (
+          <Failure message="The independent review could not be loaded." retry={() => reviews.refetch()} />
+        ) : (
+          <ProviderReview review={reviews.data?.reviews[view] as (Report & { model?: string; rejectedQuotes?: string[] }) | undefined} cross={reviews.data?.crossReviews[view] as CrossReview | undefined} response={assessment.response} provider={view} />
+        )}
+      </div>
+    </div>
+  );
+}
+
+type CrossReview = { criteria: { criterion: string; band: number; changed: boolean; justification: string }[]; rejectedAnnotations: { quote: string; reason: string }[] };
+
+function BandHeader({ band, average, task, note }: { band: number; average: number; task: Report["task"]; note: string }) {
+  return (
+    <div className="flex flex-wrap items-end gap-x-8 gap-y-3 border-y border-shell/70 py-5 dark:border-rule-strong">
+      <div>
+        <p className="text-sm font-bold text-ink-muted">Estimated task band</p>
+        <p className="font-serif text-5xl font-semibold tabular-nums text-ink">{band.toFixed(1)}</p>
+      </div>
+      <div className="max-w-md text-sm text-ink-muted">
+        <p>
+          {task.module} Writing Task {task.task}. Average of the four criteria: <span className="tabular-nums text-ink">{average.toFixed(2)}</span>.
+        </p>
+        <p className="mt-1">{note}</p>
+      </div>
+    </div>
+  );
+}
+
+function ReportBody({ report, response }: { report: Report; response: string }) {
+  return (
+    <div className="space-y-10">
+      <BandHeader
+        band={report.estimatedTaskBand}
+        average={report.bandAverage}
+        task={report.task}
+        note="An AI estimate for practice, not an official IELTS score. One task is not your Writing band."
+      />
+      {!report.dual ? (
+        <Notice tone="warn" title="Single reviewer">
+          Only one AI reviewer completed this assessment, so it is not a dual review.
+        </Notice>
+      ) : null}
+      <section aria-labelledby="summary">
+        <SectionTitle id="summary">Summary</SectionTitle>
+        <p className="prose-reading max-w-prose">{report.summary}</p>
+      </section>
+      <section aria-labelledby="priorities">
+        <SectionTitle id="priorities">Improve these first</SectionTitle>
+        <ol className="max-w-prose list-decimal space-y-2 pl-5">
+          {report.priorities.map((p) => (
+            <li key={p}>{p}</li>
+          ))}
+        </ol>
+      </section>
+      <section aria-labelledby="criteria">
+        <SectionTitle id="criteria">By criterion</SectionTitle>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[36rem] border-collapse text-sm">
+            <thead>
+              <tr className="border-b border-rule-strong/60 text-left text-xs text-ink-muted">
+                <th scope="col" className="py-2 pr-3 font-bold">Criterion</th>
+                <th scope="col" className="py-2 pr-3 text-right font-bold">Estimate</th>
+                <th scope="col" className="py-2 pr-3 font-bold">Reviewers</th>
+                <th scope="col" className="py-2 pr-3 font-bold">Why</th>
+              </tr>
+            </thead>
+            <tbody>
+              {report.criteria.map((c) => (
+                <tr key={c.criterion} className="border-b border-rule align-top">
+                  <th scope="row" className="py-3 pr-3 text-left font-bold">{c.name ?? NAMES[c.criterion]}</th>
+                  <td className="py-3 pr-3 text-right font-serif text-xl font-semibold tabular-nums">{c.band.toFixed(1)}</td>
+                  <td className="py-3 pr-3">
+                    {c.agreement ? <Tag tone={AGREEMENT[c.agreement]?.tone ?? "plain"}>{AGREEMENT[c.agreement]?.label ?? c.agreement}</Tag> : null}
+                    {c.providerBands ? (
+                      <p className="mt-1 text-xs text-ink-muted tabular-nums">
+                        {Object.entries(c.providerBands)
+                          .map(([p, b]) => `${PROVIDER[p as keyof typeof PROVIDER] ?? p} ${b.toFixed(1)}`)
+                          .join(" · ")}
+                      </p>
+                    ) : null}
+                  </td>
+                  <td className="max-w-md py-3 pr-3 text-ink">{c.basis}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <Annotated response={response} annotations={report.annotations} />
+      {report.disagreements?.length ? (
+        <section aria-labelledby="disagreements">
+          <SectionTitle id="disagreements">Where the reviewers still disagree</SectionTitle>
+          <ul className="max-w-prose list-disc space-y-1 pl-5">
+            {report.disagreements.map((d) => (
+              <li key={d}>{d}</li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      <Limitations items={report.limitations} />
+      {report.references?.length ? (
+        <section aria-labelledby="refs">
+          <SectionTitle id="refs">Reference material used</SectionTitle>
+          <ul className="space-y-1 text-sm">
+            {report.references.map((r) => (
+              <li key={`${r.title}-${r.locator}`}>
+                {r.title} <span className="text-ink-muted">({r.source}, {r.locator})</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </div>
+  );
+}
+
+function Limitations({ items }: { items: string[] }) {
+  return (
+    <section aria-labelledby="limits">
+      <SectionTitle id="limits">Limitations</SectionTitle>
+      <ul className="max-w-prose list-disc space-y-1 pl-5 text-sm text-ink-muted">
+        <li>AI reviewers can be wrong. Their agreement is not proof, and this is not an examiner&apos;s mark.</li>
+        {items.map((l) => (
+          <li key={l}>{l}</li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+const CATEGORY_LABEL: Record<string, string> = {
+  grammar: "Grammar",
+  vocabulary: "Vocabulary",
+  collocation: "Collocation",
+  spelling: "Spelling",
+  punctuation: "Punctuation",
+  cohesion: "Cohesion",
+  task: "Task",
+};
+
+/** The original response with validated annotations highlighted, plus the same notes as a list. */
+function Annotated({ response, annotations }: { response: string; annotations: Annotation[] }) {
+  const categories = [...new Set(annotations.map((a) => a.category))];
+  const [hidden, setHidden] = useState<string[]>([]);
+  const shown = annotations.filter((a) => !hidden.includes(a.category)).sort((a, b) => a.start - b.start);
+  // Non-overlapping segments in reading order.
+  const segments: { text: string; note?: Annotation; n?: number }[] = [];
+  let at = 0;
+  shown.forEach((a) => {
+    if (a.start < at) return;
+    segments.push({ text: response.slice(at, a.start) });
+    segments.push({ text: response.slice(a.start, a.end), note: a, n: shown.indexOf(a) + 1 });
+    at = a.end;
+  });
+  segments.push({ text: response.slice(at) });
+  return (
+    <section aria-labelledby="annotated">
+      <SectionTitle id="annotated">Your response, annotated</SectionTitle>
+      {annotations.length ? (
+        <fieldset className="mb-4 flex flex-wrap gap-2">
+          <legend className="sr-only">Show annotation categories</legend>
+          {categories.map((c) => {
+            const on = !hidden.includes(c);
+            return (
+              <button
+                key={c}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setHidden((h) => (on ? [...h, c] : h.filter((x) => x !== c)))}
+                className={cx("min-h-10 rounded-md border px-3 text-sm font-bold", on ? "border-primary bg-primary-tint text-ink" : "border-rule-strong/60 bg-surface text-ink-muted")}
+              >
+                {CATEGORY_LABEL[c] ?? c} ({annotations.filter((a) => a.category === c).length})
+              </button>
+            );
+          })}
+        </fieldset>
+      ) : (
+        <p className="mb-3 text-sm text-ink-muted">No sentence-level corrections were confirmed for this response.</p>
+      )}
+      <div className="prose-reading max-w-prose whitespace-pre-wrap rounded-md border border-rule bg-surface px-5 py-4" aria-describedby="annotation-list">
+        {segments.map((s, i) =>
+          s.note ? (
+            // biome-ignore lint/suspicious/noArrayIndexKey: segments are positional
+            <mark key={i} className={cx("rounded-sm px-0.5 text-ink", s.note.severity === "major" ? "bg-wrong-tint underline decoration-wrong decoration-2" : "bg-ochre-tint")}>
+              {s.text}
+              <sup className="ml-0.5 text-xs font-bold text-ochre-ink">{s.n}</sup>
+            </mark>
+          ) : (
+            // biome-ignore lint/suspicious/noArrayIndexKey: segments are positional
+            <span key={i}>{s.text}</span>
+          ),
+        )}
+      </div>
+      {shown.length ? (
+        <ol id="annotation-list" className="mt-4 max-w-prose space-y-3">
+          {shown.map((a, i) => (
+            <li key={`${a.start}-${a.quote}`} className="rounded-md border border-rule bg-surface px-4 py-3 text-sm">
+              <p className="font-bold">
+                <span className="tabular-nums text-ochre-ink">{i + 1}.</span> {CATEGORY_LABEL[a.category] ?? a.category}
+                {a.severity === "major" ? <span className="ml-2 text-wrong">major</span> : null}
+              </p>
+              <p className="mt-1">
+                <span className="text-ink-muted">You wrote: </span>&ldquo;{a.quote}&rdquo;
+              </p>
+              <p>
+                <span className="text-ink-muted">Suggestion (AI): </span>&ldquo;{a.suggestion}&rdquo;
+              </p>
+              <p className="mt-1 text-ink-muted">{a.explanation}</p>
+              {a.from?.length ? <p className="mt-1 text-xs text-ink-muted">Noted by {a.from.map((f) => PROVIDER[f as keyof typeof PROVIDER] ?? f).join(" and ")}</p> : null}
+            </li>
+          ))}
+        </ol>
+      ) : null}
+    </section>
+  );
+}
+
+function ProviderReview({
+  review,
+  cross,
+  response,
+  provider,
+}: {
+  review: (Report & { model?: string; rejectedQuotes?: string[] }) | undefined;
+  cross: CrossReview | undefined;
+  response: string;
+  provider: "gemini" | "local";
+}) {
+  if (!review) return <Notice tone="warn">This reviewer did not complete a review.</Notice>;
+  return (
+    <div className="space-y-10">
+      <BandHeader
+        band={review.estimatedTaskBand}
+        average={review.bandAverage}
+        task={review.task ?? { module: "", task: 0 }}
+        note={`${PROVIDER[provider]} alone (${review.model ?? "model unknown"}), before seeing the other review. An AI estimate, not an official score.`}
+      />
+      <section aria-labelledby="pr-criteria">
+        <SectionTitle id="pr-criteria">By criterion</SectionTitle>
+        <ul className="space-y-4">
+          {review.criteria.map((c) => {
+            const second = cross?.criteria.find((x) => x.criterion === c.criterion);
+            return (
+              <li key={c.criterion} className="rounded-md border border-rule bg-surface px-4 py-3">
+                <p className="flex flex-wrap items-baseline justify-between gap-2 font-bold">
+                  {NAMES[c.criterion] ?? c.criterion}
+                  <span className="font-serif text-xl tabular-nums">{c.band.toFixed(1)}</span>
+                </p>
+                <p className="mt-1 text-sm">{c.rationale}</p>
+                {c.strengths?.length ? <p className="mt-2 text-sm"><span className="font-bold">Strengths: </span>{c.strengths.join("; ")}</p> : null}
+                {c.weaknesses?.length ? <p className="mt-1 text-sm"><span className="font-bold">Weaknesses: </span>{c.weaknesses.join("; ")}</p> : null}
+                {second ? (
+                  <p className="mt-2 border-t border-rule pt-2 text-sm text-ink-muted">
+                    After the cross-review: {second.band.toFixed(1)} {second.changed ? "(changed)" : "(kept)"}. {second.justification}
+                  </p>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+      <Annotated response={response} annotations={review.annotations} />
+      {review.rejectedQuotes?.length ? (
+        <p className="text-sm text-ink-muted">
+          {review.rejectedQuotes.length} quotation(s) from this reviewer did not match your text and were removed.
+        </p>
+      ) : null}
+      <Limitations items={review.limitations ?? []} />
+    </div>
+  );
+}
