@@ -41,7 +41,8 @@ The suite signs in as a designated test learner and runs against a real server, 
 
 ```bash
 pnpm test:e2e
-ATLAS_E2E_BASE_URL=https://<machine>.<tailnet>.ts.net:8443 pnpm test:e2e
+ATLAS_E2E_BASE_URL=https://<project>.vercel.app pnpm test:e2e   # through the public front door
+# From the server itself, the ts.net URL counts as public and redirects to the front door.
 ```
 
 Projects: `setup` (sign in once), `desktop` (1440×900) and `mobile` (390×844). Specs cover sign-in and CSRF origin checks, catalogue counts against the API, Writing draft save, reload, offline recovery and submit, Reading scoring, Listening byte-range seeking, Speaking cue-card timers, FSRS review, bookmarks, settings, axe WCAG 2.2 A/AA checks in light and dark themes, 200% text, reduced motion, and layouts at 375, 390, 667 landscape and 768.

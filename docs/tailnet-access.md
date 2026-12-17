@@ -30,12 +30,24 @@ tailscale serve status                       # shows "(tailnet only)" or "(Funne
 
 Funnel needs the `funnel` attribute for this node in the tailnet policy and only allows ports 443, 8443 and 10000.
 
+## Public domain: the Vercel front door
+
+The public address is a Vercel project (`apps/edge`, production domain `<project>.vercel.app`). It holds no data: its Routing Middleware forwards every request to the Funnel URL and adds `x-atlas-edge`, which carries the visitor's IP and the host they used, signed with HMAC-SHA256 using `ATLAS_EDGE_SECRET`. The web server (`apps/web/lib/guard.ts`) accepts that address only when the signature is valid and under 5 minutes old, so throttles and Better Auth's limits apply per visitor. With `ATLAS_PUBLIC_URL` set, public requests that come straight to the Funnel URL are redirected to the front door. Tailnet devices still use the ts.net URL directly.
+
+| Where | Setting |
+|---|---|
+| Vercel project | Root Directory `apps/edge`; builds only when that folder changes; production env `ATLAS_ORIGIN` (the Funnel URL) and `ATLAS_EDGE_SECRET` (sensitive) |
+| `.env.web` (git-ignored, read by `atlas-web` through `EnvironmentFile`) | `ATLAS_EDGE_SECRET` (same value), `ATLAS_PUBLIC_URL` (the front-door URL) |
+| `.env` | add the front-door origin to `ALLOWED_ORIGINS` |
+
+Rotate the secret: generate a new value, `vercel env rm ATLAS_EDGE_SECRET production`, `vercel env add ATLAS_EDGE_SECRET production --sensitive`, update `.env.web`, redeploy (`vercel deploy --prod` from a checkout, or push a change under `apps/edge`), then `systemctl --user restart atlas-web`. Each request through the front door costs about 0.2 s extra.
+
 ## Protection when public
 
-Funnel does not tell the app the visitor's IP address: every public request arrives with this machine's own tailnet address. Tailnet devices arrive with their own addresses. So:
+Funnel itself does not tell the app the visitor's IP address: every public request arrives with this machine's own tailnet address (the front door above fixes this). Tailnet devices arrive with their own addresses. Limits:
 
-- **Request throttle** (web server, `apps/web/lib/guard.ts`): 1,500 requests a minute for all public visitors together, and the same for each tailnet device. Over the limit: HTTP 429 with `Retry-After`.
-- **Sign-in throttle**: 20 sign-in attempts per 10 minutes for all public visitors together (each tailnet device has its own 20), plus Better Auth's own limit of 10 a minute per address.
+- **Request throttle** (web server, `apps/web/lib/guard.ts`): 600 requests a minute per front-door visitor, 1,500 per tailnet device, and 1,500 for unidentified public traffic together. Over the limit: HTTP 429 with `Retry-After`.
+- **Sign-in throttle**: 10 sign-in attempts per 10 minutes per front-door visitor (20 per tailnet device; 20 shared by unidentified public traffic), plus Better Auth's own limit of 10 a minute per address.
 - **Account lockout** (API): 5 wrong passwords for one email within 15 minutes lock that email for 15 minutes, from anywhere. Failures and lockouts are logged (`journalctl --user -u atlas-api | grep -E 'sign-in-failed|account-locked'`). Restarting `atlas-api` clears lockouts and limits.
 - No public sign-up; origin checks, `__Secure-` HttpOnly cookies, HSTS, a same-origin Content Security Policy, `X-Frame-Options: DENY`, and `robots.txt` disallowing all crawlers.
 - `X-Real-IP` from the internet is discarded; only the web server's own `x-atlas-client-ip` is trusted by the API, and only from loopback.

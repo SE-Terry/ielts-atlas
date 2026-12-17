@@ -40,9 +40,10 @@ export function proxy(request: NextRequest) {
 
   const signedIn = SESSION.some((name) => request.cookies.has(name));
   if (pathname !== "/login" && !signedIn) {
-    // Relative, so it stays on whichever host the visitor used (tailnet name or front door).
+    // Stay on the host the visitor used: the front door's domain, or this server's own name.
+    const origin = client.host ? `https://${client.host}` : request.nextUrl.origin;
     const target = pathname === "/" ? "/login" : `/login?next=${encodeURIComponent(pathname + search)}`;
-    return new NextResponse(null, { status: 307, headers: { Location: target } });
+    return NextResponse.redirect(new URL(target, origin));
   }
   // Pass the requested path to server layouts so an expired session can return here.
   forwarded.set("x-atlas-path", pathname + search);
