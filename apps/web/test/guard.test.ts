@@ -30,19 +30,25 @@ describe("front-door signature", () => {
 });
 
 describe("client classification", () => {
-  it("treats a missing forwarded address as this machine and a tailnet peer as itself", () => {
+  it("tells loopback, this machine, tailnet devices and internet traffic apart", () => {
     expect(classify(null)).toEqual({ ip: "127.0.0.1", kind: "local" });
+    for (const loopback of ["127.0.0.1", "::1", "::ffff:127.0.0.1"]) expect(classify(loopback)).toMatchObject({ kind: "local" });
+    if (ownTailnetIp) expect(classify(ownTailnetIp)).toEqual({ ip: ownTailnetIp, kind: "local" });
     expect(classify("100.101.102.103")).toEqual({ ip: "100.101.102.103", kind: "tailnet" });
+    expect(classify("fd7a:115c:a1e0::1234")).toMatchObject({ kind: "tailnet" });
+    expect(classify("198.51.100.20")).toEqual({ ip: "198.51.100.20", kind: "public" });
+    // 100.x outside Tailscale's 100.64.0.0/10 range is an ordinary internet address.
+    expect(classify("100.20.30.40")).toMatchObject({ kind: "public" });
   });
-  it.runIf(Boolean(ownTailnetIp))("uses a signed visitor address only for Funnel traffic", () => {
+  it("trusts a signed visitor address only on internet traffic", () => {
     vi.stubEnv("ATLAS_EDGE_SECRET", SECRET);
-    expect(classify(ownTailnetIp as string)).toMatchObject({ kind: "public" });
-    expect(classify(ownTailnetIp as string, edge("203.0.113.9", "front.example"))).toEqual({
+    // Through the front door: X-Forwarded-For is Vercel's server address.
+    expect(classify("18.163.40.67", edge("203.0.113.9", "front.example"))).toEqual({
       ip: "203.0.113.9",
       kind: "visitor",
       host: "front.example",
     });
-    // A tailnet peer cannot claim another address with a header.
+    // A tailnet device cannot claim another address with a copied header.
     expect(classify("100.101.102.103", edge("203.0.113.9", "front.example"))).toMatchObject({ kind: "tailnet" });
     vi.unstubAllEnvs();
   });
@@ -82,5 +88,85 @@ describe("proxy", () => {
     const location = new URL(response.headers.get("location") ?? "");
     expect(location.port).toBe("3000");
     expect(location.pathname + location.search).toBe("/login?next=%2Fhistory");
+  });
+});
+
+describe("direct Funnel access cannot bypass the front door", () => {
+  const FRONT = "https://front.example";
+  const funnel = (path: string, init: { method?: string; headers?: Record<string, string> } = {}) =>
+    new NextRequest(`https://atlas.ts.example:8443${path}`, {
+      method: init.method ?? "GET",
+      // A direct internet request through Funnel: Tailscale writes the visitor's address.
+      headers: { "x-forwarded-for": "198.51.100.20", ...init.headers },
+    });
+  async function run(path: string, init?: Parameters<typeof funnel>[1]) {
+    vi.stubEnv("ATLAS_PUBLIC_URL", FRONT);
+    vi.stubEnv("ATLAS_EDGE_SECRET", SECRET);
+    try {
+      const { proxy } = await import("../proxy");
+      return proxy(funnel(path, init));
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  }
+
+  it("redirects unsigned pages, API calls, file requests and sign-in to the front door", async () => {
+    for (const [path, method] of [
+      ["/history", "GET"],
+      ["/api/v1/me", "GET"],
+      ["/api/v1/assets/x/content?page=1", "GET"],
+      ["/api/auth/sign-in/email", "POST"],
+      ["/api/auth/sign-up/email", "POST"],
+    ]) {
+      const res = await run(path, { method });
+      expect(res.status, path).toBe(308); // 308 keeps the method, so nothing is processed here
+      expect(res.headers.get("location"), path).toBe(`${FRONT}${path}`);
+      expect(res.headers.get("x-middleware-rewrite"), path).toBeNull();
+    }
+  });
+
+  it("treats a forged, stale or wrongly keyed signature as unsigned", async () => {
+    const now = Math.floor(Date.now() / 1000);
+    for (const header of [
+      "v1.forged.header.value.x",
+      edge("203.0.113.5", "front.example", now - 600),
+      edge("203.0.113.5", "front.example", now, "not-the-secret"),
+    ]) {
+      const res = await run("/api/v1/me", { headers: { "x-atlas-edge": header } });
+      expect(res.status).toBe(308);
+    }
+  });
+
+  it("passes a valid signed request with the visitor's address and strips the signature", async () => {
+    const res = await run("/api/v1/me", {
+      headers: {
+        "x-forwarded-for": "18.163.40.67",
+        "x-atlas-edge": edge("203.0.113.5", "front.example"),
+        "x-atlas-client-ip": "9.9.9.9",
+      },
+    });
+    expect(res.headers.get("x-middleware-request-x-atlas-client-ip")).toBe("203.0.113.5");
+    expect(res.headers.get("x-middleware-override-headers") ?? "").not.toContain("x-atlas-edge");
+    expect(new URL(res.headers.get("x-middleware-rewrite") ?? "").origin).toBe("http://127.0.0.1:3100");
+  });
+
+  it("never lets a tailnet device claim a visitor address with a copied signature", async () => {
+    vi.stubEnv("ATLAS_EDGE_SECRET", SECRET);
+    const { proxy } = await import("../proxy");
+    const res = proxy(
+      new NextRequest("https://atlas.ts.example:8443/api/v1/me", {
+        headers: { "x-forwarded-for": "100.101.102.105", "x-atlas-edge": edge("203.0.113.5", "front.example") },
+      }),
+    );
+    vi.unstubAllEnvs();
+    expect(res.headers.get("x-middleware-request-x-atlas-client-ip")).toBe("100.101.102.105");
+  });
+
+  it("only ever forwards /api to the Atlas API, whatever the path says", async () => {
+    for (const path of ["/api/v1/%2e%2e/%2e%2e/v1/models", "/api/../../v1/chat/completions", "/api/v1/..%2f..%2fadmin"]) {
+      const res = await run(path, { headers: { "x-atlas-edge": edge("203.0.113.5", "front.example") } });
+      const target = res.headers.get("x-middleware-rewrite");
+      if (target) expect(new URL(target).origin, path).toBe("http://127.0.0.1:3100");
+    }
   });
 });

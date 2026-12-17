@@ -4,11 +4,16 @@ import { networkInterfaces } from "node:os";
 /**
  * Request throttling at the web server, the only process reachable from outside.
  *
- * Tailscale Serve and Funnel replace X-Forwarded-For with the connecting address. Tailnet
- * devices arrive with their own tailnet address. Public Funnel visitors arrive with this
- * machine's own tailnet address, because Funnel does not reveal the visitor's IP, so all
- * public traffic shares one bucket. Requests without the header come from this machine.
+ * Tailscale Serve and Funnel replace X-Forwarded-For with the connecting address (a value
+ * sent by the client is discarded; X-Real-IP is passed through untouched, so it is never
+ * trusted). That address tells the three kinds of traffic apart:
+ * - this machine's own tailnet address: a request from this machine through its ts.net name;
+ * - another tailnet address (100.64.0.0/10, fd7a:115c:a1e0::/48): a device on the tailnet;
+ * - any other address: an internet request through Funnel. Through the Vercel front door it
+ *   is Vercel's server address, and the signed x-atlas-edge header carries the visitor's.
+ * Requests without the header come from this machine over loopback.
  */
+/** This machine's own tailnet addresses. */
 const own = new Set(
   Object.values(networkInterfaces())
     .flat()
@@ -17,6 +22,16 @@ const own = new Set(
 );
 
 export type Client = { ip: string; kind: "visitor" | "public" | "tailnet" | "local"; host?: string };
+
+export function isLoopback(ip: string) {
+  return ip === "::1" || /^(::ffff:)?127\./.test(ip);
+}
+
+export function isTailnet(ip: string) {
+  const v4 = /^100\.(\d+)\./.exec(ip);
+  if (v4) return Number(v4[1]) >= 64 && Number(v4[1]) <= 127;
+  return ip.toLowerCase().startsWith("fd7a:115c:a1e0:");
+}
 
 /**
  * Requests through the Vercel front door (apps/edge) carry `x-atlas-edge`, signed with
@@ -41,12 +56,12 @@ export function verifyEdge(header: string | null, secret = process.env.ATLAS_EDG
 
 export function classify(forwardedFor: string | null, edge: string | null = null): Client {
   const ip = forwardedFor?.split(",").at(-1)?.trim();
-  if (!ip) return { ip: "127.0.0.1", kind: "local" };
-  if (own.has(ip)) {
-    const visitor = verifyEdge(edge);
-    return visitor ? { ip: visitor.ip, kind: "visitor", host: visitor.host } : { ip, kind: "public" };
-  }
-  return { ip, kind: "tailnet" };
+  // No header, a loopback address (Next.js fills one in for direct local requests) or this
+  // machine's own tailnet address: a request from this machine.
+  if (!ip || isLoopback(ip) || own.has(ip)) return { ip: ip ?? "127.0.0.1", kind: "local" };
+  if (isTailnet(ip)) return { ip, kind: "tailnet" };
+  const visitor = verifyEdge(edge);
+  return visitor ? { ip: visitor.ip, kind: "visitor", host: visitor.host } : { ip, kind: "public" };
 }
 
 type Window = { start: number; count: number };
@@ -64,8 +79,10 @@ export function hit(key: string, limit: number, windowMs: number, now = Date.now
   return w.count > limit ? Math.ceil((w.start + windowMs - now) / 1000) : 0;
 }
 
-// Generous for real use (pages, data, page images, audio ranges), low enough to blunt floods.
+// Per client address. Generous for real use (pages, data, page images, audio ranges), low
+// enough to blunt floods. Direct public requests are redirected to the front door after the
+// request limit, so they never reach sign-in.
 export const LIMITS = {
-  requests: { visitor: 600, public: 1500, tailnet: 1500, local: 100_000, windowMs: 60_000 },
-  signIn: { visitor: 10, public: 20, tailnet: 20, local: 1000, windowMs: 10 * 60_000 },
+  requests: { visitor: 600, public: 600, tailnet: 1500, local: 100_000, windowMs: 60_000 },
+  signIn: { visitor: 10, public: 10, tailnet: 20, local: 1000, windowMs: 10 * 60_000 },
 } as const;

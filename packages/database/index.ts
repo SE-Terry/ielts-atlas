@@ -88,8 +88,10 @@ export const auth = betterAuth({
       const email = String(ctx.body?.email ?? "");
       const result = ctx.context.returned;
       if (isAPIError(result) && result.statusCode === 401) {
-        if (lockout.fail(email)) log.warn({ event: "account-locked", email: lockout.key(email) });
-        else log.info({ event: "sign-in-failed", email: lockout.key(email) });
+        // The client address as the web server classified it (see apps/web/lib/guard.ts).
+        const client = ctx.request?.headers.get("x-atlas-client-ip") ?? null;
+        if (lockout.fail(email)) log.warn({ event: "account-locked", email: lockout.key(email), client });
+        else log.info({ event: "sign-in-failed", email: lockout.key(email), client });
       } else if (!isAPIError(result)) lockout.clear(email);
     }),
   },

@@ -13,22 +13,25 @@ function tooMany(seconds: number, api: boolean) {
 }
 
 // Runs before every page and API request.
-// 1. Throttle by client (see lib/guard.ts), with a stricter budget for sign-in attempts.
-// 2. Tell the API who the client is, overwriting anything the browser sent.
-// 3. Send visitors without a session cookie to the sign-in page (the server layout
+// 1. Throttle by client (see lib/guard.ts).
+// 2. Redirect public traffic that skipped the signed front door to it (ATLAS_PUBLIC_URL).
+// 3. Apply the stricter sign-in budget.
+// 4. Tell the API who the client is, overwriting anything the browser sent.
+// 5. Send visitors without a session cookie to the sign-in page (the server layout
 //    still verifies the session with the API).
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const client = classify(request.headers.get("x-forwarded-for"), request.headers.get("x-atlas-edge"));
   const api = pathname.startsWith("/api/");
-  // Public traffic must come through the front door, which identifies each visitor.
+  const bucket = `${client.kind}:${client.ip}`;
+  const wait = hit(`req:${bucket}`, LIMITS.requests[client.kind], LIMITS.requests.windowMs);
+  if (wait) return tooMany(wait, api);
+  // Public traffic must come through the front door, which identifies each visitor. Direct
+  // Funnel requests (no valid signature) are throttled above, then sent to the front door
+  // before any page, API route or sign-in is reached.
   const front = process.env.ATLAS_PUBLIC_URL;
   if (client.kind === "public" && front)
     return new NextResponse(null, { status: 308, headers: { Location: new URL(pathname + search, front).toString() } });
-  const bucket = client.kind === "public" ? "public" : `${client.kind}:${client.ip}`;
-
-  const wait = hit(`req:${bucket}`, LIMITS.requests[client.kind], LIMITS.requests.windowMs);
-  if (wait) return tooMany(wait, api);
   if (request.method === "POST" && pathname.startsWith("/api/auth/sign-in")) {
     const waitSignIn = hit(`signin:${bucket}`, LIMITS.signIn[client.kind], LIMITS.signIn.windowMs);
     if (waitSignIn) return tooMany(waitSignIn, true);

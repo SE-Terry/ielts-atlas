@@ -1,9 +1,11 @@
 # Architecture
 
 ```
-Browser (tailnet device, or the internet when Funnel is on)
-   │  HTTPS
-Tailscale Serve/Funnel  https://<machine>.<tailnet>.ts.net:8443
+Visitor ──HTTPS──> Vercel front door <project>.vercel.app (apps/edge: signs the visitor's address)
+                      │  HTTPS over the internet
+Tailnet device ──HTTPS──┤
+                      ▼
+Tailscale Funnel  https://<machine>.<tailnet>.ts.net:8443  (direct internet requests without a signature are redirected to the front door)
    │  http://127.0.0.1:3000
 Next.js web server (atlas-web)
    │  pages, plus same-origin forwarding of /api/v1/* and /api/auth/* (proxy.ts, API_INTERNAL_URL at runtime)
@@ -14,8 +16,8 @@ PostgreSQL 17 (Docker, named volume)           local asset files (read by the AP
 ```
 
 - One origin for everything the browser sees, so session cookies are first-party and `SameSite=Lax`, and there is no CORS.
-- Only Tailscale listens beyond this machine. The web server, API and database bind to 127.0.0.1.
-- The web server's proxy (`apps/web/proxy.ts`) classifies each request by the address Tailscale puts in `X-Forwarded-For` (public Funnel visitors all share this machine's tailnet address), throttles it, and passes the result to the API as `x-atlas-client-ip`. The API accepts that header only from loopback and drops `X-Real-IP`. Details: [tailnet access](tailnet-access.md#protection-when-public).
+- IELTS Atlas is an internet-accessible, invitation-only platform: the Vercel front door is the public entry point, Funnel carries its traffic, and only Tailscale listens beyond this machine. The web server, API and database bind to 127.0.0.1. Public registration is disabled.
+- The web server's proxy (`apps/web/proxy.ts`) classifies each request by the address Tailscale writes into `X-Forwarded-For`: loopback or this machine, a tailnet device, or internet traffic through Funnel. Internet traffic with a valid signed `x-atlas-edge` header from the Vercel front door uses the signed visitor address; without one it is redirected to the front door. The proxy throttles, then passes the client address to the API as `x-atlas-client-ip`. The API accepts that header only from loopback and drops `X-Real-IP`. Details: [deployment](tailnet-access.md#how-traffic-is-told-apart).
 - Better Auth uses a static base URL (the tailnet HTTPS origin), so cookies carry the `__Secure-` prefix. Origin checks for mutations and sign-in accept only `ALLOWED_ORIGINS`.
 - The web server holds no secrets and no database access. Server-side layouts call the API with the incoming cookie, only to confirm the session.
 - The catalogue is a published, versioned import. Learner data (sessions, submissions, drafts, cards, reviews, bookmarks, preferences) lives in learner-owned tables keyed by account.

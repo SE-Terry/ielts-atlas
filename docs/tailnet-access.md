@@ -1,18 +1,17 @@
-# Tailscale access (tailnet and public)
+# Deployment: public front door, Funnel and tailnet
 
-IELTS Atlas is served from this machine through Tailscale on a dedicated HTTPS port. With **Serve** it is reachable only from the owner's tailnet; with **Funnel** on the same port it is also reachable from the public internet. Either way only provisioned accounts can sign in, and the API and database stay on loopback.
+**Decision (2026-12-17, supersedes the earlier tailnet-only requirement):** IELTS Atlas is an internet-accessible, invitation-only learning platform. Its primary public entry point is the Vercel front door (`<project>.vercel.app`, project `ielts-atlas`, folder `apps/edge`). Tailscale Funnel stays on for port 8443 because the front door reaches the server through it. Tailnet devices may also use `https://<machine>.<tailnet>.ts.net:8443` directly. Everything stays on the owner's machine; Next.js, NestJS and PostgreSQL listen on loopback only. Accounts are created by the operator (`pnpm user:create`); public registration stays disabled (`ALLOW_SIGNUP=false`).
 
 ## How it is set up
 
 | Piece | Setting |
 |---|---|
-| Serve / Funnel | `https://<machine>.<tailnet>.ts.net:8443` → `http://127.0.0.1:3000` (Funnel on = public) |
-| Web app | user service `atlas-web`, `next start` on 127.0.0.1:3000 |
-| API | user service `atlas-api`, 127.0.0.1:3100, not exposed by Serve |
+| Front door | Vercel project, Root Directory `apps/edge`, builds only when that folder changes. Production env: `ATLAS_ORIGIN` (the Funnel URL), `ATLAS_EDGE_SECRET` (sensitive), `ATLAS_CANONICAL_HOST` (the one public host; any other host of the project redirects to it) |
+| Funnel | `https://<machine>.<tailnet>.ts.net:8443` → `http://127.0.0.1:3000`, Funnel on. Only this port; other Serve and Funnel routes on the machine are separate and must not be changed |
+| Web app | user service `atlas-web`, `next start` on 127.0.0.1:3000; reads `.env.web` (git-ignored): `ATLAS_EDGE_SECRET`, `ATLAS_PUBLIC_URL` (the front-door URL) |
+| API | user service `atlas-api`, 127.0.0.1:3100, reached only through the web app |
 | Database | Docker, 127.0.0.1:55437, `restart: unless-stopped` |
-| `.env` | `AUTH_BASE_URL=https://<machine>.<tailnet>.ts.net:8443`; `ALLOWED_ORIGINS` = that origin plus `http://127.0.0.1:3000,http://localhost:3000` |
-
-A separate port keeps any other Serve routes on the machine untouched.
+| `.env` | `AUTH_BASE_URL=https://<machine>.<tailnet>.ts.net:8443`; `ALLOWED_ORIGINS` = the front-door origin, the ts.net origin, `http://127.0.0.1:3000`, `http://localhost:3000`; `ALLOW_SIGNUP=false` |
 
 ## Install or reinstall
 
@@ -21,38 +20,54 @@ pnpm build
 cp deploy/systemd/atlas-api.service deploy/systemd/atlas-web.service ~/.config/systemd/user/
 systemctl --user daemon-reload
 systemctl --user enable --now atlas-api atlas-web
-tailscale serve status                       # look first: keep existing routes
-tailscale serve --bg --https=8443 http://127.0.0.1:3000    # tailnet only
-# or, to make it public as well:
+tailscale serve status                                      # look first: keep existing routes
 tailscale funnel --bg --https=8443 http://127.0.0.1:3000
-tailscale serve status                       # shows "(tailnet only)" or "(Funnel on)"
+tailscale serve status                                      # :8443 must show "(Funnel on)"
 ```
 
-Funnel needs the `funnel` attribute for this node in the tailnet policy and only allows ports 443, 8443 and 10000.
+Use `tailscale funnel` for this port, never `tailscale serve` on :8443: a `serve` command on the port (even one adding a single path) switches Funnel off for it, which takes the front door offline. Funnel needs the `funnel` attribute for this node in the tailnet policy and only allows ports 443, 8443 and 10000.
 
-## Public domain: the Vercel front door
+## How traffic is told apart
 
-The public address is a Vercel project (`apps/edge`, production domain `<project>.vercel.app`). It holds no data: its Routing Middleware forwards every request to the Funnel URL and adds `x-atlas-edge`, which carries the visitor's IP and the host they used, signed with HMAC-SHA256 using `ATLAS_EDGE_SECRET`. The web server (`apps/web/lib/guard.ts`) accepts that address only when the signature is valid and under 5 minutes old, so throttles and Better Auth's limits apply per visitor. With `ATLAS_PUBLIC_URL` set, public requests that come straight to the Funnel URL are redirected to the front door. Tailnet devices still use the ts.net URL directly.
+Tailscale writes the connecting address into `X-Forwarded-For` and discards any value the client sent (verified with a forged header over a real public Funnel connection). It passes `X-Real-IP` through untouched, so that header is never trusted. `apps/web/lib/guard.ts` classifies each request by that address:
 
-| Where | Setting |
+| `X-Forwarded-For` | Kind | Treatment |
+|---|---|---|
+| absent | local (loopback) | no redirect, high limits |
+| this machine's own tailnet address | local (this machine through its ts.net name) | no redirect, high limits |
+| 100.64.0.0/10 or fd7a:115c:a1e0::/48 | tailnet device | served directly; per-device limits |
+| any other address, with a valid `x-atlas-edge` signature | front-door visitor | served; the signed visitor address is used for limits |
+| any other address, without a valid signature | direct public Funnel request | throttled, then **308 to the front door** (method kept), before any page, API route, file or sign-in is reached |
+
+The front door signs `v1.<unix seconds>.<visitor ip>.<host>` with HMAC-SHA256 (`ATLAS_EDGE_SECRET`). The web server accepts it only from internet traffic, only when valid and under 5 minutes old, and strips it before forwarding. It then passes the client address to the API as `x-atlas-client-ip`, overwriting any value the browser sent. The API accepts that header only from loopback.
+
+## Can the Funnel hostname bypass the front door?
+
+No, as tested over a genuine public path: requests sent from outside the tailnet to Tailscale's public Funnel ingress for the ts.net name.
+
+| Attempt on the Funnel hostname | Result |
 |---|---|
-| Vercel project | Root Directory `apps/edge`; builds only when that folder changes; production env `ATLAS_ORIGIN` (the Funnel URL) and `ATLAS_EDGE_SECRET` (sensitive) |
-| `.env.web` (git-ignored, read by `atlas-web` through `EnvironmentFile`) | `ATLAS_EDGE_SECRET` (same value), `ATLAS_PUBLIC_URL` (the front-door URL) |
-| `.env` | add the front-door origin to `ALLOWED_ORIGINS` |
+| `GET /api/v1/me`, `/history`, `/login`, a file URL | 308 to the front door |
+| `POST /api/auth/sign-in/email` | 308 to the front door (nothing processed) |
+| forged `x-atlas-edge`, forged `X-Forwarded-For`, `X-Real-IP` | ignored; still 308 |
+| a valid signature copied by a tailnet device | ignored for tailnet traffic |
+| other ports (`:11434` llama-swap, `:8080` Open WebUI, `:55437` PostgreSQL, `:3000`, `:3100`) | no connection through Funnel |
 
-Rotate the secret: generate a new value, `vercel env rm ATLAS_EDGE_SECRET production`, `vercel env add ATLAS_EDGE_SECRET production --sensitive`, update `.env.web`, redeploy (`vercel deploy --prod` from a checkout, or push a change under `apps/edge`), then `systemctl --user restart atlas-web`. Each request through the front door costs about 0.2 s extra.
+The same checks are automated in `apps/web/test/guard.test.ts`. Even when `ATLAS_PUBLIC_URL` is unset, direct requests are not privileged: they get per-address limits, and every protected route still needs a session.
 
-## Protection when public
+What stays public by design: the sign-in page, static build files (`/_next/…`, fonts, icon), `robots.txt`, and `/api/v1/health` (returns `{"ok":true}`).
 
-Funnel itself does not tell the app the visitor's IP address: every public request arrives with this machine's own tailnet address (the front door above fixes this). Tailnet devices arrive with their own addresses. Limits:
+## Protection
 
-- **Request throttle** (web server, `apps/web/lib/guard.ts`): 600 requests a minute per front-door visitor, 1,500 per tailnet device, and 1,500 for unidentified public traffic together. Over the limit: HTTP 429 with `Retry-After`.
-- **Sign-in throttle**: 10 sign-in attempts per 10 minutes per front-door visitor (20 per tailnet device; 20 shared by unidentified public traffic), plus Better Auth's own limit of 10 a minute per address.
-- **Account lockout** (API): 5 wrong passwords for one email within 15 minutes lock that email for 15 minutes, from anywhere. Failures and lockouts are logged (`journalctl --user -u atlas-api | grep -E 'sign-in-failed|account-locked'`). Restarting `atlas-api` clears lockouts and limits.
-- No public sign-up; origin checks, `__Secure-` HttpOnly cookies, HSTS, a same-origin Content Security Policy, `X-Frame-Options: DENY`, and `robots.txt` disallowing all crawlers.
-- `X-Real-IP` from the internet is discarded; only the web server's own `x-atlas-client-ip` is trusted by the API, and only from loopback.
+- **Authentication:** every page except sign-in, and every API route except health, requires a session; learner data is filtered by account and other accounts' ids return 404 (`apps/api/test/http.test.ts`). Files are served only through the authenticated asset route; restricted ones return 404.
+- **Request throttle** (web server): 600 requests a minute per front-door visitor or direct public address, 1,500 per tailnet device. Over the limit: HTTP 429 with `Retry-After`.
+- **Sign-in throttle:** 10 attempts per 10 minutes per visitor or public address, 20 per tailnet device, plus Better Auth's limit of 10 a minute per address.
+- **Account lockout** (API): 5 wrong passwords for one email within 15 minutes lock that email for 15 minutes, from anywhere. Failures and lockouts are logged with the client address (`journalctl --user -u atlas-api | grep -E 'sign-in-failed|account-locked'`). Restarting `atlas-api` clears lockouts and limits.
+- **Sessions and CSRF:** `__Secure-` HttpOnly SameSite=Lax cookies; Better Auth origin checks against `ALLOWED_ORIGINS` (a foreign origin gets 403).
+- **Headers:** HSTS, a same-origin Content Security Policy, `X-Frame-Options: DENY`, nosniff, `robots.txt` disallowing all crawlers.
+- **Not exposed:** llama-swap, Open WebUI, any assessment worker, model management endpoints and the database are not routed by Funnel or Vercel. The web server forwards only `/api/*`, and only to `API_INTERNAL_URL`. Paths that try to reach other services land on Atlas's sign-in page.
 
-Trade-off: because public visitors share one budget, a flood or a password-guessing run from the internet can make public sign-in wait for a few minutes for everyone. Learners on the tailnet are unaffected. Use long passwords (the minimum is 10 characters).
+Rotate the front-door secret: generate a new value, `vercel env rm ATLAS_EDGE_SECRET production`, `vercel env add ATLAS_EDGE_SECRET production --sensitive`, update `.env.web`, redeploy (push a change under `apps/edge`, or `vercel deploy --prod`), then `systemctl --user restart atlas-web`. Each request through the front door costs about 0.2 s extra.
 
 ## Backups
 
@@ -79,13 +94,13 @@ Real restore (after stopping the services): restore the dump into a new database
 
 ## Who can open it
 
-With Funnel on, anyone on the internet sees the sign-in page; with Serve only, devices on the tailnet do. Only provisioned accounts get in. Give a family member access by sharing the machine with them in Tailscale (or adding their device), then create their account with `pnpm user:create`. Tailnet policy changes are made by the tailnet admin in the Tailscale console, not by this project.
+Anyone on the internet sees the sign-in page through the front door. Only accounts the operator provisioned get in. Give a family member access by sharing the machine with them in Tailscale (or adding their device), then create their account with `pnpm user:create`. Tailnet policy changes are made by the tailnet admin in the Tailscale console, not by this project.
 
 ## Check
 
 ```bash
 tailscale serve status         # :8443 (tailnet only) → 127.0.0.1:3000
-tailscale funnel status        # lists :8443 under "Funnel on" only when public access is intended
+tailscale funnel status        # :8443 must be listed under "Funnel on"
 ss -ltn | grep -E ':(3000|3100|55437) '   # all 127.0.0.1
 curl -sI https://<machine>.<tailnet>.ts.net:8443/ | head -1   # 307 to /login
 systemctl --user status atlas-api atlas-web
