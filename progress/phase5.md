@@ -17,10 +17,10 @@ Machine-specific facts (paths, model files, hostnames, measurements) live in the
 
 | Milestone | Scope | Status |
 |---|---|---|
-| 5A AI foundation | infrastructure verification, local model benchmark, provider abstraction (`packages/ai`), local OpenAI-compatible provider, Gemini provider, mock provider, secure config, usage and budget ledger | in progress |
-| 5B Retrieval and jobs | knowledge chunks with source eligibility, hybrid retrieval (full-text first; vectors if available), PostgreSQL job queue with leases, `apps/worker` service, progress events, recovery tests | not started |
-| 5C Writing intelligence | rubric-aware Writing assessment, evidence/offset validation, parallel dual review, cross-review, consolidation, calibration against examiner-marked scripts, result UI, notifications | not started |
-| 5D Speaking intelligence | browser recording, private upload, local transcription, acoustic measurements, dual Speaking assessment, result UI | not started |
+| 5A AI foundation | infrastructure verification, local model benchmark, provider abstraction (`packages/ai`), local OpenAI-compatible provider, Gemini provider, mock provider, secure config, usage and budget ledger | done in code (871d057); real Gemini call waits for the owner's key; local model chosen: qwen4-35b-a3b with schema output |
+| 5B Retrieval and jobs | knowledge chunks with source eligibility, hybrid retrieval (full-text first; vectors if available), PostgreSQL job queue with leases, `apps/worker` service, progress events, recovery tests | done (871d057); retrieval report and production migration pending |
+| 5C Writing intelligence | rubric-aware Writing assessment, evidence/offset validation, parallel dual review, cross-review, consolidation, calibration against examiner-marked scripts, result UI, notifications | done with scripted providers (871d057); real-model run and calibration pending |
+| 5D Speaking intelligence | browser recording, private upload, local transcription, acoustic measurements, dual Speaking assessment, result UI | done (0cfa6a3) behind SPEAKING_AUDIO_ENABLED; transcription waits for the owner's STT choice |
 | 5E Learning intelligence | vocabulary enrichment layer, knowledge-grounded tutor, study recommendations, learner AI preferences and consent | not started |
 | 5F Production readiness | security, cost, accessibility, performance, backups, deployment, docs, reports, local commit | not started |
 
@@ -31,6 +31,8 @@ Machine-specific facts (paths, model files, hostnames, measurements) live in the
 | D1 | One new shared package `packages/ai` (providers, schemas, prompts, assessment orchestration, retrieval) and one new app `apps/worker` (systemd `atlas-assessment-worker`). No separate packages per concern. | Brief allows adapting the layout; avoids empty package scaffolding. |
 | D2 | PostgreSQL is the queue (`FOR UPDATE SKIP LOCKED`, leases, heartbeats). No broker. | Brief; one learner-scale workload. |
 | D3 | Provider secrets in a git-ignored, mode-600 `.env.ai` read by the API and worker only; never by the web server or the front door. | Keeps the key off the internet-facing process and out of Git. |
+| D5 | Speaking consolidation is deterministic code, not a third model call: the reviewer that heard the audio is preferred for Pronunciation and Fluency; otherwise the lower band is shown with both values; no band unless all four criteria were assessed. | No averaging; honest about what each reviewer could perceive; no extra cost. |
+| D6 | Local model: qwen4-35b-a3b with JSON-schema output (3/3 valid, 8-14 min). qwen4-ielts-64k ran out of tokens while reasoning on 3 of 4 runs. | Benchmark, 2026-12-17. |
 | D4 | Polling (not SSE) for assessment progress. | Works unchanged through Vercel → Funnel → Next.js; events are persisted either way. |
 
 ## Resume instructions
@@ -42,3 +44,10 @@ Machine-specific facts (paths, model files, hostnames, measurements) live in the
 ## Log
 
 - 2026-12-17: Plan created. Infrastructure re-verified read-only (see reports/phase5-infrastructure-report.md).
+
+### 2026-12-17 (evening)
+- Model benchmark finished: qwen4-35b-a3b schema runs all valid (cold 869 s, warm 593 s / 482 s); free-form output invalid for both models; qwen4-ielts-64k valid on 1 of 4.
+- 5D: recordings API, recorder UI, speech measurements, Speaking review and report, migration 005 (validated on atlas_migcheck). Permissions-Policy now allows the microphone for this site only.
+- Checks: unit 56 + web 12 pass; typecheck, lint, build pass; e2e 56 pass (including Speaking with a fake microphone and scripted providers).
+- Running: pipeline benchmark of the real Writing review with thinking on vs off.
+- Waiting on the owner: Gemini key in .env.ai; STT option; embedding option.
