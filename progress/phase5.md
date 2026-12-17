@@ -51,3 +51,4 @@ Machine-specific facts (paths, model files, hostnames, measurements) live in the
 - Checks: unit 56 + web 12 pass; typecheck, lint, build pass; e2e 56 pass (including Speaking with a fake microphone and scripted providers).
 - Running: pipeline benchmark of the real Writing review with thinking on vs off.
 - Waiting on the owner: Gemini key in .env.ai; STT option; embedding option.
+- Real Gemini request succeeded (2026-12-17): gemini-3.5-flash-lite through the Interactions API, structured JSON output valid, 23 in / 43 out tokens, $0.000114, 1.3 s. First attempts returned 402 payment_required (no prepaid credit) and were classified as `payment` (not retried), as designed.
