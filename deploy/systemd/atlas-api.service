@@ -1,0 +1,16 @@
+# IELTS Atlas API (NestJS). Binds 127.0.0.1:3100 only; reached through the web app.
+# Install: see docs/tailnet-access.md. %h is the home directory of the user running it.
+[Unit]
+Description=IELTS Atlas API
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/Project/ielts-atlas
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node --env-file=.env apps/api/dist/main.js
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

@@ -1,10 +1,9 @@
 import { createEmptyCard, fsrs, type Grade, type CardInput } from "ts-fsrs";
-import { z } from "zod";
 import { db, sql, rows } from "../../../packages/database";
 import * as c from "../../../packages/contracts";
 import { route, one, Problem, limit } from "./routes";
-const { empty, id, byId, text, integer, page, card } = c;
-const profile = z.object({ name: text, email: text, preferences: c.preferences });
+const { empty, id, byId, page, card } = c;
+const { profile, bookmark } = c;
 route("GET", "me", empty, empty, profile, ({ owner }) =>
   one(
     sql`select name,email,coalesce(preferences,'{}') preferences from "user" left join profiles on owner=id where id=${owner}`,
@@ -22,7 +21,6 @@ route("PUT", "me/preferences", empty, c.preferences, c.preferences, async ({ own
   );
   return q;
 });
-const bookmark = z.object({ id, kind: text, created: text, active: z.boolean() });
 const active = sql`select id from speaking_topics where v=(select v from publication) union all select id from supplements where v=(select v from publication) union all select id from prompts where v=(select v from publication) union all select id from sections where v=(select v from publication) union all select id from vocabulary where v=(select v from publication) union all select id from papers where v=(select v from publication) union all select id from assessment where v=(select v from publication) union all select id from phrases where v=(select v from publication)`;
 route("GET", "bookmarks", empty, page.extend({ kind: id.optional() }), bookmark.array(), ({ owner, q }) =>
   rows(
@@ -76,9 +74,7 @@ route(
   "vocabulary/reviews/history",
   empty,
   page,
-  z.array(
-    z.object({ entry: id, grade: integer, algorithm: text, reviewed: text, next_state: card.shape.state }),
-  ),
+  c.reviewHistory,
   ({ owner, q }) =>
     rows(sql`select * from reviews where owner=${owner} order by reviewed desc,id desc ${limit(q)}`),
 );
@@ -87,7 +83,7 @@ route(
   "progress/vocabulary",
   empty,
   empty,
-  z.object({ cards: integer, due: integer, reviews: integer, studied: integer }),
+  c.vocabularyProgress,
   ({ owner }) =>
     one(
       sql`select count(*)::int cards,count(*) filter(where not suspended and due<=now())::int due,(select count(*)::int from reviews where owner=${owner}) reviews,count(*) filter(where (state->>'reps')::int>0)::int studied from cards where owner=${owner}`,
@@ -98,18 +94,7 @@ route(
   "progress/skills",
   empty,
   empty,
-  z.array(
-    z.object({
-      skill: c.skill,
-      started: integer,
-      completed: integer,
-      seconds: integer,
-      answered: integer,
-      correct: integer,
-      maximum: integer,
-      productive_selections: integer,
-    }),
-  ),
+  c.skillProgress,
   ({ owner }) =>
     rows(sql`
  select skill,count(*)::int started,count(*) filter(where status='completed')::int completed,

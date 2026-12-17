@@ -1,0 +1,7 @@
+.next/
+next-env.d.ts
+playwright-report/
+test-results/
+e2e/.auth/
+.impeccable/review/
+*.tsbuildinfo

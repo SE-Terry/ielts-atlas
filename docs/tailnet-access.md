@@ -1,0 +1,94 @@
+# Tailscale access (tailnet and public)
+
+IELTS Atlas is served from this machine through Tailscale on a dedicated HTTPS port. With **Serve** it is reachable only from the owner's tailnet; with **Funnel** on the same port it is also reachable from the public internet. Either way only provisioned accounts can sign in, and the API and database stay on loopback.
+
+## How it is set up
+
+| Piece | Setting |
+|---|---|
+| Serve / Funnel | `https://<machine>.<tailnet>.ts.net:8443` → `http://127.0.0.1:3000` (Funnel on = public) |
+| Web app | user service `atlas-web`, `next start` on 127.0.0.1:3000 |
+| API | user service `atlas-api`, 127.0.0.1:3100, not exposed by Serve |
+| Database | Docker, 127.0.0.1:55437, `restart: unless-stopped` |
+| `.env` | `AUTH_BASE_URL=https://<machine>.<tailnet>.ts.net:8443`; `ALLOWED_ORIGINS` = that origin plus `http://127.0.0.1:3000,http://localhost:3000` |
+
+A separate port keeps any other Serve routes on the machine untouched.
+
+## Install or reinstall
+
+```bash
+pnpm build
+cp deploy/systemd/atlas-api.service deploy/systemd/atlas-web.service ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now atlas-api atlas-web
+tailscale serve status                       # look first: keep existing routes
+tailscale serve --bg --https=8443 http://127.0.0.1:3000    # tailnet only
+# or, to make it public as well:
+tailscale funnel --bg --https=8443 http://127.0.0.1:3000
+tailscale serve status                       # shows "(tailnet only)" or "(Funnel on)"
+```
+
+Funnel needs the `funnel` attribute for this node in the tailnet policy and only allows ports 443, 8443 and 10000.
+
+## Protection when public
+
+Funnel does not tell the app the visitor's IP address: every public request arrives with this machine's own tailnet address. Tailnet devices arrive with their own addresses. So:
+
+- **Request throttle** (web server, `apps/web/lib/guard.ts`): 1,500 requests a minute for all public visitors together, and the same for each tailnet device. Over the limit: HTTP 429 with `Retry-After`.
+- **Sign-in throttle**: 20 sign-in attempts per 10 minutes for all public visitors together (each tailnet device has its own 20), plus Better Auth's own limit of 10 a minute per address.
+- **Account lockout** (API): 5 wrong passwords for one email within 15 minutes lock that email for 15 minutes, from anywhere. Failures and lockouts are logged (`journalctl --user -u atlas-api | grep -E 'sign-in-failed|account-locked'`). Restarting `atlas-api` clears lockouts and limits.
+- No public sign-up; origin checks, `__Secure-` HttpOnly cookies, HSTS, a same-origin Content Security Policy, `X-Frame-Options: DENY`, and `robots.txt` disallowing all crawlers.
+- `X-Real-IP` from the internet is discarded; only the web server's own `x-atlas-client-ip` is trusted by the API, and only from loopback.
+
+Trade-off: because public visitors share one budget, a flood or a password-guessing run from the internet can make public sign-in wait for a few minutes for everyone. Learners on the tailnet are unaffected. Use long passwords (the minimum is 10 characters).
+
+## Backups
+
+`deploy/backup.sh` writes a compressed `pg_dump` (accounts, sessions, answers, cards, bookmarks and the catalogue), checks that it can be read, copies `data/uploads` when that folder exists, and keeps 14 days. It runs nightly at 03:30 from the user timer `atlas-backup.timer` (missed runs happen at next boot). Backups go to `~/Backups/ielts-atlas` (mode 700) unless `ATLAS_BACKUP_DIR` is set. They are on the same disk: copy them elsewhere from time to time.
+
+```bash
+cp deploy/systemd/atlas-backup.service deploy/systemd/atlas-backup.timer ~/.config/systemd/user/
+systemctl --user daemon-reload && systemctl --user enable --now atlas-backup.timer
+systemctl --user start atlas-backup.service          # run one now
+# Restore into a fresh database (then point DATABASE_URL at it, or rename):
+docker compose exec -T postgres createdb -U atlas atlas_restored
+docker compose exec -T postgres pg_restore -U atlas -d atlas_restored --no-owner < ~/Backups/ielts-atlas/atlas-<stamp>.dump
+```
+
+The unit files assume the checkout is at `~/Project/ielts-atlas` and Node is at `/usr/bin/node`; adjust them if not. User services start at boot only if lingering is enabled for the account (`loginctl show-user $USER -p Linger`); enabling it is the operator's decision.
+
+After `git pull`: `pnpm install --frozen-lockfile && pnpm db:migrate && pnpm build && systemctl --user restart atlas-api atlas-web`.
+
+## Who can open it
+
+With Funnel on, anyone on the internet sees the sign-in page; with Serve only, devices on the tailnet do. Only provisioned accounts get in. Give a family member access by sharing the machine with them in Tailscale (or adding their device), then create their account with `pnpm user:create`. Tailnet policy changes are made by the tailnet admin in the Tailscale console, not by this project.
+
+## Check
+
+```bash
+tailscale serve status         # :8443 (tailnet only) → 127.0.0.1:3000
+tailscale funnel status        # lists :8443 under "Funnel on" only when public access is intended
+ss -ltn | grep -E ':(3000|3100|55437) '   # all 127.0.0.1
+curl -sI https://<machine>.<tailnet>.ts.net:8443/ | head -1   # 307 to /login
+systemctl --user status atlas-api atlas-web
+journalctl --user -u atlas-web -u atlas-api -n 50
+```
+
+## Troubleshooting
+
+| Symptom | Cause and fix |
+|---|---|
+| "The study server is not responding" | The API is down: `systemctl --user restart atlas-api`, check the database with `docker compose ps`. |
+| Sign-in returns 403 | The page's origin is not in `ALLOWED_ORIGINS`. Add the exact origin (scheme, host, port), restart `atlas-api`. |
+| Signed in, but every page returns to sign-in | `AUTH_BASE_URL` is `https` while you are using plain `http` from another host; use the tailnet URL. |
+| Browser certificate warning | Enable HTTPS certificates for the tailnet in the Tailscale admin console, then reopen the URL. |
+| Site unreachable from a device | The device is not on the tailnet, or access controls block it. |
+| Audio does not seek | Asset responses must keep `Accept-Ranges`; check with `curl -I -H 'Range: bytes=0-1'` and a session cookie. |
+
+## Remove
+
+```bash
+tailscale funnel --https=8443 off              # back to tailnet only: then re-run the serve command
+tailscale serve --https=8443 off
+systemctl --user disable --now atlas-web atlas-api
+```

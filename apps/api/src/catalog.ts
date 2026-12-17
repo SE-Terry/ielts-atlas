@@ -2,23 +2,14 @@ import { z } from "zod";
 import { sql, rows } from "../../../packages/database";
 import * as c from "../../../packages/contracts";
 import { route, limit, one, Problem } from "./routes";
-const { empty, byId, page, text, id, integer } = c;
+const { empty, byId, page, text } = c;
 const get = "GET";
-const counts = z.record(text, integer);
 route(
   get,
   "catalog/overview",
   empty,
   empty,
-  z.object({
-    version: id,
-    entities: counts,
-    ready: integer,
-    exact: integer,
-    individual_questions: integer,
-    complete_reading: integer,
-    complete_listening: integer,
-  }),
+  c.overview,
   ({ v }) =>
     one(sql`
 select v version,manifest->'counts' entities,
@@ -33,7 +24,7 @@ route(
   "catalog/coverage",
   empty,
   empty,
-  z.array(z.object({ area: text, unit: text, total: integer, ready: integer })),
+  c.coverage,
   ({ v }) =>
     rows(sql`
  select area,'canonical prompts' unit,count(distinct canonical_id)::int total,count(distinct canonical_id) filter(where ready)::int ready from prompts where v=${v} group by area
@@ -44,7 +35,7 @@ route(
   "catalog/sources",
   empty,
   page,
-  z.array(z.object({ id, publisher: text, permission: c.nullable, link: c.nullable })),
+  c.source.array(),
   ({ v, q }) =>
     rows(sql`select id,publisher,permission,link from sources where v=${v} order by id ${limit(q)}`),
 );
@@ -69,7 +60,7 @@ route(
   "speaking/topics",
   empty,
   page,
-  z.array(z.object({ id, topic: text, parts: z.array(integer), groups: integer })),
+  c.speakingTopic.array(),
   ({ v, q }) => rows(sql`select * from speaking_topics where v=${v} order by topic,id ${limit(q)}`),
 );
 route(
@@ -77,7 +68,7 @@ route(
   "supplements",
   empty,
   page,
-  z.array(z.object({ id, source: id, category: text, asset: id, filename: text, origin: c.nullable })),
+  c.supplement.array(),
   ({ v, q }) => rows(sql`select * from supplements where v=${v} order by id ${limit(q)}`),
 );
 const question = sql`select p.*,b.body,exists(select from scripts s where s.v=p.v and s.question_id=p.id) samples,exists(select from scripts s where s.v=p.v and s.question_id=p.id and s.comments is not null) feedback from prompts p join canonical b on p.v=b.v and p.canonical_id=b.id`;
@@ -110,10 +101,7 @@ for (const skill of ["writing", "speaking"]) {
     `${skill}/questions/:id`,
     byId,
     empty,
-    c.prompt.extend({
-      references: z.array(z.object({ id, source: id, origin: c.nullable })),
-      assessment: c.strings,
-    }),
+    c.promptDetail,
     ({ v, p }) =>
       one(sql`select r.*,
  (select json_agg(json_build_object('id',id,'origin',origin,'source',source) order by id) from prompts where v=r.v and canonical_id=r.canonical_id) as "references",
@@ -143,7 +131,7 @@ route(
   "phrases",
   empty,
   page,
-  z.array(z.object({ id, topic: c.nullable, phrase: text, issue: c.nullable, meaning: text })),
+  c.phrase.array(),
   ({ v, q }) => rows(sql`select * from phrases where v=${v} order by id ${limit(q)}`),
 );
 route(get, "vocabulary", empty, c.vocabQuery, z.array(c.vocabulary), ({ v, q }) =>
@@ -160,17 +148,7 @@ route(
   "vocabulary/:id",
   byId,
   empty,
-  c.vocabulary.extend({
-    lexemes: z.array(
-      z.object({
-        id,
-        lemma: text,
-        pos: text,
-        ipa: z.array(z.object({ text, variety: c.nullable })),
-        forms: c.strings,
-      }),
-    ),
-  }),
+  c.vocabularyDetail,
   ({ v, p }) =>
     one(
       sql`select e.*,array(select to_jsonb(l)-'v' from forms f join lexemes l on l.v=f.v and l.id=f.lexeme where f.entry=e.id and f.v=e.v order by l.id) lexemes from vocabulary e where v=${v} and id=${p.id}`,

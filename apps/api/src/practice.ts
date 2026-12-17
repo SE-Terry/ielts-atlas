@@ -4,7 +4,7 @@ import * as c from "../../../packages/contracts";
 import { one, limit, Problem, route } from "./routes";
 import { sections } from "./materials";
 import { score, type Item } from "./scoring";
-const { empty, sessionId, practice, integer, text } = c;
+const { empty, sessionId, practice } = c;
 const history = sql`select p.*, (select json_agg(json_build_object('id',entity,'index',prompt_index) order by ordinal) from selections where session_id=p.id) selection from practices p`;
 const invalid = () => {
   throw new Problem(422, "Selection or answer incompatible with session");
@@ -51,50 +51,13 @@ route(
       sql`${history} where owner=${owner} ${q.skill ? sql`and skill=${q.skill}` : sql``} order by started desc,id ${limit(q)}`,
     ),
 );
-const receipt = z.object({
-  payload: c.submission,
-  words: integer.nullable(),
-  evaluation: text,
-  result: z
-    .object({
-      version: integer,
-      raw: integer,
-      maximum: integer,
-      details: z.array(
-        z.object({
-          id: c.id,
-          answer: text,
-          explanation: c.nullable,
-          normalized: z.union([text, c.strings]),
-          input: c.answer.nullable(),
-          rule: text,
-          points: integer,
-          correct: z.boolean(),
-        }),
-      ),
-      transcripts: z.array(z.object({ id: c.id, transcript: text })),
-    })
-    .nullable(),
-  updated: text,
-});
-const productive = z.object({
-  id: c.id,
-  body: text,
-  questions: c.strings,
-  cue: c.nullable,
-  area: text,
-  asset: c.nullable,
-  page: integer.nullable(),
-});
+const { receipt } = c;
 route(
   "GET",
   "practice/:id",
   sessionId,
   empty,
-  practice.extend({
-    content: z.union([productive.array(), c.sectionDetail.array()]),
-    submission: receipt.nullable(),
-  }),
+  c.practiceDetail,
   async ({ owner, p }) => {
     const session = practice.parse(
       JSON.parse(JSON.stringify(await one(sql`${history} where p.id=${p.id} and owner=${owner}`))),

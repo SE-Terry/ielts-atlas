@@ -121,7 +121,13 @@ export async function application() {
   server.all(
     "/api/auth/*splat",
     (req, _res, next) => {
-      req.headers["x-real-ip"] = req.socket.remoteAddress;
+      // Only the local web server may say who the client is (it overwrites the header
+      // for every request). Anything else is identified by its socket address.
+      const socket = req.socket.remoteAddress ?? "";
+      const loopback = socket === "127.0.0.1" || socket === "::1" || socket === "::ffff:127.0.0.1";
+      const claimed = req.headers["x-atlas-client-ip"];
+      req.headers["x-atlas-client-ip"] = loopback && typeof claimed === "string" && claimed ? claimed : socket;
+      delete req.headers["x-real-ip"];
       next();
     },
     toNodeHandler(auth),

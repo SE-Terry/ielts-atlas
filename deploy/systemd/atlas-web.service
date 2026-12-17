@@ -1,0 +1,17 @@
+# IELTS Atlas web (Next.js production server). Binds 127.0.0.1:3000 only;
+# Tailscale Serve publishes it to the tailnet on :8443.
+[Unit]
+Description=IELTS Atlas web
+After=atlas-api.service
+Wants=atlas-api.service
+
+[Service]
+Type=simple
+WorkingDirectory=%h/Project/ielts-atlas/apps/web
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3000
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

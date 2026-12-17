@@ -1,0 +1,32 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { LoginForm } from "./form";
+
+export const metadata: Metadata = { title: "Sign in" };
+
+export default function LoginPage() {
+  return (
+    <main className="grid min-h-dvh lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      <section className="flex flex-col justify-between bg-shell px-6 py-8 text-on-shell sm:px-10 lg:py-12">
+        <p className="font-serif text-xl font-semibold">IELTS Atlas</p>
+        <div className="my-10 max-w-md lg:my-0">
+          <p className="font-serif text-2xl leading-snug sm:text-3xl">
+            A private study workspace for Writing, Speaking, Reading, Listening and vocabulary.
+          </p>
+          <p className="mt-4 text-on-shell-muted">
+            Accounts are created by whoever runs this server. If you need one, ask them.
+          </p>
+        </div>
+        <p className="hidden text-sm text-on-shell-muted lg:block">Available only on this private network.</p>
+      </section>
+      <section className="flex items-center justify-center px-6 py-10 sm:px-10">
+        <div className="w-full max-w-sm">
+          <h1 className="font-serif text-2xl font-semibold">Sign in</h1>
+          <Suspense>
+            <LoginForm />
+          </Suspense>
+        </div>
+      </section>
+    </main>
+  );
+}

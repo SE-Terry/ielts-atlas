@@ -1,0 +1,230 @@
+"use client";
+import * as c from "@atlas/contracts";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { z } from "zod";
+import { api, qs } from "./api";
+
+type Params = Record<string, string | number | boolean | undefined | null>;
+
+// Catalogue -----------------------------------------------------------------
+export const useOverview = () =>
+  useQuery({ queryKey: ["overview"], queryFn: () => api<c.Overview>("catalog/overview", { schema: c.overview }), staleTime: 5 * 60_000 });
+export const useCoverage = () =>
+  useQuery({ queryKey: ["coverage"], queryFn: () => api<c.Coverage>("catalog/coverage", { schema: c.coverage }), staleTime: 5 * 60_000 });
+export const useSources = () =>
+  useQuery({ queryKey: ["sources"], queryFn: () => api<c.Source[]>("catalog/sources?limit=100", { schema: c.source.array() }), staleTime: Infinity });
+export const useList = (path: "catalog/themes" | "catalog/question-types" | "vocabulary/topics" | "vocabulary/levels") =>
+  useQuery({
+    queryKey: ["list", path],
+    queryFn: async () => {
+      const all: string[] = [];
+      for (let offset = 0; ; offset += 100) {
+        const page = await api<string[]>(`${path}${qs({ limit: 100, offset })}`, { schema: c.strings });
+        all.push(...page);
+        if (page.length < 100 || offset > 2000) return all;
+      }
+    },
+    staleTime: Infinity,
+  });
+
+export const useQuestions = (skill: "writing" | "speaking", params: Params, enabled = true) =>
+  useQuery({
+    queryKey: ["questions", skill, params],
+    queryFn: ({ signal }) => api<c.Prompt[]>(`${skill}/questions${qs(params)}`, { schema: c.prompt.array(), signal }),
+    placeholderData: keepPreviousData,
+    enabled,
+  });
+export const useQuestion = (skill: "writing" | "speaking", id: string | undefined) =>
+  useQuery({
+    queryKey: ["question", skill, id],
+    queryFn: () => api<c.PromptDetail>(`${skill}/questions/${id}`, { schema: c.promptDetail }),
+    enabled: !!id,
+    staleTime: 10 * 60_000,
+  });
+export const useSamples = (id: string, enabled: boolean) =>
+  useQuery({
+    queryKey: ["samples", id],
+    queryFn: () => api<c.Script[]>(`writing/questions/${id}/sample-answers?limit=20`, { schema: c.script.array() }),
+    enabled,
+  });
+export const useSpeakingTopics = (params: Params) =>
+  useQuery({
+    queryKey: ["speaking-topics", params],
+    queryFn: () => api<c.SpeakingTopic[]>(`speaking/topics${qs(params)}`, { schema: c.speakingTopic.array() }),
+    placeholderData: keepPreviousData,
+  });
+
+export const usePapers = () =>
+  useQuery({ queryKey: ["papers"], queryFn: () => api<c.Paper[]>("reading/tests?limit=100", { schema: c.paper.array() }), staleTime: 10 * 60_000 });
+export const usePaper = (id: string) =>
+  useQuery({ queryKey: ["paper", id], queryFn: () => api<c.PaperDetail>(`reading/tests/${id}`, { schema: c.paperDetail }), staleTime: 10 * 60_000 });
+export const usePassages = () =>
+  useQuery({ queryKey: ["passages"], queryFn: () => api<c.Section[]>("reading/passages?limit=100", { schema: c.section.array() }), staleTime: 10 * 60_000 });
+export const usePassage = (id: string) =>
+  useQuery({ queryKey: ["passage", id], queryFn: () => api<c.PracticeSection>(`reading/passages/${id}`, { schema: c.sectionDetail }), staleTime: 10 * 60_000 });
+export const useExercises = () =>
+  useQuery({ queryKey: ["exercises"], queryFn: () => api<c.Section[]>("listening/exercises?limit=100", { schema: c.section.array() }), staleTime: 10 * 60_000 });
+export const useExercise = (id: string) =>
+  useQuery({ queryKey: ["exercise", id], queryFn: () => api<c.PracticeSection>(`listening/exercises/${id}`, { schema: c.sectionDetail }), staleTime: 10 * 60_000 });
+export const useAsset = (id: string | null | undefined) =>
+  useQuery({ queryKey: ["asset", id], queryFn: () => api<c.Asset>(`assets/${id}`, { schema: c.asset }), enabled: !!id, staleTime: Infinity, retry: false });
+
+// Vocabulary and dictionary -------------------------------------------------
+export const useVocabulary = (params: Params) =>
+  useQuery({
+    queryKey: ["vocabulary", params],
+    queryFn: ({ signal }) => api<c.VocabularyEntry[]>(`vocabulary${qs(params)}`, { schema: c.vocabulary.array(), signal }),
+    placeholderData: keepPreviousData,
+  });
+export const useEntry = (id: string | undefined) =>
+  useQuery({ queryKey: ["entry", id], queryFn: () => api<c.VocabularyDetail>(`vocabulary/${id}`, { schema: c.vocabularyDetail }), enabled: !!id, staleTime: 10 * 60_000 });
+export const useEntrySenses = (id: string | undefined) =>
+  useQuery({ queryKey: ["entry-senses", id], queryFn: () => api<c.DictionarySense[]>(`vocabulary/${id}/senses?limit=50`, { schema: c.sense.array() }), enabled: !!id, staleTime: 10 * 60_000 });
+export const useDictionary = (q: string, offset: number) =>
+  useQuery({
+    queryKey: ["dictionary", q, offset],
+    queryFn: ({ signal }) => api<c.DictionarySense[]>(`dictionary/search${qs({ q, offset, limit: 20 })}`, { schema: c.sense.array(), signal }),
+    enabled: q.trim().length > 0,
+    placeholderData: keepPreviousData,
+  });
+export const useSense = (id: string) =>
+  useQuery({ queryKey: ["sense", id], queryFn: () => api<c.DictionarySense>(`dictionary/senses/${id}`, { schema: c.sense }), staleTime: Infinity, enabled: !!id });
+
+// Library ---------------------------------------------------------------------
+export const useResources = () =>
+  useQuery({ queryKey: ["resources"], queryFn: () => api<c.Resource[]>("assessment/resources?limit=100", { schema: c.resource.omit({ body: true }).array() }), staleTime: 10 * 60_000 });
+export const useResource = (id: string) =>
+  useQuery({ queryKey: ["resource", id], queryFn: () => api<c.Resource>(`assessment/resources/${id}`, { schema: c.resource }), staleTime: 10 * 60_000 });
+export const useScripts = () =>
+  useQuery({ queryKey: ["scripts"], queryFn: () => api<c.Script[]>("assessment/exemplars?limit=100", { schema: c.script.array() }), staleTime: 10 * 60_000 });
+export const useScript = (id: string) =>
+  useQuery({ queryKey: ["script", id], queryFn: () => api<c.Script>(`assessment/exemplars/${id}`, { schema: c.script }), staleTime: 10 * 60_000 });
+export const usePhrases = (offset: number) =>
+  useQuery({ queryKey: ["phrases", offset], queryFn: () => api<c.Phrase[]>(`phrases${qs({ limit: 100, offset })}`, { schema: c.phrase.array() }), placeholderData: keepPreviousData, staleTime: 10 * 60_000 });
+export const useSupplements = () =>
+  useQuery({ queryKey: ["supplements"], queryFn: () => api<c.Supplement[]>("supplements?limit=100", { schema: c.supplement.array() }), staleTime: 10 * 60_000 });
+
+// Learner -----------------------------------------------------------------------
+export const useMe = () => useQuery({ queryKey: ["me"], queryFn: () => api<c.Profile>("me", { schema: c.profile }), staleTime: 60_000 });
+export function useSavePreferences() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (p: c.Preferences) => api<c.Preferences>("me/preferences", { method: "PUT", body: p, schema: c.preferences }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["me"] }),
+  });
+}
+
+export const useBookmarks = (kind?: string) =>
+  useQuery({
+    queryKey: ["bookmarks", kind ?? "all"],
+    queryFn: async () => {
+      const all: c.Bookmark[] = [];
+      for (let offset = 0; ; offset += 100) {
+        const page = await api<c.Bookmark[]>(`bookmarks${qs({ kind, limit: 100, offset })}`, { schema: c.bookmark.array() });
+        all.push(...page);
+        if (page.length < 100 || offset > 5000) return all;
+      }
+    },
+  });
+export function useToggleBookmark() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, saved }: { id: string; saved: boolean }) =>
+      saved
+        ? api(`bookmarks/${id}`, { method: "DELETE" })
+        : api("bookmarks", { method: "POST", body: { id }, schema: c.byId }),
+    onMutate: async ({ id, saved }) => {
+      await client.cancelQueries({ queryKey: ["bookmarks"] });
+      const previous = client.getQueryData<c.Bookmark[]>(["bookmarks", "all"]);
+      if (previous)
+        client.setQueryData<c.Bookmark[]>(
+          ["bookmarks", "all"],
+          saved ? previous.filter((b) => b.id !== id) : [{ id, kind: "", created: new Date().toISOString(), active: true }, ...previous],
+        );
+      return { previous };
+    },
+    onError: (_e, _v, context) => {
+      if (context?.previous) client.setQueryData(["bookmarks", "all"], context.previous);
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: ["bookmarks"] }),
+  });
+}
+
+export const useHistory = (skill?: c.Skill, offset = 0, limit = 20) =>
+  useQuery({
+    queryKey: ["history", skill ?? "all", offset, limit],
+    queryFn: () => api<c.Practice[]>(`practice${qs({ skill, offset, limit })}`, { schema: c.practice.array() }),
+    placeholderData: keepPreviousData,
+  });
+export const useSession = (id: string) =>
+  useQuery({
+    queryKey: ["session", id],
+    queryFn: () => api<c.PracticeDetail>(`practice/${id}`, { schema: c.practiceDetail }),
+    refetchOnWindowFocus: false,
+  });
+export function useStartSession() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: z.input<typeof c.start>) => api<c.Practice>("practice", { method: "POST", body, schema: c.practice }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["history"] }),
+  });
+}
+
+export const useSkillProgress = () =>
+  useQuery({ queryKey: ["progress", "skills"], queryFn: () => api<c.SkillProgress>("progress/skills", { schema: c.skillProgress }) });
+export const useVocabularyProgress = () =>
+  useQuery({ queryKey: ["progress", "vocabulary"], queryFn: () => api<c.VocabularyProgress>("progress/vocabulary", { schema: c.vocabularyProgress }) });
+export const useDue = () =>
+  useQuery({ queryKey: ["cards", "due"], queryFn: () => api<c.Card[]>("vocabulary/reviews/due?limit=100", { schema: c.card.array() }) });
+export const useCollection = (offset = 0) =>
+  useQuery({
+    queryKey: ["cards", "collection", offset],
+    queryFn: () => api<c.Card[]>(`vocabulary/reviews/collection${qs({ limit: 100, offset })}`, { schema: c.card.array() }),
+    placeholderData: keepPreviousData,
+  });
+export const useReviewHistory = (limit = 50) =>
+  useQuery({ queryKey: ["cards", "history", limit], queryFn: () => api<c.ReviewHistory>(`vocabulary/reviews/history${qs({ limit })}`, { schema: c.reviewHistory }) });
+export function useLearn() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...body }: { id: string; sense?: string; notes?: string }) =>
+      api<c.Card>(`vocabulary/${id}/learn`, { method: "POST", body, schema: c.card }),
+    onSuccess: () => {
+      client.invalidateQueries({ queryKey: ["cards"] });
+      client.invalidateQueries({ queryKey: ["progress"] });
+    },
+  });
+}
+export function useSuspend() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api<c.Card>(`vocabulary/${id}/suspend`, { method: "POST", body: {}, schema: c.card }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["cards"] }),
+  });
+}
+
+/** Every card in the learner's deck, all pages. Small: one row per word studied. */
+export const useDeck = () =>
+  useQuery({
+    queryKey: ["cards", "deck"],
+    queryFn: async () => {
+      const all: c.Card[] = [];
+      for (let offset = 0; ; offset += 100) {
+        const page = await api<c.Card[]>(`vocabulary/reviews/collection${qs({ limit: 100, offset })}`, { schema: c.card.array() });
+        all.push(...page);
+        if (page.length < 100 || offset > 20000) return all;
+      }
+    },
+  });
+export function useReview() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, grade, expectedReviews }: { id: string; grade: 1 | 2 | 3 | 4; expectedReviews: number }) =>
+      api<c.Card>(`vocabulary/${id}/review`, { method: "POST", body: { grade, expectedReviews }, schema: c.card }),
+    onSuccess: () => {
+      client.invalidateQueries({ queryKey: ["progress"] });
+      client.invalidateQueries({ queryKey: ["cards", "deck"] });
+      client.invalidateQueries({ queryKey: ["cards", "history"] });
+    },
+  });
+}

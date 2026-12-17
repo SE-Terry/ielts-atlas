@@ -2,6 +2,16 @@
 
 A local archive of seven public BlackTim Notion databases for IELTS practice. The source registry includes two views of Academic Writing Task 2, both mapped to one dataset. The public repository contains the pipeline and source URLs. All data, exports, logs and reports stay local.
 
+## Web app
+
+IELTS Atlas has a private web app for study: question banks, Writing, Speaking (text only), Reading and Listening practice with real answer-key scoring, a vocabulary explorer with spaced-repetition review, a library, history and progress. It runs on this machine and is shared only inside the owner's Tailscale network.
+
+- [Development](docs/development.md): commands, test account, end-to-end tests
+- [Frontend](docs/frontend.md): routes, data flow, practice lifecycle
+- [Architecture](docs/architecture.md): how the browser, web server, API and database connect
+- [Tailnet access](docs/tailnet-access.md): private HTTPS through Tailscale Serve, services, troubleshooting
+- [Design system](DESIGN.md)
+
 ## Local application API
 
 The [backend guide](docs/backend.md) covers the TypeScript workspace, development PostgreSQL, account provisioning, HTTP examples, API contracts, migrations and verification. Run the Python pipeline separately to create the educational exports. A public clone contains no educational data. The backend reads local exports only during an operator import.

@@ -227,3 +227,117 @@ export type Query = z.infer<typeof page>;
 export type Prompt = z.infer<typeof prompt>;
 export type Practice = z.infer<typeof practice>;
 export type Submission = z.infer<typeof submission>;
+// Response shapes shared by the API routes and the web client.
+const counts = z.record(text, integer);
+export const overview = z.object({
+  version: id,
+  entities: counts,
+  ready: integer,
+  exact: integer,
+  individual_questions: integer,
+  complete_reading: integer,
+  complete_listening: integer,
+});
+export const coverage = z.array(z.object({ area: text, unit: text, total: integer, ready: integer }));
+export const source = z.object({ id, publisher: text, permission: nullable, link: nullable });
+export const speakingTopic = z.object({ id, topic: text, parts: z.array(integer), groups: integer });
+export const supplement = z.object({ id, source: id, category: text, asset: id, filename: text, origin: nullable });
+export const promptDetail = prompt.extend({
+  references: z.array(z.object({ id, source: id, origin: nullable })),
+  assessment: strings,
+});
+export const phrase = z.object({ id, topic: nullable, phrase: text, issue: nullable, meaning: text });
+export const vocabularyDetail = vocabulary.extend({
+  lexemes: z.array(
+    z.object({
+      id,
+      lemma: text,
+      pos: text,
+      ipa: z.array(z.object({ text, variety: nullable })),
+      forms: strings,
+    }),
+  ),
+});
+export const paperDetail = paper.extend({ sections: sectionDetail.array() });
+export const receipt = z.object({
+  payload: submission,
+  words: integer.nullable(),
+  evaluation: text,
+  result: z
+    .object({
+      version: integer,
+      raw: integer,
+      maximum: integer,
+      details: z.array(
+        z.object({
+          id,
+          answer: text,
+          explanation: nullable,
+          normalized: z.union([text, strings]),
+          input: answer.nullable(),
+          rule: text,
+          points: integer,
+          correct: z.boolean(),
+        }),
+      ),
+      transcripts: z.array(z.object({ id, transcript: text })),
+    })
+    .nullable(),
+  updated: text,
+});
+export const productive = z.object({
+  id,
+  body: text,
+  questions: strings,
+  cue: nullable,
+  area: text,
+  asset: nullable,
+  page: integer.nullable(),
+});
+export const practiceDetail = practice.extend({
+  content: z.union([productive.array(), sectionDetail.array()]),
+  submission: receipt.nullable(),
+});
+export const profile = z.object({ name: text, email: text, preferences });
+export const bookmark = z.object({ id, kind: text, created: text, active: z.boolean() });
+export const reviewHistory = z.array(
+  z.object({ entry: id, grade: integer, algorithm: text, reviewed: text, next_state: card.shape.state }),
+);
+export const vocabularyProgress = z.object({ cards: integer, due: integer, reviews: integer, studied: integer });
+export const skillProgress = z.array(
+  z.object({
+    skill,
+    started: integer,
+    completed: integer,
+    seconds: integer,
+    answered: integer,
+    correct: integer,
+    maximum: integer,
+    productive_selections: integer,
+  }),
+);
+export type Overview = z.infer<typeof overview>;
+export type Coverage = z.infer<typeof coverage>;
+export type PromptDetail = z.infer<typeof promptDetail>;
+export type VocabularyDetail = z.infer<typeof vocabularyDetail>;
+export type PracticeDetail = z.infer<typeof practiceDetail>;
+export type Receipt = z.infer<typeof receipt>;
+export type Productive = z.infer<typeof productive>;
+export type Profile = z.infer<typeof profile>;
+export type Preferences = z.infer<typeof preferences>;
+export type Bookmark = z.infer<typeof bookmark>;
+export type SkillProgress = z.infer<typeof skillProgress>;
+export type VocabularyProgress = z.infer<typeof vocabularyProgress>;
+export type ReviewHistory = z.infer<typeof reviewHistory>;
+export type Paper = z.infer<typeof paper>;
+export type PaperDetail = z.infer<typeof paperDetail>;
+export type Section = z.infer<typeof section>;
+export type Asset = z.infer<typeof asset>;
+export type Script = z.infer<typeof script>;
+export type Resource = z.infer<typeof resource>;
+export type Phrase = z.infer<typeof phrase>;
+export type Supplement = z.infer<typeof supplement>;
+export type SpeakingTopic = z.infer<typeof speakingTopic>;
+export type Source = z.infer<typeof source>;
+export type Skill = z.infer<typeof skill>;
+export type ModuleName = z.infer<typeof moduleName>;

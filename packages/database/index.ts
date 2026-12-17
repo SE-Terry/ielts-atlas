@@ -2,6 +2,7 @@ import { Pool } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { sql, type SQL } from "drizzle-orm";
 import { betterAuth } from "better-auth";
+import { APIError, createAuthMiddleware, isAPIError } from "better-auth/api";
 import { z } from "zod";
 import pino from "pino";
 export const env = z
@@ -26,13 +27,71 @@ export async function rows<T extends Record<string, unknown> = Record<string, un
 ) {
   return (await c.execute<T>(q)).rows;
 }
+/**
+ * Per-account lockout: after 5 wrong passwords within 15 minutes, sign-in for that email is
+ * refused for 15 minutes, whoever is trying. In memory: a restart clears it.
+ */
+export const lockout = (() => {
+  const FAILS = 5;
+  const WINDOW = 15 * 60_000;
+  const LOCK = 15 * 60_000;
+  const state = new Map<string, { fails: number[]; until: number }>();
+  const key = (email: string) => email.trim().toLowerCase();
+  return {
+    key,
+    remaining(email: string, now = Date.now()) {
+      const s = state.get(key(email));
+      return s && s.until > now ? Math.round((s.until - now) / 1000) : 0;
+    },
+    fail(email: string, now = Date.now()) {
+      if (state.size > 10_000) state.clear();
+      const k = key(email);
+      const s = state.get(k) ?? { fails: [], until: 0 };
+      s.fails = [...s.fails.filter((t) => now - t < WINDOW), now];
+      const locked = s.fails.length >= FAILS;
+      if (locked) {
+        s.until = now + LOCK;
+        s.fails = [];
+      }
+      state.set(k, s);
+      return locked;
+    },
+    clear(email: string) {
+      state.delete(key(email));
+    },
+  };
+})();
 export const auth = betterAuth({
   database: pool,
   secret: env.AUTH_SECRET,
   baseURL: env.AUTH_BASE_URL,
   trustedOrigins: env.ALLOWED_ORIGINS,
   emailAndPassword: { enabled: true, disableSignUp: env.ALLOW_SIGNUP !== "true", minPasswordLength: 10 },
-  rateLimit: { enabled: true, storage: "memory" },
-  advanced: { ipAddress: { ipAddressHeaders: ["x-real-ip"] } },
+  rateLimit: {
+    enabled: true,
+    storage: "memory",
+    // Per client address. Public Funnel visitors share one address (see apps/web/lib/guard.ts).
+    customRules: { "/sign-in/email": { window: 60, max: 10 } },
+  },
+  advanced: { ipAddress: { ipAddressHeaders: ["x-atlas-client-ip"] } },
+  hooks: {
+    before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path !== "/sign-in/email") return;
+      const wait = lockout.remaining(String(ctx.body?.email ?? ""));
+      if (wait)
+        throw new APIError("TOO_MANY_REQUESTS", {
+          message: `Too many failed attempts for this account. Try again in ${Math.ceil(wait / 60)} minutes.`,
+        });
+    }),
+    after: createAuthMiddleware(async (ctx) => {
+      if (ctx.path !== "/sign-in/email") return;
+      const email = String(ctx.body?.email ?? "");
+      const result = ctx.context.returned;
+      if (isAPIError(result) && result.statusCode === 401) {
+        if (lockout.fail(email)) log.warn({ event: "account-locked", email: lockout.key(email) });
+        else log.info({ event: "sign-in-failed", email: lockout.key(email) });
+      } else if (!isAPIError(result)) lockout.clear(email);
+    }),
+  },
 });
 export { sql };

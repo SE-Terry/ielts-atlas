@@ -1,0 +1,43 @@
+# Frontend
+
+`apps/web` is a Next.js 16 App Router app (React 19, TypeScript, Tailwind CSS 4, TanStack Query 5, Lucide icons, Recharts). Response shapes come from the shared Zod schemas in `packages/contracts`, the same ones the API uses to validate its output, and the client parses every response with them.
+
+## Routes
+
+| Path | Screen |
+|---|---|
+| `/login` | Sign in. Only relative `next=` destinations are followed. |
+| `/` | Overview: the one next action (resume, due words, or the least recently practised skill), catalogue drawers with live counts and readiness, due words, recent sessions. |
+| `/writing`, `/writing/[id]` | Writing bank (module, task, theme, type, readiness, samples; filters in the URL) and question detail with visual, samples and start practice. |
+| `/speaking`, `/speaking/[id]` | Speaking bank, a random full test (one ready prompt per part), prompt detail, per-question practice. |
+| `/reading`, `/reading/[id]` | Papers and passages; a paper or passage outline without answers. |
+| `/listening`, `/listening/[id]` | Listening exercises and outline. |
+| `/practice/[sessionId]` | The focused workspace while in progress; the review once submitted, withdrawn or expired. |
+| `/vocabulary`, `/vocabulary/[id]`, `/vocabulary/review`, `/vocabulary/deck`, `/vocabulary/dictionary` | Explorer, entry with dictionary senses and IPA, FSRS review, the learner's deck, sense search. |
+| `/library`, `/library/resources/[id]`, `/library/scripts/[id]`, `/library/documents/[id]` | Assessment resources, examiner-marked scripts, bilingual phrases (`lang="vi"`), guides. |
+| `/saved`, `/history`, `/progress`, `/settings` | Bookmarks, sessions, totals and charts, study plan and display settings. |
+
+`proxy.ts` sends requests without a session cookie to `/login`; the `(learning)` and `(practice)` layouts confirm the session with the API on the server and handle expiry. Every client call goes to the same origin (`/api/v1/...`). On a 401 the client returns to sign-in with the current page as `next`.
+
+## Practice lifecycle
+
+1. A detail page calls `POST /practice`. If an in-progress session already has the same selection, the button resumes it instead.
+2. The workspace saves drafts with `PUT /practice/:id/draft`, one and a half seconds after typing stops, and keeps a copy in `localStorage` on every change. On load, a local copy newer than the server's is restored and saved, with a notice. Saving is retried after errors and when the browser comes back online, and leaving with unsaved changes asks for confirmation. The status line says Saving, Saved, Not saved or Offline in words.
+3. Submit asks for confirmation, then `POST /practice/:id/submit`. Reading and Listening come back scored by the server against the published keys (raw score only, never a band); Writing and Speaking are saved and marked "Not assessed".
+4. The same URL then shows the review: every answer position with the accepted answer and explanation, and the transcript for Listening; or the learner's text beside the task, linked samples and the band descriptors.
+
+Timers are informational: suggested times count down, then show time over. Nothing locks. Listening allows replay and seeking.
+
+Answer controls: label choices (TRUE/FALSE/NOT GIVEN, YES/NO/NOT GIVEN) appear only when the source instructions name them; every other type is a typed answer, because option lists and question boundaries are not invented. The source text and the approved page images stay one click away.
+
+## Assets
+
+Images, audio and PDFs load only through `/api/v1/assets/:id/content`, which checks the session and the asset's delivery rule. Approved PDF pages render as PNG (`?page=N`); whole-file PDFs open in the browser's viewer; audio streams with byte ranges. Blocked assets return 404, and the UI says a visual is unavailable instead of guessing. Nothing educational is placed in `public/`.
+
+## Data and state
+
+TanStack Query caches server data (30-second default freshness; catalogue lists longer). Mutations invalidate history, progress and cards. List filters live in the URL. The theme (`atlas-theme`: system, light or dark) and reading text size are stored per device and applied before paint, to avoid a flash.
+
+## Design
+
+See [DESIGN.md](../DESIGN.md). The tokens are in `app/globals.css`. The fonts (Atkinson Hyperlegible Next, Literata) are self-hosted in `app/fonts`.

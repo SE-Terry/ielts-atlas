@@ -12,6 +12,10 @@ it("matches codes, headings and explicit alternatives only", () => {
   expect(grade("07/01/2017/ January 7th, 2017/January 7th", { kind: "text", value: "07" })).toBe(0);
   expect(grade("summer school(s)", { kind: "text", value: "Summer Schools" })).toBe(1);
   expect(grade("summer school(s)", { kind: "text", value: "Summer Scools" })).toBe(0);
+  expect(grade("NG", { kind: "boolean", value: "Not Given" })).toBe(1);
+  expect(grade("T", { kind: "boolean", value: "TRUE" })).toBe(1);
+  expect(grade("FALSE", { kind: "boolean", value: "f" })).toBe(1);
+  expect(grade("T", { kind: "boolean", value: "FALSE" })).toBe(0);
   expect(grade("A", { kind: "unordered", value: ["A", "B"] })).toBe(0);
 });
 it("distinguishes ordered, unordered and paired positions", () => {

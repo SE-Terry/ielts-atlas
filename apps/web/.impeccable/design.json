@@ -1,0 +1,841 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-17T09:14:53.942139+00:00",
+  "title": "Design System: IELTS Atlas",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Ivory Stock",
+        "canonical": "#f6f3eb",
+        "dark": "#101e1c",
+        "cssVar": "--paper",
+        "tonalRamp": [
+          "#0c0b08",
+          "#262521",
+          "#44423d",
+          "#63615b",
+          "#85827b",
+          "#a7a59f",
+          "#cbc9c4",
+          "#f0eeea"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Card Surface",
+        "canonical": "#fffdf8",
+        "dark": "#172a27",
+        "cssVar": "--surface",
+        "tonalRamp": [
+          "#0c0b09",
+          "#262522",
+          "#43423f",
+          "#63615d",
+          "#84827e",
+          "#a6a5a1",
+          "#cac9c6",
+          "#efeeeb"
+        ]
+      },
+      "desk-card": {
+        "role": "neutral",
+        "displayName": "Desk Card",
+        "canonical": "#fffdf8",
+        "dark": "#24463f",
+        "cssVar": "--desk-card",
+        "tonalRamp": [
+          "#0c0b09",
+          "#262522",
+          "#43423f",
+          "#63615d",
+          "#84827e",
+          "#a6a5a1",
+          "#cac9c6",
+          "#efeeeb"
+        ]
+      },
+      "surface-sunk": {
+        "role": "neutral",
+        "displayName": "Sunk",
+        "canonical": "#eeeadf",
+        "dark": "#0c1816",
+        "cssVar": "--surface-sunk",
+        "tonalRamp": [
+          "#0d0b07",
+          "#27251f",
+          "#44423b",
+          "#646158",
+          "#858279",
+          "#a8a59c",
+          "#ccc9c2",
+          "#f1eee8"
+        ]
+      },
+      "drawer": {
+        "role": "neutral",
+        "displayName": "Drawer Front",
+        "canonical": "#eae5d6",
+        "dark": "#1c312d",
+        "cssVar": "--drawer",
+        "tonalRamp": [
+          "#0d0b06",
+          "#28251d",
+          "#454238",
+          "#656155",
+          "#868275",
+          "#a9a599",
+          "#ccc9bf",
+          "#f1eee6"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#222c2b",
+        "dark": "#e6ece4",
+        "cssVar": "--ink",
+        "tonalRamp": [
+          "#080c0c",
+          "#202726",
+          "#3b4443",
+          "#596463",
+          "#7a8584",
+          "#9da7a6",
+          "#c3cbca",
+          "#e9f0ef"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Muted Ink",
+        "canonical": "#56635f",
+        "dark": "#a3b3a8",
+        "cssVar": "--ink-muted",
+        "tonalRamp": [
+          "#070d0b",
+          "#1f2725",
+          "#3b4541",
+          "#586461",
+          "#798682",
+          "#9da8a4",
+          "#c2ccc9",
+          "#e8f1ee"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Hairline Rule",
+        "canonical": "#ddd9cb",
+        "dark": "#2a403c",
+        "cssVar": "--rule",
+        "tonalRamp": [
+          "#0d0b06",
+          "#27251e",
+          "#454239",
+          "#646156",
+          "#868276",
+          "#a8a59a",
+          "#ccc9c0",
+          "#f1eee6"
+        ]
+      },
+      "rule-strong": {
+        "role": "neutral",
+        "displayName": "Strong Rule",
+        "canonical": "#8e8a79",
+        "dark": "#6d837c",
+        "cssVar": "--rule-strong",
+        "tonalRamp": [
+          "#0d0b05",
+          "#27251c",
+          "#454236",
+          "#656152",
+          "#868373",
+          "#a9a597",
+          "#ccc9bd",
+          "#f1efe4"
+        ]
+      },
+      "shell": {
+        "role": "neutral",
+        "displayName": "Forest Shell",
+        "canonical": "#143c37",
+        "dark": "#0a1715",
+        "cssVar": "--shell",
+        "tonalRamp": [
+          "#000f0c",
+          "#122a27",
+          "#2a4944",
+          "#456964",
+          "#668b85",
+          "#8cada8",
+          "#b4d0cb",
+          "#ddf4f0"
+        ]
+      },
+      "shell-raised": {
+        "role": "neutral",
+        "displayName": "Forest Desk",
+        "canonical": "#1e4c46",
+        "dark": "#15302b",
+        "cssVar": "--shell-raised",
+        "tonalRamp": [
+          "#000f0c",
+          "#0e2b27",
+          "#264944",
+          "#406a64",
+          "#618c85",
+          "#88aea8",
+          "#b1d1cc",
+          "#daf5f0"
+        ]
+      },
+      "on-shell": {
+        "role": "neutral",
+        "displayName": "On Shell",
+        "canonical": "#e7eee6",
+        "dark": "#e6ece4",
+        "cssVar": "--on-shell",
+        "tonalRamp": [
+          "#090c09",
+          "#232622",
+          "#3f433e",
+          "#5d635d",
+          "#7e847e",
+          "#a1a7a1",
+          "#c6cbc5",
+          "#ecf0eb"
+        ]
+      },
+      "on-shell-muted": {
+        "role": "neutral",
+        "displayName": "On Shell Muted",
+        "canonical": "#a9bba7",
+        "dark": "#a9bba7",
+        "cssVar": "--on-shell-muted",
+        "tonalRamp": [
+          "#070d06",
+          "#1e281e",
+          "#3a4638",
+          "#576655",
+          "#788876",
+          "#9baa9a",
+          "#c1cdbf",
+          "#e7f2e6"
+        ]
+      },
+      "primary": {
+        "role": "primary",
+        "displayName": "Catalogue Teal",
+        "canonical": "#267a73",
+        "dark": "#6fc0b5",
+        "cssVar": "--primary",
+        "tonalRamp": [
+          "#00110e",
+          "#002d2a",
+          "#044d48",
+          "#216f68",
+          "#47918a",
+          "#75b3ac",
+          "#a1d5cf",
+          "#cef9f3"
+        ]
+      },
+      "primary-hover": {
+        "role": "primary",
+        "displayName": "Teal Hover",
+        "canonical": "#1f6660",
+        "dark": "#8dd0c6",
+        "cssVar": "--primary-hover",
+        "tonalRamp": [
+          "#00100e",
+          "#002c29",
+          "#154c47",
+          "#2e6d67",
+          "#518f89",
+          "#7cb1ab",
+          "#a7d4ce",
+          "#d2f8f3"
+        ]
+      },
+      "primary-ink": {
+        "role": "primary",
+        "displayName": "Teal Ink",
+        "canonical": "#1f6660",
+        "dark": "#6fc0b5",
+        "cssVar": "--primary-ink",
+        "tonalRamp": [
+          "#00100e",
+          "#002c29",
+          "#154c47",
+          "#2e6d67",
+          "#518f89",
+          "#7cb1ab",
+          "#a7d4ce",
+          "#d2f8f3"
+        ]
+      },
+      "on-primary": {
+        "role": "primary",
+        "displayName": "On Teal",
+        "canonical": "#ffffff",
+        "dark": "#0b1a18",
+        "cssVar": "--on-primary",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "primary-tint": {
+        "role": "primary",
+        "displayName": "Teal Tint",
+        "canonical": "#dcebe6",
+        "dark": "#1b3a35",
+        "cssVar": "--primary-tint",
+        "tonalRamp": [
+          "#070d0b",
+          "#1f2725",
+          "#3b4541",
+          "#586460",
+          "#798681",
+          "#9da8a4",
+          "#c2ccc8",
+          "#e8f1ee"
+        ]
+      },
+      "ochre": {
+        "role": "secondary",
+        "displayName": "Brass Label",
+        "canonical": "#c39b59",
+        "dark": "#d9b477",
+        "cssVar": "--ochre",
+        "tonalRamp": [
+          "#170700",
+          "#362000",
+          "#583c00",
+          "#7d5a19",
+          "#a07c3f",
+          "#c0a06c",
+          "#e1c598",
+          "#ffebc6"
+        ]
+      },
+      "ochre-ink": {
+        "role": "secondary",
+        "displayName": "Ochre Ink",
+        "canonical": "#8a5a12",
+        "dark": "#d9b477",
+        "cssVar": "--ochre-ink",
+        "tonalRamp": [
+          "#190500",
+          "#3a1d00",
+          "#5d3900",
+          "#835716",
+          "#a7783c",
+          "#c69c6a",
+          "#e7c297",
+          "#ffe9c5"
+        ]
+      },
+      "ochre-tint": {
+        "role": "secondary",
+        "displayName": "Ochre Tint",
+        "canonical": "#f3e7cf",
+        "dark": "#33291a",
+        "cssVar": "--ochre-tint",
+        "tonalRamp": [
+          "#0f0a03",
+          "#2a2418",
+          "#494131",
+          "#6a604d",
+          "#8b816d",
+          "#ada492",
+          "#d0c8b8",
+          "#f5eee0"
+        ]
+      },
+      "label-edge": {
+        "role": "secondary",
+        "displayName": "Brass Edge",
+        "canonical": "#b58c48",
+        "dark": "#9c7a40",
+        "cssVar": "--label-edge",
+        "tonalRamp": [
+          "#170700",
+          "#372000",
+          "#593c00",
+          "#7e5a16",
+          "#a17b3c",
+          "#c19f6a",
+          "#e2c497",
+          "#ffebc5"
+        ]
+      },
+      "on-ochre": {
+        "role": "secondary",
+        "displayName": "On Brass",
+        "canonical": "#1d1a10",
+        "dark": "#1d1a10",
+        "cssVar": null,
+        "tonalRamp": [
+          "#0d0b06",
+          "#27251e",
+          "#454239",
+          "#646156",
+          "#868277",
+          "#a8a59a",
+          "#ccc9c0",
+          "#f1eee7"
+        ],
+        "note": "Hard-coded as text-[#1d1a10] in shell.tsx and vocab-nav.tsx; no CSS custom property yet."
+      },
+      "correct": {
+        "role": "status",
+        "displayName": "Correct",
+        "canonical": "#2b6e3f",
+        "dark": "#7cc58f",
+        "cssVar": "--correct",
+        "tonalRamp": [
+          "#001101",
+          "#022e12",
+          "#1a4e2a",
+          "#337044",
+          "#559264",
+          "#7fb48a",
+          "#a9d7b2",
+          "#d4fadb"
+        ]
+      },
+      "correct-tint": {
+        "role": "status",
+        "displayName": "Correct Tint",
+        "canonical": "#e1efe3",
+        "dark": "#173423",
+        "cssVar": "--correct-tint",
+        "tonalRamp": [
+          "#080d08",
+          "#202721",
+          "#3c453d",
+          "#59655b",
+          "#7a867c",
+          "#9ea89f",
+          "#c3ccc4",
+          "#e9f1ea"
+        ]
+      },
+      "wrong": {
+        "role": "status",
+        "displayName": "Wrong",
+        "canonical": "#a3241b",
+        "dark": "#f08a80",
+        "cssVar": "--wrong",
+        "tonalRamp": [
+          "#270000",
+          "#4f0000",
+          "#7a1711",
+          "#a73328",
+          "#ce5749",
+          "#ed8273",
+          "#ffad9e",
+          "#ffd8cb"
+        ]
+      },
+      "wrong-tint": {
+        "role": "status",
+        "displayName": "Wrong Tint",
+        "canonical": "#f7e3e0",
+        "dark": "#3d1d1a",
+        "cssVar": "--wrong-tint",
+        "tonalRamp": [
+          "#100908",
+          "#2c2221",
+          "#4b3f3d",
+          "#6d5d5b",
+          "#8f7e7b",
+          "#b0a19f",
+          "#d3c6c4",
+          "#f7ebea"
+        ]
+      },
+      "focus": {
+        "role": "primary",
+        "displayName": "Focus Ring",
+        "canonical": "#1f6660",
+        "dark": "#8dd0c6",
+        "cssVar": "--focus",
+        "tonalRamp": [
+          "#00100e",
+          "#002c29",
+          "#154c47",
+          "#2e6d67",
+          "#518f89",
+          "#7cb1ab",
+          "#a7d4ce",
+          "#d2f8f3"
+        ]
+      },
+      "chart-1": {
+        "role": "primary",
+        "displayName": "Chart Series",
+        "canonical": "#008a7e",
+        "dark": "#22b3a4",
+        "cssVar": "--chart-1",
+        "tonalRamp": [
+          "#00120e",
+          "#002f29",
+          "#004f47",
+          "#007267",
+          "#2c9589",
+          "#65b6ab",
+          "#95d8ce",
+          "#c5fcf3"
+        ]
+      },
+      "chart-grid": {
+        "role": "primary",
+        "displayName": "Chart Grid",
+        "canonical": "#e2ded1",
+        "dark": "#2a403c",
+        "cssVar": "--chart-grid",
+        "tonalRamp": [
+          "#0d0b07",
+          "#27251e",
+          "#454239",
+          "#646157",
+          "#868277",
+          "#a8a59b",
+          "#ccc9c0",
+          "#f1eee7"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "page-title": {
+        "displayName": "Page Title",
+        "purpose": "PageHeader h1; 1.75rem below sm."
+      },
+      "desk-greeting": {
+        "displayName": "Desk Greeting",
+        "purpose": "Overview desk band greeting only."
+      },
+      "dialog-title": {
+        "displayName": "Dialog Title",
+        "purpose": "ConfirmDialog titles."
+      },
+      "reading": {
+        "displayName": "Reading",
+        "purpose": "`.prose-reading`: passages, prompts, essays; size follows --reading-size (1 / 1.0625 / 1.1875 / 1.3125rem)."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default text and inputs."
+      },
+      "body-sm": {
+        "displayName": "Body Sm",
+        "purpose": "Details, ledes, notices, status lines."
+      },
+      "source-text": {
+        "displayName": "Source Text",
+        "purpose": "`.source-text`: PDF-layout question groups and transcripts."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Buttons, form labels."
+      },
+      "section-title": {
+        "displayName": "Section Title",
+        "purpose": "SectionTitle (1rem 700) and Overview panel titles (0.875rem 800) on a shell rule."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "Drawer counts, desk facts, due count, scores; tabular."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Units, dates, tags, captions, nav group labels."
+      },
+      "shelf-mark": {
+        "displayName": "Shelf Mark",
+        "purpose": "Drawer codes in ShelfMark."
+      }
+    },
+    "fonts": [
+      {
+        "family": "Atkinson Hyperlegible Next",
+        "weights": "200 800",
+        "subsets": [
+          "latin",
+          "latin-ext"
+        ],
+        "source": "apps/web/app/font-faces.css (self-hosted woff2, font-display: swap)"
+      },
+      {
+        "family": "Literata",
+        "weights": "400 900",
+        "subsets": [
+          "latin",
+          "latin-ext",
+          "vietnamese"
+        ],
+        "source": "apps/web/app/font-faces.css (self-hosted woff2, font-display: swap)"
+      }
+    ],
+    "readingSizes": [
+      {
+        "name": "Small",
+        "value": "1rem"
+      },
+      {
+        "name": "Default",
+        "value": "1.0625rem"
+      },
+      {
+        "name": "Large",
+        "value": "1.1875rem"
+      },
+      {
+        "name": "Extra large",
+        "value": "1.3125rem"
+      }
+    ],
+    "shadows": [
+      {
+        "name": "raised",
+        "value": "0 1px 2px rgb(20 60 55 / 0.06), 0 4px 12px rgb(20 60 55 / 0.05)",
+        "dark": "0 1px 2px rgb(0 0 0 / 0.3), 0 6px 16px rgb(0 0 0 / 0.25)",
+        "purpose": "Modal dialogs (--shadow-raised)."
+      },
+      {
+        "name": "desk-lift",
+        "value": "0 2px 8px rgb(0 0 0 / 0.12)",
+        "purpose": "Desk card on the forest band (literal in overview.tsx)."
+      },
+      {
+        "name": "flashcard",
+        "value": "0 2px 6px rgb(0 0 0 / 0.06)",
+        "purpose": "Vocabulary review card (literal in review.tsx)."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Defined in @theme; no durable use yet."
+      },
+      {
+        "name": "colour-transition",
+        "value": "150ms",
+        "purpose": "Hover colour and border changes on buttons, drawers, nav."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "0.01ms",
+        "purpose": "prefers-reduced-motion collapses every animation and transition."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ],
+    "layout": {
+      "sidebar": "15.5rem",
+      "pageMax": "72rem",
+      "overviewMax": "80rem",
+      "workspaceMax": "1600px",
+      "readingMeasure": "68ch",
+      "scrollPaddingTop": "4.5rem",
+      "scrollPaddingBottom": "7rem",
+      "deskRuling": "28px"
+    },
+    "accessibility": {
+      "standard": "WCAG 2.2 AA",
+      "axe": "13 routes light + 6 routes dark, 0 violations",
+      "contrast": {
+        "ink/paper": 12.94,
+        "ink-muted/paper": 5.66,
+        "primary-ink/paper": 6.06,
+        "on-primary/primary": 5.1,
+        "on-shell/shell": 10.26,
+        "ochre-ink/paper": 5.33,
+        "on-ochre/ochre": 6.75,
+        "dark ink/paper": 14.28,
+        "dark ink-muted/paper": 7.82
+      },
+      "targets": "44px; compact controls grow to 44px on pointer: coarse"
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one next action on a screen: Resume, Start review, Submit answers.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Resume</button>",
+      "css": ".ds-btn{font-family:\"Atkinson Hyperlegible Next\",system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:6px;font-size:.875rem;font-weight:700;line-height:1.375rem;cursor:pointer;white-space:nowrap;transition:background-color .15s,color .15s,border-color .15s;}.ds-btn:focus-visible{outline:2px solid var(--focus,#1f6660);outline-offset:2px;}.ds-btn:disabled{opacity:.5;cursor:not-allowed;}.ds-btn-primary{background:var(--primary,#267a73);color:var(--on-primary,#fff);border:1px solid transparent;}.ds-btn-primary:hover{background:var(--primary-hover,#1f6660);}.ds-btn-primary:active{background:var(--primary-hover,#1f6660);}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Default button for every other action.",
+      "html": "<button class=\"ds-btn ds-btn-secondary\">Find more words</button>",
+      "css": ".ds-btn{font-family:\"Atkinson Hyperlegible Next\",system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:6px;font-size:.875rem;font-weight:700;line-height:1.375rem;cursor:pointer;white-space:nowrap;transition:background-color .15s,color .15s,border-color .15s;}.ds-btn:focus-visible{outline:2px solid var(--focus,#1f6660);outline-offset:2px;}.ds-btn:disabled{opacity:.5;cursor:not-allowed;}.ds-btn-secondary{background:var(--surface,#fffdf8);color:var(--primary-ink,#1f6660);border:1px solid var(--primary,#267a73);}.ds-btn-secondary:hover,.ds-btn-secondary:active{background:var(--primary-tint,#dcebe6);}"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Tertiary and toolbar actions.",
+      "html": "<button class=\"ds-btn ds-btn-quiet\">Show instructions</button>",
+      "css": ".ds-btn{font-family:\"Atkinson Hyperlegible Next\",system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:6px;font-size:.875rem;font-weight:700;line-height:1.375rem;cursor:pointer;white-space:nowrap;transition:background-color .15s,color .15s,border-color .15s;}.ds-btn:focus-visible{outline:2px solid var(--focus,#1f6660);outline-offset:2px;}.ds-btn:disabled{opacity:.5;cursor:not-allowed;}.ds-btn-quiet{background:transparent;color:var(--primary-ink,#1f6660);border:1px solid transparent;}.ds-btn-quiet:hover,.ds-btn-quiet:active{background:var(--primary-tint,#dcebe6);}"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Withdraw or destructive choices.",
+      "html": "<button class=\"ds-btn ds-btn-danger\">Withdraw session</button>",
+      "css": ".ds-btn{font-family:\"Atkinson Hyperlegible Next\",system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:6px;font-size:.875rem;font-weight:700;line-height:1.375rem;cursor:pointer;white-space:nowrap;transition:background-color .15s,color .15s,border-color .15s;}.ds-btn:focus-visible{outline:2px solid var(--focus,#1f6660);outline-offset:2px;}.ds-btn:disabled{opacity:.5;cursor:not-allowed;}.ds-btn-danger{background:var(--surface,#fffdf8);color:var(--wrong,#a3241b);border:1px solid color-mix(in srgb,var(--wrong,#a3241b) 60%,transparent);}.ds-btn-danger:hover,.ds-btn-danger:active{background:var(--wrong-tint,#f7e3e0);}"
+    },
+    {
+      "name": "Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Text field and select; 44px, 1rem text.",
+      "html": "<label class=\"ds-label\" for=\"ds-q\">Search<span class=\"ds-hint\">word or phrase</span></label><input id=\"ds-q\" class=\"ds-input\" placeholder=\"e.g. mitigate\">",
+      "css": ".ds-label{font-family:\"Atkinson Hyperlegible Next\",system-ui,sans-serif;display:block;margin-bottom:4px;font-size:.875rem;font-weight:700;color:var(--ink,#222c2b);}.ds-hint{margin-left:4px;font-weight:400;color:var(--ink-muted,#56635f);}.ds-input{font-family:\"Atkinson Hyperlegible Next\",system-ui,sans-serif;box-sizing:border-box;width:100%;min-height:44px;padding:0 12px;border:1px solid var(--rule-strong,#8e8a79);border-radius:6px;background:var(--surface,#fffdf8);color:var(--ink,#222c2b);font-size:1rem;caret-color:var(--primary,#267a73);transition:border-color .15s;}.ds-input::placeholder{color:var(--ink-muted,#56635f);}.ds-input:hover{border-color:var(--ink-muted,#56635f);}.ds-input:focus-visible{border-color:var(--primary,#267a73);outline:2px solid var(--focus,#1f6660);outline-offset:2px;}"
+    },
+    {
+      "name": "Filed Row with Shelf Mark",
+      "kind": "custom",
+      "refersTo": "shelf-mark",
+      "description": "Signature: a filed item with its drawer code, title, detail, state and one action.",
+      "html": "<ul class=\"ds-list\"><li class=\"ds-row\"><span class=\"ds-mark\" aria-hidden=\"true\">AW2</span><a class=\"ds-row-link\" href=\"#\"><span class=\"ds-row-title\">Some people think that universities should provide graduates with knowledge</span><span class=\"ds-row-detail\">Academic Writing Task 2 · Education</span></a><span class=\"ds-tag ds-tag-warn\">Reference only</span></li><li class=\"ds-row\"><span class=\"ds-mark\" aria-hidden=\"true\">R·AC</span><a class=\"ds-row-link\" href=\"#\"><span class=\"ds-row-title\">Academic Reading passage · questions 1–13</span><span class=\"ds-row-detail\">Completed</span></a><span class=\"ds-state\">Thu, Dec 17</span></li></ul>",
+      "css": ".ds-list{list-style:none;margin:0;padding:0;font-family:\"Atkinson Hyperlegible Next\",system-ui,sans-serif;}.ds-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px 16px;padding:14px 0;border-bottom:1px solid var(--rule,#ddd9cb);}.ds-mark{display:inline-flex;align-items:center;justify-content:center;height:24px;min-width:44px;padding:0 6px;box-sizing:border-box;border:1px solid var(--label-edge,#b58c48);border-radius:3px;background:var(--surface,#fffdf8);color:var(--shell,#143c37);font-size:.8125rem;font-weight:700;letter-spacing:.02em;font-variant-numeric:tabular-nums;}.ds-row-link{min-width:0;text-decoration:none;border-radius:3px;}.ds-row-link:focus-visible{outline:2px solid var(--focus,#1f6660);outline-offset:2px;}.ds-row-title{display:block;font-size:1rem;font-weight:700;color:var(--ink,#222c2b);}.ds-row-link:hover .ds-row-title{color:var(--primary-ink,#1f6660);}.ds-row-link:active .ds-row-title{color:var(--primary-hover,#1f6660);}.ds-row-detail{display:block;margin-top:2px;font-size:.875rem;color:var(--ink-muted,#56635f);}.ds-state{font-size:.875rem;color:var(--ink-muted,#56635f);font-variant-numeric:tabular-nums;}.ds-tag{display:inline-flex;align-items:center;gap:4px;padding:1px 6px;border:1px solid;border-radius:3px;font-size:.8125rem;font-weight:700;line-height:1.25rem;white-space:nowrap;}.ds-tag-warn{color:var(--ochre-ink,#8a5a12);background:var(--ochre-tint,#f3e7cf);border-color:color-mix(in srgb,var(--ochre-ink,#8a5a12) 40%,transparent);}"
+    },
+    {
+      "name": "Catalogue Drawer",
+      "kind": "card",
+      "refersTo": "drawer",
+      "description": "Overview drawer: brass label holder, live count, readiness bar; opens its filtered list.",
+      "html": "<a class=\"ds-drawer\" href=\"#\"><span class=\"ds-drawer-label\">Academic Writing 2</span><span class=\"ds-drawer-count\">892<span class=\"ds-drawer-unit\">ready of 935</span></span><span class=\"ds-bar\" role=\"img\" aria-label=\"95% ready\"><span style=\"width:95%\"></span></span></a>",
+      "css": ".ds-drawer{font-family:\"Atkinson Hyperlegible Next\",system-ui,sans-serif;display:flex;flex-direction:column;width:200px;padding:12px;border:1px solid var(--rule,#ddd9cb);border-radius:6px;background:var(--drawer,#eae5d6);text-decoration:none;transition:border-color .15s;}.ds-drawer:hover,.ds-drawer:active{border-color:var(--label-edge,#b58c48);}.ds-drawer:focus-visible{outline:2px solid var(--focus,#1f6660);outline-offset:2px;}.ds-drawer-label{padding:4px 8px;border:1.5px solid var(--label-edge,#b58c48);border-radius:3px;background:var(--surface,#fffdf8);color:var(--shell,#143c37);font-size:.8125rem;font-weight:700;}.ds-drawer:hover .ds-drawer-label{color:var(--primary-ink,#1f6660);}.ds-drawer-count{margin-top:10px;font-size:1.375rem;font-weight:800;line-height:1.25;color:var(--shell,#143c37);font-variant-numeric:tabular-nums;}.ds-drawer-unit{margin-left:6px;font-size:.8125rem;font-weight:400;color:var(--ink-muted,#56635f);}.ds-bar{display:block;margin-top:8px;height:5px;border-radius:9999px;background:var(--rule,#ddd9cb);overflow:hidden;}.ds-bar span{display:block;height:100%;border-radius:9999px;background:var(--primary,#267a73);}"
+    },
+    {
+      "name": "Desk Card",
+      "kind": "card",
+      "refersTo": "desk-card",
+      "description": "The one next action on the forest desk band.",
+      "html": "<div class=\"ds-band\"><div class=\"ds-desk\"><span class=\"ds-mark\" aria-hidden=\"true\">L</span><div class=\"ds-desk-text\"><p class=\"ds-desk-title\">Resume: Listening · Short-answer Questions</p><p class=\"ds-desk-detail\">6 answer positions · started Thu, Dec 17</p></div><span class=\"ds-desk-state\">In progress</span><a class=\"ds-btn ds-btn-primary\" href=\"#\">Resume</a></div></div>",
+      "css": ".ds-btn{font-family:\"Atkinson Hyperlegible Next\",system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:6px;font-size:.875rem;font-weight:700;line-height:1.375rem;cursor:pointer;white-space:nowrap;transition:background-color .15s,color .15s,border-color .15s;}.ds-btn:focus-visible{outline:2px solid var(--focus,#1f6660);outline-offset:2px;}.ds-btn:disabled{opacity:.5;cursor:not-allowed;}.ds-btn-primary{background:var(--primary,#267a73);color:var(--on-primary,#fff);border:1px solid transparent;text-decoration:none;}.ds-btn-primary:hover,.ds-btn-primary:active{background:var(--primary-hover,#1f6660);}.ds-band{padding:24px;background-color:var(--shell-raised,#1e4c46);background-image:linear-gradient(rgb(255 255 255 / .035) 1px,transparent 1px);background-size:100% 28px;}.ds-desk{font-family:\"Atkinson Hyperlegible Next\",system-ui,sans-serif;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:12px 16px;padding:14px 16px;border:1px solid color-mix(in srgb,var(--label-edge,#b58c48) 60%,transparent);border-radius:10px;background:var(--desk-card,#fffdf8);color:var(--ink,#222c2b);box-shadow:0 2px 8px rgb(0 0 0 / .12);}.ds-mark{display:inline-flex;align-items:center;justify-content:center;height:24px;min-width:44px;box-sizing:border-box;border:1px solid var(--label-edge,#b58c48);border-radius:3px;background:var(--surface,#fffdf8);color:var(--shell,#143c37);font-size:.8125rem;font-weight:700;}.ds-desk-title{margin:0;font-weight:700;}.ds-desk-detail{margin:2px 0 0;font-size:.875rem;color:var(--ink-muted,#56635f);}.ds-desk-state{font-size:.875rem;font-weight:700;color:var(--ochre-ink,#8a5a12);}"
+    },
+    {
+      "name": "Result Tags",
+      "kind": "chip",
+      "refersTo": "tag-correct",
+      "description": "Scored-answer status: always icon plus word.",
+      "html": "<span class=\"ds-tag ds-tag-correct\"><svg aria-hidden=\"true\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 6 9 17l-5-5\"/></svg> Correct</span> <span class=\"ds-tag ds-tag-wrong\"><svg aria-hidden=\"true\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M18 6 6 18M6 6l12 12\"/></svg> Incorrect</span> <span class=\"ds-tag ds-tag-ready\">Ready</span>",
+      "css": ".ds-tag{font-family:\"Atkinson Hyperlegible Next\",system-ui,sans-serif;display:inline-flex;align-items:center;gap:4px;padding:1px 6px;border:1px solid;border-radius:3px;font-size:.8125rem;font-weight:700;line-height:1.25rem;white-space:nowrap;}.ds-tag-correct{color:var(--correct,#2b6e3f);background:var(--correct-tint,#e1efe3);border-color:color-mix(in srgb,var(--correct,#2b6e3f) 40%,transparent);}.ds-tag-wrong{color:var(--wrong,#a3241b);background:var(--wrong-tint,#f7e3e0);border-color:color-mix(in srgb,var(--wrong,#a3241b) 40%,transparent);}.ds-tag-ready{color:var(--primary-ink,#1f6660);background:color-mix(in srgb,var(--primary-tint,#dcebe6) 60%,transparent);border-color:color-mix(in srgb,var(--primary,#267a73) 50%,transparent);}"
+    },
+    {
+      "name": "Sidebar Navigation",
+      "kind": "nav",
+      "refersTo": "nav-item-active",
+      "description": "Forest sidebar: active item is a paper tab; due badge is a brass pill.",
+      "html": "<nav class=\"ds-side\" aria-label=\"Main\"><p class=\"ds-brand\">IELTS Atlas</p><a class=\"ds-nav ds-nav-active\" href=\"#\" aria-current=\"page\">Overview</a><p class=\"ds-group\">Language</p><a class=\"ds-nav\" href=\"#\">Vocabulary<span class=\"ds-badge\">12<span class=\"ds-sr\"> words due</span></span></a><a class=\"ds-nav\" href=\"#\">Library</a></nav>",
+      "css": ".ds-side{font-family:\"Atkinson Hyperlegible Next\",system-ui,sans-serif;width:248px;padding:24px 0;background:var(--shell,#143c37);color:var(--on-shell,#e7eee6);}.ds-brand{margin:0 20px 24px;font-family:Literata,Georgia,serif;font-size:1.375rem;font-weight:600;color:#fff;}.ds-group{margin:16px 20px 4px;font-size:.8125rem;font-weight:700;color:var(--on-shell-muted,#a9bba7);}.ds-nav{display:flex;align-items:center;gap:12px;min-height:40px;margin-right:12px;padding:8px 12px 8px 20px;border-radius:0 6px 6px 0;font-size:.9375rem;color:var(--on-shell,#e7eee6);text-decoration:none;transition:background-color .15s;}.ds-nav:hover,.ds-nav:focus-visible{background:var(--shell-raised,#1e4c46);}.ds-nav:focus-visible{outline:2px solid var(--focus,#1f6660);outline-offset:2px;}.ds-nav:active{background:var(--shell-raised,#1e4c46);}.ds-nav-active,.ds-nav-active:hover{background:var(--paper,#f6f3eb);color:var(--ink,#222c2b);font-weight:700;}.ds-badge{margin-left:auto;padding:1px 8px;border-radius:9999px;background:var(--ochre,#c39b59);color:#1d1a10;font-size:.8125rem;font-weight:700;font-variant-numeric:tabular-nums;}.ds-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Card Catalogue",
+    "overview": "IELTS Atlas is a study room's card catalogue rendered as software. Every question, paper and word is a filed card with a drawer code (a shelf mark such as `AW2`, `R·AC`, `S2`, `V·B2`) in its corner; the catalogue drawers on the Overview show exactly how much of each is ready to practise; opening a drawer gives a dense, hairline-ruled filed list; starting a task moves into a quiet, focused workspace. The furniture is a forest-green shell and desk band, ivory card stock, ink lettering, brass label holders, and one saturated teal reserved for the next action.\n\nThe system exists to make the learner trust it. Numbers are live from the import, rendered in tabular figures in fixed column positions so nothing jumps. Incomplete material is labelled, never disguised. Writing and Speaking are stored, never scored. The interface face (Atkinson Hyperlegible Next) is chosen for legibility by non-native readers; the reading face (Literata) carries titles and long passages, and covers Vietnamese for the bilingual phrase list.\n\nIt deliberately refuses the KPI-card SaaS dashboard (no hero metrics, no gradient tiles, no fabricated streaks or band estimates) and the cream-paper serif reading-room default (the ground is ivory stock with a forest structure, and the serif is kept to titles and reading).",
+    "keyCharacteristics": [
+      "Forest shell and desk band frame an ivory catalogue; teal appears only on actions and progress.",
+      "Brass (ochre) label holders carry drawer codes and due counts; ochre is a material, not a text colour.",
+      "Hairline-ruled rows and fixed columns; every count is tabular and every count opens its list.",
+      "Interface in Atkinson Hyperlegible Next; titles and long reading in Literata.",
+      "4px module, 6px default radius, almost no shadow.",
+      "Light and dark themes share the same roles; every text pair passes WCAG 2.2 AA."
+    ],
+    "rules": [
+      {
+        "name": "The One Teal Rule",
+        "body": "Teal means \"the next action\" or \"how much is ready\". Never use it for decoration, headings or categories. Each screen has at most one filled primary button.",
+        "section": "colors"
+      },
+      {
+        "name": "The Brass Holder Rule",
+        "body": "Ochre is a material: label-holder borders, badge fills, tints. It is never text on paper; text in the ochre family is always `ochre-ink` (5.33:1) or `on-ochre` on an ochre fill.",
+        "section": "colors"
+      },
+      {
+        "name": "The Colour-Plus-Word Rule",
+        "body": "Correct and wrong always ship with an icon and a word (\"Correct\", \"Incorrect\"); timer and save states always carry an icon and a sentence. Colour alone never carries meaning.",
+        "section": "colors"
+      },
+      {
+        "name": "The Plate Rule",
+        "body": "Colour from source material (Task 1 charts, PDF pages) lives only inside a bordered Plate on a white mat. The interface palette never borrows from it.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Faces Rule",
+        "body": "Literata for things you read (titles, passages, prompts); Atkinson for things you operate and count. Never set buttons, labels or figures in Literata, and never set long passages in Atkinson.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "Every number that can change (counts, timers, scores, dates in lists, question numbers) uses tabular figures so columns never move.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Catalogue Rule",
+        "body": "Lists, drawers, rows, panels and tags carry no shadow. A shadow means \"this sits on top of something\": a dialog, the desk card, the flashcard.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** use role tokens (`bg-surface`, `text-ink-muted`, `border-label-edge`) and keep light and dark values paired in `globals.css`.",
+      "**Do** keep one filled primary (#267a73) button per screen, on the next action.",
+      "**Do** put a shelf mark in front of any row that represents a filed item, and use `markFor()` for the code.",
+      "**Do** label reference-only material with a warn tag (\"Reference only\", \"Not offered\") and give it no practice action.",
+      "**Do** show \"Not assessed\" on Writing and Speaking results and point to examiner-marked samples and official descriptors instead.",
+      "**Do** render every changing number with tabular figures and make every count a link to its list.",
+      "**Do** ship correct, wrong, timer and save states with an icon and words.",
+      "**Do** keep interactive targets 44px (`min-h-11`); `size=\"sm\"` controls (36px) must grow with `pointer-coarse:min-h-11`.",
+      "**Do** put long reading in `.prose-reading` so it follows the learner's reading size and stays within 68ch.",
+      "**Do** mark Vietnamese text with `lang=\"vi\"` so Literata's Vietnamese subset is used.",
+      "**Do** show foreign visuals only inside a `Plate`.",
+      "**Do** verify new routes with axe in light and dark (current baseline: 13 routes light, 6 dark, 0 violations)."
+    ],
+    "donts": [
+      "**Don't** show band estimates, scores for Writing or Speaking, streaks, or any progress number that is not computed from real sessions.",
+      "**Don't** set ochre (#c39b59) or label-edge (#b58c48) as text on paper; use `ochre-ink` (#8a5a12).",
+      "**Don't** use teal for headings, categories or decoration.",
+      "**Don't** use red or alarming colour for the timer; time over is ochre and informational.",
+      "**Don't** add KPI tiles, gradient cards, hero metrics or decorative illustrations.",
+      "**Don't** add uppercase kickers or eyebrows above titles; section titles are sentence case on a rule.",
+      "**Don't** put shadows on rows, drawers, tags or panels.",
+      "**Don't** set passages in the interface face or controls in Literata.",
+      "**Don't** add motion beyond 150ms colour and opacity transitions, spinners and skeleton pulses; all of it collapses under `prefers-reduced-motion`.",
+      "**Don't** hard-code counts; every number comes from the live catalogue or the learner's sessions."
+    ]
+  }
+}

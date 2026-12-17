@@ -1,0 +1,9 @@
+# One IELTS Atlas backup run. Triggered nightly by atlas-backup.timer.
+[Unit]
+Description=IELTS Atlas backup
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/Project/ielts-atlas
+ExecStart=%h/Project/ielts-atlas/deploy/backup.sh

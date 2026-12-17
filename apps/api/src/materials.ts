@@ -26,7 +26,7 @@ route(
   "reading/tests/:id",
   byId,
   empty,
-  c.paper.extend({ sections: c.sectionDetail.array() }),
+  c.paperDetail,
   async ({ v, p }) => ({
     ...(await one(sql`select * from papers where v=${v} and id=${p.id} and area like '%Reading'`)),
     sections: await sections(v, [p.id]),

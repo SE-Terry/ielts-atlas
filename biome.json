@@ -1,5 +1,20 @@
 {
-  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
-  "formatter": { "indentStyle": "space", "lineWidth": 110 },
-  "files": { "includes": ["**", "!!**/dist"] }
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "formatter": {
+    "indentStyle": "space",
+    "lineWidth": 110
+  },
+  "files": {
+    "includes": [
+      "**",
+      "!!**/dist",
+      "!!**/.next",
+      "!apps/web/app/**/*.css",
+      "!apps/web/app/icon.svg"
+    ]
+  }
 }

@@ -28,14 +28,15 @@ pnpm dataset:verify
 pnpm dev:api
 ```
 
-The API listens at [127.0.0.1 port 3100](http://127.0.0.1:3100/api/v1/health). Open [Swagger](http://127.0.0.1:3100/docs) or [OpenAPI JSON](http://127.0.0.1:3100/docs-json). Health checks database reachability. Catalog requests require a published dataset. The built entry point runs with `pnpm build && pnpm start`. Use one server at a time. Stop Compose with `docker compose stop postgres` to retain the named volume.
+The API listens at [127.0.0.1 port 3100](http://127.0.0.1:3100/api/v1/health). Learners use it through the web app (see [frontend](frontend.md) and [development](development.md)); requests with an `Origin` header must come from `ALLOWED_ORIGINS`. Open [Swagger](http://127.0.0.1:3100/docs) or [OpenAPI JSON](http://127.0.0.1:3100/docs-json). Health checks database reachability. Catalog requests require a published dataset. The built entry point runs with `pnpm build && pnpm start`. Use one server at a time. Stop Compose with `docker compose stop postgres` to retain the named volume.
 
 | Variable | Purpose |
 |---|---|
 | POSTGRES_PASSWORD, DATABASE_URL | Local development database on loopback port 55437. The Compose owner can create temporary test databases. |
 | AUTH_SECRET | Random private value of at least 32 characters for Better Auth. Keep stable across restarts. |
-| AUTH_BASE_URL, API_PORT | Browser-visible API origin and listening port. Use the same host in requests. |
-| ALLOWED_ORIGINS | Comma-separated exact trusted origins for credentials. |
+| AUTH_BASE_URL, API_PORT | Browser-visible origin of the web app (the API is reached through it, same origin) and the API's loopback listening port. An `https` origin gives `__Secure-` cookies. See [tailnet access](tailnet-access.md). |
+| ALLOWED_ORIGINS | Comma-separated exact trusted origins for credentials: the tailnet origin plus the loopback web origins. |
+| API_INTERNAL_URL | Where the Next.js server forwards `/api/v1` and `/api/auth` (default `http://127.0.0.1:3100`). Read at web build time. |
 | ALLOW_SIGNUP | Defaults to false. Only enable for a trusted local registration window. |
 | DATASET_ROOT, ASSET_ROOT | Normally `data` and `data/attachments`. The sibling `reports` directory must belong to the same export. |
 
@@ -44,7 +45,7 @@ The API listens at [127.0.0.1 port 3100](http://127.0.0.1:3100/api/v1/health). O
 From a second shell, provision an account once. The command reads a password of 10 to 128 characters from standard input. Keep the cookie jar private. To log in again, skip the provisioning line. A trusted operator with shell and database access controls provisioning, migrations and imports. These privileges are absent from the learner API.
 
 ```bash
-api=http://127.0.0.1:3100
+api=http://127.0.0.1:3000   # the web app's loopback origin; it forwards /api to the API
 email=learner@example.test
 read -rs -p 'Local password ' password
 printf '%s' "$password" | pnpm user:create "$email" Learner
@@ -91,7 +92,7 @@ Retrieve the pinned content and draft with `GET /practice/{id}`. Replace an in-p
 {"kind":"objective","answers":{"<position-id>":{"kind":"choice","value":"B"}}}
 ```
 
-Use IDs from the exercise groups. Submit at least one position. Blanks count against the maximum. Review by fetching the completed session. Version 1 compares case and whitespace normalized strings against encoded alternatives and optional fragments. It recognizes letters, heading codes, matching, numeric strings, Boolean labels, exact completions and explicit unordered lists. Use one answer per numbered position for paired choices. Repeated choices cannot consume a key twice. A value with leading zeros or a currency symbol should be sent as text. The contracts reserve ordered arrays for future explicit ordered keys. Existing sequences use separate numbered positions. The scorer does not infer synonyms, word-limit exceptions or IELTS bands. Check new source formats against the parser before importing. Writing and Speaking remain unassessed. No audio submission, transcription or AI service is installed.
+Use IDs from the exercise groups. Submit at least one position. Blanks count against the maximum. Review by fetching the completed session. Version 2 (current) adds label equivalence for Boolean keys: `T`, `F` and `NG` match TRUE, FALSE and NOT GIVEN. Results keep the version they were scored with. Version 1 compares case and whitespace normalized strings against encoded alternatives and optional fragments. It recognizes letters, heading codes, matching, numeric strings, Boolean labels, exact completions and explicit unordered lists. Use one answer per numbered position for paired choices. Repeated choices cannot consume a key twice. A value with leading zeros or a currency symbol should be sent as text. The contracts reserve ordered arrays for future explicit ordered keys. Existing sequences use separate numbered positions. The scorer does not infer synonyms, word-limit exceptions or IELTS bands. Check new source formats against the parser before importing. Writing and Speaking remain unassessed. No audio submission, transcription or AI service is installed.
 
 Add a card via `POST /vocabulary/{id}/learn` with optional notes and sense. Retrieve `/vocabulary/reviews/due` or `/vocabulary/reviews/collection`. Submit `{"grade":3,"expectedReviews":0}` to `POST /vocabulary/{id}/review` using the current state.reps value. Grades 1 through 4 mean Again, Hard, Good and Easy. FSRS runs with fuzz disabled. Reviews retain the previous and next states, grade, time and exact scheduler version. Reject stale submissions with 409. Suspend by posting to `/suspend` under the entry and resume with learn. Preserve old review rows across any future scheduler migration.
 

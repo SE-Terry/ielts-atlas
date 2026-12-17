@@ -1,0 +1,186 @@
+"use client";
+import type { Preferences } from "@atlas/contracts";
+import { useEffect, useId, useState } from "react";
+import { messageOf } from "@/lib/api";
+import { useMe, useSavePreferences } from "@/lib/queries";
+import { Button, Failure, Input, Label, PageHeader, SectionTitle, Select, Skeleton, cx } from "@/components/ui";
+
+const skillList = ["writing", "speaking", "reading", "listening"] as const;
+const sizes = [
+  ["1rem", "Small"],
+  ["1.0625rem", "Default"],
+  ["1.1875rem", "Large"],
+  ["1.3125rem", "Extra large"],
+] as const;
+
+export function Settings() {
+  const me = useMe();
+  return (
+    <>
+      <PageHeader title="Settings" lede="Your study preferences are saved to your account. Display settings apply to this device." />
+      <div className="grid max-w-5xl gap-12 lg:grid-cols-2">
+        {me.isPending ? <Skeleton className="h-96" /> : me.error ? <Failure message={messageOf(me.error)} retry={() => me.refetch()} /> : <StudyForm initial={me.data.preferences} name={me.data.name} email={me.data.email} />}
+        <Display />
+      </div>
+    </>
+  );
+}
+
+function StudyForm({ initial, name, email }: { initial: Preferences; name: string; email: string }) {
+  const id = useId();
+  const save = useSavePreferences();
+  const [p, setP] = useState<Preferences>(initial);
+  const [saved, setSaved] = useState(false);
+  const dirty = JSON.stringify(p) !== JSON.stringify(initial);
+  const patch = (x: Partial<Preferences>) => {
+    setSaved(false);
+    setP((prev) => {
+      const next = { ...prev, ...x };
+      for (const k of Object.keys(next) as (keyof Preferences)[]) if (next[k] === undefined || next[k] === "") delete next[k];
+      return next;
+    });
+  };
+  return (
+    <form
+      aria-labelledby="study"
+      onSubmit={(e) => {
+        e.preventDefault();
+        // The server replaces the whole preferences object, so send all of it.
+        save.mutate({ ...p, timezone: p.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone }, { onSuccess: () => setSaved(true) });
+      }}
+      className="space-y-5"
+    >
+      <SectionTitle id="study">Study plan</SectionTitle>
+      <p className="text-sm text-ink-muted">
+        Signed in as <strong className="text-ink">{name}</strong> ({email}).
+      </p>
+      <div>
+        <Label htmlFor={`${id}-m`}>Exam module</Label>
+        <Select id={`${id}-m`} value={p.module ?? ""} onChange={(e) => patch({ module: (e.target.value || undefined) as Preferences["module"] })}>
+          <option value="">Not set</option>
+          <option value="Academic">Academic</option>
+          <option value="General Training">General Training</option>
+        </Select>
+      </div>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <div>
+          <Label htmlFor={`${id}-e`}>Exam date</Label>
+          <Input id={`${id}-e`} type="date" value={p.exam ?? ""} onChange={(e) => patch({ exam: e.target.value || undefined })} />
+        </div>
+        <div>
+          <Label htmlFor={`${id}-t`} hint="(your goal, not a prediction)">
+            Target band
+          </Label>
+          <Select id={`${id}-t`} value={p.target?.toString() ?? ""} onChange={(e) => patch({ target: e.target.value ? Number(e.target.value) : undefined })}>
+            <option value="">Not set</option>
+            {Array.from({ length: 11 }, (_, i) => 4 + i * 0.5).map((b) => (
+              <option key={b} value={b}>
+                {b.toFixed(1)}
+              </option>
+            ))}
+          </Select>
+        </div>
+      </div>
+      <fieldset>
+        <legend className="mb-1 text-sm font-bold">Skills to focus on</legend>
+        <p className="mb-2 text-xs text-ink-muted">The Overview suggests these first when nothing else is waiting.</p>
+        <div className="flex flex-wrap gap-x-5">
+          {skillList.map((s) => (
+            <label key={s} className="inline-flex min-h-10 cursor-pointer items-center gap-2 text-sm capitalize">
+              <input
+                type="checkbox"
+                className="size-4 accent-[var(--primary)]"
+                checked={p.skills?.includes(s) ?? false}
+                onChange={(e) => {
+                  const next = e.target.checked ? [...(p.skills ?? []), s] : (p.skills ?? []).filter((x) => x !== s);
+                  patch({ skills: next.length ? next : undefined });
+                }}
+              />
+              {s}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" variant="primary" busy={save.isPending} disabled={!dirty || save.isPending}>
+          Save study plan
+        </Button>
+        <span aria-live="polite" className="text-sm">
+          {save.error ? <span className="text-wrong">{messageOf(save.error)}</span> : saved && !dirty ? <span className="text-correct">Saved</span> : null}
+        </span>
+      </div>
+    </form>
+  );
+}
+
+function Display() {
+  const [theme, setTheme] = useState("system");
+  const [size, setSize] = useState("1.0625rem");
+  useEffect(() => {
+    setTheme(localStorage.getItem("atlas-theme") ?? "system");
+    setSize(localStorage.getItem("atlas-reading-size") ?? "1.0625rem");
+  }, []);
+  useEffect(() => {
+    const media = matchMedia("(prefers-color-scheme: dark)");
+    const apply = () => document.documentElement.classList.toggle("dark", theme === "dark" || (theme === "system" && media.matches));
+    apply();
+    media.addEventListener("change", apply);
+    return () => media.removeEventListener("change", apply);
+  }, [theme]);
+  return (
+    <section aria-labelledby="display" className="space-y-6">
+      <SectionTitle id="display">Display on this device</SectionTitle>
+      <fieldset>
+        <legend className="mb-2 text-sm font-bold">Theme</legend>
+        <div className="inline-flex rounded-md border border-rule-strong/60 bg-surface p-0.5">
+          {[
+            ["system", "Match device"],
+            ["light", "Light"],
+            ["dark", "Dark"],
+          ].map(([v, l]) => (
+            <label key={v} className={cx("inline-flex min-h-10 cursor-pointer items-center rounded-[5px] px-3 text-sm font-bold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus", theme === v ? "bg-shell text-on-shell dark:bg-primary dark:text-on-primary" : "text-ink-muted")}>
+              <input
+                type="radio"
+                name="theme"
+                value={v}
+                checked={theme === v}
+                onChange={() => {
+                  setTheme(v);
+                  localStorage.setItem("atlas-theme", v);
+                }}
+                className="sr-only"
+              />
+              {l}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend className="mb-2 text-sm font-bold">Reading text size</legend>
+        <p className="mb-2 text-xs text-ink-muted">Used for passages, prompts and answers.</p>
+        <div className="flex flex-wrap gap-2">
+          {sizes.map(([v, l]) => (
+            <label key={v} className={cx("inline-flex min-h-10 cursor-pointer items-center rounded-md border px-3 text-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus", size === v ? "border-primary bg-primary-tint font-bold" : "border-rule-strong/60 bg-surface")}>
+              <input
+                type="radio"
+                name="size"
+                value={v}
+                checked={size === v}
+                onChange={() => {
+                  setSize(v);
+                  localStorage.setItem("atlas-reading-size", v);
+                  document.documentElement.style.setProperty("--reading-size", v);
+                }}
+                className="sr-only"
+              />
+              {l}
+            </label>
+          ))}
+        </div>
+        <p className="prose-reading mt-4 rounded-md border border-rule bg-surface px-4 py-3">
+          Some people believe that unpaid community service should be a compulsory part of high school programmes.
+        </p>
+      </fieldset>
+    </section>
+  );
+}

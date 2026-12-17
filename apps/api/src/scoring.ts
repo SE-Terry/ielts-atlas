@@ -33,6 +33,11 @@ function alternatives(raw: string): string[] {
     .split(/\/+| ■ | or /)
     .flatMap((x) => expand(x.replaceAll("§", "/")));
 }
+// Source keys mix full and abbreviated Boolean labels (TRUE/T, NOT GIVEN/NG).
+// Both spellings name the same answer, so compare them in one canonical form.
+const labels: Record<string, string> = { t: "true", f: "false", ng: "not given" };
+const label = (s: string) => labels[s] ?? s;
+const isLabel = (s: string) => ["true", "false", "not given"].includes(label(s));
 export function compareList(actual: string[], expected: string[], ordered: boolean) {
   const norm = (a: string[]) => (ordered ? a.map(normalize) : a.map(normalize).sort());
   return JSON.stringify(norm(actual)) === JSON.stringify(norm(expected));
@@ -67,9 +72,14 @@ export function score(items: Item[], submitted: Record<string, Answer>) {
       );
     } else if (typeof normalized === "string") {
       const actual = answer === "1,700" ? normalized.replace(/^1,700$/, "1700") : normalized;
-      correct = answer === "1,700" ? actual === "1700" : alternatives(answer).includes(actual);
+      const keys = alternatives(answer);
+      correct =
+        answer === "1,700"
+          ? actual === "1700"
+          : keys.includes(actual) ||
+            (keys.length === 1 && isLabel(keys[0]) && label(keys[0]) === label(actual));
     }
     return { id, input, normalized, answer, explanation, rule, correct, points: Number(correct) };
   });
-  return { version: 1, raw: details.filter((d) => d.correct).length, maximum: items.length, details };
+  return { version: 2, raw: details.filter((d) => d.correct).length, maximum: items.length, details };
 }

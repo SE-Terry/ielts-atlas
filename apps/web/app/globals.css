@@ -1,0 +1,220 @@
+@import "tailwindcss";
+@import "./font-faces.css";
+
+/* Dark mode follows the learner's choice (html.dark) or, by default, the system. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * IELTS Atlas semantic tokens. Components use these roles, never raw colours.
+ * Light: ivory stock, forest shell, ink text, teal for action, ochre for labels and "now".
+ * Every text pair is checked at WCAG AA (see DESIGN.md for ratios).
+ */
+:root {
+  color-scheme: light;
+  --paper: #f6f3eb;
+  --surface: #fffdf8;
+  --on-ochre: #1d1a10;
+  --desk-card: #fffdf8;
+  --surface-sunk: #eeeadf;
+  --drawer: #eae5d6;
+  --ink: #222c2b;
+  --ink-muted: #56635f;
+  --rule: #ddd9cb;
+  --rule-strong: #8e8a79;
+  --shell: #143c37;
+  --shell-raised: #1e4c46;
+  --on-shell: #e7eee6;
+  --on-shell-muted: #a9bba7;
+  --primary: #267a73;
+  --primary-hover: #1f6660;
+  --primary-ink: #1f6660;
+  --on-primary: #ffffff;
+  --primary-tint: #dcebe6;
+  --ochre: #c39b59;
+  --ochre-ink: #8a5a12;
+  --ochre-tint: #f3e7cf;
+  --label-edge: #b58c48;
+  --correct: #2b6e3f;
+  --correct-tint: #e1efe3;
+  --wrong: #a3241b;
+  --wrong-tint: #f7e3e0;
+  --focus: #1f6660;
+  --chart-1: #008a7e;
+  --chart-grid: #e2ded1;
+  --shadow: 0 1px 2px rgb(20 60 55 / 0.06), 0 4px 12px rgb(20 60 55 / 0.05);
+}
+
+:root.dark {
+  color-scheme: dark;
+  --paper: #101e1c;
+  --surface: #172a27;
+  --desk-card: #24463f;
+  --surface-sunk: #0c1816;
+  --drawer: #1c312d;
+  --ink: #e6ece4;
+  --ink-muted: #a3b3a8;
+  --rule: #2a403c;
+  --rule-strong: #6d837c;
+  --shell: #0a1715;
+  --shell-raised: #15302b;
+  --on-shell: #e6ece4;
+  --on-shell-muted: #a9bba7;
+  --primary: #6fc0b5;
+  --primary-hover: #8dd0c6;
+  --primary-ink: #6fc0b5;
+  --on-primary: #0b1a18;
+  --primary-tint: #1b3a35;
+  --ochre: #d9b477;
+  --ochre-ink: #d9b477;
+  --ochre-tint: #33291a;
+  --label-edge: #9c7a40;
+  --correct: #7cc58f;
+  --correct-tint: #173423;
+  --wrong: #f08a80;
+  --wrong-tint: #3d1d1a;
+  --focus: #8dd0c6;
+  --chart-1: #22b3a4;
+  --chart-grid: #2a403c;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 6px 16px rgb(0 0 0 / 0.25);
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-surface-sunk: var(--surface-sunk);
+  --color-drawer: var(--drawer);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+  --color-shell: var(--shell);
+  --color-shell-raised: var(--shell-raised);
+  --color-desk-card: var(--desk-card);
+  --color-on-ochre: var(--on-ochre);
+  --color-on-shell: var(--on-shell);
+  --color-on-shell-muted: var(--on-shell-muted);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-ink: var(--primary-ink);
+  --color-on-primary: var(--on-primary);
+  --color-primary-tint: var(--primary-tint);
+  --color-ochre: var(--ochre);
+  --color-ochre-ink: var(--ochre-ink);
+  --color-ochre-tint: var(--ochre-tint);
+  --color-label-edge: var(--label-edge);
+  --color-correct: var(--correct);
+  --color-correct-tint: var(--correct-tint);
+  --color-wrong: var(--wrong);
+  --color-wrong-tint: var(--wrong-tint);
+  --color-focus: var(--focus);
+  --font-sans: "Atkinson Hyperlegible Next", system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-serif: "Literata", Georgia, Cambria, serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  /* Fixed rem type scale, ratio ~1.2 (Operate surfaces do not use fluid type). */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.25rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.375rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.6rem;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl: 1.375rem;
+  --text-xl--line-height: 1.9rem;
+  --text-2xl: 1.75rem;
+  --text-2xl--line-height: 2.25rem;
+  --text-3xl: 2.125rem;
+  --text-3xl--line-height: 2.6rem;
+  --radius-sm: 3px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --shadow-raised: var(--shadow);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  html {
+    background: var(--paper);
+    color: var(--ink);
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.6;
+    min-height: 100dvh;
+  }
+  ::selection {
+    background: var(--ochre-tint);
+    color: var(--ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+  a {
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 1px;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  textarea,
+  input {
+    caret-color: var(--primary);
+  }
+  [data-num],
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  * {
+    scrollbar-color: var(--rule-strong) transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Source-layout text from PDFs (question groups, transcripts): keep the layout but wrap. */
+.source-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
+/* Long reading column (passages, prompts, sample essays). */
+.prose-reading {
+  font-family: var(--font-serif);
+  font-size: var(--reading-size, 1.0625rem);
+  line-height: 1.7;
+  max-width: 68ch;
+}
+.prose-reading p + p {
+  margin-top: 0.9em;
+}
+
+/* Overview desk band: forest stock with faint index-card ruling. */
+.desk-band {
+  background-image: linear-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1px);
+  background-size: 100% 28px;
+}
+
+/* Keep keyboard focus clear of the sticky top bar and the practice footer (WCAG 2.2 focus not obscured). */
+html {
+  scroll-padding-top: 4.5rem;
+  scroll-padding-bottom: 7rem;
+}
