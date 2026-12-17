@@ -3,6 +3,7 @@ import { z } from "zod";
 import { aiConfig, createProviders } from "../../../packages/ai";
 import { RUBRIC_VERSION } from "../../../packages/ai/assessment/rubric";
 import { WRITING_PROMPT_VERSION } from "../../../packages/ai/assessment/writing";
+import { SPEAKING_PROMPT_VERSION } from "../../../packages/ai/assessment/speaking";
 import { cancelJob, TERMINAL_JOB } from "../../../packages/ai/queue";
 import * as c from "../../../packages/contracts";
 import { db, rows, sql } from "../../../packages/database";
@@ -34,6 +35,7 @@ async function preferences(owner: string) {
     currentConsentVersion: CONSENT_VERSION,
     providers: { gemini: Boolean(providers.gemini), local: Boolean(providers.local) },
     enabled: config.AI_ENABLED && Boolean(providers.gemini || providers.local),
+    speakingAudio: config.AI_ENABLED && config.SPEAKING_AUDIO_ENABLED,
     expectedMinutes: expected,
     limits: { dailyAssessments: config.AI_USER_DAILY_ASSESSMENT_LIMIT, maxPending: config.AI_USER_MAX_PENDING_ASSESSMENTS, maxWords: config.AI_MAX_ESSAY_WORDS },
   };
@@ -70,7 +72,8 @@ route("POST", "assessments", c.empty, c.assessmentStart, c.assessmentSummary, as
     left join selections sel on sel.session_id = p.id and sel.ordinal = ${q.ordinal}
     where p.id = ${q.session} and p.owner = ${owner}`);
   if (!s) throw new Problem(404, "Not found");
-  if (s.skill !== "writing") throw new Problem(400, "Only Writing practice can be assessed here");
+  if (s.skill === "speaking") return startSpeaking(owner, q.session, q.ordinal, prefs, s);
+  if (s.skill !== "writing") throw new Problem(400, "Only Writing and Speaking practice can be assessed");
   if (s.status !== "completed" || s.payload?.kind !== "written") throw new Problem(409, "Submit the practice before asking for an assessment");
   const response = s.payload.responses?.[q.ordinal]?.trim() ?? "";
   if (!response || !s.entity) throw new Problem(400, "There is no answer to assess");
@@ -137,7 +140,7 @@ route("GET", "assessments/:id", c.sessionId, c.empty, c.assessmentDetail, async 
   const job = await one<Record<string, unknown> & { status: string; response: string; words: number }>(sql`
     select j.id, r.session_id session, j.skill, j.mode, j.status, j.created::text, j.finished::text,
       r.prompt->>'question' question, r.prompt->>'area' area, (j.result->>'estimatedTaskBand')::float8 "estimatedTaskBand",
-      r.response, r.words, j.rubric_version "rubricVersion", j.prompt_version "promptVersion", j.result
+      r.response, r.words, j.rubric_version "rubricVersion", j.prompt_version "promptVersion", j.result, r.audio_id audio
     from assessment_jobs j join submission_revisions r on r.id = j.revision_id where j.id = ${p.id} and j.owner = ${owner}`);
   const runs = await rows(sql`select role, provider, status, attempts, model_version model, started::text, finished::text
     from assessment_runs where job_id = ${p.id} order by role`);
@@ -193,3 +196,56 @@ route("POST", "notifications/read", c.empty, c.empty, z.object({ ok: z.boolean()
   await rows(sql`update notifications set read = now() where owner = ${owner} and read is null`);
   return { ok: true };
 });
+
+/** Speaking: one assessment per recorded answer. The words assessed come from the transcript, made later by the worker. */
+async function startSpeaking(
+  owner: string,
+  session: string,
+  ordinal: number,
+  prefs: Awaited<ReturnType<typeof preferences>>,
+  s: { status: string; entity: string | null; prompt_index: number | null },
+) {
+  if (!config.SPEAKING_AUDIO_ENABLED) throw new Problem(503, "Speaking assessment is not available on this server yet");
+  if (s.status !== "completed") throw new Problem(409, "Finish the practice before asking for an assessment");
+  if (!s.entity) throw new Problem(400, "There is no answer to assess");
+  const [rec] = await rows<{ id: string; sha256: string }>(sql`
+    select id, sha256 from speech_recordings where session_id = ${session} and ordinal = ${ordinal} and owner = ${owner} order by created desc limit 1`);
+  if (!rec) throw new Problem(400, "Record an answer to get Speaking feedback");
+  const [prompt] = await rows<{ part: number; cue: string | null; questions: string[]; body: string; topic: string | null; ready: boolean }>(sql`
+    select p.part, p.cue, p.questions, b.body, p.topic, p.ready from prompts p join canonical b on b.v = p.v and b.id = p.canonical_id
+    where p.v = (select v from publication) and p.id = ${s.entity}`);
+  if (!prompt?.ready) throw new Problem(409, "This question is not available for assessment");
+  const single = s.prompt_index !== null && prompt.part !== 2;
+  const question = prompt.cue ?? (single ? prompt.questions[s.prompt_index as number] : prompt.questions.join("\n")) ?? prompt.body;
+  const mode = prefs.cloudConsent ? prefs.mode : "local";
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`atlas-assess-${owner}`}))`);
+    const existing = await rows<{ id: string }>(sql`
+      select j.id from assessment_jobs j join submission_revisions r on r.id = j.revision_id
+      where j.owner = ${owner} and r.session_id = ${session} and r.ordinal = ${ordinal} and r.audio_id = ${rec.id} and j.mode = ${mode}`, tx);
+    if (existing.length) return one(sql`${summary} where j.id = ${existing[0].id}`, tx);
+    const [{ pending, today }] = await rows<{ pending: number; today: number }>(sql`
+      select count(*) filter (where status not in ('completed','completed_with_uncertainty','partially_completed','failed','cancelled'))::int pending,
+             count(*) filter (where created >= now() - interval '1 day')::int today
+      from assessment_jobs where owner = ${owner}`, tx);
+    if (pending >= config.AI_USER_MAX_PENDING_ASSESSMENTS) throw new Problem(429, `You already have ${pending} assessment(s) in progress. Wait for one to finish.`);
+    if (today >= config.AI_USER_DAILY_ASSESSMENT_LIMIT) throw new Problem(429, `You have reached today's limit of ${config.AI_USER_DAILY_ASSESSMENT_LIMIT} assessments. Try again tomorrow.`);
+    const snapshot = { question, area: `Speaking Part ${prompt.part}`, part: prompt.part, topic: prompt.topic, scope: single ? "single_answer" : "part_practice", module: null, task: null, asset: null, page: null, source: "speaking" };
+    const [rev] = await rows<{ id: string }>(sql`
+      insert into submission_revisions(owner, session_id, ordinal, skill, prompt_id, prompt, response, words, checksum, audio_id)
+      values(${owner}, ${session}, ${ordinal}, 'speaking', ${s.entity}, ${JSON.stringify(snapshot)}, '', 0, ${rec.sha256}, ${rec.id})
+      on conflict(session_id, ordinal, checksum) do nothing returning id`, tx);
+    const revisionId = rev?.id ?? (await rows<{ id: string }>(sql`select id from submission_revisions where session_id = ${session} and ordinal = ${ordinal} and checksum = ${rec.sha256}`, tx))[0].id;
+    const [job] = await rows<{ id: string }>(sql`
+      insert into assessment_jobs(owner, revision_id, skill, mode, status, rubric_version, prompt_version, consent_version)
+      values(${owner}, ${revisionId}, 'speaking', ${mode}, 'queued', ${RUBRIC_VERSION}, ${SPEAKING_PROMPT_VERSION}, ${mode === "local" ? null : CONSENT_VERSION})
+      returning id`, tx);
+    await rows(sql`insert into assessment_events(job_id, stage, status, detail) values(${job.id}, 'saved', 'completed', 'Recording saved')`, tx);
+    return one(sql`${summary} where j.id = ${job.id}`, tx);
+  });
+}
+
+route("GET", "recordings", c.empty, z.strictObject({ session: z.uuid() }), c.recording.array(), ({ owner, q }) =>
+  rows(sql`select id, ordinal, mime, bytes, duration_s::float8 duration, created::text from speech_recordings
+           where owner = ${owner} and session_id = ${q.session} order by ordinal, created desc`),
+);

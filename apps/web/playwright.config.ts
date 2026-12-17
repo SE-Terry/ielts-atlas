@@ -46,6 +46,8 @@ export default defineConfig({
             ALLOW_SIGNUP: "false",
             AI_ENABLED: "true",
             AI_TEST_PROVIDERS: "scripted",
+            SPEAKING_AUDIO_ENABLED: "true",
+            AI_STORAGE_PATH: stack.storage,
           },
         },
         {
@@ -56,7 +58,7 @@ export default defineConfig({
           reuseExistingServer: false,
           timeout: 120_000,
           // Scripted providers: deterministic, no model or Google calls. Refused against a non-test database.
-          env: { DATABASE_URL: stack.databaseUrl, AI_ENABLED: "true", AI_TEST_PROVIDERS: "scripted", AI_JOB_LEASE_SECONDS: "30" },
+          env: { DATABASE_URL: stack.databaseUrl, AI_ENABLED: "true", AI_TEST_PROVIDERS: "scripted", AI_JOB_LEASE_SECONDS: "30", SPEAKING_AUDIO_ENABLED: "true", AI_STORAGE_PATH: stack.storage },
         },
         {
           name: "test web",
@@ -72,7 +74,14 @@ export default defineConfig({
     { name: "setup", testMatch: /auth\.setup\.ts/ },
     {
       name: "desktop",
-      use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 }, storageState: "e2e/.auth/state.json" },
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 1440, height: 900 },
+        storageState: "e2e/.auth/state.json",
+        // A fake microphone (a test tone) for the Speaking recorder.
+        permissions: ["microphone"],
+        launchOptions: { args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] },
+      },
       dependencies: ["setup"],
       testIgnore: /(mobile|smoke)\.spec\.ts/,
     },

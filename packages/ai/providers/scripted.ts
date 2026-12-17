@@ -24,6 +24,24 @@ function reply(provider: "gemini" | "local") {
     const t1 = /Writing Task 1/.test(text) && !/Writing Task 2/.test(text);
     const ids = [t1 ? "task_achievement" : "task_response", "coherence_cohesion", "lexical_resource", "grammatical_range_accuracy"];
     const quote = firstWords(response, 4);
+    if (text.includes("SPEAKING PART")) {
+      const ids = ["fluency_coherence", "lexical_resource", "grammatical_range_accuracy", "pronunciation"];
+      const hears = !text.includes("You cannot hear the recording");
+      return JSON.stringify({
+        criteria: ids.map((criterion) => ({
+          criterion,
+          band: criterion === "pronunciation" && !hears ? null : provider === "gemini" ? 6.5 : 6,
+          rationale: `${provider} scripted speaking rationale.`,
+          evidence: [],
+          strengths: ["Relevant answer"],
+          weaknesses: ["Short answer"],
+        })),
+        improvements: [{ said: "I like it very much", better: "I'm really keen on it", why: "More natural and varied." }],
+        priorities: ["Extend answers with a reason and an example."],
+        summary: `${provider} scripted speaking summary.`,
+        limitations: ["Scripted test output, not a real assessment."],
+      });
+    }
     if (text.includes("Write the consolidated report"))
       return JSON.stringify({
         criteria: ids.map((criterion, i) => ({ criterion, band: i === 0 ? 6.5 : 6, agreement: i === 0 ? "resolved" : "agreed", basis: "Both reviewers' evidence supports this band." })),

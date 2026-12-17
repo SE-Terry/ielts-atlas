@@ -1,4 +1,9 @@
 import { execFile } from "node:child_process";
+import { readFile as readStored, realpath as realStored } from "node:fs/promises";
+import { resolve as resolveStored, sep as sepStored } from "node:path";
+import { measure, transcribe } from "../speech";
+import { ProviderError } from "../types";
+import { consolidateSpeaking, SPEAKING_PROMPT_VERSION, type SpeakingContext, speakingMessages, speakingReview, type ValidatedSpeakingReview, validateSpeaking } from "./speaking";
 import { promisify } from "node:util";
 import { checkedAsset } from "../../database/assets";
 import { rows, sql } from "../../database";
@@ -185,6 +190,127 @@ export function writingHandlers(ctx: Ctx): Handlers {
       const report = consolidated as WritingReport;
       if (!report.dual) return "partially_completed";
       return report.criteria.some((c) => c.agreement === "unresolved") ? "completed_with_uncertainty" : "completed";
+    },
+  };
+}
+
+// Speaking ---------------------------------------------------------------------------------------
+
+
+async function recordingFile(config: AIConfig, relative: string) {
+  const root = await realStored(config.AI_STORAGE_PATH);
+  const file = resolveStored(root, relative);
+  if (!file.startsWith(root + sepStored)) throw new Error("Recording outside storage");
+  return file;
+}
+
+export async function prepareSpeaking(job: Job): Promise<SpeakingContext> {
+  const [rev] = await rows<{ prompt: { question: string; part: number; scope: SpeakingContext["scope"] }; audio_id: string | null; response: string }>(
+    sql`select prompt, audio_id, response from submission_revisions where id = ${job.revision_id}`,
+  );
+  if (!rev.audio_id) throw new Error("No recording for this Speaking assessment");
+  const [rec] = await rows<{ duration_s: number }>(sql`select duration_s::float8 from speech_recordings where id = ${rev.audio_id}`);
+  const hits = await rubricChunks("speaking", null, true);
+  return {
+    rubricVersion: RUBRIC_VERSION,
+    promptVersion: SPEAKING_PROMPT_VERSION,
+    scope: rev.prompt.scope,
+    part: (rev.prompt.part as 1 | 2 | 3) ?? 1,
+    question: rev.prompt.question,
+    recordingId: rev.audio_id,
+    durationSeconds: rec?.duration_s ?? 0,
+    transcript: null,
+    measurements: null,
+    references: { cloud: hits, local: hits },
+  };
+}
+
+/** Machine transcript and measurements, computed once per recording and stored. */
+async function ensureTranscript(config: AIConfig, recordingId: string) {
+  const [rec] = await rows<{ path: string; mime: string; duration_s: number }>(sql`select path, mime, duration_s::float8 from speech_recordings where id = ${recordingId}`);
+  if (!rec) throw new Error("Recording was deleted");
+  const file = await recordingFile(config, rec.path);
+  let [t] = await rows<{ text: string }>(sql`select text from speech_transcripts where recording_id = ${recordingId} and kind = 'machine' order by created desc limit 1`);
+  if (!t && config.AI_TEST_PROVIDERS === "scripted") {
+    await rows(sql`insert into speech_transcripts(recording_id, kind, engine, text) values(${recordingId}, 'machine', 'scripted-test', 'This is a scripted test transcript of the answer.')`);
+    t = { text: "This is a scripted test transcript of the answer." };
+  }
+  if (!t) {
+    if (!config.STT_ENABLED) throw new ProviderError("local", "unsupported", "No local speech recognition is configured, so the local model cannot review this recording");
+    const r = await transcribe({ baseUrl: config.STT_BASE_URL, apiKey: config.STT_API_KEY, model: config.STT_MODEL, timeoutMs: config.STT_TIMEOUT_MS }, file, rec.mime);
+    await rows(sql`insert into speech_transcripts(recording_id, kind, engine, engine_version, text, segments)
+      values(${recordingId}, 'machine', ${r.engine}, ${r.engineVersion}, ${r.text}, ${r.segments ? JSON.stringify(r.segments) : null})`);
+    t = { text: r.text };
+  }
+  let [m] = await rows<{ measurements: Record<string, unknown> }>(sql`select measurements from speech_measurements where recording_id = ${recordingId}`);
+  if (!m) {
+    const measurements = await measure(file, rec.duration_s, t.text);
+    await rows(sql`insert into speech_measurements(recording_id, version, measurements) values(${recordingId}, ${measurements.version}, ${JSON.stringify(measurements)})
+      on conflict (recording_id) do nothing`);
+    m = { measurements };
+  }
+  return { transcript: t.text, measurements: m.measurements, file, mime: rec.mime };
+}
+
+function speakingExecutors(ctx: Ctx): Record<"review" | "cross" | "consolidate", Executor> {
+  return {
+    async review(run, job, signal) {
+      const which = run.provider as ReviewProvider;
+      const context = job.context as SpeakingContext;
+      if (which === "gemini") {
+        const [rec] = await rows<{ path: string; mime: string }>(sql`select path, mime from speech_recordings where id = ${context.recordingId}`);
+        if (!rec) throw new ProviderError("gemini", "bad_request", "Recording was deleted");
+        const audio = { mime: rec.mime, data: await readStored(await recordingFile(ctx.config, rec.path)) };
+        const { system, messages } = speakingMessages(context, "gemini", audio);
+        const r = await generateStructured(providerFor(ctx, "gemini", "assessment", job), { purpose: "assessment", system, messages, signal, model: ctx.config.GEMINI_ASSESSMENT_MODEL, maxOutputTokens: 10_000 }, speakingReview, ctx.config.AI_MAX_REPAIR_ATTEMPTS);
+        return { output: validateSpeaking(context, r.value, true), model: r.model, modelVersion: r.modelVersion, usage: r.usage };
+      }
+      const t = await ensureTranscript(ctx.config, context.recordingId);
+      const withText = { ...context, transcript: t.transcript, measurements: t.measurements };
+      const { system, messages } = speakingMessages(withText, "local");
+      const r = await generateStructured(providerFor(ctx, "local", "assessment", job), { purpose: "assessment", system, messages, signal, model: ctx.config.LOCAL_AI_MODEL, maxOutputTokens: 4_000 }, speakingReview, ctx.config.AI_MAX_REPAIR_ATTEMPTS);
+      return { output: validateSpeaking(withText, r.value, false), model: r.model, modelVersion: r.modelVersion, usage: r.usage };
+    },
+    async cross() {
+      throw new Error("Speaking has no cross-review step");
+    },
+    async consolidate(_run, job) {
+      const context = job.context as SpeakingContext;
+      const reviews = await completedOutputs<ValidatedSpeakingReview>(job.id, "review");
+      const [t] = await rows<{ text: string }>(sql`select text from speech_transcripts where recording_id = ${context.recordingId} and kind = 'machine' order by created desc limit 1`);
+      const [m] = await rows<{ measurements: Record<string, unknown> }>(sql`select measurements from speech_measurements where recording_id = ${context.recordingId}`);
+      const report = consolidateSpeaking({ ...context, transcript: t?.text ?? null, measurements: m?.measurements ?? null }, reviews, ctx.config.AI_DISAGREEMENT_THRESHOLD);
+      return { output: report, model: "deterministic", modelVersion: "speaking-consolidation-1" };
+    },
+  };
+}
+
+/** Executors for every assessment skill. */
+export function assessmentExecutors(ctx: Ctx): Record<"review" | "cross" | "consolidate", Executor> {
+  const writing = writingExecutors(ctx);
+  const speaking = speakingExecutors(ctx);
+  const pick = (kind: "review" | "cross" | "consolidate"): Executor => (run, job, signal) =>
+    (job.skill === "speaking" ? speaking : writing)[kind](run, job, signal);
+  return { review: pick("review"), cross: pick("cross"), consolidate: pick("consolidate") };
+}
+
+/** Orchestrator handlers for every assessment skill. */
+export function assessmentHandlers(ctx: Ctx): Handlers {
+  const writing = writingHandlers(ctx);
+  return {
+    available: writing.available,
+    prepare: (job) => (job.skill === "speaking" ? prepareSpeaking(job) : prepareWriting(job)),
+    disagreement: (job, reviews) => (job.skill === "speaking" ? { crossReview: false, reasons: [] } : writing.disagreement(job, reviews)),
+    consolidator: writing.consolidator,
+    outcome: (job, consolidated, ok) => {
+      if (job.skill !== "speaking") return writing.outcome(job, consolidated, ok);
+      const report = consolidated as { dual: boolean; criteria: { providerBands: Record<string, number | null> }[] };
+      if (!report.dual) return "partially_completed";
+      const disputed = report.criteria.some((c) => {
+        const v = Object.values(c.providerBands).filter((b): b is number => b !== null);
+        return v.length === 2 && Math.abs(v[0] - v[1]) >= ctx.config.AI_DISAGREEMENT_THRESHOLD;
+      });
+      return disputed ? "completed_with_uncertainty" : "completed";
     },
   };
 }

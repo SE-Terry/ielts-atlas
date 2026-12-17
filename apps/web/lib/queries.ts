@@ -294,3 +294,9 @@ export function useMarkNotificationsRead() {
     onSuccess: () => client.invalidateQueries({ queryKey: ["notifications"] }),
   });
 }
+export const useRecordings = (session: string, enabled: boolean) =>
+  useQuery({
+    queryKey: ["recordings", session],
+    queryFn: () => api<c.Recording[]>(`recordings${qs({ session })}`, { schema: c.recording.array() }),
+    enabled,
+  });

@@ -5,6 +5,7 @@ import { useQuestion, useSamples } from "@/lib/queries";
 import { formatDuration } from "@/lib/practice";
 import { LinkButton, Notice, PageHeader, SectionTitle, Tag } from "@/components/ui";
 import { AssessmentRequest } from "@/components/ai/request";
+import { useAIPreferences, useRecordings } from "@/lib/queries";
 import { ObjectiveReview } from "./objective";
 import { cleanQuestion } from "./speaking";
 import { TaskPrompt, tidy } from "./writing";
@@ -100,6 +101,7 @@ function ProductiveReview({ session }: { session: PracticeDetail }) {
             </div>
           </div>
           {session.skill === "writing" ? <WritingReferences id={session.selection[0].id} /> : null}
+          {session.skill === "speaking" && session.status === "completed" ? <SpeakingFeedback session={session.id} ordinal={i} /> : null}
         </section>
       ))}
     </div>
@@ -159,5 +161,19 @@ export function SampleLink({ script }: { script: Script }) {
         {script.score != null ? <Tag tone="accent">Examiner band {script.score}</Tag> : <Tag>Unbanded</Tag>}
       </Link>
     </li>
+  );
+}
+
+function SpeakingFeedback({ session, ordinal }: { session: string; ordinal: number }) {
+  const ai = useAIPreferences();
+  const recordings = useRecordings(session, Boolean(ai.data?.speakingAudio));
+  const rec = recordings.data?.find((r) => r.ordinal === ordinal);
+  if (!rec) return null;
+  return (
+    <div className="space-y-3">
+      {/* biome-ignore lint/a11y/useMediaCaption: the learner's own recording; the transcript is in the assessment */}
+      <audio controls src={`/api/v1/recordings/${rec.id}`} className="w-full max-w-xl" />
+      <AssessmentRequest session={session} ordinal={ordinal} />
+    </div>
   );
 }

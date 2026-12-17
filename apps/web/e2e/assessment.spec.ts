@@ -73,3 +73,44 @@ test("the assessment API refuses practice that was not submitted", async ({ page
   const early = await page.request.post("/api/v1/assessments", { data: { session } });
   expect(early.status()).toBe(409);
 });
+
+test("speaking: record an answer, save it privately, and get a dual review with honest limits", async ({ page }) => {
+  test.setTimeout(120_000);
+  const prompt = await first<Prompt>(page, "speaking/questions?part=1&ready=true&limit=1&offset=7");
+  await page.goto(`/speaking/${prompt.id}`);
+  await page.getByRole("button", { name: /Practise all questions|Practise this cue card/ }).or(page.getByRole("link", { name: "Resume practice" })).first().click();
+  await expect(page).toHaveURL(/\/practice\//);
+
+  // Retry until hydrated: a click on the server-rendered button before hydration does nothing.
+  await expect(async () => {
+    await page.getByRole("button", { name: "Record your answer" }).click({ timeout: 2000 });
+    await expect(page.getByText("Recording", { exact: true })).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 20_000 });
+  await page.waitForTimeout(3500);
+  await page.getByRole("button", { name: "Stop" }).click();
+  await expect(page.locator("audio").first()).toBeVisible();
+  await page.getByRole("button", { name: "Save recording" }).click();
+  await expect(page.getByText(/^Saved · /)).toBeVisible();
+
+  // A recorded prompt counts as answered.
+  await page.getByRole("button", { name: "Finish practice" }).click();
+  await page.getByRole("button", { name: "Finish and save" }).click();
+  await expect(page.getByText("Not assessed")).toBeVisible();
+
+  const request = page.getByRole("region", { name: "Get AI feedback on this answer" });
+  const consent = request.getByLabel("I agree to send this kind of work to Google Gemini for review.");
+  if (await consent.isVisible()) {
+    await consent.check();
+    await request.getByRole("button", { name: "Use two reviewers" }).click();
+  } else {
+    await request.getByRole("button", { name: /Get feedback/ }).click();
+  }
+  await expect(page).toHaveURL(/\/assessments\//);
+  await expect(page.getByText("Estimated practice band")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("heading", { name: "Machine transcript" })).toBeVisible();
+  await expect(page.getByText("It can mishear words", { exact: false })).toBeVisible();
+  // The local reviewer could not hear the audio, so it did not rate pronunciation.
+  await expect(page.getByRole("row", { name: /Pronunciation/ })).toContainText("Local Qwen not assessed");
+  await page.getByRole("tab", { name: "Local Qwen independent review" }).click();
+  await expect(page.getByText("could not hear the recording", { exact: false })).toBeVisible();
+});

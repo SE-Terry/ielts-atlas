@@ -2,7 +2,9 @@ import { spawnSync } from "node:child_process";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { Pool } from "pg";
 import { randomUUID } from "node:crypto";
-import { writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { INestApplication } from "@nestjs/common";
 import type { Practice, Prompt } from "../../../packages/contracts";
 const admin = new Pool({ connectionString: process.env.DATABASE_URL });
@@ -16,6 +18,8 @@ process.env.ALLOW_SIGNUP = "true";
 process.env.AI_ENABLED = "true";
 process.env.LOCAL_AI_ENABLED = "true";
 process.env.AI_USER_MAX_PENDING_ASSESSMENTS = "2";
+process.env.SPEAKING_AUDIO_ENABLED = "true";
+process.env.AI_STORAGE_PATH = mkdtempSync(join(tmpdir(), "atlas-test-storage-"));
 let app: INestApplication, base: string, cookie: string, other: string;
 let catalog: typeof import("../../../packages/dataset-importer");
 let store: typeof import("../../../packages/database");
@@ -374,3 +378,56 @@ it("queues AI assessments per learner with consent, idempotency, quotas and isol
   // The stored revision is immutable.
   await expect(store.pool.query("update submission_revisions set response = 'x' where id = (select revision_id from assessment_jobs where id = $1)", [a.id])).rejects.toThrow();
 }, 60000);
+
+it("stores Speaking recordings privately, validates them and isolates them per learner", async () => {
+  const dir = String(process.env.AI_STORAGE_PATH);
+  const make = (seconds: number, name: string) => {
+    const out = join(dir, name);
+    const r = spawnSync("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", `sine=frequency=440:duration=${seconds}`, "-c:a", "libopus", "-b:a", "32k", "-y", out]);
+    expect(r.status).toBe(0);
+    return readFileSync(out);
+  };
+  const ok = make(3, "ok.webm");
+  const short = make(1, "short.webm");
+  const [sp] = await call("speaking/questions?part=1&ready=true&limit=1");
+  const s: Practice = await call("practice", { skill: "speaking", selection: [{ id: sp.id }] });
+  const upload = (body: Buffer, session = s.id, as = cookie, type = "audio/webm") =>
+    fetch(`${base}/api/v1/recordings?session=${session}&ordinal=0`, { method: "POST", headers: { origin, cookie: as, "content-type": type }, body: new Uint8Array(body) });
+
+  expect((await fetch(`${base}/api/v1/recordings?session=${s.id}`, { method: "POST", body: new Uint8Array(ok) })).status).toBe(401);
+  const created = await upload(ok);
+  expect(created.status).toBe(201);
+  const rec = await created.json();
+  expect(rec).toMatchObject({ mime: "audio/webm", ordinal: 0 });
+  expect(rec.duration).toBeGreaterThan(2.5);
+  const [{ path }] = (await store.pool.query("select path from speech_recordings where id = $1", [rec.id])).rows;
+  expect(path.startsWith("recordings/")).toBe(true);
+  expect(existsSync(join(dir, path))).toBe(true);
+
+  // A text file claiming to be audio, a recording that is too short, and one that is too large.
+  expect((await upload(Buffer.from("<script>alert(1)</script>".repeat(20)))).status).toBe(415);
+  expect((await upload(short)).status).toBe(422);
+  expect((await upload(Buffer.concat([ok, Buffer.alloc(3_100_000)]))).status).toBe(413);
+  // Only the owner's own Speaking session.
+  expect((await upload(ok, s.id, other)).status).toBe(404);
+  const [w] = await call("writing/questions?ready=true&limit=1");
+  const ws: Practice = await call("practice", { skill: "writing", selection: [{ id: w.id }] });
+  expect((await upload(ok, ws.id)).status).toBe(400);
+
+  // Streaming: owner only, with byte ranges.
+  const get = (as: string, headers: Record<string, string> = {}) => fetch(`${base}/api/v1/recordings/${rec.id}`, { headers: { cookie: as, ...headers } });
+  expect((await get(other)).status).toBe(404);
+  expect((await fetch(`${base}/api/v1/recordings/${rec.id}`)).status).toBe(401);
+  const full = await get(cookie);
+  expect(full.status).toBe(200);
+  expect(full.headers.get("content-type")).toBe("audio/webm");
+  const part = await get(cookie, { range: "bytes=0-9" });
+  expect(part.status).toBe(206);
+  expect((await part.arrayBuffer()).byteLength).toBe(10);
+
+  // Deletion: another learner cannot; the owner can, and the file is gone.
+  expect((await fetch(`${base}/api/v1/recordings/${rec.id}`, { method: "DELETE", headers: { origin, cookie: other } })).status).toBe(404);
+  expect((await fetch(`${base}/api/v1/recordings/${rec.id}`, { method: "DELETE", headers: { origin, cookie } })).status).toBe(200);
+  expect(existsSync(join(dir, path))).toBe(false);
+  expect((await get(cookie)).status).toBe(404);
+});

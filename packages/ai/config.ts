@@ -36,6 +36,19 @@ export const aiConfigSchema = z.object({
   LOCAL_AI_BASE_URL: loopbackUrl.default("http://127.0.0.1:11434/v1"),
   LOCAL_AI_MODEL: z.string().default("qwen4-ielts-64k"),
   LOCAL_AI_FAST_MODEL: z.string().optional(),
+  /** Extra JSON merged into local chat requests, e.g. {"chat_template_kwargs":{"enable_thinking":false}}. */
+  LOCAL_AI_EXTRA_BODY: z
+    .string()
+    .optional()
+    .transform((v, ctx) => {
+      if (!v) return undefined;
+      try {
+        return JSON.parse(v) as Record<string, unknown>;
+      } catch {
+        ctx.addIssue({ code: "custom", message: "LOCAL_AI_EXTRA_BODY must be JSON" });
+        return z.NEVER;
+      }
+    }),
   LOCAL_AI_MAX_CONCURRENT_REQUESTS: count(1),
   LOCAL_AI_TIMEOUT_MS: count(1_800_000),
 
@@ -56,6 +69,18 @@ export const aiConfigSchema = z.object({
   AI_JOB_MAX_ATTEMPTS: count(4),
 
   AI_STORAGE_PATH: z.string().default("/mnt/data/ielts-atlas"),
+
+  // Speaking audio
+  SPEAKING_AUDIO_ENABLED: flag,
+  AI_MAX_RECORDING_SECONDS: count(240),
+  AI_MIN_RECORDING_SECONDS: count(2),
+  AI_MAX_RECORDING_BYTES: count(3_000_000),
+  AI_RECORDING_RETENTION_DAYS: count(180),
+  STT_ENABLED: flag,
+  STT_BASE_URL: loopbackUrl.default("http://127.0.0.1:8080/api/v1"),
+  STT_API_KEY: z.string().optional(),
+  STT_MODEL: z.string().default("whisper-1"),
+  STT_TIMEOUT_MS: count(600_000),
   /** Test only: "scripted" replaces both providers with deterministic fakes (refused unless the database is a test database). */
   AI_TEST_PROVIDERS: z.enum(["none", "scripted"]).default("none"),
   /** Per-model prices, USD per 1M tokens, overriding the built-in table (JSON). */

@@ -49,6 +49,7 @@ export function createProviders(config: AIConfig = aiConfig()): Providers {
             baseUrl: config.LOCAL_AI_BASE_URL,
             defaultModel: config.LOCAL_AI_MODEL,
             timeoutMs: config.LOCAL_AI_TIMEOUT_MS,
+            extraBody: config.LOCAL_AI_EXTRA_BODY,
           }),
           limiter: new Semaphore(Math.max(1, config.LOCAL_AI_MAX_CONCURRENT_REQUESTS)),
         }

@@ -7,6 +7,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import { api, messageOf } from "@/lib/api";
 import { countWords, formatClock } from "@/lib/practice";
 import { useDraft } from "@/lib/use-draft";
+import { useAIPreferences, useRecordings } from "@/lib/queries";
+import { Recorder } from "@/components/ai/recorder";
 import { Button, Notice, Tag, cx } from "@/components/ui";
 import { ConfirmDialog, SaveStatus, StudyTimer, WorkspaceBar } from "./chrome";
 import { tidy } from "./writing";
@@ -34,7 +36,12 @@ export function SpeakingWorkspace({ session }: { session: PracticeDetail }) {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const filled = draft.value.filter((r) => r.trim()).length;
+  const ai = useAIPreferences();
+  const audio = Boolean(ai.data?.speakingAudio);
+  const recordings = useRecordings(session.id, audio);
+  const recorded = new Set((recordings.data ?? []).map((r) => r.ordinal));
+  // A prompt is answered by notes or by a saved recording.
+  const filled = draft.value.filter((r, i) => r.trim() || recorded.has(i)).length;
   const prompt = prompts[current];
   const index = session.selection[current]?.index ?? null;
 
@@ -61,7 +68,7 @@ export function SpeakingWorkspace({ session }: { session: PracticeDetail }) {
     <div className="flex min-h-dvh flex-col bg-paper">
       <WorkspaceBar
         title={prompts.length > 1 ? `Speaking practice · ${prompts.length} prompts` : prompt.area}
-        detail="Text practice: write notes or what you would say. Nothing is recorded."
+        detail={audio ? "Record your answers or write notes. Recordings stay private to your account." : "Text practice: write notes or what you would say. Nothing is recorded."}
         exitHref="/speaking"
         timer={<StudyTimer started={session.started} minutes={null} />}
       />
@@ -101,6 +108,19 @@ export function SpeakingWorkspace({ session }: { session: PracticeDetail }) {
           index={index}
           value={draft.value[current] ?? ""}
           onChange={(text) => draft.update((prev) => prev.map((r, i) => (i === current ? text : r)))}
+          recorder={
+            audio ? (
+              <Recorder
+                key={`rec-${current}`}
+                session={session.id}
+                ordinal={current}
+                maxSeconds={partOf(prompt.area) === 2 ? 150 : 90}
+                saved={(recordings.data ?? []).find((r) => r.ordinal === current) ?? null}
+                onSaved={() => recordings.refetch()}
+                onDeleted={() => recordings.refetch()}
+              />
+            ) : null
+          }
         />
       </main>
       <footer className="sticky bottom-0 z-10 border-t border-rule bg-surface pb-[env(safe-area-inset-bottom)]">
@@ -116,7 +136,7 @@ export function SpeakingWorkspace({ session }: { session: PracticeDetail }) {
             </div>
           ) : null}
           <span className="text-sm tabular-nums text-ink-muted">
-            Notes for <strong className="text-ink">{filled}</strong> of {prompts.length}
+            Answered <strong className="text-ink">{filled}</strong> of {prompts.length}
           </span>
           <SaveStatus state={draft.state} savedAt={draft.savedAt} />
           {error ? (
@@ -129,7 +149,7 @@ export function SpeakingWorkspace({ session }: { session: PracticeDetail }) {
           </Button>
         </div>
         {filled < prompts.length ? (
-          <p className="mx-auto max-w-5xl px-4 pb-2 text-xs text-ink-muted sm:px-6">Add notes for every prompt to finish.</p>
+          <p className="mx-auto max-w-5xl px-4 pb-2 text-xs text-ink-muted sm:px-6">{audio ? "Record or write notes for every prompt to finish." : "Add notes for every prompt to finish."}</p>
         ) : null}
       </footer>
       <ConfirmDialog
@@ -151,11 +171,13 @@ function SpeakingPrompt({
   index,
   value,
   onChange,
+  recorder,
 }: {
   prompt: Productive;
   index: number | null;
   value: string;
   onChange: (text: string) => void;
+  recorder?: React.ReactNode;
 }) {
   const part = partOf(prompt.area);
   const questions = index !== null ? [prompt.questions[index]] : prompt.questions;
@@ -207,6 +229,12 @@ function SpeakingPrompt({
         )}
       </section>
       <section aria-labelledby={`${notesId}-label`} className="flex flex-col">
+        {recorder ? (
+          <div className="mb-5">
+            <p className="mb-2 text-sm font-bold">Speak your answer</p>
+            {recorder}
+          </div>
+        ) : null}
         <label id={`${notesId}-label`} htmlFor={notesId} className="mb-1 text-sm font-bold">
           Your notes or answer
         </label>

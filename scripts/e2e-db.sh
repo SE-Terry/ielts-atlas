@@ -33,6 +33,9 @@ password="$(openssl rand -base64 30 | tr -d '/+=' | cut -c1-28)"
 email="e2e-learner@atlas.invalid"
 printf '%s' "$password" | DATABASE_URL="$TEST_URL" node --env-file=.env --import tsx packages/database/provision.ts "$email" "E2E Learner" >/dev/null
 printf '{"email":"%s","password":"%s"}\n' "$email" "$password" > apps/web/e2e/.auth/credentials.json
-printf '{"databaseUrl":"%s","authSecret":"%s"}\n' "$TEST_URL" "$(openssl rand -hex 32)" > apps/web/e2e/.auth/stack.json
+printf '{"databaseUrl":"%s","authSecret":"%s","storage":"%s"}\n' "$TEST_URL" "$(openssl rand -hex 32)" "${ATLAS_E2E_STORAGE:-/mnt/data/ielts-atlas/e2e-storage}" > apps/web/e2e/.auth/stack.json
 rm -f apps/web/e2e/.auth/state.json
+# Private storage for test recordings (never the live storage folder).
+E2E_STORAGE="${ATLAS_E2E_STORAGE:-/mnt/data/ielts-atlas/e2e-storage}"
+rm -rf "$E2E_STORAGE" && mkdir -p "$E2E_STORAGE" && chmod 700 "$E2E_STORAGE"
 echo "Isolated test database $TEST_DB is ready."

@@ -352,6 +352,7 @@ export const aiPreferences = z.object({
   currentConsentVersion: text,
   providers: z.object({ gemini: z.boolean(), local: z.boolean() }),
   enabled: z.boolean(),
+  speakingAudio: z.boolean(),
   expectedMinutes: z.tuple([integer, integer]),
   limits: z.object({ dailyAssessments: integer, maxPending: integer, maxWords: integer }),
 });
@@ -394,7 +395,10 @@ export const assessmentDetail = assessmentSummary.extend({
   expectedMinutes: z.tuple([integer, integer]),
   retryable: z.boolean(),
   cancellable: z.boolean(),
+  audio: z.uuid().nullable(),
 });
+export const recording = z.object({ id: z.uuid(), ordinal: integer, mime: text, bytes: integer, duration: z.number(), created: text });
+export type Recording = z.infer<typeof recording>;
 export const assessmentReviews = z.object({
   reviews: z.record(text, json),
   crossReviews: z.record(text, json),

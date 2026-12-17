@@ -13,6 +13,7 @@ import "./materials";
 import "./practice";
 import "./personal";
 import "./assessments";
+import { registerRecordingRoutes } from "./recordings";
 function schema(s: z.ZodType) {
   const { $schema: _, ...json } = z.toJSONSchema(s, { target: "draft-2020-12" });
   return json;
@@ -133,6 +134,8 @@ export async function application() {
     },
     toNodeHandler(auth),
   );
+  // Raw audio uploads have their own size limit and parser; register before the JSON parser.
+  registerRecordingRoutes(server);
   server.use(express.json({ limit: "512kb" }));
   server.use(((err, _req, res, _next) => {
     const status = err.status === 413 ? 413 : 400;

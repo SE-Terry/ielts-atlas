@@ -78,7 +78,9 @@ export function AssessmentReport({ assessment }: { assessment: AssessmentDetail 
       </div>
       <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${view}`}>
         {view === "consolidated" ? (
-          report ? (
+          report && (report as unknown as { kind?: string }).kind === "speaking" ? (
+            <SpeakingBody report={report as unknown as SpeakingReport} audio={assessment.audio} />
+          ) : report ? (
             <ReportBody report={report} response={assessment.response} />
           ) : (
             <Notice tone="warn" title="No consolidated report">
@@ -90,7 +92,11 @@ export function AssessmentReport({ assessment }: { assessment: AssessmentDetail 
         ) : reviews.error ? (
           <Failure message="The independent review could not be loaded." retry={() => reviews.refetch()} />
         ) : (
+          assessment.skill === "speaking" ? (
+            <SpeakingProviderReview review={reviews.data?.reviews[view] as SpeakingProvider | undefined} provider={view} />
+          ) : (
           <ProviderReview review={reviews.data?.reviews[view] as (Report & { model?: string; rejectedQuotes?: string[] }) | undefined} cross={reviews.data?.crossReviews[view] as CrossReview | undefined} response={assessment.response} provider={view} />
+          )
         )}
       </div>
     </div>
@@ -356,6 +362,168 @@ function ProviderReview({
         </p>
       ) : null}
       <Limitations items={review.limitations ?? []} />
+    </div>
+  );
+}
+
+type SpeakingCriterion = { criterion: string; name?: string; band: number | null; rationale?: string; basis?: string; agreement?: string; providerBands?: Record<string, number | null>; strengths?: string[]; weaknesses?: string[] };
+type SpeakingReport = {
+  kind: "speaking";
+  scope: string;
+  practiceBand: number | null;
+  bandAverage: number | null;
+  criteria: SpeakingCriterion[];
+  summary: string;
+  priorities: string[];
+  improvements: { said: string; better: string; why: string }[];
+  transcript: string | null;
+  measurements: Record<string, unknown> | null;
+  limitations: string[];
+  dual: boolean;
+};
+type SpeakingProvider = { model?: string; heardAudio: boolean; practiceBand: number | null; criteria: SpeakingCriterion[]; summary: string; improvements: SpeakingReport["improvements"]; limitations: string[] };
+
+const SPEAKING_NAMES: Record<string, string> = {
+  fluency_coherence: "Fluency and Coherence",
+  lexical_resource: "Lexical Resource",
+  grammatical_range_accuracy: "Grammatical Range and Accuracy",
+  pronunciation: "Pronunciation",
+};
+const SCOPE: Record<string, string> = { single_answer: "a single answer", part_practice: "one part of the test", full_test: "a full Speaking test" };
+
+function SpeakingBand({ band, scope, note }: { band: number | null; scope: string; note: string }) {
+  return (
+    <div className="flex flex-wrap items-end gap-x-8 gap-y-3 border-y border-shell/70 py-5 dark:border-rule-strong">
+      <div>
+        <p className="text-sm font-bold text-ink-muted">Estimated practice band</p>
+        <p className="font-serif text-5xl font-semibold tabular-nums text-ink">{band === null ? "—" : band.toFixed(1)}</p>
+      </div>
+      <div className="max-w-md text-sm text-ink-muted">
+        <p>Based on {SCOPE[scope] ?? scope}.{band === null ? " Not every criterion could be assessed, so no band is given." : ""}</p>
+        <p className="mt-1">{note}</p>
+      </div>
+    </div>
+  );
+}
+
+function SpeakingBody({ report, audio }: { report: SpeakingReport; audio: string | null }) {
+  const m = report.measurements as Record<string, number | string[] | null> | null;
+  return (
+    <div className="space-y-10">
+      <SpeakingBand band={report.practiceBand} scope={report.scope} note="An AI estimate for practice, not an official IELTS score or your Speaking band." />
+      {audio ? (
+        <section aria-labelledby="sp-audio">
+          <SectionTitle id="sp-audio">Your recording</SectionTitle>
+          {/* biome-ignore lint/a11y/useMediaCaption: the machine transcript is shown below */}
+          <audio controls src={`/api/v1/recordings/${audio}`} className="w-full max-w-xl" />
+        </section>
+      ) : null}
+      <section aria-labelledby="sp-summary">
+        <SectionTitle id="sp-summary">Summary</SectionTitle>
+        <p className="prose-reading max-w-prose">{report.summary}</p>
+        <ol className="mt-4 max-w-prose list-decimal space-y-2 pl-5">
+          {report.priorities.map((p) => (
+            <li key={p}>{p}</li>
+          ))}
+        </ol>
+      </section>
+      <section aria-labelledby="sp-criteria">
+        <SectionTitle id="sp-criteria">By criterion</SectionTitle>
+        <table className="w-full border-collapse text-sm">
+          <thead>
+            <tr className="border-b border-rule-strong/60 text-left text-xs text-ink-muted">
+              <th scope="col" className="py-2 pr-3 font-bold">Criterion</th>
+              <th scope="col" className="py-2 pr-3 text-right font-bold">Estimate</th>
+              <th scope="col" className="py-2 pr-3 font-bold">Reviewers</th>
+              <th scope="col" className="py-2 pr-3 font-bold">Why</th>
+            </tr>
+          </thead>
+          <tbody>
+            {report.criteria.map((c) => (
+              <tr key={c.criterion} className="border-b border-rule align-top">
+                <th scope="row" className="py-3 pr-3 text-left font-bold">{SPEAKING_NAMES[c.criterion] ?? c.criterion}</th>
+                <td className="py-3 pr-3 text-right font-serif text-xl font-semibold tabular-nums">{c.band === null ? "Not assessed" : c.band.toFixed(1)}</td>
+                <td className="py-3 pr-3 text-xs text-ink-muted tabular-nums">
+                  {Object.entries(c.providerBands ?? {})
+                    .map(([p, b]) => `${PROVIDER[p as keyof typeof PROVIDER] ?? p} ${b === null ? "not assessed" : b.toFixed(1)}`)
+                    .join(" · ")}
+                </td>
+                <td className="max-w-md py-3 pr-3">{c.basis}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+      {report.improvements.length ? (
+        <section aria-labelledby="sp-improve">
+          <SectionTitle id="sp-improve">Better ways to say it</SectionTitle>
+          <ul className="max-w-prose space-y-3">
+            {report.improvements.map((x) => (
+              <li key={`${x.said}-${x.better}`} className="rounded-md border border-rule bg-surface px-4 py-3 text-sm">
+                <p><span className="text-ink-muted">You said (as transcribed): </span>&ldquo;{x.said}&rdquo;</p>
+                <p><span className="text-ink-muted">Suggestion (AI): </span>&ldquo;{x.better}&rdquo;</p>
+                <p className="mt-1 text-ink-muted">{x.why}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      {report.transcript ? (
+        <section aria-labelledby="sp-transcript">
+          <SectionTitle id="sp-transcript">Machine transcript</SectionTitle>
+          <p className="mb-2 text-sm text-ink-muted">Made by speech recognition. It can mishear words; those are not your mistakes.</p>
+          <p className="prose-reading max-w-prose whitespace-pre-wrap rounded-md border border-rule bg-surface px-5 py-4">{report.transcript}</p>
+        </section>
+      ) : null}
+      {m ? (
+        <section aria-labelledby="sp-measure">
+          <SectionTitle id="sp-measure">Measured from the recording</SectionTitle>
+          <dl className="grid max-w-xl grid-cols-[1fr_auto] gap-x-6 gap-y-1 text-sm">
+            {[
+              ["Recording length (s)", m.durationSeconds],
+              ["Speaking time (s)", m.speakingSeconds],
+              ["Pauses of 0.4 s or more", m.pauses],
+              ["Pauses of 1 s or more", m.longPauses],
+              ["Words per minute (from the transcript)", m.wordsPerMinute],
+              ["Hesitation sounds (um, er…)", m.fillers],
+            ].map(([k, v]) => (
+              <div key={String(k)} className="contents">
+                <dt className="text-ink-muted">{k}</dt>
+                <dd className="text-right tabular-nums">{v === null || v === undefined ? "—" : String(v)}</dd>
+              </div>
+            ))}
+          </dl>
+          <ul className="mt-3 max-w-prose list-disc space-y-1 pl-5 text-xs text-ink-muted">
+            {(m.limitations as string[] | undefined)?.map((l) => <li key={l}>{l}</li>)}
+          </ul>
+        </section>
+      ) : null}
+      <Limitations items={report.limitations} />
+    </div>
+  );
+}
+
+function SpeakingProviderReview({ review, provider }: { review: SpeakingProvider | undefined; provider: "gemini" | "local" }) {
+  if (!review) return <Notice tone="warn">This reviewer did not complete a review.</Notice>;
+  return (
+    <div className="space-y-8">
+      <SpeakingBand
+        band={review.practiceBand}
+        scope="single_answer"
+        note={`${PROVIDER[provider]} alone (${review.model ?? "model unknown"}). ${review.heardAudio ? "Listened to the recording." : "Read the machine transcript only; could not hear the recording."}`}
+      />
+      <ul className="space-y-4">
+        {review.criteria.map((c) => (
+          <li key={c.criterion} className="rounded-md border border-rule bg-surface px-4 py-3">
+            <p className="flex justify-between gap-2 font-bold">
+              {SPEAKING_NAMES[c.criterion] ?? c.criterion}
+              <span className="font-serif tabular-nums">{c.band === null ? "Not assessed" : c.band.toFixed(1)}</span>
+            </p>
+            <p className="mt-1 text-sm">{c.rationale}</p>
+          </li>
+        ))}
+      </ul>
+      <Limitations items={review.limitations} />
     </div>
   );
 }

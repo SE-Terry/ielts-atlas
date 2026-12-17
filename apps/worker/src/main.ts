@@ -1,5 +1,5 @@
 import { aiConfig, createProviders } from "../../../packages/ai";
-import { writingExecutors, writingHandlers } from "../../../packages/ai/assessment/service";
+import { assessmentExecutors, assessmentHandlers } from "../../../packages/ai/assessment/service";
 import { reindex } from "../../../packages/ai/retrieval";
 import { startWorker } from "../../../packages/ai/worker";
 import { log, pool, rows, sql } from "../../../packages/database";
@@ -27,8 +27,8 @@ if (stale) log.info({ event: "knowledge-reindexed", ...(await reindex()) });
 const ctx = { config, providers };
 const worker = startWorker({
   config,
-  handlers: writingHandlers(ctx),
-  executors: writingExecutors(ctx),
+  handlers: assessmentHandlers(ctx),
+  executors: assessmentExecutors(ctx),
   limits: {
     ...(providers.gemini ? { gemini: Math.max(1, config.GEMINI_MAX_CONCURRENT_REQUESTS) } : {}),
     ...(providers.local ? { local: Math.max(1, config.LOCAL_AI_MAX_CONCURRENT_REQUESTS) } : {}),

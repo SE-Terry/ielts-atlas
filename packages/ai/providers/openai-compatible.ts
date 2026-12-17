@@ -22,6 +22,7 @@ export class OpenAICompatibleProvider implements AIProvider {
       defaultModel: string;
       timeoutMs: number;
       imageModels?: string[];
+      extraBody?: Record<string, unknown>;
     },
   ) {}
 
@@ -78,6 +79,7 @@ export class OpenAICompatibleProvider implements AIProvider {
         throw new ProviderError(this.id, "unsupported", `${model} cannot take ${p.kind} input`);
       });
     const body: Record<string, unknown> = {
+      ...this.options.extraBody,
       model,
       max_tokens: request.maxOutputTokens,
       messages: [

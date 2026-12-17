@@ -103,10 +103,16 @@ for (const draft of [true, false]) {
         let words = null,
           result = null;
         if (q.kind === "written") {
+          // A Speaking prompt may be answered by a recording instead of written notes.
+          const recorded = new Set(
+            String(s.skill) === "speaking"
+              ? (await rows<{ ordinal: number }>(sql`select distinct ordinal from speech_recordings where session_id=${p.id}`, tx)).map((r) => r.ordinal)
+              : [],
+          );
           if (
             !["writing", "speaking"].includes(String(s.skill)) ||
             q.responses.length !== selection.length ||
-            (!draft && q.responses.some((t) => !t.trim()))
+            (!draft && q.responses.some((t, i) => !t.trim() && !recorded.has(i)))
           )
             invalid();
           words = q.responses.reduce((n, t) => n + (t.match(/\S+/gu)?.length ?? 0), 0);
