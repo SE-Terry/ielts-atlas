@@ -1,7 +1,7 @@
 "use client";
 import type { DictionarySense } from "@atlas/contracts";
 import { ApiError, messageOf } from "@/lib/api";
-import { useDeck, useEntry, useEntrySenses, useLearn, useSources, useSuspend } from "@/lib/queries";
+import { useDeck, useEntry, useEntrySenses, useLearn, useSources, useSuspend, useVocabularyEnrichment } from "@/lib/queries";
 import { SaveButton } from "@/components/bookmark";
 import { VocabNav, matchLabel } from "@/components/vocab-nav";
 import { Button, Empty, Failure, LinkButton, Notice, PageHeader, SectionTitle, Skeleton, Tag } from "@/components/ui";
@@ -90,6 +90,7 @@ export function Entry({ id }: { id: string }) {
             </ol>
           )}
         </section>
+        <AINotes id={id} />
         <aside className="space-y-8">
           {e.lexemes.length ? (
             <section aria-labelledby="forms">
@@ -160,5 +161,61 @@ export function Sense({ sense, words }: { sense: DictionarySense; words?: boolea
         Source: <a href={sense.link} rel="noreferrer noopener" target="_blank" className="underline underline-offset-2">{publisher}</a>, {sense.permission.split(/\.\s/)[0]}
       </p>
     </li>
+  );
+}
+
+/** AI study notes: a separate layer, never presented as dictionary content. */
+function AINotes({ id }: { id: string }) {
+  const notes = useVocabularyEnrichment(id);
+  const n = notes.data;
+  if (!n) return null;
+  const list = (label: string, items: string[]) =>
+    items.length ? (
+      <div>
+        <dt className="text-xs font-bold text-ink-muted">{label}</dt>
+        <dd>{items.join(" · ")}</dd>
+      </div>
+    ) : null;
+  return (
+    <section aria-labelledby="ai-notes" className="lg:col-start-1">
+      <SectionTitle id="ai-notes" aside={<Tag tone="plain">{n.status === "verified" ? "Checked by a person" : "AI-suggested, not verified"}</Tag>}>
+        Study notes
+      </SectionTitle>
+      {n.status === "needs_review" ? (
+        <div className="mb-3">
+          <Notice tone="warn">The AI was not sure which meaning this list entry has. Treat these notes with care.</Notice>
+        </div>
+      ) : null}
+      <dl className="space-y-3">
+        <div>
+          <dt className="text-xs font-bold text-ink-muted">Meaning</dt>
+          <dd className="prose-reading">{n.payload.definition}</dd>
+        </div>
+        {n.payload.explanation ? <p className="max-w-prose text-ink">{n.payload.explanation}</p> : null}
+        {n.payload.examples.length ? (
+          <div>
+            <dt className="text-xs font-bold text-ink-muted">Examples</dt>
+            <dd>
+              <ul className="list-disc space-y-1 pl-5 font-serif">
+                {n.payload.examples.map((x) => (
+                  <li key={x}>{x}</li>
+                ))}
+              </ul>
+            </dd>
+          </div>
+        ) : null}
+        {list("Collocations", n.payload.collocations)}
+        {list("Synonyms", n.payload.synonyms)}
+        {list("Opposites", n.payload.antonyms)}
+        {list("Common mistakes", n.payload.commonMistakes)}
+        {n.payload.vietnamese ? (
+          <div>
+            <dt className="text-xs font-bold text-ink-muted">Tiếng Việt</dt>
+            <dd lang="vi">{n.payload.vietnamese}</dd>
+          </div>
+        ) : null}
+      </dl>
+      <p className="mt-3 text-xs text-ink-muted">Written by {n.provider === "gemini" ? "Google Gemini" : "the local AI"}. Check against the dictionary senses above.</p>
+    </section>
   );
 }

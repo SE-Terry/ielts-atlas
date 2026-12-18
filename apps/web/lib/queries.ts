@@ -320,3 +320,8 @@ export function useAskTutor() {
     },
   });
 }
+export const useVocabularyEnrichment = (id: string) =>
+  useQuery({
+    queryKey: ["vocabulary", "enrichment", id],
+    queryFn: () => api<c.VocabularyEnrichment | null>(`vocabulary/${id}/enrichment`, { schema: c.vocabularyEnrichment.nullable() }),
+  });

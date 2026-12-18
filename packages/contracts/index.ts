@@ -437,3 +437,27 @@ export const tutorAsk = z.strictObject({ conversation: z.uuid().optional(), mess
 export type TutorMessage = z.infer<typeof tutorMessage>;
 export type TutorConversation = z.infer<typeof tutorConversation>;
 export type TutorDetail = z.infer<typeof tutorDetail>;
+
+// AI vocabulary enrichment (a separate, unverified layer)
+export const vocabularyEnrichment = z.object({
+  entry: z.string(),
+  version: z.number(),
+  status: z.enum(["ai_suggested", "needs_review", "verified", "rejected"]),
+  chosenSense: z.string().nullable(),
+  confidence: z.number(),
+  payload: z.object({
+    definition: z.string(),
+    explanation: z.string(),
+    examples: z.array(z.string()),
+    collocations: z.array(z.string()),
+    synonyms: z.array(z.string()),
+    antonyms: z.array(z.string()),
+    commonMistakes: z.array(z.string()),
+    vietnamese: z.string(),
+    issues: z.array(z.string()).optional(),
+  }).passthrough(),
+  provider: z.string(),
+  model: z.string(),
+  created: z.string(),
+});
+export type VocabularyEnrichment = z.infer<typeof vocabularyEnrichment>;
