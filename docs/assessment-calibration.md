@@ -32,9 +32,15 @@ Date: 2026-12-18. Data: `reports/phase5-model-evaluation.json` (no licensed text
 | 6–7 (n = 5) | −0.90 | −0.80 |
 | ≥ 8 (n = 4 / 3) | **−2.12** | **−1.83** |
 
-Also: Task 2 bias larger than Task 1 (Gemini −1.21 vs −0.61); transcribed scripts −0.96 vs
-original text −0.50 (Gemini) — but the transcribed set holds all the high bands, so this does
-not separate transcription from band level.
+| Task type | Gemini (n, bias) | Local (n, bias) |
+|---|---|---|
+| Task 1, Academic and General Training | 9, −0.61 | 9, −0.50 |
+| Task 2, Academic and General Training | 7, −1.21 | 6, −0.92 |
+
+Groups smaller than this (module × task × band) are not reported: with 1–3 scripts per cell
+the numbers would be noise. Transcribed scripts −0.96 vs original text −0.50 (Gemini), but the
+transcribed set holds all the high bands, so this does not separate transcription from band
+level. No significance test was run; none of these differences is claimed to be significant.
 
 ## Findings
 
@@ -58,10 +64,21 @@ also be tuning on the evaluation set. Possible causes of the high-band gap (not 
 the "must fully fit" rule applied strictly; transcription smoothing; prompt v4's word-count line;
 the model tier. The rubric text itself is verified.
 
-## Decisions and recommendations
+## Decisions (owner, Phase 5.1, 2026-12-19)
 
-- **Learner messaging:** results already say "estimate, not an official score"; add that
-  estimates above about band 6.5 have tended to be lower than examiner bands in testing.
+- Raw model estimates are shown unchanged: no blanket +0.5/+1.0, no high-band inflation, no
+  model-specific correction factor. 16 scripts cannot support one.
+- The conservative tendency is a disclosed beta limitation.
+- **Learner messaging (implemented):** every AI report opens with "This assessment is an
+  AI-generated learning estimate, not an official IELTS examiner score." and states the
+  tendency for strong writing; the Writing calibration notice is added to the limitations of
+  **every** Writing report (no longer only for estimates of 6.5 and above, because a strong
+  answer can be under-estimated below 6.5 and would miss it). Speaking reports say the
+  estimates are preliminary. `/assessments/methodology` explains independent Gemini and Qwen
+  estimates, consolidated estimates and official examiner bands, with the tables above.
+- Agreement between the two reviewers is presented as agreement, never as accuracy.
+
+## Recommendations
 - **Next calibration step** (needs owner approval for spend): a separate development set
   (e.g. other examiner-marked samples) to test prompt changes, then re-evaluate on this held-out
   set; compare v3 vs v4 prompts; test `qwen4-ielts-64k` (official weights).

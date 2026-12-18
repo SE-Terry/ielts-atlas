@@ -10,6 +10,12 @@ const args = process.argv.slice(2);
 const limit = Number(args.includes("--limit") ? args[args.indexOf("--limit") + 1] : 10);
 const which = (args.includes("--provider") ? args[args.indexOf("--provider") + 1] : "local") as "local" | "gemini";
 const config = aiConfig();
+// Separately controlled (Phase 5.1): runs only when enrichment is switched on, in small
+// batches. Larger batches need --allow-large; Gemini needs an explicit --provider gemini and
+// is metered against the same daily and monthly caps as assessments.
+if (!config.AI_VOCABULARY_ENRICHMENT_ENABLED) throw new Error("AI_VOCABULARY_ENRICHMENT_ENABLED is false: enrichment is switched off");
+if (!Number.isInteger(limit) || limit < 1) throw new Error("--limit must be a positive whole number");
+if (limit > 50 && !args.includes("--allow-large")) throw new Error("Batches over 50 entries need --allow-large (estimate the time or cost first)");
 const providers = createProviders({ ...config, AI_ENABLED: true });
 const p = providers[which];
 if (!p) throw new Error(`${which} is not configured`);
