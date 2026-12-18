@@ -145,8 +145,8 @@ export function Recorder({
       {state.kind === "asking" ? <p className="text-sm">Waiting for microphone permission…</p> : null}
       {state.kind === "recording" ? (
         <div className="flex flex-wrap items-center gap-3">
-          <span className="inline-flex items-center gap-2 font-bold text-wrong">
-            <span aria-hidden className="size-2.5 rounded-full bg-wrong motion-safe:animate-pulse" />
+          <span className="inline-flex items-center gap-2 font-bold text-ochre-ink">
+            <span aria-hidden className="size-2.5 rounded-full bg-ochre-ink motion-safe:animate-pulse" />
             Recording
           </span>
           <span role="timer" className="tabular-nums">

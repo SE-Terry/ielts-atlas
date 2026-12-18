@@ -152,7 +152,7 @@ export function Tutor() {
           ) : (
             <ol className="space-y-6" aria-live="polite" aria-busy={pending || undefined}>
               {conv.data?.messages.map((m) => (
-                <li key={m.id} className={cx(m.role === "user" ? "ml-auto max-w-prose rounded-lg bg-surface-sunk px-4 py-3" : "border-l-2 border-primary/40 pl-4")}>
+                <li key={m.id} className={cx(m.role === "user" ? "ml-auto max-w-prose rounded-lg bg-surface-sunk px-4 py-3" : "rounded-lg border border-rule bg-surface px-4 py-3")}>
                   <p className="sr-only">{m.role === "user" ? "You asked:" : "Tutor:"}</p>
                   {m.role === "user" ? (
                     <p className="whitespace-pre-wrap">{m.content}</p>

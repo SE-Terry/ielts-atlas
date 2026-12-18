@@ -429,30 +429,32 @@ function SpeakingBody({ report, audio }: { report: SpeakingReport; audio: string
       </section>
       <section aria-labelledby="sp-criteria">
         <SectionTitle id="sp-criteria">By criterion</SectionTitle>
-        <table className="w-full border-collapse text-sm">
-          <thead>
-            <tr className="border-b border-rule-strong/60 text-left text-xs text-ink-muted">
-              <th scope="col" className="py-2 pr-3 font-bold">Criterion</th>
-              <th scope="col" className="py-2 pr-3 text-right font-bold">Estimate</th>
-              <th scope="col" className="py-2 pr-3 font-bold">Reviewers</th>
-              <th scope="col" className="py-2 pr-3 font-bold">Why</th>
-            </tr>
-          </thead>
-          <tbody>
-            {report.criteria.map((c) => (
-              <tr key={c.criterion} className="border-b border-rule align-top">
-                <th scope="row" className="py-3 pr-3 text-left font-bold">{SPEAKING_NAMES[c.criterion] ?? c.criterion}</th>
-                <td className="py-3 pr-3 text-right font-serif text-xl font-semibold tabular-nums">{c.band === null ? "Not assessed" : c.band.toFixed(1)}</td>
-                <td className="py-3 pr-3 text-xs text-ink-muted tabular-nums">
-                  {Object.entries(c.providerBands ?? {})
-                    .map(([p, b]) => `${PROVIDER[p as keyof typeof PROVIDER] ?? p} ${b === null ? "not assessed" : b.toFixed(1)}`)
-                    .join(" · ")}
-                </td>
-                <td className="max-w-md py-3 pr-3">{c.basis}</td>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[36rem] border-collapse text-sm">
+            <thead>
+              <tr className="border-b border-rule-strong/60 text-left text-xs text-ink-muted">
+                <th scope="col" className="py-2 pr-3 font-bold">Criterion</th>
+                <th scope="col" className="py-2 pr-3 text-right font-bold">Estimate</th>
+                <th scope="col" className="py-2 pr-3 font-bold">Reviewers</th>
+                <th scope="col" className="py-2 pr-3 font-bold">Why</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {report.criteria.map((c) => (
+                <tr key={c.criterion} className="border-b border-rule align-top">
+                  <th scope="row" className="py-3 pr-3 text-left font-bold">{SPEAKING_NAMES[c.criterion] ?? c.criterion}</th>
+                  <td className="py-3 pr-3 text-right font-serif text-xl font-semibold tabular-nums">{c.band === null ? "Not assessed" : c.band.toFixed(1)}</td>
+                  <td className="py-3 pr-3 text-xs text-ink-muted tabular-nums">
+                    {Object.entries(c.providerBands ?? {})
+                      .map(([p, b]) => `${PROVIDER[p as keyof typeof PROVIDER] ?? p} ${b === null ? "not assessed" : b.toFixed(1)}`)
+                      .join(" · ")}
+                  </td>
+                  <td className="max-w-md py-3 pr-3">{c.basis}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </section>
       {report.improvements.length ? (
         <section aria-labelledby="sp-improve">
