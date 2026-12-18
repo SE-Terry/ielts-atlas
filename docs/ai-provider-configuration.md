@@ -1,0 +1,28 @@
+# AI provider configuration
+
+Secrets and AI settings live in `.env.ai` (git-ignored, mode 600), read by the API and the
+worker only. `.env.ai.example` lists every key. Values are validated at start-up
+(`packages/ai/config.ts`); errors never echo values.
+
+| Setting | Value in use (2026-12-18) | Notes |
+|---|---|---|
+| `AI_ENABLED` | `false` | master switch for learner-facing AI |
+| `GEMINI_ASSESSMENT_MODEL` / `GEMINI_RECONCILIATION_MODEL` | gemini-4-hydrogen | reviews and consolidation |
+| `GEMINI_FAST_MODEL` | gemini-3.5-flash-lite | tutor, transcription, enrichment |
+| `LOCAL_AI_MODEL` | qwen4-35b-a3b | llama-swap entry (Uncensored-AD IQ3_S) |
+| `LOCAL_AI_EXTRA_BODY` | `{"chat_template_kwargs":{"enable_thinking":false}}` | thinking on doubled time and broke output limits |
+| `LOCAL_AI_CONTEXT_TOKENS` | 65536 | must match `--ctx-size` in llama-swap |
+| `LOCAL_AI_PROMPT_BUDGET_TOKENS` | 40000 | optional references are dropped above this |
+| `STT_ENABLED`, `STT_BASE_URL` | true, 127.0.0.1:11437/v1 | whisper.cpp |
+| `EMBEDDINGS_ENABLED`, `EMBEDDINGS_BASE_URL` | true, 127.0.0.1:11436/v1 | bge-small |
+| `AI_DAILY_BUDGET_USD` / `AI_MONTHLY_BUDGET_USD` | 2 / 20 | Gemini spend caps |
+
+## llama-swap entry for `qwen4-35b-a3b` (changed 2026-12-18, owner's decision)
+
+`--ctx-size 65536 --batch-size 1024 --ubatch-size 512 --n-cpu-moe 20` (was 8192 / 2048 / 2048 /
+14). Backup: `/mnt/data/llama-swap/config.yaml.bak-ctx64k-20261218-155540`. llama-swap reads its
+config only at start: `sudo systemctl restart llama-swap`. Measurements:
+`reports/phase5-context-benchmark.md`.
+
+URLs for the local model, STT and embeddings must be loopback (enforced); learners can never
+supply provider URLs.
