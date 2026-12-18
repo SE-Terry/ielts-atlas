@@ -23,7 +23,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { signOut } from "@/lib/auth";
-import { useUnreadNotifications, useVocabularyProgress } from "@/lib/queries";
+import { useAIPreferences, useUnreadNotifications, useVocabularyProgress } from "@/lib/queries";
 import { cx } from "./ui";
 
 type Item = { href: string; label: string; icon: typeof Home; badge?: "due" };
@@ -85,13 +85,16 @@ export function Shell({ name, children }: { name: string; children: React.ReactN
     if (!open && d.open) d.close();
   }, [open]);
 
+  // The tutor appears only for learners the server lets use it (AI beta); the API enforces it too.
+  const ai = useAIPreferences();
+  const hidden = (href: string) => href === "/tutor" && !ai.data?.tutor;
   const nav = (onNavigate?: () => void) => (
     <nav aria-label="Main" className="flex flex-1 flex-col gap-0.5 overflow-y-auto pb-4">
       {groups.map((g, gi) => (
         <div key={g.label ?? gi} className={gi ? "mt-4" : ""}>
           {g.label ? <p className="px-5 pb-1 text-xs font-bold text-on-shell-muted">{g.label}</p> : null}
           <ul>
-            {g.items.map((item) => {
+            {g.items.filter((item) => !hidden(item.href)).map((item) => {
               const active = isActive(path, item.href);
               const Icon = item.icon;
               return (

@@ -14,6 +14,11 @@ export type WorkerOptions = {
   executors: Record<"review" | "cross" | "consolidate", Executor>;
   /** Concurrency per provider across all workers. */
   limits: Record<string, number>;
+  /**
+   * Operator pause: while it returns true the worker claims no new provider runs. Runs already
+   * in progress finish normally (they keep their leases); queued jobs simply wait.
+   */
+  paused?: () => boolean;
   pollMs?: number;
   id?: string;
 };
@@ -63,12 +68,16 @@ export function startWorker(options: WorkerOptions) {
     if (!stopping) await advance(run.job_id, options.handlers).catch((e) => log.error({ event: "advance-failed", job: run.job_id, error: String(e) }));
   }
 
+  let wasPaused = false;
   async function tick() {
     if (stopping) return;
     try {
       await recoverExpiredLeases();
       for (const { id: jobId } of await openJobs()) await advance(jobId, options.handlers);
-      for (const [provider, limit] of Object.entries(options.limits)) {
+      const pause = options.paused?.() ?? false;
+      if (pause !== wasPaused) log.info({ event: pause ? "worker-paused" : "worker-resumed", worker: id });
+      wasPaused = pause;
+      for (const [provider, limit] of pause ? [] : Object.entries(options.limits)) {
         const mine = [...inflight.values()].filter((f) => f.provider === provider).length;
         for (let i = mine; i < limit && !stopping; i++) {
           const run = await claim(provider, limit, id, lease);

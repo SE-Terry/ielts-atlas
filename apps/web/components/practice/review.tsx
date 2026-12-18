@@ -58,13 +58,14 @@ function ProductiveReview({ session }: { session: PracticeDetail }) {
   const prompts = session.content as Productive[];
   const payload = session.submission?.payload;
   const responses = payload?.kind === "written" ? payload.responses : [];
+  const aiWriting = Boolean(useAIPreferences().data?.enabled);
   const evaluation = session.submission?.evaluation;
   return (
     <div className="space-y-12">
       <Notice title="Not assessed">
         {evaluation === "draft" ? "Only a draft was saved. " : "Your answer is saved. "}
         Practice itself gives no band.{" "}
-        {session.skill === "writing" && session.status === "completed"
+        {session.skill === "writing" && session.status === "completed" && aiWriting
           ? "You can ask for AI feedback below, or compare your answer with the examiner-marked samples and the official band descriptors."
           : "Compare it with the examiner-marked samples and the official band descriptors below."}
       </Notice>

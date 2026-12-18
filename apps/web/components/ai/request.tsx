@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { messageOf } from "@/lib/api";
 import { useAIPreferences, useSaveAIPreferences, useStartAssessment } from "@/lib/queries";
-import { Button, Notice } from "@/components/ui";
+import { Button } from "@/components/ui";
 
 /** What a learner agrees to before their work is sent to Google (shown here and in Settings). */
 export function CloudDisclosure() {
@@ -31,11 +31,8 @@ export function AssessmentRequest({ session, ordinal = 0 }: { session: string; o
   const router = useRouter();
   const [agree, setAgree] = useState(false);
   const id = useId();
-  if (prefs.isPending || prefs.error || !prefs.data?.enabled) {
-    return prefs.data && !prefs.data.enabled ? (
-      <Notice>AI feedback is not switched on for this server yet.</Notice>
-    ) : null;
-  }
+  // Learners outside the AI beta keep the practice review exactly as before: no AI prompt at all.
+  if (prefs.isPending || prefs.error || !prefs.data?.enabled) return null;
   const p = prefs.data;
   const go = () =>
     start.mutate({ session, ordinal }, { onSuccess: (a) => router.push(`/assessments/${a.id}`) });

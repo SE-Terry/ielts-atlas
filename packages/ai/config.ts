@@ -16,7 +16,24 @@ const loopbackUrl = z
   .refine((u) => ["127.0.0.1", "localhost", "[::1]"].includes(new URL(u).hostname), "LOCAL_AI_BASE_URL must be a loopback address");
 
 export const aiConfigSchema = z.object({
+  /** Master switch (emergency kill switch): false stops every new AI request; results stay readable. */
   AI_ENABLED: flag,
+  /** Per-feature switches, each subordinate to AI_ENABLED and to the beta allowlist. */
+  AI_WRITING_ENABLED: flag,
+  AI_SPEAKING_ENABLED: flag,
+  AI_TUTOR_ENABLED: flag,
+  /** Shows stored AI study notes on vocabulary entries and allows enrichment jobs (never bulk by default). */
+  AI_VOCABULARY_ENRICHMENT_ENABLED: flag,
+  /** false: one reviewer per assessment (local when available) instead of Gemini + local. */
+  AI_DUAL_REVIEW_ENABLED: flag.default(true),
+  /**
+   * Who may use AI features: comma-separated user ids, or "*" for every learner. Empty means
+   * nobody (the safe default). Enforced by the API, not only by hiding buttons.
+   */
+  AI_BETA_USERS: z
+    .string()
+    .default("")
+    .transform((v) => v.split(",").map((s) => s.trim()).filter(Boolean)),
   AI_ASSESSMENT_DEFAULT_MODE: z.enum(["dual", "local", "cloud"]).default("dual"),
   AI_ASSESSMENT_EXPECTED_MINUTES_MIN: count(5),
   AI_ASSESSMENT_EXPECTED_MINUTES_MAX: count(15),

@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { generateStructured, metered } from "../../../packages/ai";
 import { TUTOR_PROMPT_VERSION, tutorAnswer, tutorMessages, validateTutor } from "../../../packages/ai/tutor";
-import { log, rows, sql } from "../../../packages/database";
+import { db, log, rows, sql } from "../../../packages/database";
 import * as c from "../../../packages/contracts";
-import { config, preferences, providers } from "./assessments";
+import { config, notAvailable, preferences, providers } from "./assessments";
 import { Problem, route } from "./routes";
 
 /**
@@ -51,31 +51,39 @@ route("DELETE", "tutor/conversations/:id", byId, c.empty, byId, async ({ owner, 
 });
 
 route("POST", "tutor/messages", c.empty, ask, detail, async ({ owner, q }) => {
-  if (!config.AI_ENABLED) throw new Problem(503, "The AI tutor is not available on this server yet");
   const prefs = await preferences(owner);
+  if (!prefs.tutor) notAvailable(owner, "The AI tutor");
   const useCloud = prefs.cloudConsent && prefs.mode !== "local" && Boolean(providers.gemini);
   const provider = useCloud ? providers.gemini : providers.local;
   if (!provider) throw new Problem(503, "No AI model is available for the tutor");
   if (!useCloud && (await localBusy()))
     throw new Problem(503, "The local AI is busy with assessments. Try again in a few minutes, or allow Google Gemini in Settings for faster tutor answers.");
-  const [{ today }] = await rows<{ today: number }>(sql`
-    select count(*)::int today from tutor_messages m join tutor_conversations t on t.id = m.conversation_id
-    where t.owner = ${owner} and m.role = 'user' and m.created > now() - interval '1 day'`);
-  if (today >= config.AI_USER_DAILY_TUTOR_MESSAGES) throw new Problem(429, `You have reached today's limit of ${config.AI_USER_DAILY_TUTOR_MESSAGES} tutor messages.`);
-
-  let id = q.conversation;
-  if (id) {
-    const current = await conversationOf(owner, id);
-    if (current.pending) throw new Problem(409, "Wait for the current answer first");
-  } else {
-    [{ id }] = await rows<{ id: string }>(sql`insert into tutor_conversations(owner, title) values(${owner}, ${q.message.slice(0, 80)}) returning id`);
-  }
-  const history = await rows<{ role: "user" | "assistant"; content: string }>(
-    sql`select role, content from tutor_messages where conversation_id = ${id} and status = 'complete' order by created`,
-  );
-  await rows(sql`insert into tutor_messages(conversation_id, role, content) values(${id}, 'user', ${q.message})`);
-  const [pending] = await rows<{ id: string }>(sql`insert into tutor_messages(conversation_id, role, status, content) values(${id}, 'assistant', 'pending', '') returning id`);
-  await rows(sql`update tutor_conversations set updated = now() where id = ${id}`);
+  // Quota, the one-answer-at-a-time rule and the inserts run under a per-learner lock, so
+  // parallel requests cannot exceed the daily limit or start several local generations.
+  const { id, history, pending } = await db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`atlas-tutor-${owner}`}))`);
+    const [{ today, busy }] = await rows<{ today: number; busy: number }>(sql`
+      select count(*) filter (where m.role = 'user' and m.created > now() - interval '1 day')::int today,
+             count(*) filter (where m.status = 'pending')::int busy
+      from tutor_messages m join tutor_conversations t on t.id = m.conversation_id where t.owner = ${owner}`, tx);
+    if (today >= config.AI_USER_DAILY_TUTOR_MESSAGES) throw new Problem(429, `You have reached today's limit of ${config.AI_USER_DAILY_TUTOR_MESSAGES} tutor messages.`);
+    if (busy) throw new Problem(409, "Wait for the current answer first");
+    let id = q.conversation;
+    if (id) {
+      const [mine] = await rows<{ id: string }>(sql`select id from tutor_conversations where id = ${id} and owner = ${owner}`, tx);
+      if (!mine) throw new Problem(404, "Not found");
+    } else {
+      [{ id }] = await rows<{ id: string }>(sql`insert into tutor_conversations(owner, title) values(${owner}, ${q.message.slice(0, 80)}) returning id`, tx);
+    }
+    const history = await rows<{ role: "user" | "assistant"; content: string }>(
+      sql`select role, content from tutor_messages where conversation_id = ${id} and status = 'complete' order by created`,
+      tx,
+    );
+    await rows(sql`insert into tutor_messages(conversation_id, role, content) values(${id}, 'user', ${q.message})`, tx);
+    const [pending] = await rows<{ id: string }>(sql`insert into tutor_messages(conversation_id, role, status, content) values(${id}, 'assistant', 'pending', '') returning id`, tx);
+    await rows(sql`update tutor_conversations set updated = now() where id = ${id}`, tx);
+    return { id: id as string, history, pending };
+  });
 
   // Answer in the background; the page polls the conversation.
   void (async () => {

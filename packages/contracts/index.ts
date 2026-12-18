@@ -351,8 +351,13 @@ export const aiPreferences = z.object({
   consentAt: nullable,
   currentConsentVersion: text,
   providers: z.object({ gemini: z.boolean(), local: z.boolean() }),
+  /** Writing assessment available to this learner (server-enforced beta eligibility). */
   enabled: z.boolean(),
+  /** Speaking recording and assessment available to this learner. */
   speakingAudio: z.boolean(),
+  tutor: z.boolean(),
+  vocabularyNotes: z.boolean(),
+  dualReview: z.boolean(),
   expectedMinutes: z.tuple([integer, integer]),
   limits: z.object({ dailyAssessments: integer, maxPending: integer, maxWords: integer }),
 });

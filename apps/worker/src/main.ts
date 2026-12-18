@@ -2,6 +2,8 @@ import { aiConfig, createProviders, embeddingOptions, indexEmbeddings } from "..
 import { assessmentExecutors, assessmentHandlers } from "../../../packages/ai/assessment/service";
 import { reindex, useEmbeddings } from "../../../packages/ai/retrieval";
 import { startWorker } from "../../../packages/ai/worker";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { log, pool, rows, sql } from "../../../packages/database";
 
 /**
@@ -37,6 +39,8 @@ const worker = startWorker({
   config,
   handlers: assessmentHandlers(ctx),
   executors: assessmentExecutors(ctx),
+  // `scripts/ai-control.ts pause` creates this file; `resume` removes it. No restart needed.
+  paused: () => existsSync(join(config.AI_STORAGE_PATH, "control", "worker-paused")),
   limits: {
     ...(providers.gemini ? { gemini: Math.max(1, config.GEMINI_MAX_CONCURRENT_REQUESTS) } : {}),
     ...(providers.local ? { local: Math.max(1, config.LOCAL_AI_MAX_CONCURRENT_REQUESTS) } : {}),

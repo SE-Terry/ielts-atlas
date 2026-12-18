@@ -3,7 +3,8 @@ import { mkdir, rm, writeFile, readFile, realpath } from "node:fs/promises";
 import { join, resolve, sep } from "node:path";
 import { fromNodeHeaders } from "better-auth/node";
 import express, { type Express, type Request, type Response } from "express";
-import { aiConfig } from "../../../packages/ai";
+import { aiAccess } from "../../../packages/ai";
+import { config as apiConfig } from "./assessments";
 import { detectAudio, probe } from "../../../packages/ai/speech";
 import { auth, env, log, rows, sql } from "../../../packages/database";
 
@@ -13,7 +14,8 @@ import { auth, env, log, rows, sql } from "../../../packages/database";
  * AI_STORAGE_PATH/recordings/<owner>/ with mode 600. The browser's Content-Type is not
  * trusted: the type comes from the file signature and ffprobe must decode it.
  */
-const config = aiConfig();
+// One configuration object for the whole API (feature switches and the beta list live here).
+const config = apiConfig;
 
 async function owner(req: Request, res: Response): Promise<string | null> {
   if (req.method !== "GET" && req.headers.origin && !env.ALLOWED_ORIGINS.includes(req.headers.origin)) {
@@ -45,9 +47,11 @@ export function registerRecordingRoutes(server: Express) {
     async (req: Request, res: Response) => {
       res.set("Cache-Control", "private, no-store");
       try {
-        if (!config.SPEAKING_AUDIO_ENABLED) return problem(res, 503, "Speaking recordings are not enabled on this server yet");
+        if (!config.AI_ENABLED || !config.AI_SPEAKING_ENABLED || !config.SPEAKING_AUDIO_ENABLED)
+          return problem(res, 503, "Speaking recordings are not enabled on this server yet");
         const who = await owner(req, res);
         if (!who) return;
+        if (!aiAccess(config, who).speaking) return problem(res, 403, "Speaking recordings are not available for your account yet");
         const session = String(req.query.session ?? "");
         const ordinal = Number(req.query.ordinal ?? 0);
         if (!uuid.test(session) || !Number.isInteger(ordinal) || ordinal < 0 || ordinal > 19) return problem(res, 400, "Invalid parameters");

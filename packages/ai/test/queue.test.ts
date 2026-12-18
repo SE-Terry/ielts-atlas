@@ -108,6 +108,18 @@ describe("assessment queue", () => {
     expect(seen.filter((s) => s.role.startsWith("review:")).every((s) => JSON.stringify(s.context) === '{"rubric":"r1"}')).toBe(true);
   });
 
+  it("claims nothing while paused, keeps the job queued, and finishes it after resume", async () => {
+    const id = await newJob();
+    let paused = true;
+    const worker = w.startWorker({ config: cfg, handlers: handlers(), executors: executors([]), limits: { gemini: 2, local: 1 }, pollMs: 50, paused: () => paused });
+    await new Promise((r) => setTimeout(r, 600));
+    const runs = await q.runsOf(id);
+    expect(runs.every((r) => r.status === "pending")).toBe(true);
+    paused = false;
+    expect(await runUntil(id, worker, ["completed"])).toBe("completed");
+    await worker.stop();
+  });
+
   it("creates cross-review runs when the reviews disagree", async () => {
     const id = await newJob();
     const worker = w.startWorker({ config: cfg, handlers: handlers({ cross: true }), executors: executors([]), limits: { gemini: 2, local: 1 }, pollMs: 50 });

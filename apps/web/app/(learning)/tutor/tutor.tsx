@@ -97,11 +97,11 @@ export function Tutor() {
     );
   };
 
-  if (prefs.data && !prefs.data.enabled)
+  if (prefs.data && !prefs.data.tutor)
     return (
       <>
         <PageHeader title="Tutor" />
-        <Notice>The AI tutor is not switched on for this server yet.</Notice>
+        <Notice>The AI tutor is not available for your account yet.</Notice>
       </>
     );
 

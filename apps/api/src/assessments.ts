@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { aiConfig, createProviders, embeddingOptions } from "../../../packages/ai";
+import { aiAccess, aiConfig, createProviders, embeddingOptions } from "../../../packages/ai";
 import { useEmbeddings } from "../../../packages/ai/retrieval";
 import { RUBRIC_VERSION } from "../../../packages/ai/assessment/rubric";
 import { WRITING_PROMPT_VERSION } from "../../../packages/ai/assessment/writing";
@@ -29,6 +29,7 @@ export async function preferences(owner: string) {
     sql`select mode, cloud_consent_version, cloud_consent_at::text from learner_ai_preferences where owner = ${owner}`,
   );
   const consent = p?.cloud_consent_version === CONSENT_VERSION;
+  const access = aiAccess(config, owner);
   return {
     mode: p?.mode ?? (consent ? config.AI_ASSESSMENT_DEFAULT_MODE : "local"),
     cloudConsent: consent,
@@ -36,11 +37,30 @@ export async function preferences(owner: string) {
     consentAt: p?.cloud_consent_at ?? null,
     currentConsentVersion: CONSENT_VERSION,
     providers: { gemini: Boolean(providers.gemini), local: Boolean(providers.local) },
-    enabled: config.AI_ENABLED && Boolean(providers.gemini || providers.local),
-    speakingAudio: config.AI_ENABLED && config.SPEAKING_AUDIO_ENABLED,
+    enabled: access.writing && Boolean(providers.gemini || providers.local),
+    speakingAudio: access.speaking && Boolean(providers.gemini || providers.local),
+    tutor: access.tutor && Boolean(providers.gemini || providers.local),
+    vocabularyNotes: access.enrichment,
+    dualReview: config.AI_DUAL_REVIEW_ENABLED,
     expectedMinutes: expected,
     limits: { dailyAssessments: config.AI_USER_DAILY_ASSESSMENT_LIMIT, maxPending: config.AI_USER_MAX_PENDING_ASSESSMENTS, maxWords: config.AI_MAX_ESSAY_WORDS },
   };
+}
+
+/**
+ * 503 when AI is switched off for the whole server (kill switch or feature off); 403 when it is
+ * on but this learner is not in the beta. Thrown before any job, upload or provider call.
+ */
+export function notAvailable(owner: string, what: string): never {
+  if (config.AI_ENABLED && !aiAccess(config, owner).eligible) throw new Problem(403, `${what} is not available for your account yet`);
+  throw new Problem(503, `${what} is not available on this server yet`);
+}
+
+/** Consent decides whether Gemini may be used; AI_DUAL_REVIEW_ENABLED=false narrows dual to one reviewer. */
+function effectiveMode(prefs: { cloudConsent: boolean; mode: "dual" | "local" | "cloud" }): "dual" | "local" | "cloud" {
+  const mode = prefs.cloudConsent ? prefs.mode : "local";
+  if (mode === "dual" && !config.AI_DUAL_REVIEW_ENABLED) return providers.local ? "local" : "cloud";
+  return mode;
 }
 
 route("GET", "me/ai", c.empty, c.empty, c.aiPreferences, ({ owner }) => preferences(owner));
@@ -67,7 +87,7 @@ const summary = sql`
 
 route("POST", "assessments", c.empty, c.assessmentStart, c.assessmentSummary, async ({ owner, q }) => {
   const prefs = await preferences(owner);
-  if (!prefs.enabled) throw new Problem(503, "AI assessment is not available on this server yet");
+  if (!prefs.enabled && !prefs.speakingAudio) notAvailable(owner, "AI assessment");
   const [s] = await rows<{ id: string; skill: string; status: string; payload: { kind: string; responses?: string[] } | null; entity: string | null; prompt_index: number | null }>(sql`
     select p.id, p.skill, p.status, s.payload, sel.entity, sel.prompt_index from practices p
     left join submissions s on s.session_id = p.id
@@ -76,6 +96,7 @@ route("POST", "assessments", c.empty, c.assessmentStart, c.assessmentSummary, as
   if (!s) throw new Problem(404, "Not found");
   if (s.skill === "speaking") return startSpeaking(owner, q.session, q.ordinal, prefs, s);
   if (s.skill !== "writing") throw new Problem(400, "Only Writing and Speaking practice can be assessed");
+  if (!prefs.enabled) notAvailable(owner, "Writing assessment");
   if (s.status !== "completed" || s.payload?.kind !== "written") throw new Problem(409, "Submit the practice before asking for an assessment");
   const response = s.payload.responses?.[q.ordinal]?.trim() ?? "";
   if (!response || !s.entity) throw new Problem(400, "There is no answer to assess");
@@ -87,7 +108,7 @@ route("POST", "assessments", c.empty, c.assessmentStart, c.assessmentSummary, as
     select p.area, p.module, p.part, p.asset, p.page, p.source, b.body, p.cue, p.ready from prompts p
     join canonical b on b.v = p.v and b.id = p.canonical_id where p.v = (select v from publication) and p.id = ${s.entity}`);
   if (!prompt?.ready) throw new Problem(409, "This question is not available for assessment");
-  const mode = prefs.cloudConsent ? prefs.mode : "local";
+  const mode = effectiveMode(prefs);
   if (mode !== "local" && !providers.gemini && !providers.local) throw new Problem(503, "No AI reviewer is available");
 
   return db.transaction(async (tx) => {
@@ -207,7 +228,7 @@ async function startSpeaking(
   prefs: Awaited<ReturnType<typeof preferences>>,
   s: { status: string; entity: string | null; prompt_index: number | null },
 ) {
-  if (!config.SPEAKING_AUDIO_ENABLED) throw new Problem(503, "Speaking assessment is not available on this server yet");
+  if (!prefs.speakingAudio) notAvailable(owner, "Speaking assessment");
   if (s.status !== "completed") throw new Problem(409, "Finish the practice before asking for an assessment");
   if (!s.entity) throw new Problem(400, "There is no answer to assess");
   const [rec] = await rows<{ id: string; sha256: string }>(sql`
@@ -219,7 +240,7 @@ async function startSpeaking(
   if (!prompt?.ready) throw new Problem(409, "This question is not available for assessment");
   const single = s.prompt_index !== null && prompt.part !== 2;
   const question = prompt.cue ?? (single ? prompt.questions[s.prompt_index as number] : prompt.questions.join("\n")) ?? prompt.body;
-  const mode = prefs.cloudConsent ? prefs.mode : "local";
+  const mode = effectiveMode(prefs);
   return db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`atlas-assess-${owner}`}))`);
     const existing = await rows<{ id: string }>(sql`

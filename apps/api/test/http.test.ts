@@ -21,6 +21,12 @@ process.env.LOCAL_AI_ENABLED = "true";
 process.env.AI_TEST_PROVIDERS = "scripted";
 process.env.AI_USER_MAX_PENDING_ASSESSMENTS = "2";
 process.env.SPEAKING_AUDIO_ENABLED = "true";
+process.env.AI_WRITING_ENABLED = "true";
+process.env.AI_SPEAKING_ENABLED = "true";
+process.env.AI_TUTOR_ENABLED = "true";
+process.env.AI_VOCABULARY_ENRICHMENT_ENABLED = "true";
+// Everyone is in the beta here; one test narrows it to check server-side enforcement.
+process.env.AI_BETA_USERS = "*";
 process.env.AI_STORAGE_PATH = mkdtempSync(join(tmpdir(), "atlas-test-storage-"));
 let app: INestApplication, base: string, cookie: string, other: string;
 let catalog: typeof import("../../../packages/dataset-importer");
@@ -459,3 +465,46 @@ it("answers tutor questions in the background with validated citations and per-l
   const mine = await call("tutor/conversations");
   expect(mine.map((x: { id: string }) => x.id)).toContain(asked.id);
 });
+
+it("enforces the AI beta allowlist and feature switches on the server, leaving non-AI study intact", async () => {
+  const { config } = await import("../src/assessments");
+  const [{ id: aliceId }] = (await store.pool.query(`select id from "user" where email = 'alice@example.test'`)).rows;
+  const before = { beta: config.AI_BETA_USERS, tutor: config.AI_TUTOR_ENABLED, enabled: config.AI_ENABLED };
+  try {
+    config.AI_BETA_USERS = [aliceId];
+    // Bob is outside the beta: every AI entry point refuses with 403, before any job or upload.
+    const bobPrefs = await call("me/ai", undefined, "GET", 200, other);
+    expect(bobPrefs).toMatchObject({ enabled: false, speakingAudio: false, tutor: false, vocabularyNotes: false });
+    const [w] = await call("writing/questions?ready=true&module=Academic&task=2&limit=1&offset=40", undefined, "GET", 200, other);
+    const s: Practice = await call("practice", { skill: "writing", selection: [{ id: w.id }] }, "POST", 200, other);
+    await call(`practice/${s.id}/submit`, { kind: "written", responses: ["A complete answer about transport. ".repeat(10)] }, "POST", 200, other);
+    const jobsBefore = (await store.pool.query("select count(*)::int n from assessment_jobs")).rows[0].n;
+    await call("assessments", { session: s.id }, "POST", 403, other);
+    await call("tutor/messages", { message: "How do I improve coherence?" }, "POST", 403, other);
+    const [sp] = await call("speaking/questions?part=1&ready=true&limit=1", undefined, "GET", 200, other);
+    const ss: Practice = await call("practice", { skill: "speaking", selection: [{ id: sp.id }] }, "POST", 200, other);
+    const up = await fetch(`${base}/api/v1/recordings?session=${ss.id}&ordinal=0`, { method: "POST", headers: { origin, cookie: other, "content-type": "audio/webm" }, body: new Uint8Array(16) });
+    expect(up.status).toBe(403);
+    expect((await store.pool.query("select count(*)::int n from assessment_jobs")).rows[0].n).toBe(jobsBefore);
+    // Bob's non-AI study still works: practice history, review of his submitted answer, vocabulary.
+    expect((await call("practice", undefined, "GET", 200, other)).length).toBeGreaterThan(0);
+    await call(`practice/${s.id}`, undefined, "GET", 200, other);
+    const [entry] = await call("vocabulary?limit=1", undefined, "GET", 200, other);
+    await call(`vocabulary/${entry.id}/senses`, undefined, "GET", 200, other);
+    expect(await call(`vocabulary/${entry.id}/enrichment`, undefined, "GET", 200, other)).toBeNull();
+    // Alice (listed) keeps access; a feature switch turns one feature off for her too.
+    expect((await call("me/ai")).enabled).toBe(true);
+    config.AI_TUTOR_ENABLED = false;
+    expect((await call("me/ai")).tutor).toBe(false);
+    await call("tutor/messages", { message: "How do I improve coherence?" }, "POST", 503);
+    // Kill switch: everything AI answers 503 for everyone; existing results stay readable.
+    config.AI_ENABLED = false;
+    await call("assessments", { session: s.id }, "POST", 503, other);
+    expect(Array.isArray(await call("assessments"))).toBe(true);
+    expect(Array.isArray(await call("tutor/conversations"))).toBe(true);
+  } finally {
+    config.AI_BETA_USERS = before.beta;
+    config.AI_TUTOR_ENABLED = before.tutor;
+    config.AI_ENABLED = before.enabled;
+  }
+}, 60000);

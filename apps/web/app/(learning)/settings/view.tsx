@@ -200,7 +200,7 @@ function AISettings() {
   const prefs = useAIPreferences();
   const save = useSaveAIPreferences();
   const [agree, setAgree] = useState(false);
-  if (!prefs.data?.enabled) return null;
+  if (!prefs.data || !(prefs.data.enabled || prefs.data.speakingAudio || prefs.data.tutor)) return null;
   const p = prefs.data;
   const both = p.providers.gemini && p.providers.local;
   return (
