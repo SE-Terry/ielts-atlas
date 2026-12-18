@@ -188,6 +188,7 @@ export function consolidateSpeaking(ctx: SpeakingContext, reviews: Partial<Recor
     transcript: ctx.transcript,
     measurements: ctx.measurements,
     limitations: [
+      "Speaking estimates are preliminary: they have not been checked against examiner-marked Speaking recordings.",
       ...(ctx.scope !== "full_test" ? ["This is practice on a short sample, not a full Speaking test; it is not your Speaking band."] : []),
       ...(complete ? [] : ["At least one criterion could not be assessed, so no practice band is given."]),
       ...providers.flatMap((p) => (reviews[p] as ValidatedSpeakingReview).limitations).slice(0, 4),

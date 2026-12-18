@@ -344,6 +344,10 @@ export type WritingReport = {
  * Turn a consolidation into the stored report, enforcing its rules in code: each band must lie
  * within the reviewers' final range, annotations must come from validated reviews.
  */
+/** Learner-facing summary of the Writing calibration (Phase 5, n = 16). Keep in step with docs/assessment-calibration.md. */
+export const CALIBRATION_NOTICE =
+  "In testing on 16 examiner-marked Writing scripts, AI estimates were close to the examiners' bands for scripts marked 5.5 or below, but lower for stronger scripts (about 2 bands lower, on average, for scripts marked 8 or higher). If your writing is strong, an examiner may well give a higher band than this estimate.";
+
 export function buildReport(
   ctx: WritingContext,
   reviews: Partial<Record<"gemini" | "local", ValidatedReview>>,
@@ -390,11 +394,11 @@ export function buildReport(
       ...c.limitations,
       ...ctx.referenceDifferences,
       ...(providers.length === 1 ? ["Only one AI reviewer completed this assessment, so it is not a dual review."] : []),
-      // Calibration 2026-12-18 (16 examiner-marked scripts): estimates were close at lower bands
-      // but on average about 2 bands below examiners for scripts marked 8 or higher.
-      ...(band >= 6.5
-        ? ["In testing against examiner-marked scripts, AI estimates at this level were often lower than the examiners' bands. Treat this estimate as conservative."]
-        : []),
+      // Calibration 2026-12-18 (16 examiner-marked scripts): close at lower bands, lower than the
+      // examiners for stronger scripts. Shown on every report, whatever the estimate: a strong
+      // response can be under-estimated and would otherwise miss the warning. Raw estimates are
+      // never adjusted (owner decision, Phase 5.1).
+      CALIBRATION_NOTICE,
     ],
     references: usedReferences.map((h) => ({ title: h.title, source: h.source, locator: h.locator, origin: h.origin })),
     reviewers: providers,

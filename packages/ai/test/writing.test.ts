@@ -236,7 +236,7 @@ describe("disagreement policy", () => {
 });
 
 describe("calibration notice", () => {
-  it("adds the conservative-estimate notice only at 6.5 and above", async () => {
+  it("adds the calibration notice to every report, whatever the estimated band", async () => {
     const { buildReport, validateReview } = await import("../assessment/writing");
     const make = (b: number) =>
       validateReview(ctx, {
@@ -247,8 +247,9 @@ describe("calibration notice", () => {
         limitations: [],
       } as never);
     const cons = (b: number) => ({ criteria: ["task_response", "coherence_cohesion", "lexical_resource", "grammatical_range_accuracy"].map((criterion) => ({ criterion, band: b, agreement: "agreed" as const, basis: "b" })), summary: "s", priorities: ["p"], annotationQuotes: [], disagreements: [], limitations: [] });
-    const notice = /often lower than the examiners/;
-    expect(buildReport(ctx, { gemini: make(7), local: make(7) }, {}, cons(7), []).limitations.join(" ")).toMatch(notice);
-    expect(buildReport(ctx, { gemini: make(5), local: make(5) }, {}, cons(5), []).limitations.join(" ")).not.toMatch(notice);
+    const notice = /16 examiner-marked Writing scripts/;
+    for (const b of [4, 5, 6.5, 7, 8.5]) expect(buildReport(ctx, { gemini: make(b), local: make(b) }, {}, cons(b), []).limitations.join(" ")).toMatch(notice);
+    // Raw estimates are never adjusted.
+    expect(buildReport(ctx, { gemini: make(8.5), local: make(8.5) }, {}, cons(8.5), []).estimatedTaskBand).toBe(8.5);
   });
 });

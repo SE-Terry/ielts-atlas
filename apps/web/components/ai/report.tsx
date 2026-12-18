@@ -1,5 +1,6 @@
 "use client";
 import type { AssessmentDetail } from "@atlas/contracts";
+import Link from "next/link";
 import { useId, useState } from "react";
 import { useAssessmentReviews } from "@/lib/queries";
 import { Failure, Notice, SectionTitle, Skeleton, Tag, cx } from "@/components/ui";
@@ -57,6 +58,7 @@ export function AssessmentReport({ assessment }: { assessment: AssessmentDetail 
   ];
   return (
     <div className="space-y-8">
+      <AIDisclosure skill={assessment.skill} />
       <div role="tablist" aria-label="Assessment views" className="flex flex-wrap gap-1 border-b border-rule">
         {tabs.map((t) => (
           <button
@@ -105,11 +107,11 @@ export function AssessmentReport({ assessment }: { assessment: AssessmentDetail 
 
 type CrossReview = { criteria: { criterion: string; band: number; changed: boolean; justification: string }[]; rejectedAnnotations: { quote: string; reason: string }[] };
 
-function BandHeader({ band, average, task, note }: { band: number; average: number; task: Report["task"]; note: string }) {
+function BandHeader({ band, average, task, note, label = "Estimated task band" }: { band: number; average: number; task: Report["task"]; note: string; label?: string }) {
   return (
     <div className="flex flex-wrap items-end gap-x-8 gap-y-3 border-y border-shell/70 py-5 dark:border-rule-strong">
       <div>
-        <p className="text-sm font-bold text-ink-muted">Estimated task band</p>
+        <p className="text-sm font-bold text-ink-muted">{label}</p>
         <p className="font-serif text-5xl font-semibold tabular-nums text-ink">{band.toFixed(1)}</p>
       </div>
       <div className="max-w-md text-sm text-ink-muted">
@@ -129,7 +131,8 @@ function ReportBody({ report, response }: { report: Report; response: string }) 
         band={report.estimatedTaskBand}
         average={report.bandAverage}
         task={report.task}
-        note="An AI estimate for practice, not an official IELTS score. One task is not your Writing band."
+        label={report.dual ? "Consolidated estimated task band" : "Estimated task band (one reviewer)"}
+        note="Combined from the independent reviews. One task is not your Writing band."
       />
       {!report.dual ? (
         <Notice tone="warn" title="Single reviewer">
@@ -215,7 +218,7 @@ function Limitations({ items }: { items: string[] }) {
     <section aria-labelledby="limits">
       <SectionTitle id="limits">Limitations</SectionTitle>
       <ul className="max-w-prose list-disc space-y-1 pl-5 text-sm text-ink-muted">
-        <li>AI reviewers can be wrong. Their agreement is not proof, and this is not an examiner&apos;s mark.</li>
+        <li>AI reviewers can be wrong. When they agree, that is not proof that the estimate is right.</li>
         {items.map((l) => (
           <li key={l}>{l}</li>
         ))}
@@ -329,7 +332,8 @@ function ProviderReview({
         band={review.estimatedTaskBand}
         average={review.bandAverage}
         task={review.task ?? { module: "", task: 0 }}
-        note={`${PROVIDER[provider]} alone (${review.model ?? "model unknown"}), before seeing the other review. An AI estimate, not an official score.`}
+        label={`${PROVIDER[provider]}: independent estimate`}
+        note={`${PROVIDER[provider]} alone (${review.model ?? "model unknown"}), before seeing the other review.`}
       />
       <section aria-labelledby="pr-criteria">
         <SectionTitle id="pr-criteria">By criterion</SectionTitle>
@@ -391,11 +395,11 @@ const SPEAKING_NAMES: Record<string, string> = {
 };
 const SCOPE: Record<string, string> = { single_answer: "a single answer", part_practice: "one part of the test", full_test: "a full Speaking test" };
 
-function SpeakingBand({ band, scope, note }: { band: number | null; scope: string; note: string }) {
+function SpeakingBand({ band, scope, note, label = "Estimated practice band" }: { band: number | null; scope: string; note: string; label?: string }) {
   return (
     <div className="flex flex-wrap items-end gap-x-8 gap-y-3 border-y border-shell/70 py-5 dark:border-rule-strong">
       <div>
-        <p className="text-sm font-bold text-ink-muted">Estimated practice band</p>
+        <p className="text-sm font-bold text-ink-muted">{label}</p>
         <p className="font-serif text-5xl font-semibold tabular-nums text-ink">{band === null ? "—" : band.toFixed(1)}</p>
       </div>
       <div className="max-w-md text-sm text-ink-muted">
@@ -410,7 +414,7 @@ function SpeakingBody({ report, audio }: { report: SpeakingReport; audio: string
   const m = report.measurements as Record<string, number | string[] | null> | null;
   return (
     <div className="space-y-10">
-      <SpeakingBand band={report.practiceBand} scope={report.scope} note="An AI estimate for practice, not an official IELTS score or your Speaking band." />
+      <SpeakingBand band={report.practiceBand} scope={report.scope} note="Preliminary: Speaking estimates have not been checked against examiner-marked recordings. A short answer is not your Speaking band." />
       {audio ? (
         <section aria-labelledby="sp-audio">
           <SectionTitle id="sp-audio">Your recording</SectionTitle>
@@ -527,5 +531,25 @@ function SpeakingProviderReview({ review, provider }: { review: SpeakingProvider
       </ul>
       <Limitations items={review.limitations} />
     </div>
+  );
+}
+
+/**
+ * Shown above every assessment view (consolidated and each independent review): what this is,
+ * the known scoring tendency, and where the method and its limits are explained.
+ */
+function AIDisclosure({ skill }: { skill: string }) {
+  return (
+    <aside aria-label="About AI estimates" className="max-w-prose space-y-1.5 border-l-4 border-ochre pl-4 text-sm text-ink">
+      <p className="font-bold">This assessment is an AI-generated learning estimate, not an official IELTS examiner score.</p>
+      <p className="text-ink-muted">
+        {skill === "speaking"
+          ? "Speaking estimates are preliminary: they have not yet been checked against examiner-marked recordings."
+          : "In testing, AI estimates matched examiners well at lower bands but were often lower for strong writing, so a strong answer may deserve a higher band than shown."}{" "}
+        <Link href="/assessments/methodology" className="text-primary-ink underline underline-offset-4">
+          How estimates are made and their limits
+        </Link>
+      </p>
+    </aside>
   );
 }
