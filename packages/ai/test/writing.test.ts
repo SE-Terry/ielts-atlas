@@ -135,19 +135,67 @@ describe("independence and prompt safety", () => {
 });
 
 describe("local context fitting", () => {
-  it("drops the lowest-priority references first and keeps official descriptors", async () => {
+  const hit = (kind: string, n: number, score = 1) =>
+    ({ id: `${kind}${n}`, source: "s", record: `${kind}${n}`, kind, title: kind, locator: "", origin: null, content: "x".repeat(2000), checksum: "", localOnly: false, score }) as unknown as import("../retrieval").Hit;
+  const build = (c: { references: { local: import("../retrieval").Hit[] } }) => ({
+    system: "s",
+    messages: [{ role: "user" as const, parts: [{ kind: "text" as const, text: `RUBRIC ${c.references.local.map((h) => h.id).join(" ")}` }] }],
+  });
+  // A counter that charges 1,000 tokens of mandatory text plus 600 per reference.
+  const counter = async (_s: string, m: { parts: { kind: string; text?: string }[] }[]) => 1000 + 600 * ((m[0].parts[0].text ?? "").trim().split(" ").length - 1);
+  const config = (budget: number, context = 65536) => ({ LOCAL_AI_CONTEXT_TOKENS: context, LOCAL_AI_PROMPT_BUDGET_TOKENS: budget }) as never;
+
+  it("removes duplicates, then the lowest-priority and least relevant references, using exact counts", async () => {
     const { fitLocal } = await import("../assessment/service");
-    const hit = (kind: string, n: number) => ({ id: `${kind}${n}`, source: "s", record: `${kind}${n}`, kind, title: kind, locator: "", origin: null, content: "x".repeat(2000), checksum: "", localOnly: false, score: 1 }) as unknown as import("../retrieval").Hit;
-    const refs = [hit("phrase", 1), hit("band_descriptor", 1), hit("key_criteria", 1), hit("band_descriptor", 2), hit("examiner_script", 1), hit("phrase", 2)];
-    const ctx = { references: { local: refs } };
-    const build = (c: typeof ctx) => ({ system: "s", messages: [{ role: "user" as const, parts: [{ kind: "text" as const, text: c.references.local.map((h) => h.content).join("") }] }] });
-    const config = { LOCAL_AI_CONTEXT_TOKENS: 8192 } as never;
-    // Budget 8192 - 5000 - 256 = 2936 tokens ≈ 9400 chars: room for four 2000-char references.
-    const r = fitLocal(config, ctx, 5000, build, {});
-    expect(r.referencesUsed).toBe(4);
-    const kept = JSON.stringify(r.messages).length;
-    expect(kept).toBeLessThan(9400);
-    // Too small even for the descriptors: a clear error, never a silent overflow.
-    expect(() => fitLocal(config, { references: { local: [hit("band_descriptor", 1), hit("band_descriptor", 2), hit("band_descriptor", 3), hit("band_descriptor", 4), hit("band_descriptor", 5)] } }, 7000, build, {})).toThrow(/local model has room/);
+    const refs = [hit("phrase", 1), hit("examiner_script", 1, 0.9), hit("key_criteria", 1), hit("examiner_script", 2, 0.2), hit("examiner_script", 1, 0.9)];
+    const r = await fitLocal(config(2900), { references: { local: refs } }, 3000, build, {}, counter as never);
+    // 1000 + 3 x 600 = 2800 fits under 2900: the duplicate and the phrase are gone.
+    expect(r.referencesUsed).toBe(3);
+    expect(r.exactCount).toBe(true);
+    expect(r.promptTokens).toBe(2800);
+    const text = (r.messages[0].parts[0] as { text: string }).text;
+    expect(text).toBe("RUBRIC examiner_script1 examiner_script2 key_criteria1");
+  });
+
+  it("respects the answer reservation inside the context window as well as the prompt budget", async () => {
+    const { fitLocal } = await import("../assessment/service");
+    // Budget 40,000 but context 4,000 - 2,000 answer - 512 margin = 1,488 tokens: room for no references.
+    const r = await fitLocal(config(40000, 4000), { references: { local: [hit("examiner_script", 1)] } }, 2000, build, {}, counter as never);
+    expect(r.referencesUsed).toBe(0);
+  });
+
+  it("never cuts mandatory text: overflow is a structured error", async () => {
+    const { fitLocal } = await import("../assessment/service");
+    await expect(fitLocal(config(900), { references: { local: [hit("examiner_script", 1)] } }, 3000, build, {}, counter as never)).rejects.toThrow(/context_overflow.*1000 prompt tokens.*allows 900/);
+  });
+
+  it("falls back to a pessimistic estimate when the server cannot count", async () => {
+    const { fitLocal } = await import("../assessment/service");
+    const r = await fitLocal(config(40000), { references: { local: [hit("examiner_script", 1)] } }, 3000, build, {});
+    expect(r.exactCount).toBe(false);
+    expect(r.referencesUsed).toBe(1);
+  });
+});
+
+describe("word count rules", () => {
+  it("states the counted words and the task minimum as facts, without a fixed deduction", async () => {
+    const { reviewMessages } = await import("../assessment/writing");
+    const text = (reviewMessages(ctx, "gemini").messages[0].parts[0] as { text: string }).text;
+    expect(text).toContain(`WORD COUNT (counted by the system, not an estimate): ${ctx.words} words. The task asks for at least 250.`);
+    expect(text).toContain("There is no fixed deduction");
+  });
+  it("applies the official band 1 rule for 20 words or fewer", async () => {
+    const { validateReview } = await import("../assessment/writing");
+    const short = { ...ctx, words: 18 };
+    const review = {
+      criteria: ["task_response", "coherence_cohesion", "lexical_resource", "grammatical_range_accuracy"].map((criterion) => ({ criterion, band: 5, rationale: "r", evidence: [], strengths: [], weaknesses: [] })),
+      annotations: [],
+      priorities: ["p"],
+      summary: "s",
+      limitations: [],
+    };
+    const v = validateReview(short, review as never);
+    expect(v.criteria.every((c) => c.band === 1)).toBe(true);
+    expect(v.estimatedTaskBand).toBe(1);
   });
 });

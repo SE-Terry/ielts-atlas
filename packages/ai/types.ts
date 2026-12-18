@@ -31,6 +31,8 @@ export type GenerateRequest = {
   jsonSchema?: Record<string, unknown>;
   timeoutMs?: number;
   signal?: AbortSignal;
+  /** Observable progress, reported only when the infrastructure shows it (e.g. a model load). */
+  onStage?: (stage: "starting_model" | "generating") => void;
 };
 
 export type Usage = {

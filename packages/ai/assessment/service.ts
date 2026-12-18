@@ -9,9 +9,10 @@ import { checkedAsset } from "../../database/assets";
 import { log, rows, sql } from "../../database";
 import type { AIConfig } from "../config";
 import { metered } from "../gateway";
+import { event } from "../queue";
 import type { Providers } from "../index";
 import type { Handlers, Job, ReviewProvider } from "../orchestrator";
-import { type Hit, search } from "../retrieval";
+import { type Hit, searchProfile } from "../retrieval";
 import { officialRubric, rubricRef, rubricText } from "./registry";
 import { generateStructured, jsonSchemaOf } from "../structured";
 import type { Executor } from "../worker";
@@ -77,14 +78,17 @@ export async function prepareWriting(job: Job, excludedRecords: string[] = []): 
   const task: WritingTask = { module: rev.prompt.module === "General Training" ? "General Training" : "Academic", task: rev.prompt.task === 1 ? 1 : 2 };
   const taskKey = task.task === 1 ? "task1" : "task2";
   const [policy] = await rows<{ cloud_eligible: boolean }>(sql`select cloud_eligible from ai_source_policy where source = ${rev.prompt.source}`);
-  const exclude = (hits: Hit[]) => hits.filter((h) => !excludedRecords.includes(h.record));
   const query = `${rev.prompt.question} ${rev.response.slice(0, 600)}`;
   // Mandatory: the official descriptors, by deterministic lookup (never search, never trimmed).
   const rubric = await officialRubric({ skill: "writing", task: task.task, module: task.module });
   // Optional: examiner-marked examples for this task, and the official key-criteria guides.
   // No phrase-bank entries: they are not assessment evidence (retrieval evaluation, 2026-12-17).
-  const cloud = exclude(await search(query, { skill: "writing", task: taskKey, module: task.module, kinds: ["examiner_script", "key_criteria"], external: true }, 3));
-  const local = exclude(await search(query, { skill: "writing", task: taskKey, module: task.module, kinds: ["examiner_script", "key_criteria"], external: false }, 3));
+  const refs = async (external: boolean) => {
+    const scope = { skill: "writing", task: taskKey, module: task.module, external, excludeRecords: excludedRecords };
+    return [...(await searchProfile("assessment_examples", query, scope, 2)), ...(await searchProfile("assessment_feedback", query, scope, 1))];
+  };
+  const cloud = await refs(true);
+  const local = await refs(false);
   const privateOnly = local.filter((h) => h.localOnly).length;
   return {
     rubricVersion: rubric.id,
@@ -116,41 +120,73 @@ const settings = (which: ReviewProvider, config: AIConfig) =>
     ? { model: config.GEMINI_ASSESSMENT_MODEL, maxOutputTokens: 12_000 }
     : { model: config.LOCAL_AI_MODEL, maxOutputTokens: 3_000 };
 
-/** Reference priority for a small context window: official descriptors are kept longest. */
+/** Reference priority when the prompt must shrink: examples and guides go last, phrases first. */
 const KEEP_ORDER: Record<string, number> = { band_descriptor: 0, examiner_script: 1, key_criteria: 2, scoring_guide: 3, teaching_guide: 4, phrase: 5 };
-/** Conservative token estimate for Qwen's tokenizer on this material (measured ~3.6 chars/token). */
+/** Fallback estimate when the server cannot count (deliberately pessimistic: ~3.6 chars/token measured). */
 const estimateTokens = (text: string) => Math.ceil(text.length / 3.2);
 
+export type TokenCounter = (system: string, messages: Message[]) => Promise<number>;
+
+/** Record a local model's observable stage on the run's role (shown in the learner's progress view). */
+const stageEvents = (jobId: string, role: string) => (stage: "starting_model" | "generating") =>
+  void event(jobId, role, stage, stage === "starting_model" ? "Starting the local AI model; this can take a few minutes" : "Writing the review").catch(() => undefined);
+
+/** The local provider's exact counter (chat template + tokenizer), when it has one. */
+function counterFor(ctx: Ctx): TokenCounter | undefined {
+  const p = ctx.providers.local?.provider as { countTokens?: (s: string, m: Message[]) => Promise<number> } | undefined;
+  return p?.countTokens ? (s, m) => (p.countTokens as (s: string, m: Message[]) => Promise<number>)(s, m) : undefined;
+}
+
 /**
- * Fit a local prompt into the local model's context window: drop the lowest-priority
- * references (phrases first, official band descriptors last) until prompt + reserved answer
- * space fits. Throws a clear error if even the official criteria cannot fit.
+ * Fit a local prompt into the local model's budget: the prompt must stay under
+ * LOCAL_AI_PROMPT_BUDGET_TOKENS and leave room for the answer in LOCAL_AI_CONTEXT_TOKENS.
+ * Only optional references are removed: duplicates first, then the lowest-priority and least
+ * relevant. The rubric, question, response and instructions are never cut; if they alone do
+ * not fit, this fails with a structured "context_overflow" error.
  */
-export function fitLocal<T extends { references: { local: Hit[] } }>(
+export async function fitLocal<T extends { references: { local: Hit[] } }>(
   config: AIConfig,
   context: T,
   maxOutputTokens: number,
   build: (c: T) => { system: string; messages: Message[] },
   schema: unknown,
+  counter?: TokenCounter,
 ) {
-  const budget = config.LOCAL_AI_CONTEXT_TOKENS - maxOutputTokens - 256;
-  const size = (c: T) => {
+  const budget = Math.min(config.LOCAL_AI_PROMPT_BUDGET_TOKENS, config.LOCAL_AI_CONTEXT_TOKENS - maxOutputTokens - 512);
+  const count = async (c: T) => {
     const m = build(c);
-    return estimateTokens(m.system + JSON.stringify(m.messages) + JSON.stringify(schema));
+    // The JSON schema is enforced as a grammar by llama.cpp, not added to the prompt; the
+    // estimate includes it anyway to stay on the safe side.
+    if (counter) return { tokens: await counter(m.system, m.messages), exact: true };
+    return { tokens: estimateTokens(m.system + JSON.stringify(m.messages) + JSON.stringify(schema)), exact: false };
   };
-  const ordered = [...context.references.local].sort((a, b) => (KEEP_ORDER[a.kind] ?? 9) - (KEEP_ORDER[b.kind] ?? 9));
-  let refs = ordered;
-  let current = { ...context, references: { ...context.references, local: refs } };
-  while (size(current) > budget && refs.length) {
-    if (refs.at(-1)?.kind === "band_descriptor") break;
-    refs = refs.slice(0, -1);
-    current = { ...context, references: { ...context.references, local: refs } };
+  // 1. Duplicates (same record and text) never help.
+  const seen = new Set<string>();
+  const unique = context.references.local.filter((h) => {
+    const key = `${h.record}\u0000${h.content}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  // 2. Keep order: priority by kind, then relevance.
+  let refs = [...unique].sort((a, b) => (KEEP_ORDER[a.kind] ?? 9) - (KEEP_ORDER[b.kind] ?? 9) || b.score - a.score);
+  const withRefs = (r: Hit[]) => ({ ...context, references: { ...context.references, local: r } });
+  let measured = await count(withRefs(refs));
+  while (measured.tokens > budget && refs.length) {
+    // Drop enough of the least important references at once, then measure exactly again.
+    const over = measured.tokens - budget;
+    let freed = 0;
+    while (refs.length && freed < over) {
+      freed += estimateTokens(refs[refs.length - 1].content) * 0.9;
+      refs = refs.slice(0, -1);
+    }
+    measured = await count(withRefs(refs));
   }
-  const tokens = size(current);
-  if (tokens > budget) throw new ProviderError("local", "bad_request", `Prompt needs about ${tokens} tokens; the local model has room for ${budget}`);
+  if (measured.tokens > budget)
+    throw new ProviderError("local", "bad_request", `context_overflow: the official rubric, question and response need ${measured.tokens} prompt tokens; the local model allows ${budget}`);
   const dropped = context.references.local.length - refs.length;
-  if (dropped) log.info({ event: "local-references-trimmed", kept: refs.length, dropped, estimatedTokens: tokens, budget });
-  return { ...build(current), referencesUsed: refs.length, estimatedTokens: tokens };
+  if (dropped) log.info({ event: "local-references-trimmed", kept: refs.length, dropped, promptTokens: measured.tokens, budget, exact: measured.exact });
+  return { ...build(withRefs(refs)), referencesUsed: refs.length, promptTokens: measured.tokens, exactCount: measured.exact, budget };
 }
 
 async function completedOutputs<T>(jobId: string, prefix: string) {
@@ -168,9 +204,14 @@ export function writingExecutors(ctx: Ctx): Record<"review" | "cross" | "consoli
       const s = settings(which, ctx.config);
       const { system, messages } =
         which === "local"
-          ? fitLocal(ctx.config, context, s.maxOutputTokens, (c) => reviewMessages(c, "local"), jsonSchemaOf(writingReview))
+          ? await fitLocal(ctx.config, context, s.maxOutputTokens, (c) => reviewMessages(c, "local"), jsonSchemaOf(writingReview), counterFor(ctx))
           : reviewMessages(context, which, visual ?? undefined);
-      const result = await generateStructured(providerFor(ctx, which, "assessment", job), { purpose: "assessment", system, messages, signal, ...s }, writingReview, ctx.config.AI_MAX_REPAIR_ATTEMPTS);
+      const result = await generateStructured(
+        providerFor(ctx, which, "assessment", job),
+        { purpose: "assessment", system, messages, signal, ...s, ...(which === "local" ? { onStage: stageEvents(job.id, run.role) } : {}) },
+        writingReview,
+        ctx.config.AI_MAX_REPAIR_ATTEMPTS,
+      );
       const validated = validateReview(context, result.value);
       return { output: validated, model: result.model, modelVersion: result.modelVersion, usage: { ...result.usage, repairs: result.repairs, sawVisual: Boolean(visual) } };
     },
@@ -182,7 +223,7 @@ export function writingExecutors(ctx: Ctx): Record<"review" | "cross" | "consoli
       const d = writingDisagreement(reviews as Record<ReviewProvider, ValidatedReview>, ctx.config.AI_DISAGREEMENT_THRESHOLD);
       const s = settings(which, ctx.config);
       const build = (c: WritingContext) => crossReviewMessages(c, reviews[which] as ValidatedReview, reviews[other] as ValidatedReview, d.reasons);
-      const { system, messages } = which === "local" ? fitLocal(ctx.config, context, 2_500, build, jsonSchemaOf(crossReview)) : build(context);
+      const { system, messages } = which === "local" ? await fitLocal(ctx.config, context, 2_500, build, jsonSchemaOf(crossReview), counterFor(ctx)) : build(context);
       const result = await generateStructured(providerFor(ctx, which, "cross_review", job), { purpose: "cross_review", system, messages, signal, model: s.model, maxOutputTokens: which === "local" ? 2_500 : 4_000 }, crossReview, ctx.config.AI_MAX_REPAIR_ATTEMPTS);
       const value: CrossReview = {
         ...result.value,
@@ -198,7 +239,7 @@ export function writingExecutors(ctx: Ctx): Record<"review" | "cross" | "consoli
       const finals = Object.fromEntries(Object.entries(crosses).map(([p, c]) => [p, Object.fromEntries((c as CrossReview).criteria.map((x) => [x.criterion, x.band]))]));
       // Consolidation may only send cloud-eligible material to Gemini: reviews and the learner's own text qualify.
       const build = (c: WritingContext) => consolidationMessages(c, reviews, crosses);
-      const { system, messages } = which === "local" ? fitLocal(ctx.config, context, 3_000, build, jsonSchemaOf(consolidation)) : build(context);
+      const { system, messages } = which === "local" ? await fitLocal(ctx.config, context, 3_000, build, jsonSchemaOf(consolidation), counterFor(ctx)) : build(context);
       const result = await generateStructured(
         providerFor(ctx, which, "consolidation", job),
         { purpose: "consolidation", system, messages, signal, model: which === "gemini" ? ctx.config.GEMINI_RECONCILIATION_MODEL : ctx.config.LOCAL_AI_MODEL, maxOutputTokens: which === "gemini" ? 8_000 : 3_000 },
@@ -312,8 +353,8 @@ function speakingExecutors(ctx: Ctx): Record<"review" | "cross" | "consolidate",
       }
       const t = await ensureTranscript(ctx.config, context.recordingId);
       const withText = { ...context, transcript: t.transcript, measurements: t.measurements };
-      const { system, messages } = fitLocal(ctx.config, withText, 2_500, (c) => speakingMessages(c, "local"), jsonSchemaOf(speakingReview));
-      const r = await generateStructured(providerFor(ctx, "local", "assessment", job), { purpose: "assessment", system, messages, signal, model: ctx.config.LOCAL_AI_MODEL, maxOutputTokens: 2_500 }, speakingReview, ctx.config.AI_MAX_REPAIR_ATTEMPTS);
+      const { system, messages } = await fitLocal(ctx.config, withText, 2_500, (c) => speakingMessages(c, "local"), jsonSchemaOf(speakingReview), counterFor(ctx));
+      const r = await generateStructured(providerFor(ctx, "local", "assessment", job), { purpose: "assessment", system, messages, signal, model: ctx.config.LOCAL_AI_MODEL, maxOutputTokens: 2_500, onStage: stageEvents(job.id, run.role) }, speakingReview, ctx.config.AI_MAX_REPAIR_ATTEMPTS);
       return { output: validateSpeaking(withText, r.value, false), model: r.model, modelVersion: r.modelVersion, usage: r.usage };
     },
     async cross() {

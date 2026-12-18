@@ -26,7 +26,12 @@ function steps(a: AssessmentDetail) {
     const last = [...a.events].reverse().find((e) => e.stage === role);
     if (!r) return null;
     if (r.status === "retry_scheduled" || r.status === "unavailable" || r.status === "failed" || r.status === "skipped") return last?.detail ?? null;
-    if (r.status === "running") return r.attempts > 1 ? `Attempt ${r.attempts}` : "In progress";
+    if (r.status === "running") {
+      // Only stages the server observed: a local model load, then generation.
+      const stage = last && ["starting_model", "generating"].includes(last.status) ? last.detail : null;
+      const base = stage ?? "In progress";
+      return r.attempts > 1 ? `${base} (attempt ${r.attempts})` : base;
+    }
     if (r.status === "pending") return "Waiting for its turn";
     return null;
   };

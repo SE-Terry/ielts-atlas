@@ -146,6 +146,64 @@ describe("local OpenAI-compatible provider", () => {
     const strict = new OpenAICompatibleProvider({ baseUrl: `${f.url}/v1`, defaultModel: "qwen", timeoutMs: 500 });
     expect((await strict.generate(ask).catch((x) => x)).kind).toBe("timeout");
   });
+  async function scripted(handler: (res: import("node:http").ServerResponse) => void) {
+    const server = createServer(async (req, res) => {
+      for await (const _ of req) {
+      }
+      handler(res);
+    });
+    await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+    servers.push(server);
+    return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  }
+  const chunk = (c: unknown) => `data: ${JSON.stringify(c)}\n\n`;
+  it("stops a stream that goes silent mid-answer (inactivity deadline)", async () => {
+    const url = await scripted((res) => {
+      res.writeHead(200, { "content-type": "text/event-stream" });
+      res.write(chunk({ choices: [{ delta: { content: '{"a"' } }] }));
+      // ...then nothing.
+    });
+    const p = new OpenAICompatibleProvider({ baseUrl: `${url}/v1`, defaultModel: "qwen", timeoutMs: 10_000, deadlines: { idleMs: 300 } });
+    const e = await p.generate(ask).catch((x) => x);
+    expect(e.kind).toBe("timeout");
+    expect(e.message).toMatch(/stream_stalled.*stopped sending/);
+  });
+  it("waits longer for the first byte (model loading) than between tokens", async () => {
+    const url = await scripted((res) => {
+      setTimeout(() => {
+        res.writeHead(200, { "content-type": "text/event-stream" });
+        res.end(chunk({ choices: [{ delta: { content: "ok" }, finish_reason: "stop" }] }) + "data: [DONE]\n\n");
+      }, 700);
+    });
+    const p = new OpenAICompatibleProvider({ baseUrl: `${url}/v1`, defaultModel: "qwen", timeoutMs: 10_000, deadlines: { firstByteMs: 2000, idleMs: 300 } });
+    expect((await p.generate(ask)).text).toBe("ok");
+    const strict = new OpenAICompatibleProvider({ baseUrl: `${url}/v1`, defaultModel: "qwen", timeoutMs: 10_000, deadlines: { firstByteMs: 300 } });
+    expect((await strict.generate(ask).catch((x) => x)).message).toMatch(/did not start answering/);
+  });
+  it("treats a stream that ends without a finish reason as interrupted, not complete", async () => {
+    const url = await scripted((res) => {
+      res.writeHead(200, { "content-type": "text/event-stream" });
+      res.end(chunk({ choices: [{ delta: { content: '{"a":1' } }] }));
+    });
+    const p = new OpenAICompatibleProvider({ baseUrl: `${url}/v1`, defaultModel: "qwen", timeoutMs: 5000 });
+    const e = await p.generate(ask).catch((x) => x);
+    expect(e.kind).toBe("unavailable");
+    expect(e.retryable).toBe(true);
+    expect(e.message).toMatch(/stream_interrupted/);
+  });
+  it("cancels promptly when the worker aborts (lost lease, shutdown)", async () => {
+    const url = await scripted((res) => {
+      res.writeHead(200, { "content-type": "text/event-stream" });
+      res.write(chunk({ choices: [{ delta: { content: "x" } }] }));
+    });
+    const p = new OpenAICompatibleProvider({ baseUrl: `${url}/v1`, defaultModel: "qwen", timeoutMs: 10_000 });
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(), 200);
+    const t = Date.now();
+    const e = await p.generate({ ...ask, signal: controller.signal }).catch((x) => x);
+    expect(e.kind).toBe("cancelled");
+    expect(Date.now() - t).toBeLessThan(2000);
+  });
   it("refuses audio instead of pretending to hear it", async () => {
     const p = new OpenAICompatibleProvider({ baseUrl: "http://127.0.0.1:9/v1", defaultModel: "qwen", timeoutMs: 1000 });
     const e = await p

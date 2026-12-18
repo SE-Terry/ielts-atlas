@@ -8,9 +8,10 @@ import { GeminiProvider } from "../packages/ai/providers/gemini";
 import { aiConfig } from "../packages/ai/config";
 import { costUsd } from "../packages/ai/pricing";
 import { generateStructured } from "../packages/ai/structured";
-import { rubricChunks, search } from "../packages/ai/retrieval";
+import { search } from "../packages/ai/retrieval";
 import { reviewMessages, validateReview, writingReview, type WritingContext } from "../packages/ai/assessment/writing";
 import { pool } from "../packages/database";
+import { officialRubric, rubricRef, rubricText } from "../packages/ai/assessment/registry";
 import { fitLocal } from "../packages/ai/assessment/service";
 import { jsonSchemaOf } from "../packages/ai/structured";
 
@@ -26,14 +27,15 @@ However, I think the advantages of public transport outweight these problems. Ro
 In conclusion, while roads are still needed for rural communities and trade, governments should spend most of their transport budget on public transport because it reduces congestion and pollution and serves more citizens.`;
 const question = "Some people think governments should spend money on public transport rather than on building new roads. To what extent do you agree or disagree?";
 const cloudModel = model.startsWith("gemini");
-const refs = async (external: boolean) => [
-  ...(await rubricChunks("writing", "task2", external)),
-  ...(await search(`${question} ${essay.slice(0, 600)}`, { skill: "writing", task: "task2", kinds: ["examiner_script", "key_criteria", "phrase"], external }, 4)),
-];
+// Same optional references as the worker (prepareWriting): examples and key-criteria guides only.
+const refs = async (external: boolean) =>
+  search(`${question} ${essay.slice(0, 600)}`, { skill: "writing", task: "task2", module: "Academic", kinds: ["examiner_script", "key_criteria"], external }, 3);
 const local = cloudModel ? [] : await refs(false);
 const cloud = cloudModel ? await refs(true) : [];
+const rubric = await officialRubric({ skill: "writing", task: 2, module: "Academic" });
 const ctx: WritingContext = {
-  rubricVersion: "bench",
+  rubricVersion: rubric.id,
+  rubric: { ...rubricRef(rubric), text: rubricText(rubric) },
   promptVersion: "bench",
   task: { module: "Academic", task: 2 },
   question,
@@ -49,8 +51,9 @@ const provider = cloudModel
   ? new GeminiProvider({ apiKey: String(c.GEMINI_API_KEY), baseUrl: c.GEMINI_BASE_URL, apiRevision: c.GEMINI_API_REVISION, defaultModel: model, timeoutMs: c.GEMINI_TIMEOUT_MS, thinkingLevel: c.GEMINI_THINKING_LEVEL })
   : new OpenAICompatibleProvider({ baseUrl: "http://127.0.0.1:11434/v1", defaultModel: model, timeoutMs: 1_800_000, extraBody: extra ? JSON.parse(extra) : undefined });
 // The local path uses the worker's own context fitting (same budget and answer limit).
-const localMax = 3000;
-const fitted = cloudModel ? null : fitLocal(c, ctx, localMax, (x) => reviewMessages(x, "local"), jsonSchemaOf(writingReview));
+// Answer reservation: 3,000 without thinking; set BENCH_LOCAL_MAX higher when thinking is on.
+const localMax = Number(process.env.BENCH_LOCAL_MAX ?? 3000);
+const fitted = cloudModel ? null : await fitLocal(c, ctx, localMax, (x) => reviewMessages(x, "local"), jsonSchemaOf(writingReview), (s, m) => (provider as OpenAICompatibleProvider).countTokens(s, m));
 const { system, messages } = fitted ?? reviewMessages(ctx, "gemini");
 const start = performance.now();
 let record: Record<string, unknown>;
@@ -63,7 +66,7 @@ try {
 } catch (e) {
   record = { label, model, ok: false, ms: Math.round(performance.now() - start), error: String(e).slice(0, 300) };
 }
-appendFileSync(out, `${JSON.stringify({ at: new Date().toISOString(), referenceChunks: local.length, referencesUsed: fitted?.referencesUsed ?? cloud.length, estimatedPromptTokens: fitted?.estimatedTokens ?? null, ...record })}\n`);
+appendFileSync(out, `${JSON.stringify({ at: new Date().toISOString(), referenceChunks: local.length, referencesUsed: fitted?.referencesUsed ?? cloud.length, promptTokensCounted: fitted?.promptTokens ?? null, exactCount: fitted?.exactCount ?? null, ...record })}\n`);
 console.log(JSON.stringify(record));
 if (detail && process.env.BENCH_DETAIL) appendFileSync(process.env.BENCH_DETAIL, `${JSON.stringify({ label, model, review: detail })}\n`);
 await pool.end();

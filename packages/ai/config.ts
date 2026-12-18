@@ -38,7 +38,9 @@ export const aiConfigSchema = z.object({
   LOCAL_AI_FAST_MODEL: z.string().optional(),
   /** Extra JSON merged into local chat requests, e.g. {"chat_template_kwargs":{"enable_thinking":false}}. */
   /** Context window of the local model as configured in llama-swap (prompt + answer must fit). */
-  LOCAL_AI_CONTEXT_TOKENS: count(8192),
+  LOCAL_AI_CONTEXT_TOKENS: count(65536),
+  /** Prompt budget ("auto-compact" point): optional references are dropped above this many prompt tokens. */
+  LOCAL_AI_PROMPT_BUDGET_TOKENS: count(40000),
   LOCAL_AI_EXTRA_BODY: z
     .string()
     .optional()

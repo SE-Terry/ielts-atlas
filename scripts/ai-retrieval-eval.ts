@@ -5,7 +5,7 @@
 // Usage: DATABASE_URL=<db> node --env-file=.env --env-file-if-exists=.env.ai --import tsx scripts/ai-retrieval-eval.ts [out.json]
 import { writeFileSync } from "node:fs";
 import { aiConfig, embeddingOptions } from "../packages/ai";
-import { search, useEmbeddings } from "../packages/ai/retrieval";
+import { type Profile, search, searchProfile, useEmbeddings } from "../packages/ai/retrieval";
 import { pool, rows, sql } from "../packages/database";
 
 type Case = { q: string; criterion?: string; words?: string[]; skill?: string };
@@ -47,13 +47,22 @@ async function judge(ids: string[], c: Case) {
   });
 }
 
-async function run(label: string) {
+type Mode = "keyword" | "hybrid" | "profile:assessment_feedback" | "profile:general_tutor" | "profile:vocabulary";
+async function run(label: Mode) {
   const per: { q: string; p5: number; hit: boolean; ms: number; top: string[] }[] = [];
   for (const c of cases) {
     const t = performance.now();
-    const hits = c.criterion
-      ? await search(c.q, { skill: c.skill, kinds: [...writing], external: false }, 5)
-      : await search(c.q, { kinds: ["dictionary_sense"], external: false }, 5, 1);
+    const base = c.criterion ? { skill: c.skill, kinds: [...writing], external: false } : { kinds: ["dictionary_sense" as const], external: false };
+    const per1 = c.criterion ? 2 : 1;
+    let hits: Awaited<ReturnType<typeof search>>;
+    if (label === "keyword") hits = await search(c.q, base, 5, per1, { weights: { keyword: 1, meaning: 0 } });
+    else if (label === "hybrid") hits = await search(c.q, base, 5, per1);
+    else {
+      const profile = label.split(":")[1] as Profile;
+      // Criterion questions go to the guidance profiles; word questions to the vocabulary profile.
+      const which: Profile = c.words ? "vocabulary" : profile === "vocabulary" ? "general_tutor" : profile;
+      hits = await searchProfile(which, c.q, { skill: c.skill, external: which === "general_tutor" }, 5);
+    }
     const ms = Math.round(performance.now() - t);
     const rel = await judge(hits.map((h) => h.id), c);
     per.push({ q: c.q, p5: rel.filter(Boolean).length / 5, hit: rel.some(Boolean), ms, top: hits.slice(0, 3).map((h) => h.title.slice(0, 40)) });
@@ -71,15 +80,16 @@ async function run(label: string) {
   return { summary, per };
 }
 
-useEmbeddings(null);
-const keyword = await run("keyword");
 const options = embeddingOptions({ ...aiConfig(), EMBEDDINGS_ENABLED: true });
 useEmbeddings(options);
 await search("warm up", { external: false }, 1); // load the vector index once
-const hybrid = await run("hybrid");
-const result = { at: new Date().toISOString(), cases: cases.length, keyword, hybrid };
-console.log(JSON.stringify({ keyword: keyword.summary, hybrid: hybrid.summary }, null, 1));
-for (let i = 0; i < cases.length; i++)
-  console.log(`${keyword.per[i].hit ? "+" : "-"}${hybrid.per[i].hit ? "+" : "-"} ${cases[i].q} | kw: ${keyword.per[i].top.join("; ")} | hy: ${hybrid.per[i].top.join("; ")}`);
+const [missing] = await rows<{ n: number }>(sql`select count(*)::int n from knowledge_chunks k where not exists (select 1 from knowledge_embeddings e where e.chunk_id = k.id)`);
+const modes: Mode[] = ["keyword", "hybrid", "profile:assessment_feedback", "profile:general_tutor"];
+const results: Record<string, Awaited<ReturnType<typeof run>>> = {};
+for (const m of modes) results[m] = await run(m);
+const result = { at: new Date().toISOString(), cases: cases.length, chunksWithoutVectors: missing.n, results };
+console.log("chunks without vectors:", missing.n);
+console.table(Object.fromEntries(modes.map((m) => [m, results[m].summary])));
+for (let i = 0; i < cases.length; i++) console.log(modes.map((m) => (results[m].per[i].hit ? "+" : "-")).join(""), cases[i].q, "|", results["profile:general_tutor"].per[i].top.join("; "));
 if (process.argv[2]) writeFileSync(process.argv[2], JSON.stringify(result, null, 1));
 await pool.end();

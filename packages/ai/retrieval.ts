@@ -325,21 +325,35 @@ export function useEmbeddings(options: EmbeddingOptions | null) {
  * reciprocal rank fusion, so neither score scale dominates. Without embeddings, or if the
  * embedding service is down, this is keyword search alone.
  */
-export async function search(query: string, filters: SearchFilters, limit = 6, perRecord = 2): Promise<Hit[]> {
-  if (!semantic) return lexical(query, filters, limit, perRecord);
+export type SearchOptions = {
+  /** Weights of the keyword and meaning rankings in the fusion (default 1 and 1). */
+  weights?: { keyword: number; meaning: number };
+  /** Meaning matches below this cosine similarity are ignored (default: none). */
+  minSimilarity?: number;
+  /** Source records never to return (e.g. a calibration script and its published score). */
+  excludeRecords?: string[];
+};
+
+export async function search(query: string, filters: SearchFilters, limit = 6, perRecord = 2, options: SearchOptions = {}): Promise<Hit[]> {
+  const excluded = new Set(options.excludeRecords ?? []);
+  const keep = (h: { record: string }) => !excluded.has(h.record);
+  if (!semantic || options.weights?.meaning === 0) return (await lexical(query, filters, limit + excluded.size * perRecord, perRecord)).filter(keep).slice(0, limit);
   const wide = Math.max(limit * 4, 20);
-  const [words, meaning] = await Promise.all([
+  const [allWords, rawMeaning] = await Promise.all([
     lexical(query, filters, wide, perRecord),
     nearest(semantic, query, filters, wide, perRecord).catch((e) => {
       log.warn({ event: "embedding-search-failed", reason: e instanceof Error ? e.message : String(e) });
       return null;
     }),
   ]);
-  if (!meaning) return words.slice(0, limit);
+  const words = allWords.filter(keep);
+  if (!rawMeaning) return words.slice(0, limit);
+  const meaning = rawMeaning.filter((m) => m.similarity >= (options.minSimilarity ?? -1));
+  const w = options.weights ?? { keyword: 1, meaning: 1 };
   const K = 60;
   const fused = new Map<string, number>();
-  for (const [i, h] of words.entries()) fused.set(h.id, (fused.get(h.id) ?? 0) + 1 / (K + i + 1));
-  for (const [i, m] of meaning.entries()) fused.set(m.id, (fused.get(m.id) ?? 0) + 1 / (K + i + 1));
+  for (const [i, h] of words.entries()) fused.set(h.id, (fused.get(h.id) ?? 0) + w.keyword / (K + i + 1));
+  for (const [i, m] of meaning.entries()) fused.set(m.id, (fused.get(m.id) ?? 0) + w.meaning / (K + i + 1));
   const missing = meaning.map((m) => m.id).filter((id) => !words.some((h) => h.id === id));
   const extra = missing.length
     ? (
@@ -353,7 +367,7 @@ export async function search(query: string, filters: SearchFilters, limit = 6, p
   const out: Hit[] = [];
   for (const [id, score] of [...fused].sort((a, b) => b[1] - a[1])) {
     const h = byId.get(id);
-    if (!h || (filters.external && h.localOnly)) continue;
+    if (!h || (filters.external && h.localOnly) || !keep(h)) continue;
     const n = perRec.get(h.record) ?? 0;
     if (n >= perRecord) continue;
     perRec.set(h.record, n + 1);
@@ -361,6 +375,42 @@ export async function search(query: string, filters: SearchFilters, limit = 6, p
     if (out.length >= limit) break;
   }
   return out;
+}
+
+/**
+ * Retrieval profiles: each kind of request gets its own sources, filters and ranking.
+ * The official rubric is not a profile: it comes from the registry (assessment/registry.ts).
+ * Settings chosen from the evaluation in reports/phase5-retrieval-evaluation.md.
+ */
+export type Profile = "assessment_examples" | "assessment_feedback" | "vocabulary" | "general_tutor";
+type ProfileScope = { skill?: string; task?: string; module?: string; criteria?: string[]; external: boolean; excludeRecords?: string[] };
+export const PROFILES: Record<Profile, (scope: ProfileScope) => { filters: SearchFilters; perRecord: number; options: SearchOptions }> = {
+  // Examiner-marked samples for the same skill and task; never the script being calibrated.
+  assessment_examples: (s) => ({
+    filters: { skill: s.skill, task: s.task, module: s.module, kinds: ["examiner_script"], external: s.external },
+    perRecord: 1,
+    options: { weights: { keyword: 1, meaning: 1 }, minSimilarity: 0.45, excludeRecords: s.excludeRecords },
+  }),
+  // Official guidance only (no phrase bank, no dictionary, and no descriptors: assessments
+  // already carry the full rubric from the registry); meaning matches must be close.
+  assessment_feedback: (s) => ({
+    filters: { skill: s.skill, task: s.task, criteria: s.criteria, kinds: ["key_criteria", "scoring_guide", "teaching_guide"], external: s.external },
+    perRecord: 2,
+    options: { weights: { keyword: 1.5, meaning: 1 }, minSimilarity: 0.5, excludeRecords: s.excludeRecords },
+  }),
+  // Words by meaning: the embedding ranking leads.
+  vocabulary: (s) => ({ filters: { kinds: ["dictionary_sense"], external: s.external }, perRecord: 1, options: { weights: { keyword: 1, meaning: 2 } } }),
+  // Broad, one chunk per source record for diversity; phrases only for local requests.
+  general_tutor: (s) => ({
+    filters: { skill: s.skill, kinds: s.external ? ["band_descriptor", "key_criteria", "scoring_guide", "teaching_guide", "examiner_script", "dictionary_sense"] : undefined, external: s.external },
+    perRecord: 1,
+    options: { weights: { keyword: 1, meaning: 1 }, minSimilarity: 0.4, excludeRecords: s.excludeRecords },
+  }),
+};
+
+export function searchProfile(profile: Profile, query: string, scope: ProfileScope, limit = 5) {
+  const p = PROFILES[profile](scope);
+  return search(query, p.filters, limit, p.perRecord, p.options);
 }
 
 async function lexical(query: string, filters: SearchFilters, limit: number, perRecord: number): Promise<Hit[]> {

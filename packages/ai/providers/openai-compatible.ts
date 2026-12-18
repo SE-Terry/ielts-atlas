@@ -24,6 +24,10 @@ export class OpenAICompatibleProvider implements AIProvider {
       timeoutMs: number;
       imageModels?: string[];
       extraBody?: Record<string, unknown>;
+      /** Deadline for a token count, which may include a cold model load (measured 339 s). */
+      countTimeoutMs?: number;
+      /** Deadlines for one generation; see streamChat. */
+      deadlines?: Partial<Deadlines>;
     },
   ) {}
 
@@ -70,6 +74,42 @@ export class OpenAICompatibleProvider implements AIProvider {
     return data.data.map((m) => ({ id: m.id, loaded: loaded.includes(m.id) }));
   }
 
+  /**
+   * Exact prompt size: the model's own chat template (/apply-template) and tokenizer
+   * (/tokenize), reached through llama-swap's /upstream/<model>/ path. Loads the model if it
+   * is not loaded (it is about to be needed anyway), so the timeout covers a cold start.
+   */
+  async countTokens(system: string, messages: GenerateRequest["messages"], model = this.defaultModel): Promise<number> {
+    const base = `${this.root()}/upstream/${encodeURIComponent(model)}`;
+    const text = (parts: GenerateRequest["messages"][number]["parts"]) =>
+      parts.map((p) => {
+        if (p.kind === "text") return p.text;
+        throw new ProviderError(this.id, "unsupported", `${model} cannot take ${p.kind} input`);
+      }).join("");
+    const signal = AbortSignal.timeout(this.options.countTimeoutMs ?? 900_000);
+    const post = async (path: string, body: unknown) => {
+      const res = await fetch(`${base}${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal });
+      if (!res.ok) throw new ProviderError(this.id, res.status >= 500 ? "unavailable" : "bad_request", `${path} returned HTTP ${res.status}`);
+      return res.json();
+    };
+    const kwargs = (this.options.extraBody as { chat_template_kwargs?: unknown } | undefined)?.chat_template_kwargs;
+    const { prompt } = (await post("/apply-template", {
+      messages: [{ role: "system", content: system }, ...messages.map((m) => ({ role: m.role, content: text(m.parts) }))],
+      ...(kwargs ? { chat_template_kwargs: kwargs } : {}),
+    })) as { prompt: string };
+    const { tokens } = (await post("/tokenize", { content: prompt, add_special: false, parse_special: true })) as { tokens: unknown[] };
+    return tokens.length;
+  }
+
+  /** Whether llama-swap reports the model as loaded; unknown counts as not loaded. */
+  async isLoaded(model = this.defaultModel) {
+    try {
+      return (await this.listModels()).some((m) => m.id === model && m.loaded);
+    } catch {
+      return false;
+    }
+  }
+
   async generate(request: GenerateRequest): Promise<GenerateResult> {
     const model = request.model ?? this.defaultModel;
     const caps = this.capabilities(model);
@@ -96,7 +136,8 @@ export class OpenAICompatibleProvider implements AIProvider {
     const signal = request.signal ? AbortSignal.any([request.signal, timeout]) : timeout;
     const start = performance.now();
     try {
-      const r = await streamChat(`${this.options.baseUrl}/chat/completions`, body, signal);
+      if (request.onStage && !(await this.isLoaded(model))) request.onStage("starting_model");
+      const r = await streamChat(`${this.options.baseUrl}/chat/completions`, body, signal, { ...DEADLINES, ...this.options.deadlines }, () => request.onStage?.("generating"));
       return {
         text: r.text,
         model,
@@ -121,7 +162,22 @@ export class OpenAICompatibleProvider implements AIProvider {
  * model (about 5 minutes cold) or, without streaming, until generation ends. The only limit
  * here is the caller's signal. Reasoning tokens (delta.reasoning_content) are not returned.
  */
-function streamChat(url: string, body: unknown, signal: AbortSignal) {
+export type Deadlines = {
+  /** TCP connection to llama-swap (loopback). */
+  connectMs: number;
+  /** Request sent to first streamed byte: covers a cold model load and processing the prompt. */
+  firstByteMs: number;
+  /** Silence between streamed chunks once generation has started. */
+  idleMs: number;
+};
+/**
+ * Measured 2026-12-17/18: cold load 339 s (134 s with the files cached); prompt processing at
+ * a few hundred tokens/s for up to 40k tokens; tokens then arrive several times a second.
+ * The caller's signal carries the overall deadline (LOCAL_AI_TIMEOUT_MS).
+ */
+export const DEADLINES: Deadlines = { connectMs: 10_000, firstByteMs: 900_000, idleMs: 120_000 };
+
+function streamChat(url: string, body: unknown, signal: AbortSignal, deadlines: Deadlines = DEADLINES, onFirstByte?: () => void) {
   return new Promise<{ text: string; model: string | null; id: string | null; finishReason: string | null; promptTokens: number; completionTokens: number }>(
     (resolve, reject) => {
       const payload = Buffer.from(JSON.stringify(body));
@@ -130,8 +186,35 @@ function streamChat(url: string, body: unknown, signal: AbortSignal) {
         headers: { "content-type": "application/json", "content-length": payload.length, accept: "text/event-stream" },
         signal,
       });
-      req.on("error", reject);
+      let timer: NodeJS.Timeout | undefined;
+      const arm = (ms: number, kind: "unavailable" | "timeout", message: string) => {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          req.destroy();
+          reject(new ProviderError("local", kind, message, { outcomeUnknown: kind === "timeout" }));
+        }, ms);
+      };
+      const done = () => clearTimeout(timer);
+      arm(deadlines.connectMs, "unavailable", "Could not connect to the local model server");
+      req.on("socket", (sock) => {
+        const started = () => arm(deadlines.firstByteMs, "timeout", "stream_stalled: the local model did not start answering in time");
+        if (sock.connecting) sock.once("connect", started);
+        else started();
+      });
+      req.on("error", (e) => {
+        done();
+        reject(e);
+      });
+      req.on("close", done);
+      let first = true;
       req.on("response", (res) => {
+        res.on("data", () => {
+          if (first) {
+            first = false;
+            onFirstByte?.();
+          }
+          arm(deadlines.idleMs, "timeout", "stream_stalled: the local model stopped sending output");
+        });
         res.setEncoding("utf8");
         if ((res.statusCode ?? 500) >= 400) {
           let detail = "";
@@ -189,14 +272,20 @@ function streamChat(url: string, body: unknown, signal: AbortSignal) {
           }
         });
         res.on("end", () => {
+          done();
           try {
             handle(buffer.trim());
+            // A stream that ends without a finish reason was cut off, not completed.
+            if (!out.finishReason) throw new ProviderError("local", "unavailable", "stream_interrupted: the local model's output ended without finishing");
             resolve(out);
           } catch (e) {
             reject(e);
           }
         });
-        res.on("error", reject);
+        res.on("error", (e) => {
+          done();
+          reject(e);
+        });
       });
       req.end(payload);
     },
