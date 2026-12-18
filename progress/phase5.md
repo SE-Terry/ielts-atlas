@@ -57,3 +57,14 @@ Machine-specific facts (paths, model files, hostnames, measurements) live in the
 - Retrieval eval: hybrid hit@5 0.83 vs keyword 0.78; precision@5 0.52 vs 0.60 (reports/phase5-retrieval-evaluation.md).
 - Bugs found by the real local runs and fixed: fetch's 300 s header timeout (now node:http streaming); prompts over the 8k context (now fitted, clear error).
 - BLOCKER for the real local reviewer: official band descriptors are a garbled, column-interleaved PDF extraction (~16k chars for Task 2) — too big for 8k context and poor input for both models. Next: re-extract them faithfully as per-band, per-criterion text.
+
+### 2026-12-18 (continuation brief)
+- A: rubric registry (layout-aware extraction, 26/26 checks, migration 006).
+- B: llama-swap qwen4-35b-a3b 8k -> 65,536 (owner), n-cpu-moe 20; exact token counting, 40k budget, stream deadlines; thinking off.
+- C: first real dual Writing job via the worker: 275 s, band 7, $0.065; graded disagreement policy.
+- D: calibration on 16 held-out scripts: MAE 0.94 (Gemini) / 0.73 (local); about -2 bands at published 8-8.5; notice added.
+- E: Speaking real smoke test: 445 s, pronunciation only from audio.
+- F: tutor (async), vocabulary enrichment (3/3 trial; schema bug fixed).
+- G: Impeccable audit 15/20, fixes; UI UX Pro Max live-region fixes.
+- H: backups extended and restore verified; migration rehearsal on today's dump; activation procedure; reports.
+- Waiting on the owner: production activation, DESIGN.md band-estimate rule, context/speed trade-off, llama-swap binding.
