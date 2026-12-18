@@ -234,3 +234,21 @@ describe("disagreement policy", () => {
     expect(d.reasons.join(" ")).toMatch(/contradictory corrections/);
   });
 });
+
+describe("calibration notice", () => {
+  it("adds the conservative-estimate notice only at 6.5 and above", async () => {
+    const { buildReport, validateReview } = await import("../assessment/writing");
+    const make = (b: number) =>
+      validateReview(ctx, {
+        criteria: ["task_response", "coherence_cohesion", "lexical_resource", "grammatical_range_accuracy"].map((criterion) => ({ criterion, band: b, rationale: "r", evidence: [], strengths: [], weaknesses: [] })),
+        annotations: [],
+        priorities: ["p"],
+        summary: "s",
+        limitations: [],
+      } as never);
+    const cons = (b: number) => ({ criteria: ["task_response", "coherence_cohesion", "lexical_resource", "grammatical_range_accuracy"].map((criterion) => ({ criterion, band: b, agreement: "agreed" as const, basis: "b" })), summary: "s", priorities: ["p"], annotationQuotes: [], disagreements: [], limitations: [] });
+    const notice = /often lower than the examiners/;
+    expect(buildReport(ctx, { gemini: make(7), local: make(7) }, {}, cons(7), []).limitations.join(" ")).toMatch(notice);
+    expect(buildReport(ctx, { gemini: make(5), local: make(5) }, {}, cons(5), []).limitations.join(" ")).not.toMatch(notice);
+  });
+});

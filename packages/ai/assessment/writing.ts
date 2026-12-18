@@ -390,6 +390,11 @@ export function buildReport(
       ...c.limitations,
       ...ctx.referenceDifferences,
       ...(providers.length === 1 ? ["Only one AI reviewer completed this assessment, so it is not a dual review."] : []),
+      // Calibration 2026-12-18 (16 examiner-marked scripts): estimates were close at lower bands
+      // but on average about 2 bands below examiners for scripts marked 8 or higher.
+      ...(band >= 6.5
+        ? ["In testing against examiner-marked scripts, AI estimates at this level were often lower than the examiners' bands. Treat this estimate as conservative."]
+        : []),
     ],
     references: usedReferences.map((h) => ({ title: h.title, source: h.source, locator: h.locator, origin: h.origin })),
     reviewers: providers,
