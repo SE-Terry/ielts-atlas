@@ -155,10 +155,13 @@ const compact = (r: WritingReview) => ({
   annotations: r.annotations.map((a) => ({ category: a.category, quote: a.quote, suggestion: a.suggestion })),
 });
 
-export function crossReviewMessages(ctx: WritingContext, own: WritingReview, other: WritingReview, reasons: string[]): { system: string; messages: Message[] } {
+export function crossReviewMessages(ctx: WritingContext, own: WritingReview, other: WritingReview, reasons: string[], disputed: string[] = []): { system: string; messages: Message[] } {
+  const focus = disputed.length
+    ? `Re-examine ONLY these criteria: ${disputed.map((c) => CRITERION_NAMES[c] ?? c).join(", ")}. For every other criterion return your original band unchanged (changed: false).`
+    : "Re-examine each criterion.";
   const text = `Two independent examiners assessed the same response. You wrote REVIEW A; another examiner wrote REVIEW B.
 They disagree: ${reasons.join(" ")}
-Re-read the response and the criteria. For each criterion, keep or change your band and justify it with exact quotes from the response. You may be persuaded by evidence; do not change your view only to agree. List any of REVIEW B's annotations that you think are wrong.
+${focus} Keep or change your band and justify it with exact quotes from the response. You may be persuaded by evidence; do not change your view only to agree. List any of REVIEW B's annotations that you think are wrong.
 
 QUESTION (data):
 <<<
@@ -269,16 +272,54 @@ export function validateReview(ctx: WritingContext, review: WritingReview): Vali
 }
 
 /** Defaults from the brief (configurable): ≥ threshold on any criterion, or a large share of fabricated quotes. */
-export function writingDisagreement(reviews: Record<"gemini" | "local", ValidatedReview>, threshold: number) {
+export type DisagreementLevel = "none" | "minor" | "major" | "deep";
+
+/**
+ * AI orchestration policy (not an IELTS rule), thresholds configurable:
+ * - same band: no cross-review (evidence is still validated);
+ * - a difference below `threshold` (default 1.0, i.e. 0.5): consolidate without cross-review;
+ * - at least `threshold`: targeted cross-review of the disputed criteria only;
+ * - at least `deepThreshold` (default 1.5): cross-review, and the uncertainty stays visible;
+ * - contradictory corrections (one reviewer "corrects" text into what the other corrected
+ *   away from), or many invented quotes: cross-review whatever the bands.
+ */
+export function writingDisagreement(reviews: Record<"gemini" | "local", ValidatedReview>, threshold: number, deepThreshold = threshold + 0.5) {
   const reasons: string[] = [];
+  const criteria: string[] = [];
+  let level = "none" as DisagreementLevel;
+  const raise = (l: DisagreementLevel) => {
+    const order = ["none", "minor", "major", "deep"];
+    if (order.indexOf(l) > order.indexOf(level)) level = l;
+  };
   for (const c of reviews.gemini.criteria) {
     const other = reviews.local.criteria.find((x) => x.criterion === c.criterion);
-    if (other && Math.abs(other.band - c.band) >= threshold)
-      reasons.push(`${CRITERION_NAMES[c.criterion]}: ${c.band} vs ${other.band}.`);
+    if (!other) continue;
+    const diff = Math.abs(other.band - c.band);
+    if (diff === 0) continue;
+    if (diff < threshold) {
+      raise("minor");
+      continue;
+    }
+    raise(diff >= deepThreshold ? "deep" : "major");
+    criteria.push(c.criterion);
+    reasons.push(`${CRITERION_NAMES[c.criterion]}: ${c.band} vs ${other.band}.`);
   }
+  // Contradictory corrections: A changes X to Y while B changes Y (or text containing it) to X.
+  const norm = (t: string) => t.toLowerCase().replace(/\s+/g, " ").trim();
+  for (const a of reviews.gemini.annotations)
+    for (const b of reviews.local.annotations) {
+      const overlap = a.start < b.end && b.start < a.end;
+      if (overlap && norm(a.suggestion) && norm(b.suggestion) && norm(a.suggestion) !== norm(b.suggestion) && (norm(b.suggestion).includes(norm(a.quote)) || norm(a.suggestion).includes(norm(b.quote))) && norm(a.quote) !== norm(b.quote)) {
+        raise("major");
+        reasons.push(`The reviewers give contradictory corrections for "${a.quote.slice(0, 60)}".`);
+      }
+    }
   for (const [p, r] of Object.entries(reviews))
-    if (r.rejectedQuotes.length >= 3) reasons.push(`The ${p} review quoted text that is not in the response ${r.rejectedQuotes.length} times.`);
-  return { crossReview: reasons.length > 0, reasons };
+    if (r.rejectedQuotes.length >= 3) {
+      raise("major");
+      reasons.push(`The ${p} review quoted text that is not in the response ${r.rejectedQuotes.length} times.`);
+    }
+  return { crossReview: level === "major" || level === "deep", level, criteria, reasons };
 }
 
 export type WritingReport = {

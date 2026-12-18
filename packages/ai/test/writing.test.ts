@@ -199,3 +199,38 @@ describe("word count rules", () => {
     expect(v.estimatedTaskBand).toBe(1);
   });
 });
+
+describe("disagreement policy", () => {
+  const crits = ["task_response", "coherence_cohesion", "lexical_resource", "grammatical_range_accuracy"];
+  const review = (bands: number[], annotations: { quote: string; suggestion: string; start: number; end: number }[] = []) =>
+    ({
+      criteria: crits.map((criterion, i) => ({ criterion, band: bands[i], rationale: "r", evidence: [], strengths: [], weaknesses: [] })),
+      annotations: annotations.map((a) => ({ ...a, category: "grammar", explanation: "e", severity: "minor" })),
+      priorities: ["p"],
+      summary: "s",
+      limitations: [],
+      estimatedTaskBand: 6,
+      bandAverage: 6,
+      rejectedQuotes: [],
+    }) as never;
+
+  it("grades the difference: none, minor (0.5), major (1.0, targeted), deep (1.5+)", async () => {
+    const { writingDisagreement } = await import("../assessment/writing");
+    expect(writingDisagreement({ gemini: review([6, 6, 6, 6]), local: review([6, 6, 6, 6]) }, 1)).toMatchObject({ level: "none", crossReview: false });
+    expect(writingDisagreement({ gemini: review([6, 6, 6, 6]), local: review([6.5, 6, 6, 6]) }, 1)).toMatchObject({ level: "minor", crossReview: false, criteria: [] });
+    const major = writingDisagreement({ gemini: review([6, 7, 6, 6]), local: review([6.5, 6, 6, 6]) }, 1);
+    expect(major).toMatchObject({ level: "major", crossReview: true, criteria: ["coherence_cohesion"] });
+    expect(writingDisagreement({ gemini: review([7.5, 6, 6, 6]), local: review([6, 6, 6, 6]) }, 1)).toMatchObject({ level: "deep", crossReview: true, criteria: ["task_response"] });
+  });
+
+  it("cross-reviews contradictory corrections even when the bands agree", async () => {
+    const { writingDisagreement } = await import("../assessment/writing");
+    const a = review([6, 6, 6, 6], [{ quote: "has few", suggestion: "have few", start: 10, end: 17 }]);
+    const b = review([6, 6, 6, 6], [{ quote: "areas often has few", suggestion: "areas often have few", start: 4, end: 23 }]);
+    const reversal = review([6, 6, 6, 6], [{ quote: "have few", suggestion: "has few", start: 10, end: 18 }]);
+    expect(writingDisagreement({ gemini: a, local: b }, 1).crossReview).toBe(false);
+    const d = writingDisagreement({ gemini: a, local: reversal }, 1);
+    expect(d.crossReview).toBe(true);
+    expect(d.reasons.join(" ")).toMatch(/contradictory corrections/);
+  });
+});

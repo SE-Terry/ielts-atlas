@@ -222,12 +222,18 @@ export function writingExecutors(ctx: Ctx): Record<"review" | "cross" | "consoli
       const reviews = await completedOutputs<ValidatedReview>(job.id, "review");
       const d = writingDisagreement(reviews as Record<ReviewProvider, ValidatedReview>, ctx.config.AI_DISAGREEMENT_THRESHOLD);
       const s = settings(which, ctx.config);
-      const build = (c: WritingContext) => crossReviewMessages(c, reviews[which] as ValidatedReview, reviews[other] as ValidatedReview, d.reasons);
+      const build = (c: WritingContext) => crossReviewMessages(c, reviews[which] as ValidatedReview, reviews[other] as ValidatedReview, d.reasons, d.criteria);
       const { system, messages } = which === "local" ? await fitLocal(ctx.config, context, 2_500, build, jsonSchemaOf(crossReview), counterFor(ctx)) : build(context);
       const result = await generateStructured(providerFor(ctx, which, "cross_review", job), { purpose: "cross_review", system, messages, signal, model: s.model, maxOutputTokens: which === "local" ? 2_500 : 4_000 }, crossReview, ctx.config.AI_MAX_REPAIR_ATTEMPTS);
+      // Targeted: criteria outside the dispute keep the reviewer's original band, whatever the model says.
+      const own = (reviews[which] as ValidatedReview).criteria;
       const value: CrossReview = {
         ...result.value,
-        criteria: result.value.criteria.map((c) => ({ ...c, evidence: c.evidence.filter((q) => locate(context.response, q)) })),
+        criteria: result.value.criteria.map((c) => {
+          const original = own.find((o) => o.criterion === c.criterion);
+          const locked = d.criteria.length > 0 && !d.criteria.includes(c.criterion) && original;
+          return { ...c, ...(locked ? { band: original.band, changed: false } : {}), evidence: c.evidence.filter((q) => locate(context.response, q)) };
+        }),
       };
       return { output: value, model: result.model, modelVersion: result.modelVersion, usage: result.usage };
     },
