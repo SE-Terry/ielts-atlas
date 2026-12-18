@@ -27,12 +27,13 @@ test("writing: request AI feedback, follow progress, read the dual review", asyn
   await expect(page).toHaveURL(/\/assessments\/[0-9a-f-]{36}$/);
   const url = page.url();
   // Either still in progress (message and stages) or already finished (scripted reviews are fast).
-  const progress = page.getByText("Response submitted successfully.");
+  const progress = page.getByText("Your response has been submitted successfully.");
   const ready = page.getByText("Estimated task band", { exact: true });
   await expect(progress.or(ready)).toBeVisible();
   if (await progress.isVisible()) {
-    await expect(page.getByText("The estimated assessment time is 5–15 minutes.")).toBeVisible();
-    await expect(page.getByText("You can safely leave this page, close your browser, or continue studying.", { exact: false })).toBeVisible();
+    await expect(page.getByText("Estimated assessment time: 5–15 minutes.")).toBeVisible();
+    await expect(page.getByText("You can continue studying or close this page. Your results will be available when you return.")).toBeVisible();
+    await expect(page.getByText("Assessments may take longer when the local AI model is starting", { exact: false })).toBeVisible();
     await expect(page.getByText("Google Gemini independent review")).toBeVisible();
     await expect(page.getByText("Local Qwen independent review")).toBeVisible();
     // Leaving and coming back does not lose the assessment.

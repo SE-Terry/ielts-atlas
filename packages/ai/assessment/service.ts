@@ -73,8 +73,11 @@ async function visualBytes(asset: string, page: number | null): Promise<{ mime: 
 }
 
 /** Assessment context, computed once per job and shared by both independent reviews. */
-export async function prepareWriting(job: Job, excludedRecords: string[] = []): Promise<WritingContext> {
+export async function prepareWriting(job: Job, excluded: string[] = []): Promise<WritingContext> {
   const rev = await revisionOf(job);
+  // Calibration jobs list the examiner-marked records they must not see (their own published
+  // score, and other scored scripts for the same question); learners never set this.
+  const excludedRecords = [...excluded, ...((rev.prompt as { excludeRecords?: string[] }).excludeRecords ?? [])];
   const task: WritingTask = { module: rev.prompt.module === "General Training" ? "General Training" : "Academic", task: rev.prompt.task === 1 ? 1 : 2 };
   const taskKey = task.task === 1 ? "task1" : "task2";
   const [policy] = await rows<{ cloud_eligible: boolean }>(sql`select cloud_eligible from ai_source_policy where source = ${rev.prompt.source}`);

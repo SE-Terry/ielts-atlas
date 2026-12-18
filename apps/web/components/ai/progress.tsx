@@ -87,19 +87,20 @@ export function AssessmentProgress({ assessment }: { assessment: AssessmentDetai
     <section aria-labelledby="progress-title" className="space-y-6">
       <div className="rounded-lg border border-label-edge/60 bg-desk-card px-5 py-4">
         <h2 id="progress-title" className="font-bold text-ink">
-          Response submitted successfully.
+          Your response has been submitted successfully.
         </h2>
         <p className="mt-2 max-w-prose text-ink">
           {dual
-            ? `Your response will be independently reviewed by two AI models using IELTS assessment criteria.`
-            : "Your response will be reviewed by the local AI model using IELTS assessment criteria."}
+            ? "Two independent AI reviewers will evaluate your answer using IELTS assessment criteria."
+            : "The local AI reviewer will evaluate your answer using IELTS assessment criteria."}
         </p>
         <p className="mt-2 max-w-prose text-ink">
-          The estimated assessment time is {min}–{max} minutes.
+          Estimated assessment time: {min}–{max} minutes.
         </p>
         <p className="mt-2 max-w-prose text-ink-muted">
-          You can safely leave this page, close your browser, or continue studying. We will notify you when your assessment is ready.
+          Assessments may take longer when the local AI model is starting, other submissions are queued, or additional review is required.
         </p>
+        <p className="mt-2 max-w-prose text-ink-muted">You can continue studying or close this page. Your results will be available when you return.</p>
         {overdue ? (
           <p className="mt-3 rounded-md bg-ochre-tint px-3 py-2 text-sm text-ink">
             This is taking longer than {max} minutes. It is still being processed{current ? `: ${current.label.toLowerCase()}${current.detail ? ` (${current.detail})` : ""}` : ""}. Your answer is saved.

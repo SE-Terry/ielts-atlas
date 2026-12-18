@@ -62,7 +62,7 @@ try {
   const r = await generateStructured(provider, { purpose: "benchmark", system, messages, maxOutputTokens: cloudModel ? 12_000 : localMax }, writingReview, 1);
   const v = validateReview(ctx, r.value);
   detail = v;
-  record = { label, model, ok: true, ms: Math.round(performance.now() - start), repairs: r.repairs, inputTokens: r.usage.inputTokens, outputTokens: r.usage.outputTokens, thoughtTokens: r.usage.thoughtTokens, costUsd: costUsd(r.model, r.usage), band: v.estimatedTaskBand, bands: v.criteria.map((c) => c.band), annotations: v.annotations.length, rejectedQuotes: v.rejectedQuotes.length };
+  record = { label, model, ok: true, ms: Math.round(performance.now() - start), repairs: r.repairs, inputTokens: r.usage.inputTokens, outputTokens: r.usage.outputTokens, thoughtTokens: r.usage.thoughtTokens, costUsd: costUsd(r.model, r.usage, { local: !cloudModel }), band: v.estimatedTaskBand, bands: v.criteria.map((c) => c.band), annotations: v.annotations.length, rejectedQuotes: v.rejectedQuotes.length };
 } catch (e) {
   record = { label, model, ok: false, ms: Math.round(performance.now() - start), error: String(e).slice(0, 300) };
 }
