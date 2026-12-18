@@ -84,6 +84,9 @@ beforeAll(async () => {
   other = await login("bob");
 }, 90000);
 afterAll(async () => {
+  // Background work (tutor answers, worker heartbeats) can still hold idle connections when the
+  // throwaway database is dropped; their "terminating connection" errors are expected here.
+  store?.pool.on("error", () => {});
   await app?.close();
   await store?.pool.end();
   await admin.query(`drop database if exists ${database}`);

@@ -34,6 +34,9 @@ beforeAll(async () => {
   session = p.id;
 }, 60_000);
 afterAll(async () => {
+  // Background work (tutor answers, worker heartbeats) can still hold idle connections when the
+  // throwaway database is dropped; their "terminating connection" errors are expected here.
+  store?.pool.on("error", () => {});
   await store?.pool.end();
   await admin.query(`drop database if exists ${database} with (force)`);
   await admin.end();
@@ -239,5 +242,28 @@ describe("assessment queue", () => {
     const id = await newJob();
     const [job] = await store.rows<{ revision_id: string }>(store.sql`select revision_id from assessment_jobs where id = ${id}`);
     await expect(store.rows(store.sql`update submission_revisions set response = 'changed' where id = ${job.revision_id}`)).rejects.toThrow();
+  });
+});
+
+describe("spending caps under concurrency", () => {
+  it("never lets parallel reservations pass the daily or monthly cap", async () => {
+    const { reserve, BudgetExceeded } = await import("../budget");
+    const { sql, rows } = store;
+    await rows(sql`delete from ai_usage`);
+    const daily = { ...cfg, AI_DAILY_BUDGET_USD: 2, AI_MONTHLY_BUDGET_USD: 20 };
+    // 20 concurrent calls of $0.30 against a $2 day: exactly 6 may pass ($1.80).
+    const results = await Promise.allSettled(
+      Array.from({ length: 20 }, () => reserve(daily, { provider: "gemini", model: "m", purpose: "assessment", estimatedUsd: 0.3 })),
+    );
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(6);
+    expect(results.filter((r) => r.status === "rejected").every((r) => (r as PromiseRejectedResult).reason instanceof BudgetExceeded)).toBe(true);
+    const [{ total }] = await rows<{ total: number }>(sql`select sum(reserved_usd)::float8 total from ai_usage where status = 'reserved'`);
+    expect(total).toBeLessThanOrEqual(2);
+    // The monthly cap applies the same way.
+    await rows(sql`delete from ai_usage`);
+    const monthly = { ...cfg, AI_DAILY_BUDGET_USD: 100, AI_MONTHLY_BUDGET_USD: 1 };
+    const m = await Promise.allSettled(Array.from({ length: 10 }, () => reserve(monthly, { provider: "gemini", model: "m", purpose: "tutor", estimatedUsd: 0.25 })));
+    expect(m.filter((r) => r.status === "fulfilled")).toHaveLength(4);
+    await rows(sql`delete from ai_usage`);
   });
 });
