@@ -16,7 +16,7 @@ IELTS Atlas is a self-hosted study workspace built on a locally curated knowledg
 
 ## Positioning
 
-The catalog is real, versioned and honest about its own gaps. Every count comes from the live import. Incomplete material (for example Academic Task 1 prompts whose visual is missing) is labelled as such and never offered as normal practice. Objective scores come from a deterministic scorer against published keys; Writing and Speaking are stored but never scored. No AI feedback, no estimated bands and no synthetic progress.
+The catalog is real, versioned and honest about its own gaps. Every count comes from the live import. Incomplete material (for example Academic Task 1 prompts whose visual is missing) is labelled as such and never offered as normal practice. Objective scores come from a deterministic scorer against published keys. Writing and Speaking practice is stored, not scored; learners in the AI beta can ask for an AI assessment, which gives clearly labelled estimated bands with evidence, limitations and the calibration findings, never presented as an official IELTS score. No synthetic progress.
 
 ## Operating Context
 
@@ -50,7 +50,7 @@ The catalog is real, versioned and honest about its own gaps. Every count comes 
 ## Product Principles
 
 1. Content first: the question, passage or word is always the largest thing on the screen.
-2. Truth over polish: show what exists, label what is incomplete, never invent scores, bands or content.
+2. Truth over polish: show what exists, label what is incomplete, never invent scores, bands or content; label every AI estimate as an estimate.
 3. One next action: every screen makes the most useful next step obvious, especially resuming unfinished work.
 4. Calm under time: practice surfaces stay quiet; time and save state are visible but never alarming.
 5. Same app everywhere: desktop for long work, phone for short work, one origin over the tailnet.

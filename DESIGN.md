@@ -216,9 +216,9 @@ components:
 
 IELTS Atlas is a study room's card catalogue rendered as software. Every question, paper and word is a filed card with a drawer code (a shelf mark such as `AW2`, `R·AC`, `S2`, `V·B2`) in its corner; the catalogue drawers on the Overview show exactly how much of each is ready to practise; opening a drawer gives a dense, hairline-ruled filed list; starting a task moves into a quiet, focused workspace. The furniture is a forest-green shell and desk band, ivory card stock, ink lettering, brass label holders, and one saturated teal reserved for the next action.
 
-The system exists to make the learner trust it. Numbers are live from the import, rendered in tabular figures in fixed column positions so nothing jumps. Incomplete material is labelled, never disguised. Writing and Speaking are stored, never scored. The interface face (Atkinson Hyperlegible Next) is chosen for legibility by non-native readers; the reading face (Literata) carries titles and long passages, and covers Vietnamese for the bilingual phrase list.
+The system exists to make the learner trust it. Numbers are live from the import, rendered in tabular figures in fixed column positions so nothing jumps. Incomplete material is labelled, never disguised. Practice never scores Writing or Speaking by itself; a band appears only as an examiner's published band on a marked sample, or as an AI estimate the learner asked for, labelled as an estimate and shown with its evidence and limits. The interface face (Atkinson Hyperlegible Next) is chosen for legibility by non-native readers; the reading face (Literata) carries titles and long passages, and covers Vietnamese for the bilingual phrase list.
 
-It deliberately refuses the KPI-card SaaS dashboard (no hero metrics, no gradient tiles, no fabricated streaks or band estimates) and the cream-paper serif reading-room default (the ground is ivory stock with a forest structure, and the serif is kept to titles and reading).
+It deliberately refuses the KPI-card SaaS dashboard (no hero metrics, no gradient tiles, no fabricated streaks, no unlabelled or unsupported band estimates) and the cream-paper serif reading-room default (the ground is ivory stock with a forest structure, and the serif is kept to titles and reading).
 
 **Key Characteristics:**
 - Forest shell and desk band frame an ivory catalogue; teal appears only on actions and progress.
@@ -402,7 +402,30 @@ The one next action on the forest band: 10px radius, brass 60% border, desk lift
 - **ConfirmDialog:** native modal dialog, 10px radius, raised shadow, `shell/50` backdrop, Literata title, "Keep working" secondary plus primary confirm.
 - **AudioPlayer:** 44px round teal play/pause, 40px rewind/forward icon buttons, native range with teal accent, tabular time, speed button; status line goes `wrong` on error.
 - **Question-number strip:** small bordered buttons in the sticky footer; unanswered ones carry a faint underline; "n of N answered" in tabular figures.
-- **Review:** objective results show correct/incorrect tags with icons, counts as figures; Writing and Speaking open with a "Not assessed" notice and link examiner-marked samples and band descriptors.
+- **Review:** objective results show correct/incorrect tags with icons, counts as figures; Writing and Speaking open with a "Not assessed" notice and link examiner-marked samples and band descriptors. For AI-beta learners the Writing review then offers an AI assessment (see Estimated AI bands).
+
+### Estimated AI bands (`components/ai/report.tsx`, `/assessments/methodology`)
+Added for Phase 5 (owner decision, 2026-12-19). An AI assessment may show estimated bands only under these rules.
+
+**Allowed**
+- Estimated band for one Writing task, and estimated bands per criterion.
+- Estimated Speaking practice band, only when every criterion could be assessed from the evidence (otherwise "—" with the reason).
+- A complete Writing or Speaking component estimate only when the evidence covers the whole component (both Writing tasks; all three Speaking parts), and labelled as such.
+- Official examiner bands, only from published marked samples, labelled "Examiner band".
+
+**Required presentation**
+- Every AI report opens with the disclosure "This assessment is an AI-generated learning estimate, not an official IELTS examiner score." (ochre-edged aside, ink text), the known scoring tendency, and a link to the methodology page.
+- Labels keep the sources apart: "Consolidated estimated task band", "Google Gemini: independent estimate", "Local Qwen: independent estimate", "Examiner band". Never mix an AI estimate with an examiner band in one figure.
+- A band is always shown with its criterion rationale, quoted evidence and limitations; the methodology page carries the calibration figures (sample size and signed bias by band range and task).
+- The band figure uses the Figure style (Literata 600, tabular); no colour coding by band, no gauges, no confidence percentages.
+
+**Not allowed**
+- AI estimates presented as, or next to wording that implies, an official IELTS result.
+- Invented scores, fabricated history or trend lines, or progress figures not computed from real assessments.
+- Pronunciation bands from text alone (the transcript-only reviewer must return "not assessed").
+- A full component band from one task or one answer without an explicit qualification.
+- Confidence meters, "accuracy" claims, or treating agreement between AI reviewers as proof.
+- A band without its supporting feedback.
 
 ### Plate (`components/plate.tsx`)
 A bordered figure (`rule-strong` 60%, surface, 8px padding, 6px radius) for any foreign visual. The image sits on a white mat, max 70vh, with an "Enlarge" chip (shell 85%) on hover or focus that opens a full-screen forest zoom dialog (50–400%). Unavailable visuals show an icon and an honest sentence instead of a broken image. Rendered PDF pages (`pages-viewer.tsx`) use the same plate.
@@ -417,7 +440,7 @@ A bordered figure (`rule-strong` 60%, surface, 8px padding, 6px radius) for any 
 - **Do** keep one filled primary (#267a73) button per screen, on the next action.
 - **Do** put a shelf mark in front of any row that represents a filed item, and use `markFor()` for the code.
 - **Do** label reference-only material with a warn tag ("Reference only", "Not offered") and give it no practice action.
-- **Do** show "Not assessed" on Writing and Speaking results and point to examiner-marked samples and official descriptors instead.
+- **Do** show "Not assessed" on Writing and Speaking practice results and point to examiner-marked samples and official descriptors; an AI estimate appears only in an AI assessment, under the Estimated AI bands rules.
 - **Do** render every changing number with tabular figures and make every count a link to its list.
 - **Do** ship correct, wrong, timer and save states with an icon and words.
 - **Do** keep interactive targets 44px (`min-h-11`); `size="sm"` controls (36px) must grow with `pointer-coarse:min-h-11`.
@@ -427,7 +450,7 @@ A bordered figure (`rule-strong` 60%, surface, 8px padding, 6px radius) for any 
 - **Do** verify new routes with axe in light and dark (current baseline: 13 routes light, 6 dark, 0 violations).
 
 ### Don't:
-- **Don't** show band estimates, scores for Writing or Speaking, streaks, or any progress number that is not computed from real sessions.
+- **Don't** show a Writing or Speaking band that is neither an examiner's published band nor a labelled AI estimate with its evidence (see Estimated AI bands); never show streaks or any progress number that is not computed from real sessions.
 - **Don't** set ochre (#c39b59) or label-edge (#b58c48) as text on paper; use `ochre-ink` (#8a5a12).
 - **Don't** use teal for headings, categories or decoration.
 - **Don't** use red or alarming colour for the timer; time over is ochre and informational.
