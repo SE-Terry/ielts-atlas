@@ -7,10 +7,18 @@ export function jsonSchemaOf(schema: z.ZodType): Record<string, unknown> {
   return strip(json) as Record<string, unknown>;
 }
 const DROP = new Set(["$schema", "minLength", "maxLength", "pattern", "default", "examples"]);
-function strip(node: unknown): unknown {
-  if (Array.isArray(node)) return node.map(strip);
+/**
+ * Remove annotation keywords providers reject, but never a property *named* like one: inside
+ * `properties` the keys are field names (a field called "examples" must stay required).
+ */
+function strip(node: unknown, inProperties = false): unknown {
+  if (Array.isArray(node)) return node.map((n) => strip(n));
   if (!node || typeof node !== "object") return node;
-  return Object.fromEntries(Object.entries(node).filter(([k]) => !DROP.has(k)).map(([k, v]) => [k, strip(v)]));
+  return Object.fromEntries(
+    Object.entries(node)
+      .filter(([k]) => inProperties || !DROP.has(k))
+      .map(([k, v]) => [k, strip(v, !inProperties && k === "properties")]),
+  );
 }
 
 /** First complete JSON value in a model reply, tolerating code fences and leading prose. */

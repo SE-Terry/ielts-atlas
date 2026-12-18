@@ -285,3 +285,15 @@ describe("embedding batches", () => {
     expect(batches([{ n: 9000 }], (x) => x.n, 5000, 3)).toHaveLength(1);
   });
 });
+
+describe("JSON schema for providers", () => {
+  it("drops annotation keywords but keeps fields whose names look like them", async () => {
+    const { jsonSchemaOf } = await import("../structured");
+    const schema = jsonSchemaOf(z.object({ examples: z.array(z.string().max(10)).describe("x"), default: z.string(), pattern: z.number() }).meta({ examples: [{}] }));
+    const props = (schema as { properties: Record<string, Record<string, unknown>> }).properties;
+    expect(Object.keys(props).sort()).toEqual(["default", "examples", "pattern"]);
+    expect((schema as { required: string[] }).required.sort()).toEqual(["default", "examples", "pattern"]);
+    expect(schema).not.toHaveProperty("examples");
+    expect(JSON.stringify(props.examples)).not.toContain("maxLength");
+  });
+});
