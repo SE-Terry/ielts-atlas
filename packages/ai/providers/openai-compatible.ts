@@ -28,6 +28,11 @@ export class OpenAICompatibleProvider implements AIProvider {
       countTimeoutMs?: number;
       /** Deadlines for one generation; see streamChat. */
       deadlines?: Partial<Deadlines>;
+      /**
+       * false: do not send the JSON schema as a sampling grammar (the reply is still validated
+       * and repaired once). Grammar-constrained sampling costs generation speed in llama.cpp.
+       */
+      grammar?: boolean;
     },
   ) {}
 
@@ -36,7 +41,7 @@ export class OpenAICompatibleProvider implements AIProvider {
   }
 
   capabilities(model = this.defaultModel): Capabilities {
-    return { text: true, image: this.options.imageModels?.includes(model) ?? false, audio: false, structuredOutput: true, external: false };
+    return { text: true, image: this.options.imageModels?.includes(model) ?? false, audio: false, structuredOutput: this.options.grammar !== false, external: false };
   }
 
   private root() {

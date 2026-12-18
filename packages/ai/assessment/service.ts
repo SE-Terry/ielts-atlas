@@ -31,7 +31,7 @@ import {
   type WritingContext,
   type WritingReport,
   writingDisagreement,
-  writingReview,
+  reviewSchema,
   type CrossReview,
 } from "./writing";
 
@@ -121,7 +121,7 @@ function providerFor({ config, providers }: Ctx, which: ReviewProvider, purpose:
 const settings = (which: ReviewProvider, config: AIConfig) =>
   which === "gemini"
     ? { model: config.GEMINI_ASSESSMENT_MODEL, maxOutputTokens: 12_000 }
-    : { model: config.LOCAL_AI_MODEL, maxOutputTokens: 3_000 };
+    : { model: config.LOCAL_AI_MODEL, maxOutputTokens: config.LOCAL_AI_REVIEW_MAX_OUTPUT_TOKENS };
 
 /** Reference priority when the prompt must shrink: examples and guides go last, phrases first. */
 const KEEP_ORDER: Record<string, number> = { band_descriptor: 0, examiner_script: 1, key_criteria: 2, scoring_guide: 3, teaching_guide: 4, phrase: 5 };
@@ -135,9 +135,34 @@ const stageEvents = (jobId: string, role: string) => (stage: "starting_model" | 
   void event(jobId, role, stage, stage === "starting_model" ? "Starting the local AI model; this can take a few minutes" : "Writing the review").catch(() => undefined);
 
 /** The local provider's exact counter (chat template + tokenizer), when it has one. */
-function counterFor(ctx: Ctx): TokenCounter | undefined {
-  const p = ctx.providers.local?.provider as { countTokens?: (s: string, m: Message[]) => Promise<number> } | undefined;
-  return p?.countTokens ? (s, m) => (p.countTokens as (s: string, m: Message[]) => Promise<number>)(s, m) : undefined;
+function counterFor(ctx: Ctx, model?: string): TokenCounter | undefined {
+  const p = ctx.providers.local?.provider as { countTokens?: (s: string, m: Message[], model?: string) => Promise<number> } | undefined;
+  return p?.countTokens ? (s, m) => (p.countTokens as (s: string, m: Message[], model?: string) => Promise<number>)(s, m, model) : undefined;
+}
+
+/**
+ * Fit a local prompt to the routine local model (LOCAL_AI_MODEL, LOCAL_AI_CONTEXT_TOKENS). A
+ * prompt that cannot fit even without optional references moves to the long-context model
+ * (LOCAL_AI_LONG_CONTEXT_MODEL) instead of failing; that costs a model reload, so it is only
+ * the exception path. Returns the model to call.
+ */
+export async function fitLocalModel<T extends { references: { local: Hit[] } }>(
+  ctx: Ctx,
+  context: T,
+  maxOutputTokens: number,
+  build: (c: T) => { system: string; messages: Message[] },
+  schema: unknown,
+) {
+  try {
+    return { ...(await fitLocal(ctx.config, context, maxOutputTokens, build, schema, counterFor(ctx))), model: ctx.config.LOCAL_AI_MODEL };
+  } catch (e) {
+    const long = ctx.config.LOCAL_AI_LONG_CONTEXT_MODEL;
+    if (!long || long === ctx.config.LOCAL_AI_MODEL || !(e instanceof ProviderError) || !e.message.includes("context_overflow")) throw e;
+    const config = { ...ctx.config, LOCAL_AI_CONTEXT_TOKENS: ctx.config.LOCAL_AI_LONG_CONTEXT_TOKENS };
+    const fitted = await fitLocal(config, context, maxOutputTokens, build, schema, counterFor(ctx, long));
+    log.info({ event: "local-long-context", model: long, promptTokens: fitted.promptTokens });
+    return { ...fitted, model: long };
+  }
 }
 
 /**
@@ -205,14 +230,17 @@ export function writingExecutors(ctx: Ctx): Record<"review" | "cross" | "consoli
       const context = job.context as WritingContext;
       const visual = which === "gemini" && context.visual?.cloudEligible ? await visualBytes(context.visual.asset, null) : null;
       const s = settings(which, ctx.config);
-      const { system, messages } =
+      // Gemini keeps the calibrated standard format; the local reviewer may use the concise one.
+      const style = which === "local" ? ctx.config.LOCAL_AI_OUTPUT_STYLE : "standard";
+      const schema = reviewSchema(style);
+      const { system, messages, model } =
         which === "local"
-          ? await fitLocal(ctx.config, context, s.maxOutputTokens, (c) => reviewMessages(c, "local"), jsonSchemaOf(writingReview), counterFor(ctx))
-          : reviewMessages(context, which, visual ?? undefined);
+          ? await fitLocalModel(ctx, context, s.maxOutputTokens, (c) => reviewMessages(c, "local", undefined, style), jsonSchemaOf(schema))
+          : { ...reviewMessages(context, which, visual ?? undefined), model: s.model };
       const result = await generateStructured(
         providerFor(ctx, which, "assessment", job),
-        { purpose: "assessment", system, messages, signal, ...s, ...(which === "local" ? { onStage: stageEvents(job.id, run.role) } : {}) },
-        writingReview,
+        { purpose: "assessment", system, messages, signal, ...s, model, ...(which === "local" ? { onStage: stageEvents(job.id, run.role) } : {}) },
+        schema,
         ctx.config.AI_MAX_REPAIR_ATTEMPTS,
       );
       const validated = validateReview(context, result.value);
@@ -226,8 +254,8 @@ export function writingExecutors(ctx: Ctx): Record<"review" | "cross" | "consoli
       const d = writingDisagreement(reviews as Record<ReviewProvider, ValidatedReview>, ctx.config.AI_DISAGREEMENT_THRESHOLD);
       const s = settings(which, ctx.config);
       const build = (c: WritingContext) => crossReviewMessages(c, reviews[which] as ValidatedReview, reviews[other] as ValidatedReview, d.reasons, d.criteria);
-      const { system, messages } = which === "local" ? await fitLocal(ctx.config, context, 2_500, build, jsonSchemaOf(crossReview), counterFor(ctx)) : build(context);
-      const result = await generateStructured(providerFor(ctx, which, "cross_review", job), { purpose: "cross_review", system, messages, signal, model: s.model, maxOutputTokens: which === "local" ? 2_500 : 4_000 }, crossReview, ctx.config.AI_MAX_REPAIR_ATTEMPTS);
+      const { system, messages, model } = which === "local" ? await fitLocalModel(ctx, context, 2_500, build, jsonSchemaOf(crossReview)) : { ...build(context), model: s.model };
+      const result = await generateStructured(providerFor(ctx, which, "cross_review", job), { purpose: "cross_review", system, messages, signal, model, maxOutputTokens: which === "local" ? 2_500 : 4_000 }, crossReview, ctx.config.AI_MAX_REPAIR_ATTEMPTS);
       // Targeted: criteria outside the dispute keep the reviewer's original band, whatever the model says.
       const own = (reviews[which] as ValidatedReview).criteria;
       const value: CrossReview = {
@@ -248,10 +276,11 @@ export function writingExecutors(ctx: Ctx): Record<"review" | "cross" | "consoli
       const finals = Object.fromEntries(Object.entries(crosses).map(([p, c]) => [p, Object.fromEntries((c as CrossReview).criteria.map((x) => [x.criterion, x.band]))]));
       // Consolidation may only send cloud-eligible material to Gemini: reviews and the learner's own text qualify.
       const build = (c: WritingContext) => consolidationMessages(c, reviews, crosses);
-      const { system, messages } = which === "local" ? await fitLocal(ctx.config, context, 3_000, build, jsonSchemaOf(consolidation), counterFor(ctx)) : build(context);
+      const { system, messages, model } =
+        which === "local" ? await fitLocalModel(ctx, context, 3_000, build, jsonSchemaOf(consolidation)) : { ...build(context), model: ctx.config.GEMINI_RECONCILIATION_MODEL };
       const result = await generateStructured(
         providerFor(ctx, which, "consolidation", job),
-        { purpose: "consolidation", system, messages, signal, model: which === "gemini" ? ctx.config.GEMINI_RECONCILIATION_MODEL : ctx.config.LOCAL_AI_MODEL, maxOutputTokens: which === "gemini" ? 8_000 : 3_000 },
+        { purpose: "consolidation", system, messages, signal, model, maxOutputTokens: which === "gemini" ? 8_000 : 3_000 },
         consolidation,
         ctx.config.AI_MAX_REPAIR_ATTEMPTS,
       );
@@ -362,8 +391,8 @@ function speakingExecutors(ctx: Ctx): Record<"review" | "cross" | "consolidate",
       }
       const t = await ensureTranscript(ctx.config, context.recordingId);
       const withText = { ...context, transcript: t.transcript, measurements: t.measurements };
-      const { system, messages } = await fitLocal(ctx.config, withText, 2_500, (c) => speakingMessages(c, "local"), jsonSchemaOf(speakingReview), counterFor(ctx));
-      const r = await generateStructured(providerFor(ctx, "local", "assessment", job), { purpose: "assessment", system, messages, signal, model: ctx.config.LOCAL_AI_MODEL, maxOutputTokens: 2_500, onStage: stageEvents(job.id, run.role) }, speakingReview, ctx.config.AI_MAX_REPAIR_ATTEMPTS);
+      const { system, messages, model } = await fitLocalModel(ctx, withText, 2_500, (c) => speakingMessages(c, "local"), jsonSchemaOf(speakingReview));
+      const r = await generateStructured(providerFor(ctx, "local", "assessment", job), { purpose: "assessment", system, messages, signal, model, maxOutputTokens: 2_500, onStage: stageEvents(job.id, run.role) }, speakingReview, ctx.config.AI_MAX_REPAIR_ATTEMPTS);
       return { output: validateSpeaking(withText, r.value, false), model: r.model, modelVersion: r.modelVersion, usage: r.usage };
     },
     async cross() {

@@ -56,6 +56,12 @@ export const aiConfigSchema = z.object({
   /** Extra JSON merged into local chat requests, e.g. {"chat_template_kwargs":{"enable_thinking":false}}. */
   /** Context window of the local model as configured in llama-swap (prompt + answer must fit). */
   LOCAL_AI_CONTEXT_TOKENS: count(65536),
+  /**
+   * Optional long-context model (a second llama-swap entry, e.g. the 64k profile). Used only for
+   * a prompt that cannot fit LOCAL_AI_MODEL even without optional references.
+   */
+  LOCAL_AI_LONG_CONTEXT_MODEL: z.string().optional(),
+  LOCAL_AI_LONG_CONTEXT_TOKENS: count(65536),
   /** Prompt budget ("auto-compact" point): optional references are dropped above this many prompt tokens. */
   LOCAL_AI_PROMPT_BUDGET_TOKENS: count(40000),
   LOCAL_AI_EXTRA_BODY: z
@@ -71,6 +77,12 @@ export const aiConfigSchema = z.object({
       }
     }),
   LOCAL_AI_MAX_CONCURRENT_REQUESTS: count(1),
+  /** Local Writing review format: "concise" trims repeated explanation (same fields, tighter limits). */
+  LOCAL_AI_OUTPUT_STYLE: z.enum(["standard", "concise"]).default("standard"),
+  /** Send the JSON schema to llama.cpp as a sampling grammar (true) or rely on validation and one repair (false). */
+  LOCAL_AI_GRAMMAR: flag.default(true),
+  /** Answer reservation for a local Writing review (tokens). */
+  LOCAL_AI_REVIEW_MAX_OUTPUT_TOKENS: count(3000),
   LOCAL_AI_TIMEOUT_MS: count(1_800_000),
 
   AI_CROSS_REVIEW_ENABLED: flag.default(true),

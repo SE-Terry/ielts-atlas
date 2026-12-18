@@ -169,6 +169,35 @@ describe("local context fitting", () => {
     await expect(fitLocal(config(900), { references: { local: [hit("examiner_script", 1)] } }, 3000, build, {}, counter as never)).rejects.toThrow(/context_overflow.*1000 prompt tokens.*allows 900/);
   });
 
+  it("moves a prompt that cannot fit the routine model to the long-context model, and only then", async () => {
+    const { fitLocalModel } = await import("../assessment/service");
+    const seen: (string | undefined)[] = [];
+    const ctxOf = (long?: string) =>
+      ({
+        config: { LOCAL_AI_MODEL: "routine-16k", LOCAL_AI_CONTEXT_TOKENS: 4000, LOCAL_AI_PROMPT_BUDGET_TOKENS: 40000, LOCAL_AI_LONG_CONTEXT_MODEL: long, LOCAL_AI_LONG_CONTEXT_TOKENS: 65536 },
+        providers: {
+          local: {
+            provider: {
+              countTokens: async (s: string, m: never, model?: string) => {
+                seen.push(model);
+                return counter(s, m);
+              },
+            },
+          },
+        },
+      }) as never;
+    // Fits the routine model (optional reference dropped): stays there.
+    const ok = await fitLocalModel(ctxOf("long-64k"), { references: { local: [hit("examiner_script", 1)] } }, 2000, build, {});
+    expect(ok.model).toBe("routine-16k");
+    // Mandatory text alone (1,000) exceeds the routine budget (4,000 - 3,000 - 512 = 488): long model.
+    const big = await fitLocalModel(ctxOf("long-64k"), { references: { local: [hit("examiner_script", 1)] } }, 3000, build, {});
+    expect(big.model).toBe("long-64k");
+    expect(big.referencesUsed).toBe(1);
+    expect(seen.at(-1)).toBe("long-64k");
+    // Without a long model configured, the overflow stays a structured error.
+    await expect(fitLocalModel(ctxOf(undefined), { references: { local: [] } }, 3000, build, {})).rejects.toThrow(/context_overflow/);
+  });
+
   it("falls back to a pessimistic estimate when the server cannot count", async () => {
     const { fitLocal } = await import("../assessment/service");
     const r = await fitLocal(config(40000), { references: { local: [hit("examiner_script", 1)] } }, 3000, build, {});
