@@ -150,7 +150,7 @@ export function Tutor() {
               </span>
             </Empty>
           ) : (
-            <ol className="space-y-6" aria-live="polite" aria-busy={pending || undefined}>
+            <ol className="space-y-6" aria-busy={pending || undefined}>
               {conv.data?.messages.map((m) => (
                 <li key={m.id} className={cx(m.role === "user" ? "ml-auto max-w-prose rounded-lg bg-surface-sunk px-4 py-3" : "rounded-lg border border-rule bg-surface px-4 py-3")}>
                   <p className="sr-only">{m.role === "user" ? "You asked:" : "Tutor:"}</p>
@@ -168,6 +168,10 @@ export function Tutor() {
             </ol>
           )}
 
+          {/* One contextual status message rather than a live conversation list. */}
+          <p role="status" aria-atomic="true" className="sr-only">
+            {current && conv.data ? (pending ? "The tutor is writing an answer." : conv.data.messages.at(-1)?.status === "failed" ? "The tutor could not answer." : "The tutor's answer is ready.") : ""}
+          </p>
           <form
             onSubmit={(e) => {
               e.preventDefault();

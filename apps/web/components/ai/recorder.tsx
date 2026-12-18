@@ -133,7 +133,21 @@ export function Recorder({
   };
 
   return (
-    <div className="rounded-md border border-rule bg-surface px-4 py-3" aria-live="polite">
+    <div className="rounded-md border border-rule bg-surface px-4 py-3">
+      {/* One status message per state change, instead of a live region around every control. */}
+      <p role="status" aria-atomic="true" className="sr-only">
+        {{
+          idle: "",
+          unsupported: "",
+          asking: "Waiting for microphone permission.",
+          denied: "",
+          recording: "Recording started.",
+          recorded: "Recording stopped. Listen back, then save or record again.",
+          uploading: "Saving the recording.",
+          failed: "",
+          saved: "Recording saved.",
+        }[state.kind]}
+      </p>
       {state.kind === "unsupported" || state.kind === "denied" ? (
         <p className="text-sm text-ink-muted">{state.reason}</p>
       ) : null}
