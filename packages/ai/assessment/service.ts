@@ -11,10 +11,11 @@ import type { AIConfig } from "../config";
 import { metered } from "../gateway";
 import type { Providers } from "../index";
 import type { Handlers, Job, ReviewProvider } from "../orchestrator";
-import { type Hit, rubricChunks, search } from "../retrieval";
+import { type Hit, search } from "../retrieval";
+import { officialRubric, rubricRef, rubricText } from "./registry";
 import { generateStructured, jsonSchemaOf } from "../structured";
 import type { Executor } from "../worker";
-import { RUBRIC_VERSION, type WritingTask } from "./rubric";
+import type { WritingTask } from "./rubric";
 import {
   buildReport,
   consolidation,
@@ -78,15 +79,16 @@ export async function prepareWriting(job: Job, excludedRecords: string[] = []): 
   const [policy] = await rows<{ cloud_eligible: boolean }>(sql`select cloud_eligible from ai_source_policy where source = ${rev.prompt.source}`);
   const exclude = (hits: Hit[]) => hits.filter((h) => !excludedRecords.includes(h.record));
   const query = `${rev.prompt.question} ${rev.response.slice(0, 600)}`;
-  const rubricCloud = await rubricChunks("writing", taskKey, true);
-  const rubricLocal = await rubricChunks("writing", taskKey, false);
-  const extraCloud = exclude(await search(query, { skill: "writing", task: taskKey, module: task.module, kinds: ["examiner_script", "key_criteria"], external: true }, 3));
-  const extraLocal = exclude(await search(query, { skill: "writing", task: taskKey, module: task.module, kinds: ["examiner_script", "key_criteria", "phrase"], external: false }, 4));
-  const cloud = [...rubricCloud, ...extraCloud];
-  const local = [...rubricLocal, ...extraLocal];
+  // Mandatory: the official descriptors, by deterministic lookup (never search, never trimmed).
+  const rubric = await officialRubric({ skill: "writing", task: task.task, module: task.module });
+  // Optional: examiner-marked examples for this task, and the official key-criteria guides.
+  // No phrase-bank entries: they are not assessment evidence (retrieval evaluation, 2026-12-17).
+  const cloud = exclude(await search(query, { skill: "writing", task: taskKey, module: task.module, kinds: ["examiner_script", "key_criteria"], external: true }, 3));
+  const local = exclude(await search(query, { skill: "writing", task: taskKey, module: task.module, kinds: ["examiner_script", "key_criteria"], external: false }, 3));
   const privateOnly = local.filter((h) => h.localOnly).length;
   return {
-    rubricVersion: RUBRIC_VERSION,
+    rubricVersion: rubric.id,
+    rubric: { ...rubricRef(rubric), text: rubricText(rubric) },
     promptVersion: WRITING_PROMPT_VERSION,
     task,
     question: rev.prompt.question,
@@ -252,9 +254,10 @@ export async function prepareSpeaking(job: Job): Promise<SpeakingContext> {
   );
   if (!rev.audio_id) throw new Error("No recording for this Speaking assessment");
   const [rec] = await rows<{ duration_s: number }>(sql`select duration_s::float8 from speech_recordings where id = ${rev.audio_id}`);
-  const hits = await rubricChunks("speaking", null, true);
+  const rubric = await officialRubric({ skill: "speaking" });
   return {
-    rubricVersion: RUBRIC_VERSION,
+    rubricVersion: rubric.id,
+    rubric: { ...rubricRef(rubric), text: rubricText(rubric) },
     promptVersion: SPEAKING_PROMPT_VERSION,
     scope: rev.prompt.scope,
     part: (rev.prompt.part as 1 | 2 | 3) ?? 1,
@@ -263,7 +266,7 @@ export async function prepareSpeaking(job: Job): Promise<SpeakingContext> {
     durationSeconds: rec?.duration_s ?? 0,
     transcript: null,
     measurements: null,
-    references: { cloud: hits, local: hits },
+    references: { cloud: [], local: [] },
   };
 }
 

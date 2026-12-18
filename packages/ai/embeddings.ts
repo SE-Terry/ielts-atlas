@@ -38,6 +38,41 @@ export async function embed(options: EmbeddingOptions, texts: string[]): Promise
   return data.data.sort((a, b) => a.index - b.index).map((d) => normalise(d.embedding));
 }
 
+/** Group items so each group stays under a size budget and a count limit. */
+export function batches<T>(items: T[], size: (t: T) => number, budget: number, maxCount: number): T[][] {
+  const out: T[][] = [];
+  let current: T[] = [];
+  let used = 0;
+  for (const it of items) {
+    const n = size(it);
+    if (current.length && (used + n > budget || current.length >= maxCount)) {
+      out.push(current);
+      current = [];
+      used = 0;
+    }
+    current.push(it);
+    used += n;
+  }
+  if (current.length) out.push(current);
+  return out;
+}
+
+/** If the server refuses a batch (too many tokens), embed each half separately. */
+async function embedSplitting(options: EmbeddingOptions, texts: string[]): Promise<Float32Array[]> {
+  try {
+    return await embed(options, texts);
+  } catch (e) {
+    // bge-small takes at most 512 tokens; dense text (symbols, non-English) can exceed that
+    // within MAX_CHARS. Shorten a single refused input; the stored chunk itself is unchanged.
+    if (texts.length === 1) {
+      if (texts[0].length <= 200) throw e;
+      return embedSplitting(options, [texts[0].slice(0, Math.floor(texts[0].length / 2))]);
+    }
+    const mid = Math.ceil(texts.length / 2);
+    return [...(await embedSplitting(options, texts.slice(0, mid))), ...(await embedSplitting(options, texts.slice(mid)))];
+  }
+}
+
 export const embedQuery = async (options: EmbeddingOptions, query: string) => (await embed(options, [QUERY_PREFIX + query]))[0];
 
 /** Embed every chunk that has no vector for this model yet. Incremental and resumable. */
@@ -46,14 +81,15 @@ export async function indexEmbeddings(options: EmbeddingOptions, onProgress?: (d
     select k.id, k.title, k.content from knowledge_chunks k
     where not exists (select 1 from knowledge_embeddings e where e.chunk_id = k.id and e.model = ${options.model})
     order by k.id`);
-  const batch = 32;
-  for (let i = 0; i < pending.length; i += batch) {
-    const part = pending.slice(i, i + batch);
-    const vectors = await embed(options, part.map((p) => `${p.title}\n${p.content}`));
+  // Batches are bounded by size, not count: the server processes at most 2,048 tokens per batch.
+  let done = 0;
+  for (const part of batches(pending, (p) => Math.min(MAX_CHARS, p.title.length + 1 + p.content.length), 5000, 32)) {
+    const vectors = await embedSplitting(options, part.map((p) => `${p.title}\n${p.content}`));
     const values = part.map((p, j) => sql`(${p.id}, ${options.model}, ${"bge-small-en-v1.5-f16"}, ${`{${Array.from(vectors[j], (x) => x.toFixed(6)).join(",")}}`}::real[])`);
     await rows(sql`insert into knowledge_embeddings(chunk_id, model, model_version, vector) values ${sql.join(values, sql`, `)}
       on conflict (chunk_id, model) do update set vector = excluded.vector, model_version = excluded.model_version, created = now()`);
-    onProgress?.(Math.min(i + batch, pending.length), pending.length);
+    done += part.length;
+    onProgress?.(done, pending.length);
   }
   index = null; // reload on next search
   return pending.length;

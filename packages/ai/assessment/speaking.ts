@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { Hit } from "../retrieval";
 import type { Message } from "../types";
 import { CRITERION_NAMES, isBand, SPEAKING_CRITERIA, taskBand } from "./rubric";
-import { locate } from "./writing";
+import { locate, type RubricBlock } from "./writing";
 
 export const SPEAKING_PROMPT_VERSION = "speaking-review-1";
 
@@ -33,6 +33,8 @@ export type SpeakingScope = "single_answer" | "part_practice" | "full_test";
 
 export type SpeakingContext = {
   rubricVersion: string;
+  /** Official descriptors from the registry: mandatory, verbatim, never trimmed to fit. */
+  rubric: RubricBlock;
   promptVersion: string;
   scope: SpeakingScope;
   part: 1 | 2 | 3;
@@ -73,7 +75,11 @@ MEASUREMENTS (from the waveform; see their limitations):
 ${JSON.stringify(ctx.measurements)}`;
   const text = `SPEAKING PART ${ctx.part}. Recording length ${Math.round(ctx.durationSeconds)} s. Scope: ${ctx.scope.replace("_", " ")}.
 CRITERIA (use these ids, in this order): ${SPEAKING_CRITERIA.map((c) => `${c} = ${CRITERION_NAMES[c]}`).join("; ")}
-OFFICIAL CRITERIA AND REFERENCE MATERIAL (data):
+OFFICIAL BAND DESCRIPTORS:
+<<<
+${ctx.rubric.text}
+>>>
+OPTIONAL REFERENCE MATERIAL (data, may be empty):
 <<<
 ${refs(provider === "gemini" ? ctx.references.cloud : ctx.references.local)}
 >>>

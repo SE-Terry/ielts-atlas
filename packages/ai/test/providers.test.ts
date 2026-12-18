@@ -215,3 +215,15 @@ describe("configuration", () => {
     expect(aiConfigSchema.safeParse({ LOCAL_AI_BASE_URL: "http://127.0.0.1:11434/v1" }).success).toBe(true);
   });
 });
+
+describe("embedding batches", () => {
+  it("bounds batches by size and count, keeping order and every item", async () => {
+    const { batches } = await import("../embeddings");
+    const items = [3000, 1500, 600, 4000, 100, 100, 100].map((n, i) => ({ i, n }));
+    const out = batches(items, (x) => x.n, 5000, 3);
+    expect(out.map((b) => b.map((x) => x.i))).toEqual([[0, 1], [2, 3, 4], [5, 6]]);
+    expect(out.flat()).toHaveLength(items.length);
+    // An item larger than the budget still gets its own batch.
+    expect(batches([{ n: 9000 }], (x) => x.n, 5000, 3)).toHaveLength(1);
+  });
+});

@@ -20,6 +20,13 @@ dc pg_dump -U atlas -d atlas --format=custom "${exclude[@]}" | dc pg_restore -U 
 TEST_URL="${DATABASE_URL%/*}/$TEST_DB"
 # Bring the copy up to the current schema (the live database may be behind during development).
 DATABASE_URL="$TEST_URL" node --env-file=.env --import tsx packages/database/migrate.ts
+# Official band descriptors (licensed text, kept outside Git): import the validated extraction.
+RUBRIC_DIR="${ATLAS_RUBRIC_DIR:-/mnt/data/ielts-atlas/rubric}"
+if [ -f "$RUBRIC_DIR/extracted.json" ]; then
+  DATABASE_URL="$TEST_URL" node --env-file=.env --import tsx scripts/rubric-import.ts "$RUBRIC_DIR/extracted.json" reports/phase5-rubric-validation.json | { grep -v '"level"' || true; }
+else
+  echo "No rubric extraction at $RUBRIC_DIR: AI assessment e2e tests will fail (run python -m ielts_kb.rubric)." >&2
+fi
 
 # Prove the copy carries no learner rows.
 for t in "${LEARNER_TABLES[@]}"; do

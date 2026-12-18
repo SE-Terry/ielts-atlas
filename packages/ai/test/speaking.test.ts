@@ -3,6 +3,7 @@ import { consolidateSpeaking, type SpeakingContext, type SpeakingReview, speakin
 
 const ctx: SpeakingContext = {
   rubricVersion: "r",
+  rubric: { id: "test-rubric", version: "test", sourceDocument: "d", sourceSha256: "s", task: "t", module: null, text: "Band 9: test descriptor" },
   promptVersion: "p",
   scope: "single_answer",
   part: 1,

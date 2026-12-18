@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { SQL } from "drizzle-orm";
 import { db, log, rows, sql } from "../database";
+import { CRITERION_NAMES } from "./assessment/rubric";
 import { type EmbeddingOptions, nearest } from "./embeddings";
 
 /**
@@ -122,6 +123,41 @@ function assessmentDrafts(row: { id: string; topic: string; body: string; origin
   return drafts;
 }
 
+/** Clean descriptor chunks from the active registry versions (empty before the first import). */
+async function registryDrafts(): Promise<Draft[]> {
+  const exists = await rows<{ ok: boolean }>(sql`select to_regclass('rubric_descriptors') is not null ok`);
+  if (!exists[0]?.ok) return [];
+  const found = await rows<{ rubric_id: string; version: string; skill: string; task: string; criterion: string; band: number; paragraphs: { text: string }[]; page: number; spans_all_criteria: boolean }>(sql`
+    select d.rubric_id, v.version, v.skill, d.task, d.criterion, d.band, d.paragraphs, d.page, d.spans_all_criteria
+    from rubric_descriptors d join rubric_versions v on v.id = d.rubric_id where v.active order by 1, 4, 5, 6 desc`);
+  const name = (c: string) => CRITERION_NAMES[c] ?? c;
+  const out: Draft[] = [];
+  const merged = new Set<string>();
+  for (const d of found) {
+    if (d.spans_all_criteria) {
+      if (merged.has(`${d.rubric_id}${d.task}`)) continue;
+      merged.add(`${d.rubric_id}${d.task}`);
+    }
+    const task = d.task === "speaking" ? null : d.task;
+    const label = d.skill === "speaking" ? "Speaking" : `Writing ${d.task === "task1" ? "Task 1" : "Task 2"}`;
+    out.push({
+      source: "ielts",
+      record: `${d.rubric_id}:${d.task}:${d.spans_all_criteria ? "all" : d.criterion}`,
+      kind: "band_descriptor",
+      skill: d.skill,
+      task,
+      criteria: d.spans_all_criteria ? (d.skill === "speaking" ? SPEAKING : task === "task1" ? WRITING_TASK1 : WRITING_TASK2) : [d.criterion],
+      locator: `page ${d.page}, band ${d.band}`,
+      origin: null,
+      title: `Official ${label} band descriptor: ${d.spans_all_criteria ? "all criteria" : name(d.criterion)}, band ${d.band} (${d.version})`,
+      content: d.paragraphs.map((p) => p.text).join("\n"),
+      permission: null,
+      quality: 1.5,
+    });
+  }
+  return out;
+}
+
 /** Build the chunk set from the published catalogue. */
 export async function draftChunks(): Promise<Draft[]> {
   const drafts: Draft[] = [];
@@ -131,7 +167,10 @@ export async function draftChunks(): Promise<Draft[]> {
     left join documents d on d.v = a.v and d.asset = a.asset
     left join sources s on s.v = a.v and s.id = 'ielts'
     where a.body is not null`);
-  for (const row of assessment) drafts.push(...assessmentDrafts(row));
+  // Band descriptor PDFs are tables whose plain text interleaves the columns: index the
+  // reconstructed registry instead (one chunk per criterion and band), never the raw text.
+  for (const row of assessment) if (!row.topic.endsWith("band-descriptors")) drafts.push(...assessmentDrafts(row));
+  drafts.push(...(await registryDrafts()));
 
   // Examiner-marked scripts with machine-readable text: the answer, the published band and comments.
   const scripts = await rows<{ id: string; source: string; answer: string; comments: string | null; score: number | null; area: string | null; question: string | null; permission: string | null }>(sql`

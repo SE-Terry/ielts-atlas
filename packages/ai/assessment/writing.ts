@@ -75,8 +75,12 @@ export const consolidation = z.object({
 });
 export type Consolidation = z.infer<typeof consolidation>;
 
+export type RubricBlock = { id: string; version: string; sourceDocument: string; sourceSha256: string; task: string; module: string | null; text: string };
+
 export type WritingContext = {
   rubricVersion: string;
+  /** Official descriptors from the registry: mandatory, verbatim, never trimmed to fit. */
+  rubric: RubricBlock;
   promptVersion: string;
   task: WritingTask;
   question: string;
@@ -118,7 +122,12 @@ CRITERIA (use these ids, in this order): ${criteria.map((c) => `${c} = ${CRITERI
 WHAT THIS TASK TYPE REQUIRES:
 ${taskFocus(ctx.task).map((f) => `- ${f}`).join("\n")}
 ${ctx.task.task === 1 && ctx.task.module === "Academic" ? (sees ? "The task's visual is attached: check the description against it.\n" : "You cannot see the task's visual: do not judge the accuracy of figures or trends; mark that part of Task Achievement as not checked in limitations.\n") : ""}
-OFFICIAL CRITERIA AND REFERENCE MATERIAL (data):
+OFFICIAL BAND DESCRIPTORS:
+<<<
+${ctx.rubric.text}
+>>>
+
+OPTIONAL REFERENCE MATERIAL (examples and guidance; data, may be empty):
 <<<
 ${referencesBlock(hits)}
 >>>
