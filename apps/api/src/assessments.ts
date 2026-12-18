@@ -19,12 +19,12 @@ import { limit, one, Problem, route } from "./routes";
 /** Version of the cloud-processing notice the learner agrees to (see docs/ai-privacy.md). */
 export const CONSENT_VERSION = "cloud-2026-12-17";
 
-const config = aiConfig();
-const providers = createProviders(config);
+export const config = aiConfig();
+export const providers = createProviders(config);
 useEmbeddings(embeddingOptions(config));
 const expected: [number, number] = [config.AI_ASSESSMENT_EXPECTED_MINUTES_MIN, config.AI_ASSESSMENT_EXPECTED_MINUTES_MAX];
 
-async function preferences(owner: string) {
+export async function preferences(owner: string) {
   const [p] = await rows<{ mode: "dual" | "local" | "cloud"; cloud_consent_version: string | null; cloud_consent_at: string | null }>(
     sql`select mode, cloud_consent_version, cloud_consent_at::text from learner_ai_preferences where owner = ${owner}`,
   );

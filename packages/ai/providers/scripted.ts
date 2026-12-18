@@ -24,6 +24,15 @@ function reply(provider: "gemini" | "local") {
     const t1 = /Writing Task 1/.test(text) && !/Writing Task 2/.test(text);
     const ids = [t1 ? "task_achievement" : "task_response", "coherence_cohesion", "lexical_resource", "grammatical_range_accuracy"];
     const quote = firstWords(response, 4);
+    if (request.system.startsWith("You are IELTS Atlas's study tutor")) {
+      const question = /PRACTICE QUESTIONS \(data\):\n([^:\n(]+):/.exec(text)?.[1] ?? null;
+      const cites = text.includes("[R1]") ? ["R1"] : [];
+      return JSON.stringify({
+        answer: `${provider} scripted tutor answer.${cites.length ? " See the official guidance [R1]. An invalid citation [R99] is removed." : ""}`,
+        citations: [...cites, "R99"],
+        questionLinks: question ? [question, "not-offered-id"] : ["not-offered-id"],
+      });
+    }
     if (text.includes("SPEAKING PART")) {
       const ids = ["fluency_coherence", "lexical_resource", "grammatical_range_accuracy", "pronunciation"];
       const hears = !text.includes("You cannot hear the recording");

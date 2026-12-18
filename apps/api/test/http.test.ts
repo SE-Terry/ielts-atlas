@@ -17,6 +17,8 @@ process.env.ALLOW_SIGNUP = "true";
 // AI routes are on for these tests; no provider is ever called by the API itself.
 process.env.AI_ENABLED = "true";
 process.env.LOCAL_AI_ENABLED = "true";
+// Never real models in tests: scripted providers (allowed only against atlas_test_* databases).
+process.env.AI_TEST_PROVIDERS = "scripted";
 process.env.AI_USER_MAX_PENDING_ASSESSMENTS = "2";
 process.env.SPEAKING_AUDIO_ENABLED = "true";
 process.env.AI_STORAGE_PATH = mkdtempSync(join(tmpdir(), "atlas-test-storage-"));
@@ -430,4 +432,30 @@ it("stores Speaking recordings privately, validates them and isolates them per l
   expect((await fetch(`${base}/api/v1/recordings/${rec.id}`, { method: "DELETE", headers: { origin, cookie } })).status).toBe(200);
   expect(existsSync(join(dir, path))).toBe(false);
   expect((await get(cookie)).status).toBe(404);
+});
+
+it("answers tutor questions in the background with validated citations and per-learner isolation", async () => {
+  const asked = await call("tutor/messages", { message: "How can I improve coherence in my Writing Task 2 essays? Find a similar practice question about technology." });
+  expect(asked.pending).toBe(true);
+  expect(asked.messages.map((m: { role: string }) => m.role)).toEqual(["user", "assistant"]);
+  let conv = asked;
+  for (let i = 0; i < 40 && conv.pending; i++) {
+    await new Promise((r) => setTimeout(r, 250));
+    conv = await call(`tutor/conversations/${asked.id}`);
+  }
+  const answer = conv.messages[1];
+  expect(answer.status).toBe("complete");
+  // Routed by the learner's own consent: Gemini with consent (and a non-local mode), otherwise local.
+  const prefs = await call("me/ai");
+  expect(answer.provider).toBe(prefs.cloudConsent && prefs.mode !== "local" ? "gemini" : "local");
+  // Invented citation and unoffered link are removed; only offered sources and questions remain.
+  expect(answer.content).not.toContain("[R99]");
+  expect(answer.citations).not.toContain("R99");
+  for (const r of answer.citations) expect(answer.sources.map((x: { ref: string }) => x.ref)).toContain(r);
+  expect(answer.links.map((l: { id: string }) => l.id)).not.toContain("not-offered-id");
+  // Another learner can neither read nor delete it.
+  expect((await fetch(`${base}/api/v1/tutor/conversations/${asked.id}`, { headers: { cookie: other } })).status).toBe(404);
+  expect((await fetch(`${base}/api/v1/tutor/conversations/${asked.id}`, { method: "DELETE", headers: { origin, cookie: other } })).status).toBe(404);
+  const mine = await call("tutor/conversations");
+  expect(mine.map((x: { id: string }) => x.id)).toContain(asked.id);
 });

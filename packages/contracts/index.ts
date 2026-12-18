@@ -417,3 +417,23 @@ export type AssessmentSummary = z.infer<typeof assessmentSummary>;
 export type AssessmentDetail = z.infer<typeof assessmentDetail>;
 export type AssessmentReviews = z.infer<typeof assessmentReviews>;
 export type Notification = z.infer<typeof notification>;
+
+// AI tutor
+export const tutorMessage = z.object({
+  id: z.uuid(),
+  role: z.enum(["user", "assistant"]),
+  status: z.enum(["pending", "complete", "failed"]),
+  content: z.string(),
+  sources: z.array(z.object({ ref: z.string(), id: z.string(), title: z.string(), locator: z.string(), kind: z.string() })).nullable(),
+  citations: z.array(z.string()).nullable(),
+  links: z.array(z.object({ id: z.string(), area: z.string(), text: z.string(), href: z.string() })).nullable(),
+  provider: z.string().nullable(),
+  model: z.string().nullable(),
+  created: z.string(),
+});
+export const tutorConversation = z.object({ id: z.uuid(), title: z.string(), created: z.string(), updated: z.string() });
+export const tutorDetail = tutorConversation.extend({ messages: z.array(tutorMessage), pending: z.boolean() });
+export const tutorAsk = z.strictObject({ conversation: z.uuid().optional(), message: z.string().trim().min(2).max(2000) });
+export type TutorMessage = z.infer<typeof tutorMessage>;
+export type TutorConversation = z.infer<typeof tutorConversation>;
+export type TutorDetail = z.infer<typeof tutorDetail>;

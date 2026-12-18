@@ -13,6 +13,7 @@ import "./materials";
 import "./practice";
 import "./personal";
 import "./assessments";
+import "./tutor";
 import { registerRecordingRoutes } from "./recordings";
 function schema(s: z.ZodType) {
   const { $schema: _, ...json } = z.toJSONSchema(s, { target: "draft-2020-12" });

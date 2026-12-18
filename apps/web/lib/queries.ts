@@ -300,3 +300,23 @@ export const useRecordings = (session: string, enabled: boolean) =>
     queryFn: () => api<c.Recording[]>(`recordings${qs({ session })}`, { schema: c.recording.array() }),
     enabled,
   });
+export const useTutorConversations = () =>
+  useQuery({ queryKey: ["tutor", "list"], queryFn: () => api<c.TutorConversation[]>("tutor/conversations", { schema: c.tutorConversation.array() }) });
+/** Polls while an answer is being written; stops when it is done. */
+export const useTutorConversation = (id: string | null) =>
+  useQuery({
+    queryKey: ["tutor", "detail", id],
+    queryFn: () => api<c.TutorDetail>(`tutor/conversations/${id}`, { schema: c.tutorDetail }),
+    enabled: Boolean(id),
+    refetchInterval: (q) => (q.state.data?.pending ? 3_000 : false),
+  });
+export function useAskTutor() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { conversation?: string; message: string }) => api<c.TutorDetail>("tutor/messages", { method: "POST", body, schema: c.tutorDetail }),
+    onSuccess: (data) => {
+      client.setQueryData(["tutor", "detail", data.id], data);
+      client.invalidateQueries({ queryKey: ["tutor", "list"] });
+    },
+  });
+}

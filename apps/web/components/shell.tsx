@@ -2,6 +2,7 @@
 import {
   Bell,
   ClipboardCheck,
+  MessagesSquare,
   BarChart3,
   BookMarked,
   BookOpen,
@@ -49,6 +50,7 @@ const groups: { label?: string; items: Item[] }[] = [
     items: [
       { href: "/saved", label: "Saved", icon: BookMarked },
       { href: "/assessments", label: "Assessments", icon: ClipboardCheck },
+      { href: "/tutor", label: "Tutor", icon: MessagesSquare },
       { href: "/history", label: "History", icon: History },
       { href: "/progress", label: "Progress", icon: BarChart3 },
       { href: "/settings", label: "Settings", icon: Settings },
