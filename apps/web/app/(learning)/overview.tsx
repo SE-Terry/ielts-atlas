@@ -6,6 +6,7 @@ import Link from "next/link";
 import { api, messageOf } from "@/lib/api";
 import { useCoverage, useDue, useExercises, useHistory, useMe, useOverview, useSupplements, useVocabularyProgress } from "@/lib/queries";
 import { useSessionTitle } from "@/lib/titles";
+import { BookReviews } from "@/components/textbooks";
 import { CourseShortcut } from "@/components/learn/courses";
 import { ShelfMark, markFor } from "@/components/shelf";
 import { Failure, LinkButton, Skeleton, cx } from "@/components/ui";
@@ -49,6 +50,7 @@ export function Overview() {
         <aside className="flex flex-col gap-10">
           <DuePanel due={vocab.data?.due ?? 0} cards={vocab.data?.cards ?? 0} loading={vocab.isPending} />
           <CourseShortcut />
+          <BookReviews />
           <Recently sessions={sessions} loading={history.isPending} />
         </aside>
       </div>

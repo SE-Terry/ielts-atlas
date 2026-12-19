@@ -24,7 +24,16 @@ export function scopes(course: Course, { unit, lesson, activity }: Step) {
 }
 
 export function Notes({ course, step, notes }: { course: Course; step: Step; notes: LearnNote[] }) {
-  const choices = scopes(course, step);
+  return <NoteEditor choices={scopes(course, step)} notes={notes} />;
+}
+
+export function NoteEditor({
+  choices,
+  notes,
+}: {
+  choices: { scope: string; label: string }[];
+  notes: LearnNote[];
+}) {
   const [index, setIndex] = useState(0);
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [confirm, setConfirm] = useState(false);

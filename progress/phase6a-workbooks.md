@@ -12,8 +12,8 @@
 - [x] D. Validate versioned packages, then test dry and idempotent import.
 - [x] E. Exercise learner-scoped API, history and review under two accounts.
 - [x] F. Test practice ownership and existing vocabulary and assessment links.
-- [ ] G. Render the catalogue, companion, reader and workbook at phone and desktop widths.
-- [ ] H. Check independent curriculum and every answer against the server.
+- [x] G. Render the catalogue, companion, reader and workbook at phone and desktop widths.
+- [x] H. Check independent curriculum and every answer against the server.
 - [ ] I. Run build, typecheck, lint, accessibility and regression tests. Document handoff and leave branch unmerged.
 
 B. Verified both source articles and seven edition records. No publisher permission established for the advertised bundles. Commercial volumes remain metadata only with companion study.
@@ -24,3 +24,7 @@ D. Migration 060 applied to both isolated databases. Verified dry run, import an
 E. Two fresh accounts exercised draft recovery, pause and resume, cross-learner rejection, private notes, historical corrections and completion for all four courses. Added persistent companion logs and bookmarks.
 
 F. Linked existing practice sessions in all four skills including text submissions in Speaking and Writing. Verified ownership and a real vocabulary card on the isolated stack with AI disabled.
+
+G. Verified 34 Chromium views across desktop light and mobile dark, including the guide in page and text modes. Fixed narrow audio playback controls. Confirmed progress after a corrected attempt.
+
+H. Editorial expectations and HTTP grading agree for 33 objective items. All 18 self-review submissions stayed ungraded. The six instructional tracks and separate reader recording are synthetic originals.

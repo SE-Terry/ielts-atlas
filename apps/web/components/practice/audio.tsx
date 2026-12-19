@@ -82,7 +82,7 @@ export function AudioPlayer({ asset, label, compact }: { asset: string; label: s
     >
       {/* biome-ignore lint/a11y/useMediaCaption: the transcript is offered after submission */}
       <audio ref={audio} src={assetUrl(asset)} preload="metadata" />
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={toggle}
@@ -110,7 +110,7 @@ export function AudioPlayer({ asset, label, compact }: { asset: string; label: s
         >
           <RotateCw aria-hidden className="size-4" />
         </button>
-        <div className="flex min-w-0 flex-1 items-center gap-2">
+        <div className="flex min-w-0 grow basis-48 items-center gap-2">
           <label htmlFor={rangeId} className="sr-only">
             Position in {label}
           </label>

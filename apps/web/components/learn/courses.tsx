@@ -45,6 +45,7 @@ export function CourseShortcut() {
       {course && session ? (
         <div className="space-y-2">
           <h3 className="font-serif text-lg font-semibold">{course.title}</h3>
+          <Milestones course={course} session={session} />
           <Progress session={session} course={course} />
           <LinkButton href={sessionPath(session)}>Continue workbook</LinkButton>
         </div>
@@ -234,5 +235,69 @@ export function Course({ id }: { id: string }) {
         </aside>
       </div>
     </>
+  );
+}
+
+function Milestones({ course, session }: { course: CourseData; session: Workbook }) {
+  const steps = outline(course);
+  const current = steps.find((s) => s.activity.id === session.current);
+  const next = steps.find((s) => !s.activity.optional && !session.completed.includes(s.activity.id));
+  const complete = (lesson: CourseData["units"][number]["lessons"][number]) =>
+    lesson.activities.every((a) => a.optional || session.completed.includes(a.id));
+  const graded = session.attempts.filter((a) => a.correct !== null);
+  return (
+    <div className="space-y-1 text-sm">
+      <p>
+        {course.units.filter((u) => u.lessons.every(complete)).length} of {course.units.length} units complete
+        · {course.units.flatMap((u) => u.lessons).filter(complete).length} lessons complete
+      </p>
+      {current && (
+        <p>
+          Unit {current.unitNumber} · {current.unit.title}
+        </p>
+      )}
+      {next && <p>Next unfinished lesson · {next.lesson.title}</p>}
+      {graded.length > 0 && (
+        <p>
+          {graded.filter((a) => a.correct).length} of {graded.length} graded attempts correct
+        </p>
+      )}
+      {session.due.length > 0 && (
+        <Link className="block font-bold text-primary-ink underline" href="/workbook/review">
+          Review mistakes ({session.due.length})
+        </Link>
+      )}
+    </div>
+  );
+}
+
+export function CourseProgress() {
+  const state = useCourses().data;
+  if (!state?.sessions.length) return null;
+  return (
+    <section className="mb-6">
+      <SectionTitle>Course progress</SectionTitle>
+      <ul className="divide-y divide-rule">
+        {state.sessions.map((session) => {
+          const course = courseFor(state, session);
+          return (
+            course && (
+              <li key={session.id} className="grid gap-2 py-4 sm:grid-cols-2">
+                <div>
+                  <Link
+                    className="font-serif text-lg font-semibold text-primary-ink underline"
+                    href={coursePath(course)}
+                  >
+                    {course.title}
+                  </Link>
+                  <Progress session={session} course={course} />
+                </div>
+                <Milestones course={course} session={session} />
+              </li>
+            )
+          );
+        })}
+      </ul>
+    </section>
   );
 }

@@ -45,3 +45,16 @@ route(
  where r.book=${p.id} and r.asset=${q.asset} and r.published and p.page=any(a.pages)
  and strpos(lower(p.body),lower(${q.q}))>0 order by page limit 50`),
 );
+
+route(
+  "GET",
+  "textbooks/:id/page",
+  c.byId,
+  z.strictObject({ asset: z.string().regex(/^[a-f0-9]{64}$/), page: z.coerce.number().int().positive() }),
+  z.object({ body: z.string() }),
+  ({ p, q }) =>
+    one(sql`
+ select p.body from wb_pages p join wb_resources r using(v,asset)
+ join assets a on a.id=r.asset and a.v=r.v
+ where r.book=${p.id} and r.asset=${q.asset} and r.published and p.page=${q.page} and p.page=any(a.pages)`),
+);

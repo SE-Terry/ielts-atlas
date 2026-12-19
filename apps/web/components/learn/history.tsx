@@ -68,14 +68,14 @@ function Log({ review }: { review: boolean }) {
               session.attempts.findLastIndex((a) => a.activity === attempt.activity) !== i))
         )
           return [];
-        return [{ session, attempt, title: step.activity.title, course: course.title }];
+        return [{ session, attempt, prompt: step.activity.prompt, title: step.activity.title, course: course.title }];
       });
     })
     .sort((a, b) => Date.parse(b.attempt.created) - Date.parse(a.attempt.created));
   const stats = attemptStats(attempts.map((a) => a.attempt));
   const matches = state.notes.filter(
     (n) =>
-      notes.has(n.scope) &&
+      (notes.has(n.scope) || n.scope.startsWith("book:")) &&
       [notes.get(n.scope)?.title, n.body].join(" ").toLowerCase().includes(search.toLowerCase().trim()),
   );
   return (
@@ -110,7 +110,7 @@ function Log({ review }: { review: boolean }) {
             </p>
           ) : null}
           <ol className="divide-y divide-rule">
-            {attempts.map(({ session, attempt, title, course }) => (
+            {attempts.map(({ session, attempt, title, course, prompt }) => (
               <li
                 key={session.id + attempt.created + attempt.activity}
                 className="flex flex-wrap items-start gap-3 py-4"
@@ -124,6 +124,7 @@ function Log({ review }: { review: boolean }) {
                     </span>
                   </summary>
                   <div className="mt-3">
+                    <p className="mb-3 whitespace-pre-wrap font-serif [overflow-wrap:anywhere]">{prompt}</p>
                     <Feedback attempt={attempt} />
                   </div>
                 </details>
@@ -147,10 +148,12 @@ function Log({ review }: { review: boolean }) {
                 const item = notes.get(n.scope);
                 return (
                   <li className="space-y-2 py-4" key={n.scope}>
-                    <h3 className="font-bold">{item?.title ?? n.scope}</h3>
+                    <h3 className="font-bold">{item?.title ?? n.scope.replace("book:", "Textbook · ").replaceAll("-", " ")}</h3>
                     <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{n.body}</p>
                     {item ? (
                       <Open session={item.session} activity={item.activity} label="Open lesson" />
+                    ) : n.scope.startsWith("book:") ? (
+                      <LinkButton href={`/textbooks/${n.scope.slice(5)}`}>Open textbook</LinkButton>
                     ) : null}
                   </li>
                 );
