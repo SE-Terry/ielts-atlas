@@ -49,7 +49,9 @@ for (const [path, audio] of [
 }
 const metadata = sql`select a.id,a.mime,a.duration,a.size::int,a.delivery,a.pages,a.path,d.source,d.filename from assets a join documents d on d.asset=a.id and d.v=a.v where a.delivery!='blocked'`;
 route("GET", "assets/:id", byId, empty, c.asset, ({ v, p }) =>
-  one(sql`${metadata} and a.v=${v} and a.id=${p.id}`),
+  one(sql`${metadata} and a.id=${p.id} and (a.v=${v} or exists (
+    select 1 from wb_resources wr where wr.asset=a.id and wr.v=a.v and wr.published
+  )) order by (a.v=${v}) desc limit 1`),
 );
 route(
   "GET",
@@ -59,7 +61,9 @@ route(
   null,
   async ({ v, p, q, res, req }) => {
     const asset = await one<{ path: string; delivery: string; mime: string; pages: number[] }>(
-      sql`${metadata} and a.v=${v} and a.id=${p.id}`,
+      sql`${metadata} and a.id=${p.id} and (a.v=${v} or exists (
+    select 1 from wb_resources wr where wr.asset=a.id and wr.v=a.v and wr.published
+  )) order by (a.v=${v}) desc limit 1`,
     );
     const rendering = asset.delivery === "pages";
     if (rendering ? !q.page || !asset.pages.includes(q.page) : q.page !== undefined)
