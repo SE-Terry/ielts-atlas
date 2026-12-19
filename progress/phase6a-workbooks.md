@@ -1,0 +1,17 @@
+# Phase 6A workbook implementation plan and progress
+
+**Goal** — Give invited learners original guided courses and rights-aware textbook companions.
+
+**Architecture** — NestJS authenticated routes and PostgreSQL store versioned definitions separately from private attempts and notes. Next.js uses allowlisted Zod views. The uv pipeline stages reviewed documents for an explicit publication step.
+
+**Spec** — Owner's Parallel Phase 6A brief, 19 December 2026. Course work is independent of textbook permission and provider availability.
+
+- [x] A. Branch feat/phase6a-textbook-workbooks from 5f6341dc59c542d2cc647cf55beb174989bc9659. Dedicated PostgreSQL 17 container on loopback 55461, dev and e2e DBs migrated through 009. Web/API pairs 3610/3611 and 3612/3613. Only educational exports copied. No production connections.
+- [ ] B. Inventory both series and verify source permissions.
+- [ ] C. Test evidence, checksum, layout and audio processing. Gate display separately.
+- [ ] D. Validate versioned packages, then test dry and idempotent import.
+- [ ] E. Exercise learner-scoped API, history and review under two accounts.
+- [ ] F. Test practice ownership and existing vocabulary and assessment links.
+- [ ] G. Render the catalogue, companion, reader and workbook at phone and desktop widths.
+- [ ] H. Check independent curriculum and every answer against the server.
+- [ ] I. Run build, typecheck, lint, accessibility and regression tests. Document handoff and leave branch unmerged.
