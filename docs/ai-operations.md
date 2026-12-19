@@ -2,7 +2,7 @@
 
 | Service | Unit (user) | Check |
 |---|---|---|
-| assessment worker | `atlas-assessment-worker.service` (prepared, not yet installed) | `journalctl --user -u atlas-assessment-worker` |
+| assessment worker | `atlas-assessment-worker.service` (installed and enabled 2026-12-19) | `journalctl --user -u atlas-assessment-worker` |
 | speech recognition | `atlas-stt.service` | `curl 127.0.0.1:11437/health` |
 | embeddings | `atlas-embeddings.service` | `curl 127.0.0.1:11436/health` |
 | local model | llama-swap (system service) | `curl 127.0.0.1:11434/running` |
@@ -19,3 +19,22 @@
   `/mnt/data/ielts-atlas-backups`). Restore verified 2026-12-18.
 - **GPU sharing:** one local model at a time (llama-swap); local concurrency 1; tutor and
   enrichment yield to assessments.
+
+## Controls (Phase 5.1)
+
+- **Who can use AI:** `AI_BETA_USERS` in `.env.ai` (comma-separated user ids; `*` = everyone;
+  empty = nobody), plus one switch per feature (`AI_WRITING_ENABLED`, `AI_SPEAKING_ENABLED`,
+  `AI_TUTOR_ENABLED`, `AI_VOCABULARY_ENRICHMENT_ENABLED`, `AI_DUAL_REVIEW_ENABLED`).
+  `AI_ENABLED=false` is the kill switch. The API enforces all of them: 403 = not in the
+  beta, 503 = switched off. Restart `atlas-api` and `atlas-assessment-worker` after editing.
+- **Queue:** `node --env-file=.env --env-file-if-exists=.env.ai --import tsx scripts/ai-control.ts status|pause|resume|cancel-open --yes`.
+  Pausing stops new runs from being claimed; running ones finish.
+- **Spend:** `AI_DAILY_BUDGET_USD` / `AI_MONTHLY_BUDGET_USD` are reserved atomically before
+  each Gemini call. When a cap would be exceeded, that Gemini run is marked skipped (never
+  retried, so no unbounded paid retries) and the report comes from the local review alone.
+- **Watch:** `journalctl --user -u atlas-assessment-worker | grep -E 'ai-repair|run-failed'`.
+  Repairs add 2–3 minutes each on the local model. If they are common, raise
+  `LOCAL_AI_REVIEW_MAX_OUTPUT_TOKENS` (default 3,000) before changing the learner estimate.
+- **Procedures:** activation, emergency stop and rollback are in `docs/ai-activation.md`.
+- **Local model:** routine and long-context entries, and how to switch, are in
+  `reports/phase5.1-context-optimization.md` (git-ignored; copy kept on the host).

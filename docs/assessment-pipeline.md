@@ -25,5 +25,16 @@ bounded and only for incomplete provider work; a finished Gemini review is kept 
 review fails. Local stream deadlines: connect 10 s, first byte 900 s (cold load + long prompt),
 120 s of silence, overall deadline; a stream that ends without finishing is "interrupted".
 
+Structured output: each call sends a JSON Schema built from the Zod schema. Providers reject
+`maxLength`, so every length limit is written into the field's description instead ("At most N
+characters."); the reply is still validated against the full schema. An invalid reply gets one
+repair turn: the model sees only its own reply and the validation errors. After that the run
+fails. Each repair logs an `ai-repair` event with schema paths and rule codes, never reply text.
+
+Production (2026-12-19, first assessment, 64k entry):
+- First pass: a cold load plus a failed local repair cycle took 18 min (`partially_completed`).
+  This led to the length-limit fix.
+- Warm retry: 11.5 min with cross-review (`completed_with_uncertainty`).
+
 Measured (2026-12-18, warm model): 275 s from submission to result for a 225-word essay;
 local review 252 s on the critical path, Gemini 19 s, consolidation 13 s.
