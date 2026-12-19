@@ -14,11 +14,19 @@ const DROP = new Set(["$schema", "minLength", "maxLength", "pattern", "default",
 function strip(node: unknown, inProperties = false): unknown {
   if (Array.isArray(node)) return node.map((n) => strip(n));
   if (!node || typeof node !== "object") return node;
-  return Object.fromEntries(
+  const out = Object.fromEntries(
     Object.entries(node)
       .filter(([k]) => inProperties || !DROP.has(k))
       .map(([k, v]) => [k, strip(v, !inProperties && k === "properties")]),
   );
+  // Length limits are still enforced on the reply, so state them in words: a model that never
+  // sees them writes past them (the first production local review did) and fails validation.
+  const max = (node as { maxLength?: unknown }).maxLength;
+  if (!inProperties && typeof max === "number") {
+    const note = `At most ${max} characters.`;
+    out.description = typeof out.description === "string" ? `${out.description} ${note}` : note;
+  }
+  return out;
 }
 
 /** First complete JSON value in a model reply, tolerating code fences and leading prose. */
@@ -81,7 +89,7 @@ export async function generateStructured<T>(
     latencyMs += result.latencyMs;
     let problem: unknown;
     try {
-      if (result.truncated) throw new Error("The reply was cut off at the output limit");
+      if (result.truncated) throw new Error("The reply was cut off at the output limit; write shorter text in every field");
       const value = schema.parse(extractJson(result.text));
       return { ...result, usage, latencyMs, value, repairs: attempt };
     } catch (error) {

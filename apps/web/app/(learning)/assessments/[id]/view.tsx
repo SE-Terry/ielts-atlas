@@ -30,7 +30,7 @@ export function AssessmentView({ id }: { id: string }) {
             <span>
               Submitted {new Date(d.created).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })} ·{" "}
               {d.skill === "speaking" ? "" : `${d.words} words · `}
-              {d.mode === "dual" ? "two independent AI reviewers" : d.mode === "cloud" ? "Google Gemini reviewer" : "local AI reviewer"}
+              {d.mode === "dual" ? (d.status === "partially_completed" ? "two AI reviewers requested" : "two independent AI reviewers") : d.mode === "cloud" ? "Google Gemini reviewer" : "local AI reviewer"}
             </span>
           </span>
         }

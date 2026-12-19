@@ -296,4 +296,11 @@ describe("JSON schema for providers", () => {
     expect(schema).not.toHaveProperty("examples");
     expect(JSON.stringify(props.examples)).not.toContain("maxLength");
   });
+  it("states dropped length limits in the field description", async () => {
+    const { jsonSchemaOf } = await import("../structured");
+    const schema = jsonSchemaOf(z.object({ a: z.string().max(900), b: z.array(z.string().max(300).describe("One point.")) }));
+    const props = (schema as { properties: Record<string, Record<string, unknown>> }).properties;
+    expect(props.a.description).toBe("At most 900 characters.");
+    expect((props.b.items as Record<string, unknown>).description).toBe("One point. At most 300 characters.");
+  });
 });
