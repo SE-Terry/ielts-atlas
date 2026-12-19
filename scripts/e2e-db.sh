@@ -8,7 +8,8 @@ cd "$(dirname "$0")/.."
 set -a; . ./.env; set +a
 TEST_DB=atlas_e2e
 LEARNER_TABLES=(user session account verification profiles bookmarks practices selections submissions cards reviews
-  submission_revisions assessment_jobs assessment_runs assessment_events notifications learner_ai_preferences ai_usage)
+  submission_revisions assessment_jobs assessment_runs assessment_events notifications learner_ai_preferences ai_usage
+  speech_recordings speech_transcripts speech_measurements tutor_conversations tutor_messages)
 exclude=()
 for t in "${LEARNER_TABLES[@]}"; do exclude+=("--exclude-table-data=public.\"$t\""); done
 

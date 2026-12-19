@@ -123,6 +123,8 @@ const settings = (which: ReviewProvider, config: AIConfig) =>
     ? { model: config.GEMINI_ASSESSMENT_MODEL, maxOutputTokens: 12_000 }
     : { model: config.LOCAL_AI_MODEL, maxOutputTokens: config.LOCAL_AI_REVIEW_MAX_OUTPUT_TOKENS };
 
+/** Local Speaking review output cap (tokens). */
+const LOCAL_SPEAKING_MAX_OUTPUT_TOKENS = 4_000;
 /** Reference priority when the prompt must shrink: examples and guides go last, phrases first. */
 const KEEP_ORDER: Record<string, number> = { band_descriptor: 0, examiner_script: 1, key_criteria: 2, scoring_guide: 3, teaching_guide: 4, phrase: 5 };
 /** Fallback estimate when the server cannot count (deliberately pessimistic: ~3.6 chars/token measured). */
@@ -391,8 +393,10 @@ function speakingExecutors(ctx: Ctx): Record<"review" | "cross" | "consolidate",
       }
       const t = await ensureTranscript(ctx.config, context.recordingId);
       const withText = { ...context, transcript: t.transcript, measurements: t.measurements };
-      const { system, messages, model } = await fitLocalModel(ctx, withText, 2_500, (c) => speakingMessages(c, "local"), jsonSchemaOf(speakingReview));
-      const r = await generateStructured(providerFor(ctx, "local", "assessment", job), { purpose: "assessment", system, messages, signal, model, maxOutputTokens: 2_500, onStage: stageEvents(job.id, run.role) }, speakingReview, ctx.config.AI_MAX_REPAIR_ATTEMPTS);
+      // 2,500 was too small: the Phase 5.1 benchmark saw the reply cut off at that limit (both attempts at 64k).
+      const out = LOCAL_SPEAKING_MAX_OUTPUT_TOKENS;
+      const { system, messages, model } = await fitLocalModel(ctx, withText, out, (c) => speakingMessages(c, "local"), jsonSchemaOf(speakingReview));
+      const r = await generateStructured(providerFor(ctx, "local", "assessment", job), { purpose: "assessment", system, messages, signal, model, maxOutputTokens: out, onStage: stageEvents(job.id, run.role) }, speakingReview, ctx.config.AI_MAX_REPAIR_ATTEMPTS);
       return { output: validateSpeaking(withText, r.value, false), model: r.model, modelVersion: r.modelVersion, usage: r.usage };
     },
     async cross() {
