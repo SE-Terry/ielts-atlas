@@ -289,14 +289,22 @@ describe("spending caps under concurrency", () => {
       },
     };
     const worker = w.startWorker({ config: cfg, handlers: h, executors: ex, limits: { gemini: 2, local: 1, stt: 1 }, pollMs: 50 });
-    // Gemini finishes while speech recognition is still running; the local review has not started.
-    for (let i = 0; i < 100 && !order.includes("review:gemini"); i++) await new Promise((r) => setTimeout(r, 50));
-    expect(order).toContain("stt-start");
-    expect(order).toContain("review:gemini");
-    expect(order).not.toContain("review:local");
-    releaseStt();
-    expect(await runUntil(id, worker, ["completed", "partially_completed"])).toBe("completed");
-    await worker.stop();
+    try {
+      // Claims are asynchronous. Either mock may start first, but both must run
+      // before the transcription gate opens and the local review becomes eligible.
+      for (let i = 0; i < 100; i++) {
+        if (order.includes("review:gemini") && order.includes("stt-start")) break;
+        await new Promise((r) => setTimeout(r, 50));
+      }
+      expect(order).toContain("stt-start");
+      expect(order).toContain("review:gemini");
+      expect(order).not.toContain("review:local");
+      releaseStt();
+      expect(await runUntil(id, worker, ["completed", "partially_completed"])).toBe("completed");
+    } finally {
+      releaseStt();
+      await worker.stop();
+    }
     expect(order.indexOf("review:local")).toBeGreaterThan(order.indexOf("stt-end"));
   });
 
