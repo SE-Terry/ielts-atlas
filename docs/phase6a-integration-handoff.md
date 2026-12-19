@@ -124,3 +124,43 @@ tests/test_curriculum.py
 tests/test_textbooks.py
 docs/phase6a-integration-handoff.md
 ```
+
+## Phase 6A.1 update — family media
+
+The branch and worktree above are unchanged. The continuation base is ada201c63fb6edbd51c31b8cb9aea6a6765d0700. The initial project base remains 5f6341d. This section supersedes the prior ASSET_ROOT serving-copy instructions. The latest implementation commits are dc7a4b3 for acquisition, 9133996 for shared media and privacy tests, and 59fbdf8 for design reference paths. Resolve the final documentation commit with git log -1 --format=%H -- docs/phase6a-integration-handoff.md. The private acquisition report records the resulting SHA.
+
+No new database migrations. Reconcile 060 and 061 with the final Phase 5.2 order. No new npm or Python packages. Full audio validation uses the existing FFmpeg executable in addition to FFprobe. The API and import process now both require TEXTBOOK_ROOT=/mnt/data/ielts-atlas/textbooks. Keep this volume private, on a single filesystem with hard-link support. ASSET_ROOT remains the exam asset store. Import creates a single linked private attachment per digest and updates the stored textbook paths. Deploy the path-aware API before reconciling the new paths. An older API cannot interpret the new prefix. For recovery preserve the new resolver or restore the previous database paths and corresponding private files together. Never copy private books to a public directory.
+
+See [the operator commands](textbook-acquisition.md#phase-6a1-owner-intake) for discovery, intake, validation and publication. Run uv run --offline ielts-kb textbooks inventory to refresh local evidence. Existing GET textbooks adds optional preview and previewIsbn fields. Cards distinguish missing book or audio and companion availability. The detail page opens external Cambridge previews with edition labels. One player loads the selected track. Existing protected asset responses use private, no-store for textbook content. No new learner permissions, API routes or signup paths. All provisioned learners access published resources automatically, with personal state scoped to the existing owner. No changes to Claude's providers, worker, budgets, proxy or deployment. Review shared packages/database/assets.ts, apps/api/src/materials.ts and packages/contracts/learn.ts at integration.
+
+Both articles returned 200. The five bundle header probes reached 403 after redirection. Seven Cambridge excerpt URLs responded with PDF headers. Levels 1–3 of Mindset refer to earlier editions. No Cambridge files entered server storage. Eligible full student files and audio still require a separate grant and owner input. No per-account approval after shared publication.
+
+Validation passed 46 Python tests with one pre-existing licensed fixture skipped, 123 JavaScript tests, lint, typechecks, three builds, the synthetic permission test and 34 accessible browser states under the selected checks. Three synthetic accounts verified automatic access and withdrawal. Two played the same clip. Run the workbook HTTP check before the browser audit since the HTTP test temporarily withdraws and restores the E2E guide.
+
+Changed files since ada201c, including this handoff and progress.
+
+```text
+DESIGN.md
+apps/api/src/materials.ts
+apps/web/.impeccable/design.json
+apps/web/components/textbooks.tsx
+apps/web/workbook-audit.mjs
+config/textbooks.json
+docs/phase6a-integration-handoff.md
+docs/textbook-acquisition.md
+docs/textbook-ingestion.md
+docs/textbook-source-policy.md
+docs/workbook-architecture.md
+docs/workbook-development.md
+packages/contracts/learn.ts
+packages/database/assets.ts
+progress/phase6a-workbooks.md
+scripts/workbook-check.mjs
+scripts/workbook-guide.py
+scripts/workbook-import.ts
+src/ielts_kb/acquisition/textbook_import.py
+src/ielts_kb/acquisition/textbook_inventory.py
+src/ielts_kb/acquisition/textbook_media.py
+src/ielts_kb/acquisition/textbooks.py
+tests/test_textbooks.py
+```

@@ -46,3 +46,36 @@ uv run ielts-kb textbooks validate
 ```
 
 [Review the extraction](textbook-ingestion.md) and update display permissions. The offline shortcut `uv run ielts-kb textbooks rebuild` acquires local files or uses cached hashes and stages incremental extraction. Run `validate` separately to re-extract independently before publication. Acquisition and extraction clear prior staging before processing. Only use staging after successful validation. These commands never publish.
+
+## Phase 6A.1 owner intake
+
+Use the existing checkout and the private directory below. Place only legitimately obtained files authorized for local storage and technical validation under import/. Put them in a folder named for the volume when filenames are ambiguous. No renaming of individual tracks is needed. Use mindset-foundation, mindset-1, mindset-2, mindset-3, complete-4, complete-5 or complete-6. Keep teacher files and standalone keys out. Never overwrite a file in place. Copy a replacement to a new name because immutable originals, objects and serving references can share an inode.
+
+```sh
+cd /home/terry/Project/ielts-atlas-workbooks
+export TEXTBOOK_ROOT=/mnt/data/ielts-atlas/textbooks
+install -d -m 700 "$TEXTBOOK_ROOT/import" "$TEXTBOOK_ROOT/manifests"
+uv run --offline ielts-kb textbooks discover
+uv run --offline ielts-kb textbooks import
+uv run --offline ielts-kb textbooks status
+uv run --offline ielts-kb textbooks inventory
+```
+
+The import reads regular PDF, MP3, M4A, WAV, AAC, Ogg, FLAC and ZIP files, including subdirectories. An optional --book mindset-1 supplies a fallback for otherwise unresolved files in a single-volume batch. The operator checks manifests/intake.json for the original name, parent archive, hash, duplicates, technical results and provisional volume. Unknown, conflicting, invalid or unmapped files require human review. Reference ISBNs are suggestions. Confirm them against title pages and source evidence. The importer cannot determine a license from a filename.
+
+The importer generates manifests/review-draft.json separately. It never replaces manifest.json or publishes. Copy only explicitly reviewed entries into the existing private manifest, preserving other grants. Fill reviewer, rightsEvidence and applicable flags. For personal storage with technical validation only, set rightsReviewed and studentMaterialOnly true, storageOnly true, allowExtraction false and leave display disabled. For searchable processing require allowExtraction. For family display additionally require allowDisplay, contentReviewed and exact approved physical displayPages or an audio mapping. Use volumeAudio true for an explicitly reviewed volume recording with no lesson mapping. No fabricated track numbers. A title or source containing teacher or key terms requires exclusion. Maintain application source permissions separately from local storage.
+
+A previously approved direct HTTPS acquisition requires the expected SHA-256 and explicit download permission. Repeated runs reuse verified objects. Use the network flag only for independent grants that cover storage on this server. The preview check makes seven HEAD requests to public publisher URLs. It never requests the blocked bundles. Omit that command for offline runs.
+
+```sh
+uv run ielts-kb textbooks check
+uv run ielts-kb textbooks acquire --online
+uv run --offline ielts-kb textbooks rebuild
+uv run --offline ielts-kb textbooks validate
+uv run --offline ielts-kb textbooks inventory
+node --env-file=.env.e2e --import tsx scripts/workbook-import.ts --dry-run --publish-reviewed
+```
+
+For local files omit --online. Inspect failures.json after errors. Valid downloads remain cached if another fails. Resolve or remove a failed entry from the active manifest before final validation. Publication is a full reconciliation and withdrawing absent entries is intentional. After approval only, repeat the final command without --dry-run in the isolated environment. Reload the catalogue. Never publish just because local validation succeeded. The current commercial manifest is empty.
+
+Inventory uses ignored reports/phase6a.1-discovery.json for the dated, sanitized article probes and the optional preview-check file for new results. A fresh checkout without that evidence does not assert technical accessibility. No signed SharePoint parameters are stored. Review original network evidence separately if updating the source findings.
