@@ -138,3 +138,38 @@ def test_audio(tmp_path, sample):
     (tmp_path / "objects" / sample["sha256"]).write_bytes(b"changed")
     with pytest.raises(ValueError, match="SHA-256"):
         tb.validate(tmp_path)
+
+
+def test_incremental_rebuild_rechecks_permission(tmp_path, sample, monkeypatch):
+    write(
+        tmp_path,
+        sample | {"allowDisplay": True, "contentReviewed": True, "displayPages": [1]},
+    )
+    tb.rebuild(tmp_path)
+    assert staged(tmp_path)[0]["eligible"]
+    monkeypatch.setattr(
+        tb.media, "pdf_pages", lambda *_: pytest.fail("unnecessary extraction")
+    )
+    write(tmp_path, sample)
+    tb.rebuild(tmp_path)
+    assert not staged(tmp_path)[0]["eligible"]
+    info = json.loads((tmp_path / "extracted/demo.json").read_text())
+    block = info["pages"][0]["blocks"][0]
+    assert not block["displayEligible"] and block["sourceHash"] == sample["sha256"]
+
+
+def test_failed_download_does_not_leave_bytes(tmp_path, sample, monkeypatch):
+    write(
+        tmp_path,
+        sample
+        | {"source": "https://www.cambridge.org/demo.pdf", "allowDownload": True},
+    )
+
+    def broken(*args, **kwargs):
+        raise OSError("interrupted")
+
+    monkeypatch.setattr(tb.httpx, "stream", broken)
+    with pytest.raises(OSError):
+        tb.rebuild(tmp_path, online=True)
+    assert not list((tmp_path / "objects").glob("*"))
+    assert staged(tmp_path) == []

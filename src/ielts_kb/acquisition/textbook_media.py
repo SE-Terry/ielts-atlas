@@ -82,6 +82,8 @@ TYPES = [
         "instruction",
         r"^(choose|match|complete|read|write|listen|look|discuss|work in)\b",
     ),
+    ("caption", r"^(figure|photo|diagram|table|map|chart)\s*\d+"),
+    ("track-reference", r"\b(track|recording|cd)\s*\d+"),
     ("question", r"^\d+[.) ]|\?$"),
 ]
 
@@ -115,6 +117,10 @@ def layout(xml: bytes):
                     "text": text,
                     "bbox": bbox,
                     "kind": kind,
+                    "answerSpace": bool(re.search(r"_{3,}|\.{4,}", text)),
+                    "trackReferences": re.findall(
+                        r"\b(?:track|recording|cd)\s*\d+(?:[.-]\d+)?", text, re.IGNORECASE
+                    ),
                 }
             )
         left = any(b["bbox"][2] <= width * 0.51 for b in blocks)
@@ -153,4 +159,19 @@ def pdf_pages(path: Path, count: int):
     pages = layout(xml)
     if len(pages) != count:
         raise ValueError("Incomplete PDF extraction")
+    # Preserve graphics evidence even where text extraction yields no blocks.
+    with path.open("rb") as source:
+        reader = PdfReader(source)
+        for page, raw in zip(pages, reader.pages, strict=True):
+            resource = raw.get("/Resources")
+            objects = resource.get_object().get("/XObject") if resource else None
+            page["imageCount"] = sum(
+                obj.get_object().get("/Subtype") == "/Image"
+                for obj in (objects.get_object().values() if objects else [])
+            )
+            # Repeated horizontal alignment is only a review cue, never a table key.
+            lines = {}
+            for block in page["blocks"]:
+                lines.setdefault(round(block["bbox"][1] / 3), []).append(block["id"])
+            page["alignedRows"] = [row for row in lines.values() if len(row) >= 2]
     return pages

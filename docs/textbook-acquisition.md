@@ -45,4 +45,4 @@ uv run ielts-kb textbooks extract
 uv run ielts-kb textbooks validate
 ```
 
-[Review the extraction](textbook-ingestion.md) and update display permissions. The offline shortcut `uv run ielts-kb textbooks rebuild` acquires local files or uses cached hashes, extracts and verifies. Acquisition and extraction clear prior staging before processing. Only use staging after successful validation. These commands never publish.
+[Review the extraction](textbook-ingestion.md) and update display permissions. The offline shortcut `uv run ielts-kb textbooks rebuild` acquires local files or uses cached hashes and stages incremental extraction. Run `validate` separately to re-extract independently before publication. Acquisition and extraction clear prior staging before processing. Only use staging after successful validation. These commands never publish.

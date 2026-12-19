@@ -3,7 +3,8 @@
 import json
 import re
 from contextlib import contextmanager
-from hashlib import file_digest
+from datetime import UTC, datetime
+from hashlib import file_digest, sha256
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Literal
@@ -170,6 +171,32 @@ def materialize(root, r, fetch, online):
     return path
 
 
+def inspect_media(root, r, path, action):
+    # Cache only facts about the bytes. Rights and mappings are evaluated on every run.
+    # Validation deliberately uses fresh extraction, independent of this cache.
+    audio = r.category == "audio"
+    cache = root / "extracted" / f".{r.sha256}-{'audio' if audio else 'pdf'}-v3.json"
+    if action == "rebuild" and cache.is_file() and not cache.is_symlink():
+        try:
+            cached = json.loads(cache.read_bytes())
+            data = cached["data"]
+            if cached["digest"] == sha256(json.dumps(data).encode()).hexdigest():
+                return data
+        except (KeyError, ValueError, TypeError):
+            pass
+    info = media.audio(path) if audio else media.pdf_info(path)
+    if action in ("inspect", "acquire"):
+        return info
+    if not audio:
+        info["pages"] = media.pdf_pages(path, info["pageCount"])
+    if action != "validate":
+        save(
+            cache,
+            {"data": info, "digest": sha256(json.dumps(info).encode()).hexdigest()},
+        )
+    return info
+
+
 def record(root, r, path, info):
     ready = r.allowDisplay and r.contentReviewed
     if r.category == "audio":
@@ -185,7 +212,26 @@ def record(root, r, path, info):
                 ):
                     raise ValueError("Sparse or restricted display page")
                 p["reviewRequired"] = not ready
-    info.update(reviewRequired=not ready, sha256=r.sha256)
+    info.update(
+        reviewRequired=not ready,
+        sha256=r.sha256,
+        bookId=r.bookId,
+        isbn=r.isbn,
+        allowExtraction=r.allowExtraction,
+        allowExternalAI=False,
+        method="ffprobe" if r.category == "audio" else "poppler-bbox-layout",
+    )
+    for page in info.get("pages", []):
+        for block in page["blocks"]:
+            block.update(
+                displayEligible=not page["reviewRequired"],
+                page=page["page"],
+                sourceHash=r.sha256,
+                bookId=r.bookId,
+                isbn=r.isbn,
+                allowExternalAI=False,
+                method=info["method"],
+            )
     dest = root / "extracted" / f"{r.id}.json"
     row = r.model_dump(
         include={
@@ -204,6 +250,11 @@ def record(root, r, path, info):
     if ready and r.transcript and r.transcriptApproved:
         row["transcript"] = r.transcript
     row.update(
+        isbn=r.isbn,
+        originalName=urlsplit(r.source).path.split("/")[-1],
+        acquiredAt=datetime.fromtimestamp(path.stat().st_mtime, UTC).isoformat(),
+        publisher=catalog()[r.bookId]["publisher"],
+        allowExternalAI=False,
         mime=info["mime"],
         bytes=path.stat().st_size,
         path=str(path),
@@ -232,12 +283,10 @@ def run(root, action, online=False):
     staged = []
     for r in entries:
         path = materialize(root, r, action in ("acquire", "rebuild"), online)
-        info = media.audio(path) if r.category == "audio" else media.pdf_info(path)
+        info = inspect_media(root, r, path, action)
         if action in ("inspect", "acquire"):
             typer.echo(json.dumps(dict(id=r.id, **info)))
             continue
-        if r.category != "audio":
-            info["pages"] = media.pdf_pages(path, info["pageCount"])
         row, dest = record(root, r, path, info)
         if action == "validate":
             if json.loads(dest.read_text()) != info:
@@ -309,6 +358,5 @@ def validate(root: Path = ROOT):
 
 @app.command()
 def rebuild(root: Path = ROOT, online: bool = False):
-    """Acquire, extract and verify the reviewed manifest."""
+    """Incrementally stage the manifest. Run validate before publication."""
     run(root, "rebuild", online)
-    run(root, "validate")
