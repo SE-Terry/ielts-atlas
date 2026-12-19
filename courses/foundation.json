@@ -1,0 +1,147 @@
+{
+  "id": "foundation",
+  "title": "First steps in English",
+  "series": "IELTS Atlas",
+  "description": "Join a local library, read a timetable and introduce your weekly routine.",
+  "version": 1,
+  "level": "Foundation",
+  "band": "3.0–4.0",
+  "skills": ["reading", "listening", "writing", "speaking", "grammar", "vocabulary"],
+  "objectives": [
+    "Locate times in notices",
+    "Use the simple present for routines",
+    "Ask a clear question in an email"
+  ],
+  "minutes": 30,
+  "prerequisites": [],
+  "source": "Atlas original",
+  "units": [
+    {
+      "id": "library",
+      "title": "A library card",
+      "lessons": [
+        {
+          "id": "library-visit",
+          "title": "Plan your first visit",
+          "activities": [
+            {
+              "id": "library-notice",
+              "title": "Find the right document",
+              "skill": "reading",
+              "kind": "short",
+              "prompt": "Read the notice. Which document must new members bring? Write ONE word from the notice.\n\nWelcome to Pine Library. Anyone in town can join for free. To get a card, bring your passport to the main desk. A photograph is useful but we can take one here. Children can use the play room while an adult fills in the form. Your new card works at both town libraries.",
+              "learn": "Scan for a word like must or need. An instruction can also tell you what is necessary.",
+              "example": "Bring a pen. We have spare paper. → A pen is necessary.",
+              "hint": "Look at the instruction after ‘To get a card’.",
+              "explanation": "Bring your passport is the instruction. The library can supply the photograph.",
+              "answers": ["passport"],
+              "practice": "reading"
+            },
+            {
+              "id": "library-audio",
+              "title": "Opening times",
+              "skill": "listening",
+              "kind": "listening",
+              "prompt": "When does the desk open on Saturdays? Write ONE word or a number.",
+              "learn": "Listen for a change of day before you note the time.",
+              "example": "On weekdays at six, but on Sunday at seven → Sunday opens at seven.",
+              "hint": "Listen beyond the weekday time.",
+              "explanation": "The second opening time applies to Saturday.\n\nTranscript: Thank you for calling Pine Library. We open at eight during the week, but the desk opens at nine on Saturdays. The first story session starts an hour later. We close at four on Saturday afternoons. The library is closed on Sundays.",
+              "audio": "library.mp3",
+              "answers": ["nine", "9", "9:00", "9 am", "9am", "09:00", "nine am"],
+              "practice": "listening"
+            }
+          ]
+        },
+        {
+          "id": "library-routine",
+          "title": "Describe a routine",
+          "activities": [
+            {
+              "id": "library-verb",
+              "title": "One person, one action",
+              "skill": "grammar",
+              "kind": "grammar",
+              "prompt": "Choose the verb. My sister ___ a book every Friday.",
+              "learn": "In the present simple, add -s to most verbs after he, she or one name.",
+              "example": "I walk. Jo walks.",
+              "hint": "Could you replace my sister with she?",
+              "explanation": "My sister is one person, so the verb takes -s.",
+              "options": ["borrow", "borrowing", "borrows"],
+              "answers": ["borrows"]
+            },
+            {
+              "id": "library-loan",
+              "title": "Borrow or lend?",
+              "skill": "vocabulary",
+              "kind": "vocabulary",
+              "prompt": "I want to ___ this novel from the library.",
+              "learn": "The person who takes an item borrows it. The person who gives it temporarily lends it.",
+              "example": "Can you lend me a ruler? I need to borrow one.",
+              "hint": "Look for from and the person taking the book.",
+              "explanation": "The reader takes the novel and plans to return it. Borrow from and lend to describe opposite sides of the loan.",
+              "word": "borrow",
+              "options": ["borrow", "lend", "keep away"],
+              "answers": ["borrow"]
+            },
+            {
+              "id": "library-talk",
+              "title": "Your weekly visit",
+              "skill": "speaking",
+              "kind": "speaking",
+              "prompt": "Speak for 30 seconds. Where do you study, when do you go there and who goes with you?",
+              "learn": "Give a short answer, then add a time or a place.",
+              "example": "I study at home. My cousin visits on Fridays.",
+              "hint": "Start with I, then say what another person does.",
+              "explanation": "Check that you named a place and a time. Listen for the final sound of the verb in your sentence about another person.",
+              "practice": "speaking"
+            },
+            {
+              "id": "library-email",
+              "title": "Ask about joining",
+              "skill": "writing",
+              "kind": "writing",
+              "prompt": "Write a 35–50 word email to the library. Introduce yourself, say when you can visit and ask about borrowing a book.",
+              "learn": "Use a greeting, short sentences and one question with can.",
+              "example": "Hello, I am new in town. Can I use the computers?",
+              "hint": "Put can before I in your question.",
+              "explanation": "Check for a greeting, a visit time and a question mark. A useful closing is ‘Thank you for your help.’",
+              "practice": "writing"
+            }
+          ]
+        },
+        {
+          "id": "library-check",
+          "title": "Checkpoint · A new timetable",
+          "activities": [
+            {
+              "id": "library-transfer",
+              "title": "Read the new sign",
+              "skill": "reading",
+              "kind": "tfng",
+              "prompt": "Sign: The desk now opens at ten on Fridays. The play room opens at eleven.\n\nStatement: The play room closes at four on Fridays.",
+              "learn": "True agrees with the text. False contradicts it. Choose Not Given when there is too little information.",
+              "example": "Open at six does not tell us the closing time.",
+              "hint": "Use this sign alone.",
+              "explanation": "The sign gives opening times only. There is no Friday closing time.",
+              "options": ["True", "False", "Not Given"],
+              "answers": ["Not Given"],
+              "practice": "reading"
+            },
+            {
+              "id": "library-review",
+              "title": "Checkpoint reflection",
+              "skill": "grammar",
+              "kind": "reflection",
+              "prompt": "Write two sentences about borrowing books. Use I in one and a friend’s name in the other. Which verb did you change?",
+              "learn": "Recall a rule before looking back at your notes.",
+              "example": "I read on Tuesdays. Lin reads on Sundays.",
+              "hint": "Use one detail from this unit and name your next step.",
+              "explanation": "Underline the verb after the name. Check for -s and choose one more verb to practise."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

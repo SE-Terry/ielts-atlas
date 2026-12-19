@@ -1,0 +1,456 @@
+{
+  "id": "intermediate",
+  "title": "Evidence and argument",
+  "series": "IELTS Atlas",
+  "description": "Explore education, technology and sustainable cities. Work from short texts and talks towards independent arguments.",
+  "version": 1,
+  "level": "Intermediate",
+  "band": "5.0–6.5",
+  "skills": ["reading", "listening", "writing", "speaking", "grammar", "vocabulary"],
+  "objectives": [
+    "Separate evidence from opinion",
+    "Track corrections and qualifications in spoken English",
+    "Connect claims to examples and acknowledge limits"
+  ],
+  "minutes": 180,
+  "prerequisites": ["developing"],
+  "source": "Atlas original",
+  "units": [
+    {
+      "id": "education",
+      "title": "Education · Learning in pairs",
+      "lessons": [
+        {
+          "id": "education-trial",
+          "title": "Interpret a classroom trial",
+          "activities": [
+            {
+              "id": "education-purpose",
+              "title": "Read for purpose",
+              "skill": "reading",
+              "kind": "reading",
+              "prompt": "At Northbank College, tutors used to mark the first draft of every lab report. In April, two classes tried a different routine. Students exchanged anonymous drafts and highlighted the point where they lost track of the method. Their partners then had ten minutes to revise. Tutors still marked the final reports.\n\nThe exercise was designed to help writers notice gaps in their instructions. It also exposed a problem with the marking guide. Many readers understood the word ‘precise’ to mean ‘brief’, so the department added an example showing how a longer sentence could be more precise.\n\nBy June, fewer reports omitted a step. The classes had also spent a month practising the same experiment, however. In my view, the exchange deserves another term, although these figures alone cannot establish why the reports improved.\n\nWhy was the exchange introduced?",
+              "learn": "Separate an intended goal from an unexpected result. Scan for purpose clauses.",
+              "example": "A club formed to teach cycling also made friends → teaching was the aim.",
+              "hint": "Look for ‘designed to’.",
+              "explanation": "Missing steps are gaps in instructions. The guide changed as a side effect.",
+              "options": ["To cut final marking time", "To reveal missing information", "To shorten reports"],
+              "answers": ["To reveal missing information"],
+              "practice": "reading"
+            },
+            {
+              "id": "education-view",
+              "title": "Identify the writer’s view",
+              "skill": "reading",
+              "kind": "ynng",
+              "prompt": "At Northbank College, tutors used to mark the first draft of every lab report. In April, two classes tried a different routine. Students exchanged anonymous drafts and highlighted the point where they lost track of the method. Their partners then had ten minutes to revise. Tutors still marked the final reports.\n\nThe exercise was designed to help writers notice gaps in their instructions. It also exposed a problem with the marking guide. Many readers understood the word ‘precise’ to mean ‘brief’, so the department added an example showing how a longer sentence could be more precise.\n\nBy June, fewer reports omitted a step. The classes had also spent a month practising the same experiment, however. In my view, the exchange deserves another term, although these figures alone cannot establish why the reports improved.\n\nDoes this agree with the writer’s view? The exchange should continue for a further term.",
+              "learn": "Yes and No concern the writer’s stance. Choose Not Given if the writer expresses no position on the claim.",
+              "example": "‘I recommend a second trial’ supports ‘Try it again’.",
+              "hint": "Distinguish a recommendation from certainty about the cause.",
+              "explanation": "The writer says the exchange deserves another term, even with uncertainty about its effects.",
+              "options": ["Yes", "No", "Not Given"],
+              "answers": ["Yes"],
+              "practice": "reading"
+            },
+            {
+              "id": "education-audio",
+              "title": "Feedback workshop",
+              "skill": "listening",
+              "kind": "listening",
+              "prompt": "Complete the tutor’s notes with ONE word. Before commenting, underline the writer’s main ___ .",
+              "learn": "Listen for a sequence of instructions. Identify which action happens first.",
+              "example": "Before you read the notes, check the date → date first.",
+              "hint": "The tutor mentions several features. Only one is underlined.",
+              "explanation": "The tutor asks for the main claim to be underlined before any comments are made.\n\nTranscript: For tomorrow's workshop, please bring a printed draft. Some of you have asked if you should start by correcting spelling. Leave that until the very end. Before you write any comments, underline the writer's main claim. Then put a question mark beside any evidence that seems unrelated. If you have time, suggest a different order for the paragraphs. We'll compare your suggestions in pairs.",
+              "audio": "education.mp3",
+              "answers": ["claim"],
+              "practice": "listening"
+            }
+          ]
+        },
+        {
+          "id": "education-reason",
+          "title": "Explain a result",
+          "activities": [
+            {
+              "id": "education-contrast",
+              "title": "Connect two clauses",
+              "skill": "grammar",
+              "kind": "grammar",
+              "prompt": "___ the reports improved, the cause remains uncertain.",
+              "learn": "A concessive clause acknowledges a point that might appear to weaken the main statement.",
+              "example": "Although the sample was small, the result was useful.",
+              "hint": "A full clause follows the gap. Which connector signals contrast?",
+              "explanation": "Although introduces a full clause. Despite would need a noun phrase here, and because signals cause.",
+              "options": ["Despite", "Because", "Although"],
+              "answers": ["Although"]
+            },
+            {
+              "id": "education-pairs",
+              "title": "Build academic phrases",
+              "skill": "vocabulary",
+              "kind": "matching",
+              "prompt": "Match each verb to its most natural ending. Give the endings in order.\n1. draw\n2. conduct\n3. submit",
+              "learn": "Learn frequent verb and noun combinations together.",
+              "example": "collect + data",
+              "hint": "Think of the stages of research, from running a trial to handing in a report.",
+              "explanation": "Researchers draw a conclusion, conduct an experiment and submit a draft.",
+              "word": "draw a conclusion",
+              "options": ["an experiment", "a draft", "a conclusion"],
+              "answers": ["a conclusion", "an experiment", "a draft"]
+            },
+            {
+              "id": "education-partner",
+              "title": "Describe helpful advice",
+              "skill": "speaking",
+              "kind": "speaking",
+              "prompt": "Plan for one minute, then speak for up to two minutes about useful feedback. Say who gave it, what you changed and why the change helped.",
+              "learn": "Build a story around a specific revision. Quote a short phrase if it helps.",
+              "example": "A reader asked, ‘Which group?’ I added the ages of the participants.",
+              "hint": "Picture the sentence or task before and after the advice.",
+              "explanation": "Check that you explained the effect of the change. Repeat the ending with a clear reason beginning with because.",
+              "practice": "speaking"
+            },
+            {
+              "id": "education-paragraph",
+              "title": "Develop an argument",
+              "skill": "writing",
+              "kind": "writing",
+              "prompt": "Write a 90–120 word paragraph. Should students comment on each other’s work before a teacher marks it? Give a reason, illustrate it and address one limitation.",
+              "learn": "Use a specific classroom action to explain how the benefit arises.",
+              "example": "When a partner tries to follow a method, a missing step becomes visible.",
+              "hint": "Finish by saying when teacher input might still be necessary.",
+              "explanation": "Look for a clear position and an example that supports it. Check that your concession leaves the position clear. Avoid claiming that a single trial proves the effect.",
+              "practice": "writing"
+            }
+          ]
+        },
+        {
+          "id": "education-check",
+          "title": "Checkpoint · Evidence and limits",
+          "activities": [
+            {
+              "id": "education-claim",
+              "title": "Test a conclusion",
+              "skill": "reading",
+              "kind": "single",
+              "prompt": "Students who joined a voluntary study circle earned higher marks. Their previous results were unavailable. Which conclusion is justified?",
+              "learn": "A difference between groups can reflect how people joined them.",
+              "example": "Volunteers may have been keen readers already.",
+              "hint": "Look for a claim that leaves the cause open.",
+              "explanation": "Only the observed difference is established. Earlier attainment was unknown.",
+              "options": [
+                "The circle raised marks.",
+                "Members had higher marks.",
+                "Members began with lower marks."
+              ],
+              "answers": ["Members had higher marks."],
+              "practice": "reading"
+            },
+            {
+              "id": "education-review",
+              "title": "Checkpoint reflection",
+              "skill": "grammar",
+              "kind": "reflection",
+              "prompt": "Rewrite the study circle finding with although. What additional evidence would help you judge the cause?",
+              "learn": "Recall a rule before looking back at your notes.",
+              "example": "Although attendance rose, we do not know why.",
+              "hint": "Use one detail from this unit and name your next step.",
+              "explanation": "Check that you used two clauses. Earlier marks would help compare starting points. Decide which evidence question to ask next time."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "technology",
+      "title": "Technology · Who uses the kiosk?",
+      "lessons": [
+        {
+          "id": "technology-pilot",
+          "title": "Read a pilot report",
+          "activities": [
+            {
+              "id": "technology-summary",
+              "title": "Complete a research note",
+              "skill": "reading",
+              "kind": "completion",
+              "prompt": "Read the extract. Complete the note with ONE word from the extract.\n\nWhen Oak Street Clinic installed a check-in kiosk, the queue at reception shrank. The clinic initially counted only the time between joining that queue and speaking to a clerk. That measure missed anyone who had spent several minutes at the screen before asking for help. In the second week observers started timing each visit at the entrance. They stopped the clock when a patient received a seat number, regardless of the route taken.\n\nUsing the wider measure, check-in was faster for returning visitors, who could scan a card. First-time visitors still had to enter a long address. The clinic is now testing a search box that suggests street names after three letters.\n\nNote: In week two, timing began at the ___ .",
+              "learn": "Follow the change in measurement. The words around the gap often paraphrase the original sentence.",
+              "example": "Data collection started → observers began recording.",
+              "hint": "Find the new starting point, separate from the stopping point.",
+              "explanation": "Observers started timing at the entrance. The seat number marked the end.",
+              "answers": ["entrance"],
+              "practice": "reading"
+            },
+            {
+              "id": "technology-evidence",
+              "title": "Separate plans from results",
+              "skill": "reading",
+              "kind": "tfng",
+              "prompt": "Extract: The clinic is testing a search box that suggests street names. Results will be published in July.\n\nStatement: The search box has reduced errors by half.",
+              "learn": "A plan to report results gives no information about their size.",
+              "example": "‘A review is under way’ leaves the findings open.",
+              "hint": "Would an increase in errors also fit the extract?",
+              "explanation": "No error rate appears in the extract. The claim could be true or false.",
+              "options": ["True", "False", "Not Given"],
+              "answers": ["Not Given"],
+              "practice": "reading"
+            },
+            {
+              "id": "technology-audio",
+              "title": "Design priorities",
+              "skill": "listening",
+              "kind": "multiple",
+              "prompt": "Which TWO changes are ready for Monday?",
+              "learn": "Track the status of proposals. Listen for words that signal delays and approvals.",
+              "example": "‘We wanted voice control, but it will have to wait’ rules it out.",
+              "hint": "Notice what has passed testing and what is already installed.",
+              "explanation": "The larger buttons passed testing and the language menu is installed. The printer and sound changes are delayed.\n\nTranscript: Here's our progress update. The new printer arrived yesterday, but we're still waiting for paper, so that won't be ready for Monday. The larger buttons passed testing this morning. We can switch those on straight away. We had also hoped to add spoken instructions. Unfortunately, the sound is too quiet in a busy room. The language menu, on the other hand, is already installed and will be available from Monday morning.",
+              "audio": "technology.mp3",
+              "options": ["New printer", "Larger buttons", "Spoken instructions", "Language menu"],
+              "answers": ["Larger buttons", "Language menu"],
+              "practice": "listening"
+            }
+          ]
+        },
+        {
+          "id": "technology-design",
+          "title": "Describe a process",
+          "activities": [
+            {
+              "id": "technology-passive",
+              "title": "Repair a passive verb",
+              "skill": "grammar",
+              "kind": "correction",
+              "prompt": "Replace the bracketed words with a present simple passive. A seat number [is issue] after check-in.",
+              "learn": "Use be and a past participle when the action matters more than the person performing it.",
+              "example": "A ticket is printed.",
+              "hint": "Keep is and change the second word.",
+              "explanation": "The past participle of issue is issued. The singular subject takes is.",
+              "answers": ["is issued"]
+            },
+            {
+              "id": "technology-term",
+              "title": "Find the precise word",
+              "skill": "vocabulary",
+              "kind": "vocabulary",
+              "prompt": "Which word describes how easy a system is to use?",
+              "learn": "Learn a technical noun alongside the question it answers.",
+              "example": "Reliability asks how consistently a tool works.",
+              "hint": "Consider the experience of a new visitor navigating the screen.",
+              "explanation": "Usability concerns ease of use. Capacity describes how much a system can handle. Ownership tells us who owns it.",
+              "word": "usability",
+              "options": ["capacity", "usability", "ownership"],
+              "answers": ["usability"]
+            },
+            {
+              "id": "technology-process",
+              "title": "Write a process overview",
+              "skill": "writing",
+              "kind": "writing",
+              "prompt": "Write 80–100 words explaining a check-in process. Visitors choose a language. Returning visitors scan a card. New visitors enter their details. Both groups confirm their name, receive a number and wait. Summarise the two routes and where they meet.",
+              "learn": "Give the common start and end in an overview. Then describe the branch in the middle.",
+              "example": "After a route is selected, the screen displays the next instruction.",
+              "hint": "Use whereas to contrast the two groups.",
+              "explanation": "Check for a shared first step, two distinct routes and a common ending. Verify that a number is issued only after confirmation.",
+              "practice": "writing"
+            },
+            {
+              "id": "technology-choice",
+              "title": "Compare two services",
+              "skill": "speaking",
+              "kind": "speaking",
+              "prompt": "Speak for 60–90 seconds. Should every self-service kiosk have a member of staff nearby? Compare a first-time user with an experienced one.",
+              "learn": "Use a conditional sentence to explain when your answer changes.",
+              "example": "If someone loses a card, an assistant can offer another way to check in.",
+              "hint": "Give a practical example for each visitor.",
+              "explanation": "Listen for a direct answer and two different needs. Try to explain one trade-off involving staff time.",
+              "practice": "speaking"
+            }
+          ]
+        },
+        {
+          "id": "technology-check",
+          "title": "Checkpoint · Service quality",
+          "activities": [
+            {
+              "id": "technology-error",
+              "title": "Spot the error",
+              "skill": "grammar",
+              "kind": "error",
+              "prompt": "Which word is incorrect in this sentence? All requests are process automatically.",
+              "learn": "In the passive, check agreement and participle form separately.",
+              "example": "Messages are sent.",
+              "hint": "Requests is plural, so are agrees.",
+              "explanation": "Process must become processed after are in this passive sentence.",
+              "options": ["requests", "are", "process", "automatically"],
+              "answers": ["process"]
+            },
+            {
+              "id": "technology-review",
+              "title": "Checkpoint reflection",
+              "skill": "grammar",
+              "kind": "reflection",
+              "prompt": "Write a passive sentence describing a usability test. How would you measure success?",
+              "learn": "Recall a rule before looking back at your notes.",
+              "example": "Each attempt is timed from the first tap.",
+              "hint": "Use one detail from this unit and name your next step.",
+              "explanation": "Check the participle and name a clear start and end for your measurement. Choose a second feature to test."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cities",
+      "title": "Sustainable cities · A cooler walk",
+      "lessons": [
+        {
+          "id": "cities-routes",
+          "title": "Compare two routes",
+          "activities": [
+            {
+              "id": "cities-route",
+              "title": "Locate a contrast",
+              "skill": "reading",
+              "kind": "single",
+              "prompt": "The shortest route from East Station to the museum crosses an open square. A second route follows the canal and adds three minutes to the journey. A team of students counted walkers on both paths for six dry weekdays. In the morning, almost two thirds took the square. After lunch, when the buildings no longer shaded the square, the canal attracted a narrow majority.\n\nInterviews offered a clue. Several people welcomed the trees beside the canal, but parents with pushchairs also mentioned the smooth surface. The team proposed repeating the count after the square was repaved. A separate suggestion to plant trees there was postponed until after the second count.\n\nWhy might repaving help the team interpret the counts?",
+              "learn": "A change to one feature can help investigate another explanation for a pattern.",
+              "example": "Changing the price while keeping the menu fixed helps test the effect of cost.",
+              "hint": "What else did parents value besides shade?",
+              "explanation": "The path surface might influence route choice. A smoother square would help explore that explanation.",
+              "options": [
+                "It would make both routes equally long.",
+                "It would increase the shade.",
+                "It would reduce a difference in surface quality."
+              ],
+              "answers": ["It would reduce a difference in surface quality."],
+              "practice": "reading"
+            },
+            {
+              "id": "cities-count",
+              "title": "Interpret a proportion",
+              "skill": "reading",
+              "kind": "tfng",
+              "prompt": "Extract: After lunch the canal attracted a narrow majority of walkers.\n\nStatement: Fewer than half of the walkers took the canal after lunch.",
+              "learn": "Map quantity words to a range before comparing statements.",
+              "example": "A minority means less than half in a two-way split.",
+              "hint": "Narrow tells you how close the result was.",
+              "explanation": "A majority exceeds half, even when the difference is small.",
+              "options": ["True", "False", "Not Given"],
+              "answers": ["False"],
+              "practice": "reading"
+            },
+            {
+              "id": "cities-audio",
+              "title": "Planning meeting",
+              "skill": "listening",
+              "kind": "listening",
+              "prompt": "Complete the note with ONE word. On the revised plan, the benches will be beside the ___ .",
+              "learn": "In location questions, follow changes to the plan and separate nearby landmarks.",
+              "example": "Beyond the bridge, beside the cafe → the cafe is the immediate neighbour.",
+              "hint": "Listen for where the benches will go now.",
+              "explanation": "The revised location is beside the fountain. The map stays at the entrance.\n\nTranscript: Let me talk you through the new layout of the square. As you come from the station, you'll see a map at the entrance. That's where we originally drew the benches. We've had to move them because people gather there to check directions. The benches will now go beside the fountain, where there's more room. Beyond that, on the left, you'll find the cycle racks. Those haven't moved.",
+              "audio": "cities.mp3",
+              "answers": ["fountain"],
+              "practice": "listening"
+            }
+          ]
+        },
+        {
+          "id": "cities-proposals",
+          "title": "Weigh up a proposal",
+          "activities": [
+            {
+              "id": "cities-future",
+              "title": "Predict an effect",
+              "skill": "grammar",
+              "kind": "grammar",
+              "prompt": "Choose the correct form for a realistic future possibility. If the council ___ more trees next year, the path will be cooler in time.",
+              "learn": "For a likely future condition, use the present simple in the if clause and will in the result.",
+              "example": "If the bus comes, we will take it.",
+              "hint": "Treat the council as a single body.",
+              "explanation": "Plants is the present simple form with a singular subject. The result already contains will.",
+              "options": ["plants", "will plant", "planted"],
+              "answers": ["plants"]
+            },
+            {
+              "id": "cities-access",
+              "title": "Choose a collocation",
+              "skill": "vocabulary",
+              "kind": "vocabulary",
+              "prompt": "The council wants to improve pedestrian ___ to the station.",
+              "learn": "Learn access with the preposition to. It describes the ability to reach or use something.",
+              "example": "A ramp improves access to the hall.",
+              "hint": "Which noun describes being able to reach a place?",
+              "explanation": "Pedestrian access to a station means how easily people can reach it on foot.",
+              "word": "pedestrian access",
+              "options": ["arrival", "direction", "access"],
+              "answers": ["access"]
+            },
+            {
+              "id": "cities-debate",
+              "title": "Discuss a public investment",
+              "skill": "speaking",
+              "kind": "speaking",
+              "prompt": "Speak for 90 seconds. Should a town spend its next transport budget on shaded walking routes or more frequent buses? Consider two groups of residents.",
+              "learn": "Set a criterion for the choice and explain who benefits under it.",
+              "example": "If distance is the biggest obstacle, a regular bus may help more.",
+              "hint": "Compare a short local trip with a longer commute.",
+              "explanation": "Check that you considered both investments and ended with a choice. Repeat one sentence using a realistic condition.",
+              "practice": "speaking"
+            },
+            {
+              "id": "cities-essay",
+              "title": "Argue a position",
+              "skill": "writing",
+              "kind": "writing",
+              "prompt": "Write at least 250 words. Some people think city centres should give more space to pedestrians. Others believe vehicle access should take priority. Discuss both views and give your own opinion.",
+              "learn": "Plan a paragraph for each view. State how you would resolve the competing needs and explain why.",
+              "example": "A timed delivery window could protect shop access while leaving the street clear at lunchtime.",
+              "hint": "Consider shoppers, residents with limited mobility and local businesses.",
+              "explanation": "Check that your position is clear throughout. Each view needs a reason and a concrete consequence. Mark any generalisation that needs a qualifier.",
+              "practice": "writing"
+            }
+          ]
+        },
+        {
+          "id": "cities-check",
+          "title": "Checkpoint · A new proposal",
+          "activities": [
+            {
+              "id": "cities-conditions",
+              "title": "Select realistic conditions",
+              "skill": "grammar",
+              "kind": "multiple",
+              "prompt": "Which TWO sentences follow the present simple + will pattern for a future condition?",
+              "learn": "Check both clauses. The if clause can come second.",
+              "example": "We will walk if it stays dry.",
+              "hint": "Look for a present verb after if.",
+              "explanation": "Opens and arrives are present simple. Each is paired with will in the result clause.",
+              "options": [
+                "If the path opens, we will visit.",
+                "If it rained, we would drive.",
+                "We will ride if the bus arrives.",
+                "If we had walked, we would have seen it."
+              ],
+              "answers": ["If the path opens, we will visit.", "We will ride if the bus arrives."]
+            },
+            {
+              "id": "cities-review",
+              "title": "Checkpoint reflection",
+              "skill": "grammar",
+              "kind": "reflection",
+              "prompt": "Write a conditional recommendation about pedestrian access. Which piece of evidence would make you change your mind?",
+              "learn": "Recall a rule before looking back at your notes.",
+              "example": "If the crossing becomes safer, more families will walk.",
+              "hint": "Use one detail from this unit and name your next step.",
+              "explanation": "Check for a present verb in the condition. Identify a measurable outcome and a reason to reconsider your recommendation."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
