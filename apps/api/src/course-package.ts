@@ -32,7 +32,7 @@ export function parsePackage(input: unknown) {
   const p = pkg.parse(input);
   const ids = new Set<string>();
   function unique(id: string) {
-    if (ids.has(id)) throw Error("Duplicate course identifier " + id);
+    if (ids.has(id)) throw Error(`Duplicate course identifier ${id}`);
     ids.add(id);
   }
   for (const u of p.units) {
@@ -42,10 +42,10 @@ export function parsePackage(input: unknown) {
       if (l.activities.every((a) => a.optional)) throw Error("A lesson needs a required activity");
       for (const a of l.activities) {
         unique(a.id);
-        if (self.has(a.kind) === !!a.answers) throw Error("Invalid key policy " + a.id);
-        if (a.kind === "listening" && !a.audio) throw Error("Missing track " + a.id);
+        if (self.has(a.kind) === !!a.answers) throw Error(`Invalid key policy ${a.id}`);
+        if (a.kind === "listening" && !a.audio) throw Error(`Missing track ${a.id}`);
         if (["single", "tfng", "ynng", "multiple", "ordering", "matching"].includes(a.kind) && !a.options)
-          throw Error("Missing options " + a.id);
+          throw Error(`Missing options ${a.id}`);
         if (a.options) {
           const choices = new Set(a.options);
           if (
@@ -56,9 +56,9 @@ export function parsePackage(input: unknown) {
             choices.size < 2 ||
             !a.answers?.every((s) => choices.has(s))
           )
-            throw Error("Invalid choice " + a.id);
+            throw Error(`Invalid choice ${a.id}`);
           if (["matching", "ordering"].includes(a.kind) && new Set(a.answers).size !== choices.size)
-            throw Error("Incomplete sequence " + a.id);
+            throw Error(`Incomplete sequence ${a.id}`);
         }
       }
     }

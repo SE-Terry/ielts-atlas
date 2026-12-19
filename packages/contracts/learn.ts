@@ -118,7 +118,7 @@ export const book = z.object({
   authorScope: str.optional(),
   programme: learnId.optional(),
 });
-export const resource = z.object({
+export const bookResource = z.object({
   id: z.string().regex(/^[a-f0-9]{64}$/),
   title: str,
   category: str,
@@ -145,6 +145,6 @@ export const readingPosition = z.strictObject({
   words: z.string().max(2000).optional(),
   edition: z.string().max(160).optional(),
 });
-export const bookshelf = z.array(book.extend({ resources: z.array(resource), position: readingPosition }));
+export const bookshelf = z.array(book.extend({ resources: z.array(bookResource), position: readingPosition }));
 export type Book = z.infer<typeof bookshelf>[number];
 export type ReadingPosition = z.infer<typeof readingPosition>;

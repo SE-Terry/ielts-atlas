@@ -10,8 +10,8 @@
 - [x] B. Inventory both series and verify source permissions.
 - [x] C. Test evidence, checksum, layout and audio processing. Gate display separately.
 - [x] D. Validate versioned packages, then test dry and idempotent import.
-- [ ] E. Exercise learner-scoped API, history and review under two accounts.
-- [ ] F. Test practice ownership and existing vocabulary and assessment links.
+- [x] E. Exercise learner-scoped API, history and review under two accounts.
+- [x] F. Test practice ownership and existing vocabulary and assessment links.
 - [ ] G. Render the catalogue, companion, reader and workbook at phone and desktop widths.
 - [ ] H. Check independent curriculum and every answer against the server.
 - [ ] I. Run build, typecheck, lint, accessibility and regression tests. Document handoff and leave branch unmerged.
@@ -20,3 +20,7 @@ B. Verified both source articles and seven edition records. No publisher permiss
 
 C. Validated a zero-authorized-resource staging manifest and exercised extraction with synthetic media. Added separate approval for publication and kept protected pages outside the learner registry.
 D. Migration 060 applied to both isolated databases. Verified dry run, import and repeated import of four original programme versions with eight Atlas assets. Both environments have their own fresh learners.
+
+E. Two fresh accounts exercised draft recovery, pause and resume, cross-learner rejection, private notes, historical corrections and completion for all four courses. Added persistent companion logs and bookmarks.
+
+F. Linked existing practice sessions in all four skills including text submissions in Speaking and Writing. Verified ownership and a real vocabulary card on the isolated stack with AI disabled.

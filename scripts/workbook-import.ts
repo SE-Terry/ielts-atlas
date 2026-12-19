@@ -5,7 +5,7 @@ import { dirname, join, sep } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 import { activities, parsePackage } from "../apps/api/src/course-package";
-import { book, resource } from "../packages/contracts/learn";
+import { book, bookResource as resource } from "../packages/contracts/learn";
 import { db, env, pool, sql, rows } from "../packages/database";
 import { hash } from "../packages/database/assets";
 

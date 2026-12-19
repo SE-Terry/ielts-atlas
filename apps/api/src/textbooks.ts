@@ -19,7 +19,7 @@ route("GET", "textbooks", c.empty, c.empty, c.bookshelf, async ({ owner }) => {
 route("PUT", "textbooks/:id", c.byId, c.readingPosition, c.readingPosition, async ({ owner, p, q }) => {
   await one(sql`select id from wb_books where id=${p.id}`);
   if (q.resource) {
-    const { metadata } = await one<{ metadata: z.infer<typeof c.resource> }>(
+    const { metadata } = await one<{ metadata: z.infer<typeof c.bookResource> }>(
       sql`select metadata from wb_resources where book=${p.id} and asset=${q.resource} and published`,
     );
     if (!q.page || !metadata.pages.includes(q.page) || q.marks?.some((n) => !metadata.pages.includes(n)))
