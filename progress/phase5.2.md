@@ -16,7 +16,7 @@ Living document; update after every milestone. Machine-specific facts live in th
 
 | | Scope | Status |
 |---|---|---|
-| A | Baseline; 16k llama-swap profile | entry added to the config (backup taken, YAML valid, verified identical to the 64k entry except alias/context/expert layers); **restart needs the owner's sudo** |
+| A | Baseline; 16k llama-swap profile | **done**: active since 23:56 after the owner-approved restart |
 | B | Structured-output reliability, repair classification, output budgets | **done**: per-attempt records + categories + `reliability` report; local Speaking cap 4,000 kept (max use 66 %) |
 | C | Speaking integration (consent, concurrent transcription, evidence policy, real test) | **done**: real Part 1 + Part 2 dual runs pass after 3 fixes (cold-load token count, quote matching, length limits) |
 | D | Speaking frontend (consent, stages, transcript/timestamps, report) | **done**: Impeccable + UI UX Pro Max rendered audit, 7 findings fixed or justified |
@@ -59,3 +59,4 @@ Living document; update after every milestone. Machine-specific facts live in th
 - Found and cleaned 12 mock attempt rows written to production by provider unit tests (P10). WebM duration fixed server-side (P9). Speaking cancel / failed-transcription queue tests added (16/16).
 - Commits: 2e0c87e, 0dc2dd5, 5d5a134, b508266 (local only, not pushed).
 - Owner decisions (2026-12-19, late): (1) the physical iPhone test is skipped; phones keep the "experimental recording" notice, since recording there remains unverified. (2) llama-swap access: anyone with the right to use the app may use llama-swap; no host firewall restriction is applied (the Phase 5.2 proposal is withdrawn). (3) Permission granted to restart llama-swap; sudo still needs the owner's password, so the owner runs the restart command.
+- 23:56: llama-swap restarted (owner approved; polkit dialog). 16k entry active; `.env.ai` switched (backup env.ai.pre-16k-*); API + worker restarted; worker uses qwen4-35b-a3b-16k. Warm benchmark 16k 9.2 tok/s, first token 1.7 s, 8.2 min vs 64k 7.8 tok/s, 24 s, 12.5 min. Both below Phase 5.1 (15.5 tok/s): VM with 22 GB RAM, swap, expert pages re-read from disk (I/O pressure ~14 %).
