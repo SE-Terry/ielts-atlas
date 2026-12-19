@@ -1,0 +1,156 @@
+"""Local-only media inspection. Coordinates are PDF points from top left."""
+
+import json
+import math
+import re
+import subprocess
+from pathlib import Path
+from xml.etree import ElementTree
+
+from pypdf import PdfReader
+
+AUDIO = {
+    "mp3": "audio/mpeg",
+    "wav": "audio/wav",
+    "mov": "audio/mp4",
+    "ogg": "audio/ogg",
+    "flac": "audio/flac",
+}
+
+
+def audio(path: Path):
+    raw = subprocess.check_output(
+        [
+            "ffprobe",
+            "-v",
+            "error",
+            "-protocol_whitelist",
+            "file",
+            "-format_whitelist",
+            ",".join(AUDIO),
+            "-show_entries",
+            "format=duration,format_name:stream=codec_type,codec_name,sample_rate,channels",
+            "-of",
+            "json",
+            str(path),
+        ],
+        timeout=60,
+    )
+    data = json.loads(raw)
+    (stream,) = data["streams"]
+    duration = float(data["format"]["duration"])
+    if (
+        stream["codec_type"] != "audio"
+        or not math.isfinite(duration)
+        or duration <= 0
+        or int(stream["sample_rate"]) <= 0
+        or stream["channels"] <= 0
+    ):
+        raise ValueError("Invalid audio stream")
+    mime = AUDIO[data["format"]["format_name"].split(",")[0]]
+    return {
+        "mime": mime,
+        "duration": duration,
+        "codec": stream["codec_name"],
+        "sampleRate": int(stream["sample_rate"]),
+        "channels": stream["channels"],
+    }
+
+
+def pdf_info(path: Path):
+    with path.open("rb") as source:
+        if source.read(5) != b"%PDF-":
+            raise ValueError("Expected PDF")
+        source.seek(0)
+        reader = PdfReader(source)
+        if reader.is_encrypted or not 1 <= len(reader.pages) <= 1500:
+            raise ValueError("Encrypted, empty or oversized PDF")
+        return {"mime": "application/pdf", "pageCount": len(reader.pages)}
+
+
+TYPES = [
+    (
+        "restricted",
+        r"\b(answer key|suggested answers|model answers|teacher.s notes|answers and scripts)\b|^answers\b",
+    ),
+    ("transcript", r"^(audio ?script|recording script|transcript|tape ?script)"),
+    (
+        "heading",
+        r"^(unit|chapter|listening|writing|reading|speaking|grammar|vocabulary)\b",
+    ),
+    (
+        "instruction",
+        r"^(choose|match|complete|read|write|listen|look|discuss|work in)\b",
+    ),
+    ("question", r"^\d+[.) ]|\?$"),
+]
+
+
+def layout(xml: bytes):
+    root = ElementTree.fromstring(xml)
+    pages = []
+    for number, node in enumerate(root.findall(".//{*}page"), 1):
+        width, height = (float(node.attrib[k]) for k in ("width", "height"))
+        blocks = []
+        for b in node.findall(".//{*}block"):
+            lines = [
+                " ".join(w.text or "" for w in line.findall("{*}word"))
+                for line in b.findall("{*}line")
+            ]
+            text = "\n".join(lines).strip()
+            if not text:
+                continue
+            bbox = [float(b.attrib[k]) for k in ("xMin", "yMin", "xMax", "yMax")]
+            kind = next(
+                (
+                    label
+                    for label, pattern in TYPES
+                    if re.search(pattern, text, re.IGNORECASE)
+                ),
+                "text",
+            )
+            blocks.append(
+                {
+                    "id": f"p{number}-b{len(blocks) + 1}",
+                    "text": text,
+                    "bbox": bbox,
+                    "kind": kind,
+                }
+            )
+        left = any(b["bbox"][2] <= width * 0.51 for b in blocks)
+        right = any(b["bbox"][0] >= width * 0.49 for b in blocks)
+        for block in blocks:
+            x, _, end, _ = block["bbox"]
+            block["column"] = "full"
+            if left and right:
+                block["column"] = (
+                    "left"
+                    if end <= width * 0.51
+                    else "right"
+                    if x >= width * 0.49
+                    else "full"
+                )
+        # Retain Poppler flow order. A spanning heading can interrupt columns.
+        sparse = sum(len(b["text"]) for b in blocks) < 40
+        pages.append(
+            {
+                "page": number,
+                "width": width,
+                "height": height,
+                "blocks": blocks,
+                "columns": 2 if left and right else 1,
+                "ocrRequired": sparse,
+                "reviewRequired": True,
+            }
+        )
+    return pages
+
+
+def pdf_pages(path: Path, count: int):
+    xml = subprocess.check_output(
+        ["pdftotext", "-bbox-layout", "-enc", "UTF-8", str(path), "-"], timeout=180
+    )
+    pages = layout(xml)
+    if len(pages) != count:
+        raise ValueError("Incomplete PDF extraction")
+    return pages

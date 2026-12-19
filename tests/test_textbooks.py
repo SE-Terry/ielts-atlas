@@ -1,0 +1,140 @@
+import hashlib
+import json
+import wave
+
+import pytest
+from pypdf import PdfWriter
+from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
+
+from ielts_kb.acquisition import textbooks as tb
+
+
+@pytest.fixture
+def sample(tmp_path):
+    inbox = tmp_path / "inbox"
+    inbox.mkdir()
+    path = inbox / "sample.pdf"
+    writer = PdfWriter()
+    page = writer.add_blank_page(600, 800)
+    font = DictionaryObject(
+        {
+            NameObject("/Type"): NameObject("/Font"),
+            NameObject("/Subtype"): NameObject("/Type1"),
+            NameObject("/BaseFont"): NameObject("/Helvetica"),
+        }
+    )
+    page[NameObject("/Resources")] = DictionaryObject(
+        {NameObject("/Font"): DictionaryObject({NameObject("/F1"): font})}
+    )
+    stream = DecodedStreamObject()
+    stream.set_data(
+        b"BT /F1 10 Tf 40 700 Td (Choose a time for the trip to the beach.) Tj 300 0 Td (What is your second choice?) Tj ET"
+    )
+    page[NameObject("/Contents")] = writer._add_object(stream)
+    writer.add_blank_page(600, 800)
+    writer.write(path)
+    return {
+        "id": "demo",
+        "bookId": "mindset-1",
+        "isbn": "9781009280297",
+        "source": path.name,
+        "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+        "category": "student-book",
+        "rightsReviewed": True,
+        "reviewer": "test",
+        "studentMaterialOnly": True,
+        "rightsEvidence": "synthetic test",
+        "allowExtraction": True,
+        "title": "Demo",
+    }
+
+
+def write(root, *entries):
+    (root / "manifest.json").write_text(json.dumps(entries))
+
+
+def staged(root):
+    return json.loads((root / "staging.json").read_text())
+
+
+def test_layout_and_cache(tmp_path, sample):
+    write(tmp_path, sample)
+    tb.rebuild(tmp_path)
+    (row,) = staged(tmp_path)
+    assert not row["eligible"] and row["reviewRequired"]
+    data = tmp_path / "extracted/demo.json"
+    page, scan = json.loads(data.read_text())["pages"]
+    assert scan["ocrRequired"]
+    assert [b["kind"] for b in page["blocks"]] == ["instruction", "question"]
+    assert [b["column"] for b in page["blocks"]] == ["left", "right"]
+    assert page["blocks"][0]["bbox"][0] == 40
+    (tmp_path / "inbox/sample.pdf").unlink()
+    sample.update(contentReviewed=True, allowDisplay=True, displayPages=[1])
+    write(tmp_path, sample, dict(sample, id="copy"))
+    tb.rebuild(tmp_path)
+    assert all(row["eligible"] for row in staged(tmp_path))
+    assert len(list((tmp_path / "objects").iterdir())) == 1
+    data.write_text("{}")
+    with pytest.raises(ValueError, match="Stale"):
+        tb.validate(tmp_path)
+    sample.update(displayPages=[2])
+    write(tmp_path, sample)
+    with pytest.raises(ValueError, match="Sparse"):
+        tb.extract(tmp_path)
+    assert staged(tmp_path) == []
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"category": "teacher"},
+        {"title": "Answer Key"},
+        {"source": "../sample.pdf"},
+        {"source": "https://example.sharepoint.com/books.pdf", "allowDownload": True},
+        {"allowExtraction": False},
+        {"rightsReviewed": "true"},
+        {"studentMaterialOnly": False},
+        {"rightsEvidence": " "},
+        {"isbn": "0000000000000"},
+        {"sha256": "0" * 64},
+    ],
+)
+def test_blocked(tmp_path, sample, change):
+    write(tmp_path, sample | change)
+    with pytest.raises(ValueError):
+        tb.acquire(tmp_path, online=True)
+    assert not list((tmp_path / "objects").glob("*"))
+
+
+def test_remote_opt_in(tmp_path, sample):
+    sample.update(source="https://assets.cambridge.org/example.pdf", allowDownload=True)
+    write(tmp_path, sample)
+    with pytest.raises(ValueError, match="online"):
+        tb.acquire(tmp_path)
+
+
+def test_audio(tmp_path, sample):
+    path = tmp_path / "inbox/test.wav"
+    with wave.open(str(path), "wb") as audio:
+        audio.setparams((1, 2, 8000, 0, "NONE", ""))
+        audio.writeframes(bytes(16000))
+    sample.update(
+        source=path.name,
+        sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+        category="audio",
+        track="2",
+        contentReviewed=True,
+        allowDisplay=True,
+    )
+    write(tmp_path, sample)
+    tb.rebuild(tmp_path)
+    assert not staged(tmp_path)[0]["eligible"]
+    sample.update(unit="1", transcript="Test", transcriptApproved=True)
+    write(tmp_path, sample)
+    tb.rebuild(tmp_path)
+    (row,) = staged(tmp_path)
+    assert row["eligible"] and row["transcript"] == "Test"
+    assert json.loads((tmp_path / "extracted/demo.json").read_text())["duration"] == 1
+    (tmp_path / "objects" / sample["sha256"]).write_bytes(b"changed")
+    with pytest.raises(ValueError, match="SHA-256"):
+        tb.validate(tmp_path)
