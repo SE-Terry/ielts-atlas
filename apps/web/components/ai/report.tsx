@@ -1,7 +1,7 @@
 "use client";
 import type { AssessmentDetail } from "@atlas/contracts";
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useAssessmentReviews } from "@/lib/queries";
 import { Failure, Notice, SectionTitle, Skeleton, Tag, cx } from "@/components/ui";
 
@@ -400,11 +400,28 @@ type SpeakingReport = {
   criteria: SpeakingCriterion[];
   summary: string;
   priorities: string[];
-  improvements: { said: string; better: string; why: string }[];
+  improvements: { said: string; better: string; why: string; source?: "gemini" | "local"; at?: number | null }[];
   transcript: string | null;
+  segments?: { start: number; end: number; text: string }[] | null;
+  transcription?: { engine: string; engineVersion: string | null; processingMs: number | null } | null;
+  durationSeconds?: number;
+  summaries?: Partial<Record<"gemini" | "local", string>>;
   measurements: Record<string, unknown> | null;
+  pronunciationEvidence?: "one_audio_reviewer" | "none";
+  consensus?: "dual" | "single_by_choice" | "single_partial";
+  calibrationNotice?: string;
   limitations: string[];
   dual: boolean;
+};
+
+/** The exact Speaking calibration disclosure (also stored in every Speaking report). */
+export const SPEAKING_CALIBRATION_NOTICE =
+  "This is an experimental AI-generated Speaking assessment intended to support your practice. Its band estimates have not yet been calibrated against examiner-marked Speaking recordings.";
+
+/** m:ss from seconds (rounded once, so 59.6 s reads 1:00, not 0:60). */
+export const clockOf = (seconds: number) => {
+  const t = Math.round(seconds);
+  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
 };
 type SpeakingProvider = { model?: string; heardAudio: boolean; practiceBand: number | null; criteria: SpeakingCriterion[]; summary: string; improvements: SpeakingReport["improvements"]; limitations: string[] };
 
@@ -433,14 +450,32 @@ function SpeakingBand({ band, scope, note, label = "Estimated practice band" }: 
 
 function SpeakingBody({ report, audio }: { report: SpeakingReport; audio: string | null }) {
   const m = report.measurements as Record<string, number | string[] | null> | null;
+  const player = useRef<HTMLAudioElement>(null);
+  // Jump to a moment in the learner's own recording (from a transcript line or a suggestion).
+  const seek = (t: number) => {
+    const el = player.current;
+    if (!el) return;
+    el.currentTime = Math.max(0, t - 0.3);
+    void el.play().catch(() => undefined);
+    el.focus();
+  };
+  const canSeek = Boolean(audio);
+  const basis =
+    report.consensus === "single_by_choice"
+      ? "Local-only feedback: one local reviewer read the machine transcript; your recording stayed on this server."
+      : report.consensus === "single_partial"
+        ? "Only one of the two reviews finished, so this is not a two-reviewer consensus."
+        : report.pronunciationEvidence === "one_audio_reviewer"
+          ? "Two independent reviews compared. Pronunciation rests on Google Gemini alone (the only reviewer that heard you)."
+          : "Two independent reviews compared.";
   return (
     <div className="space-y-10">
-      <SpeakingBand band={report.practiceBand} scope={report.scope} note="Preliminary: Speaking estimates have not been checked against examiner-marked recordings. A short answer is not your Speaking band." />
+      <SpeakingBand band={report.practiceBand} scope={report.scope} note={`${basis} A short answer is not your IELTS Speaking band.`} />
       {audio ? (
         <section aria-labelledby="sp-audio">
           <SectionTitle id="sp-audio">Your recording</SectionTitle>
           {/* biome-ignore lint/a11y/useMediaCaption: the machine transcript is shown below */}
-          <audio controls src={`/api/v1/recordings/${audio}`} className="w-full max-w-xl" />
+          <audio ref={player} controls src={`/api/v1/recordings/${audio}`} className="w-full max-w-xl" />
         </section>
       ) : null}
       <section aria-labelledby="sp-summary">
@@ -489,7 +524,17 @@ function SpeakingBody({ report, audio }: { report: SpeakingReport; audio: string
           <ul className="max-w-prose space-y-3">
             {report.improvements.map((x) => (
               <li key={`${x.said}-${x.better}`} className="rounded-md border border-rule bg-surface px-4 py-3 text-sm">
-                <p><span className="text-ink-muted">You said (as transcribed): </span>&ldquo;{x.said}&rdquo;</p>
+                <p className="mb-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
+                  {x.source ? <span>Suggested by {PROVIDER[x.source]}</span> : null}
+                  {typeof x.at === "number" && canSeek ? (
+                    <button type="button" onClick={() => seek(x.at as number)} className="min-h-11 font-bold text-primary-ink underline underline-offset-4 sm:min-h-0">
+                      Play from {clockOf(x.at)}
+                    </button>
+                  ) : x.source === "gemini" ? (
+                    <span>Heard in the recording; not found in the machine transcript</span>
+                  ) : null}
+                </p>
+                <p><span className="text-ink-muted">{x.source === "gemini" ? "You said (as heard): " : "You said (as transcribed): "}</span>&ldquo;{x.said}&rdquo;</p>
                 <p><span className="text-ink-muted">Suggestion (AI): </span>&ldquo;{x.better}&rdquo;</p>
                 <p className="mt-1 text-ink-muted">{x.why}</p>
               </li>
@@ -500,8 +545,33 @@ function SpeakingBody({ report, audio }: { report: SpeakingReport; audio: string
       {report.transcript ? (
         <section aria-labelledby="sp-transcript">
           <SectionTitle id="sp-transcript">Machine transcript</SectionTitle>
-          <p className="mb-2 text-sm text-ink-muted">Made by speech recognition. It can mishear words; those are not your mistakes.</p>
-          <p className="prose-reading max-w-prose whitespace-pre-wrap rounded-md border border-rule bg-surface px-5 py-4">{report.transcript}</p>
+          <p className="mb-2 max-w-prose text-sm text-ink-muted">
+            Made by speech recognition{report.transcription ? ` (${report.transcription.engineVersion ?? report.transcription.engine})` : ""}, word for word:
+            hesitations and repetitions are kept, nothing is corrected. It can mishear words; those are not your mistakes.
+          </p>
+          {report.segments?.length ? (
+            <ol className="max-w-prose space-y-1 rounded-md border border-rule bg-surface px-3 py-3" aria-label="Transcript with times">
+              {report.segments.map((g) => (
+                <li key={`${g.start}-${g.text}`} className="flex gap-3">
+                  {canSeek ? (
+                    <button
+                      type="button"
+                      onClick={() => seek(g.start)}
+                      aria-label={`Play from ${clockOf(g.start)}`}
+                      className="min-h-11 min-w-12 shrink-0 rounded-sm text-left text-xs font-bold tabular-nums text-primary-ink underline underline-offset-4 sm:min-h-0 sm:py-1"
+                    >
+                      {clockOf(g.start)}
+                    </button>
+                  ) : (
+                    <span className="min-w-12 shrink-0 py-1 text-xs tabular-nums text-ink-muted">{clockOf(g.start)}</span>
+                  )}
+                  <span className="prose-reading py-0.5">{g.text}</span>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="prose-reading max-w-prose whitespace-pre-wrap rounded-md border border-rule bg-surface px-5 py-4">{report.transcript}</p>
+          )}
         </section>
       ) : null}
       {m ? (
@@ -549,9 +619,36 @@ function SpeakingProviderReview({ review, provider }: { review: SpeakingProvider
               <span className="font-serif tabular-nums">{c.band === null ? "Not assessed" : c.band.toFixed(1)}</span>
             </p>
             <p className="mt-1 text-sm">{c.rationale}</p>
+            {c.strengths?.length || c.weaknesses?.length ? (
+              <div className="mt-2 grid gap-2 text-sm sm:grid-cols-2">
+                {c.strengths?.length ? (
+                  <div>
+                    <p className="text-xs font-bold text-ink-muted">Strengths</p>
+                    <ul className="list-disc pl-5">{c.strengths.map((x) => <li key={x}>{x}</li>)}</ul>
+                  </div>
+                ) : null}
+                {c.weaknesses?.length ? (
+                  <div>
+                    <p className="text-xs font-bold text-ink-muted">To work on</p>
+                    <ul className="list-disc pl-5">{c.weaknesses.map((x) => <li key={x}>{x}</li>)}</ul>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
           </li>
         ))}
       </ul>
+      {review.summary ? <p className="prose-reading max-w-prose">{review.summary}</p> : null}
+      {review.improvements?.length ? (
+        <ul className="max-w-prose space-y-3">
+          {review.improvements.map((x) => (
+            <li key={`${x.said}-${x.better}`} className="rounded-md border border-rule bg-surface px-4 py-3 text-sm">
+              <p>&ldquo;{x.said}&rdquo; → &ldquo;{x.better}&rdquo;</p>
+              <p className="mt-1 text-ink-muted">{x.why}</p>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       <Limitations items={review.limitations} />
     </div>
   );
@@ -567,7 +664,7 @@ function AIDisclosure({ skill }: { skill: string }) {
       <p className="font-bold">This assessment is an AI-generated learning estimate, not an official IELTS examiner score.</p>
       <p className="text-ink-muted">
         {skill === "speaking"
-          ? "Speaking estimates are preliminary: they have not yet been checked against examiner-marked recordings."
+          ? SPEAKING_CALIBRATION_NOTICE
           : "In testing, AI estimates matched examiners well at lower bands but were often lower for strong writing, so a strong answer may deserve a higher band than shown."}{" "}
         <Link href="/assessments/methodology" className="text-primary-ink underline underline-offset-4">
           How estimates are made and their limits

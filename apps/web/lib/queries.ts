@@ -243,10 +243,18 @@ export function useSaveAIPreferences() {
     onSuccess: (data) => client.setQueryData(["ai", "preferences"], data),
   });
 }
+/** Recording-specific consent to send voice recordings to Google Gemini (separate from the Writing consent). */
+export function useSaveAudioConsent() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (audioConsent: boolean) => api<c.AIPreferences>("me/ai/audio", { method: "PUT", body: { audioConsent }, schema: c.aiPreferences }),
+    onSuccess: (data) => client.setQueryData(["ai", "preferences"], data),
+  });
+}
 export function useStartAssessment() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (body: { session: string; ordinal?: number }) =>
+    mutationFn: (body: { session: string; ordinal?: number; localOnly?: boolean }) =>
       api<c.AssessmentSummary>("assessments", { method: "POST", body, schema: c.assessmentSummary }),
     onSuccess: () => client.invalidateQueries({ queryKey: ["assessments"] }),
   });

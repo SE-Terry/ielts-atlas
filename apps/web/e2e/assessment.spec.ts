@@ -103,9 +103,12 @@ test("speaking: record an answer, save it privately, and get a dual review with 
   await page.getByRole("button", { name: "Finish and save" }).click();
   await expect(page.getByText("Not assessed")).toBeVisible();
 
-  const request = page.getByRole("region", { name: "Get AI feedback on this answer" });
-  const consent = request.getByLabel("I agree to send this kind of work to Google Gemini for review.");
+  const request = page.getByRole("region", { name: "Get AI feedback on this recording" });
+  // Recording-specific consent: agreeing for Writing answers never covers recordings.
+  const consent = request.getByLabel("I agree to send my Speaking recordings to Google Gemini for review.");
+  await expect(request.getByRole("button", { name: /Local reviewer only|Keep this recording local/ })).toBeVisible();
   if (await consent.isVisible()) {
+    await expect(request.getByText("A voice recording can identify you", { exact: false })).toBeVisible();
     await consent.check();
     await request.getByRole("button", { name: "Use two reviewers" }).click();
   } else {
@@ -113,7 +116,9 @@ test("speaking: record an answer, save it privately, and get a dual review with 
   }
   await expect(page).toHaveURL(/\/assessments\//);
   await expect(page.getByText("Estimated practice band")).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByText("Speaking estimates are preliminary", { exact: false }).first()).toBeVisible();
+  await expect(page.getByText("have not yet been calibrated against examiner-marked Speaking recordings", { exact: false }).first()).toBeVisible();
+  await expect(page.getByText("Pronunciation rests on Google Gemini alone", { exact: false })).toBeVisible();
+  await expect(page.getByText("0 words")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Machine transcript" })).toBeVisible();
   await expect(page.getByText("It can mishear words", { exact: false })).toBeVisible();
   // The local reviewer could not hear the audio, so it did not rate pronunciation.

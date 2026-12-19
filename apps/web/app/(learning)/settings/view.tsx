@@ -2,8 +2,8 @@
 import type { Preferences } from "@atlas/contracts";
 import { useEffect, useId, useState } from "react";
 import { messageOf } from "@/lib/api";
-import { useAIPreferences, useMe, useSaveAIPreferences, useSavePreferences } from "@/lib/queries";
-import { CloudDisclosure } from "@/components/ai/request";
+import { useAIPreferences, useMe, useSaveAIPreferences, useSaveAudioConsent, useSavePreferences } from "@/lib/queries";
+import { AudioDisclosure, CloudDisclosure } from "@/components/ai/request";
 import { Button, Failure, Input, Label, PageHeader, SectionTitle, Select, Skeleton, cx } from "@/components/ui";
 
 const skillList = ["writing", "speaking", "reading", "listening"] as const;
@@ -232,6 +232,53 @@ function AISettings() {
           {messageOf(save.error)}
         </p>
       ) : null}
+      {p.speakingAudio ? <AudioSettings /> : null}
     </section>
+  );
+}
+
+/** Speaking recordings: a separate, recording-specific consent (never implied by the Writing consent above). */
+function AudioSettings() {
+  const prefs = useAIPreferences();
+  const save = useSaveAudioConsent();
+  const [agree, setAgree] = useState(false);
+  if (!prefs.data) return null;
+  const p = prefs.data;
+  return (
+    <div className="space-y-4 border-t border-rule pt-6">
+      <h3 className="font-bold text-ink">Speaking recordings</h3>
+      {!p.speaking.cloudAudio ? (
+        <p className="text-sm">Speaking feedback is local only on this server right now: recordings are never sent to Google.</p>
+      ) : (
+        <>
+          <p className="text-sm">
+            Current setting:{" "}
+            <strong>{p.audioConsent ? "two reviewers (Google Gemini listens to recordings)" : "recordings stay on this server (local reviewer only)"}</strong>
+            {p.audioConsentAt ? <span className="text-ink-muted"> · agreed {new Date(p.audioConsentAt).toLocaleDateString()}</span> : null}
+          </p>
+          <AudioDisclosure />
+          {p.audioConsent ? (
+            <Button busy={save.isPending} onClick={() => save.mutate(false)}>
+              Stop sending recordings to Google
+            </Button>
+          ) : (
+            <div className="space-y-3">
+              <label className="flex cursor-pointer items-start gap-3 text-sm">
+                <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-1 size-4 accent-[var(--primary)]" />
+                I agree to send my Speaking recordings to Google Gemini for review.
+              </label>
+              <Button variant="primary" disabled={!agree} busy={save.isPending} onClick={() => save.mutate(true)}>
+                Allow for Speaking recordings
+              </Button>
+            </div>
+          )}
+        </>
+      )}
+      {save.error ? (
+        <p role="alert" className="text-sm text-wrong">
+          {messageOf(save.error)}
+        </p>
+      ) : null}
+    </div>
   );
 }

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useQuestion, useSamples } from "@/lib/queries";
 import { formatDuration } from "@/lib/practice";
 import { LinkButton, Notice, PageHeader, SectionTitle, Tag } from "@/components/ui";
-import { AssessmentRequest } from "@/components/ai/request";
+import { AssessmentRequest, SpeakingAssessmentRequest } from "@/components/ai/request";
 import { useAIPreferences, useRecordings } from "@/lib/queries";
 import { ObjectiveReview } from "./objective";
 import { cleanQuestion } from "./speaking";
@@ -174,7 +174,7 @@ function SpeakingFeedback({ session, ordinal }: { session: string; ordinal: numb
     <div className="space-y-3">
       {/* biome-ignore lint/a11y/useMediaCaption: the learner's own recording; the transcript is in the assessment */}
       <audio controls src={`/api/v1/recordings/${rec.id}`} className="w-full max-w-xl" />
-      <AssessmentRequest session={session} ordinal={ordinal} />
+      <SpeakingAssessmentRequest session={session} ordinal={ordinal} />
     </div>
   );
 }

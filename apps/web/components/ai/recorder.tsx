@@ -47,9 +47,12 @@ export function Recorder({
   const recorder = useRef<MediaRecorder | null>(null);
   const stream = useRef<MediaStream | null>(null);
   const chunks = useRef<Blob[]>([]);
+  const [mobile, setMobile] = useState(false);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    // Phones and tablets (iPadOS reports a desktop Safari user agent, so touch points decide).
+    setMobile(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)));
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined")
       setState({ kind: "unsupported", reason: "This browser cannot record audio. Use written notes instead, or try a current version of Chrome, Edge, Firefox or Safari." });
   }, []);
@@ -181,6 +184,12 @@ export function Recorder({
         <Button onClick={start}>
           <Mic aria-hidden className="size-4" /> Record your answer
         </Button>
+      ) : null}
+      {mobile && state.kind === "idle" ? (
+        <p className="max-w-prose text-xs text-ink-muted">
+          Recording on phones and tablets is experimental: it has not yet been checked on a physical device. If it does not work, use a computer
+          or write notes instead. Keep this page open while recording.
+        </p>
       ) : null}
       {state.kind === "asking" ? <p className="text-sm">Waiting for microphone permission…</p> : null}
       {state.kind === "recording" ? (

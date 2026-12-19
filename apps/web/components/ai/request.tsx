@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { messageOf } from "@/lib/api";
-import { useAIPreferences, useSaveAIPreferences, useStartAssessment } from "@/lib/queries";
+import { useAIPreferences, useSaveAIPreferences, useSaveAudioConsent, useStartAssessment } from "@/lib/queries";
 import { Button } from "@/components/ui";
 
 /** What a learner agrees to before their work is sent to Google (shown here and in Settings). */
@@ -83,6 +83,111 @@ export function AssessmentRequest({ session, ordinal = 0 }: { session: string; o
       {start.error || save.error ? (
         <p role="alert" className="mt-3 text-sm text-wrong">
           {messageOf(start.error ?? save.error)}
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
+/** What a learner agrees to before a voice recording is sent to Google (shown here and in Settings). */
+export function AudioDisclosure() {
+  return (
+    <div className="space-y-2 text-sm text-ink">
+      <p>
+        With two reviewers, your recording is transcribed on this server and reviewed by a local AI model <strong>and</strong> by Google Gemini,
+        which listens to the recording itself. For Gemini, we send: the audio of this recording, the question, and the official IELTS Speaking
+        criteria.
+      </p>
+      <p>
+        A voice recording can identify you. We never send your name, email address, password, other recordings or private study material.
+      </p>
+      <p className="text-ink-muted">
+        Google&apos;s paid API terms say prompts and responses are not used to train its products, but Google may keep them for a limited time to
+        detect abuse. Agreeing to send Writing answers does not cover recordings. You can withdraw this at any time in Settings, or keep any
+        single recording on this server.
+      </p>
+    </div>
+  );
+}
+
+/** Speaking: ask for feedback on one saved recording, with recording-specific consent for Gemini. */
+export function SpeakingAssessmentRequest({ session, ordinal = 0 }: { session: string; ordinal?: number }) {
+  const prefs = useAIPreferences();
+  const consent = useSaveAudioConsent();
+  const start = useStartAssessment();
+  const router = useRouter();
+  const [agree, setAgree] = useState(false);
+  const id = useId();
+  if (prefs.isPending || prefs.error || !prefs.data?.speakingAudio) return null;
+  const p = prefs.data;
+  const { cloudAudio, localOnly, expectedMinutes } = p.speaking;
+  const go = (local: boolean) =>
+    start.mutate({ session, ordinal, ...(local ? { localOnly: true } : {}) }, { onSuccess: (a) => router.push(`/assessments/${a.id}`) });
+  const busy = start.isPending || consent.isPending;
+  return (
+    <section aria-labelledby={`${id}-title`} className="rounded-lg border border-label-edge/60 bg-desk-card px-5 py-4">
+      <h2 id={`${id}-title`} className="font-bold text-ink">
+        Get AI feedback on this recording
+      </h2>
+      <p className="mt-1 max-w-prose text-sm text-ink-muted">
+        A machine transcript, feedback on fluency, vocabulary and grammar, and an experimental band estimate where the evidence allows. It takes
+        about {expectedMinutes[0]}–{expectedMinutes[1]} minutes and runs in the background.
+      </p>
+      {cloudAudio && p.audioConsent ? (
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <Button variant="primary" busy={busy} onClick={() => go(false)}>
+            {localOnly ? "Get feedback from two reviewers" : "Get feedback"}
+          </Button>
+          {localOnly ? (
+            <Button busy={busy} onClick={() => go(true)}>
+              Keep this recording local
+            </Button>
+          ) : null}
+          <span className="text-sm text-ink-muted">
+            {localOnly ? "Google Gemini listens to the recording; the local model reads the transcript." : "Google Gemini listens to the recording."}{" "}
+            <Link href="/settings#ai" className="text-primary-ink underline underline-offset-4">
+              Change
+            </Link>
+          </span>
+        </div>
+      ) : cloudAudio ? (
+        <div className="mt-4 space-y-4">
+          <AudioDisclosure />
+          <label className="flex max-w-prose cursor-pointer items-start gap-3 text-sm">
+            <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-1 size-4 accent-[var(--primary)]" />
+            I agree to send my Speaking recordings to Google Gemini for review.
+          </label>
+          <div className="flex flex-wrap gap-3">
+            <Button variant="primary" disabled={!agree} busy={busy} onClick={() => consent.mutate(true, { onSuccess: () => go(false) })}>
+              Use two reviewers
+            </Button>
+            {localOnly ? (
+              <Button busy={busy} onClick={() => go(true)}>
+                Local reviewer only
+              </Button>
+            ) : null}
+          </div>
+          {localOnly ? (
+            <p className="max-w-prose text-xs text-ink-muted">
+              Local reviewer only: the recording stays on this server. You get a transcript and feedback on fluency, vocabulary and grammar, but no
+              pronunciation estimate and no overall band.
+            </p>
+          ) : null}
+        </div>
+      ) : (
+        <div className="mt-4 space-y-2">
+          <Button variant="primary" busy={busy} onClick={() => go(true)}>
+            Get local feedback
+          </Button>
+          <p className="max-w-prose text-xs text-ink-muted">
+            Your recording stays on this server. One local reviewer reads the machine transcript, so pronunciation is not assessed and no overall
+            band is given.
+          </p>
+        </div>
+      )}
+      {start.error || consent.error ? (
+        <p role="alert" className="mt-3 text-sm text-wrong">
+          {messageOf(start.error ?? consent.error)}
         </p>
       ) : null}
     </section>

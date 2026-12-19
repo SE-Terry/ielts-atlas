@@ -46,7 +46,7 @@ export default defineConfig({
             ALLOW_SIGNUP: "false",
             AI_ENABLED: "true",
             AI_TEST_PROVIDERS: "scripted",
-            SPEAKING_AUDIO_ENABLED: "true", AI_WRITING_ENABLED: "true", AI_SPEAKING_ENABLED: "true", AI_TUTOR_ENABLED: "true", AI_VOCABULARY_ENRICHMENT_ENABLED: "true", AI_BETA_USERS: "*",
+            SPEAKING_AUDIO_ENABLED: "true", AI_WRITING_ENABLED: "true", AI_SPEAKING_ENABLED: "true", GEMINI_AUDIO_ENABLED: "true", AI_TUTOR_ENABLED: "true", AI_VOCABULARY_ENRICHMENT_ENABLED: "true", AI_BETA_USERS: "*",
             AI_STORAGE_PATH: stack.storage,
           },
         },
@@ -59,7 +59,7 @@ export default defineConfig({
           timeout: 120_000,
           // Scripted providers: deterministic, no model or Google calls. Refused against a non-test database.
           // The scripted models have no context window; the real 8k limit is covered by unit tests.
-          env: { DATABASE_URL: stack.databaseUrl, AI_ENABLED: "true", AI_TEST_PROVIDERS: "scripted", AI_JOB_LEASE_SECONDS: "30", SPEAKING_AUDIO_ENABLED: "true", AI_WRITING_ENABLED: "true", AI_SPEAKING_ENABLED: "true", AI_TUTOR_ENABLED: "true", AI_VOCABULARY_ENRICHMENT_ENABLED: "true", AI_BETA_USERS: "*", AI_STORAGE_PATH: stack.storage, LOCAL_AI_CONTEXT_TOKENS: "65536" },
+          env: { DATABASE_URL: stack.databaseUrl, AI_ENABLED: "true", AI_TEST_PROVIDERS: "scripted", AI_JOB_LEASE_SECONDS: "30", SPEAKING_AUDIO_ENABLED: "true", AI_WRITING_ENABLED: "true", AI_SPEAKING_ENABLED: "true", GEMINI_AUDIO_ENABLED: "true", AI_TUTOR_ENABLED: "true", AI_VOCABULARY_ENRICHMENT_ENABLED: "true", AI_BETA_USERS: "*", AI_STORAGE_PATH: stack.storage, LOCAL_AI_CONTEXT_TOKENS: "65536" },
         },
         {
           name: "test web",

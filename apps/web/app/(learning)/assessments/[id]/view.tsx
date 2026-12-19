@@ -2,7 +2,7 @@
 import { ApiError, messageOf } from "@/lib/api";
 import { isOpenAssessment, useAssessment, useAssessmentAction } from "@/lib/queries";
 import { AssessmentProgress } from "@/components/ai/progress";
-import { AssessmentReport } from "@/components/ai/report";
+import { AssessmentReport, clockOf } from "@/components/ai/report";
 import { Button, Empty, Failure, LinkButton, Notice, PageHeader, Skeleton, Tag } from "@/components/ui";
 import { STATUS } from "../list";
 
@@ -29,7 +29,11 @@ export function AssessmentView({ id }: { id: string }) {
             <Tag tone={s.tone}>{s.label}</Tag>
             <span>
               Submitted {new Date(d.created).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })} ·{" "}
-              {d.skill === "speaking" ? "" : `${d.words} words · `}
+              {d.skill === "speaking"
+                ? d.recordingSeconds
+                  ? `${clockOf(d.recordingSeconds)} recording · `
+                  : ""
+                : `${d.words} words · `}
               {d.mode === "dual" ? (d.status === "partially_completed" ? "two AI reviewers requested" : "two independent AI reviewers") : d.mode === "cloud" ? "Google Gemini reviewer" : "local AI reviewer"}
             </span>
           </span>

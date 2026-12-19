@@ -37,8 +37,9 @@ function steps(a: AssessmentDetail) {
     return null;
   };
   const finished = ["completed", "completed_with_uncertainty", "partially_completed"].includes(a.status);
+  const speaking = a.skill === "speaking";
   const list: { key: string; label: string; state: StepState; detail?: string | null }[] = [
-    { key: "saved", label: "Response saved", state: "done" },
+    { key: "saved", label: speaking ? "Recording saved" : "Response saved", state: "done" },
     {
       key: "preparing",
       label: "Preparing assessment context",
@@ -46,9 +47,19 @@ function steps(a: AssessmentDetail) {
       detail: a.status === "queued" ? "Queued" : null,
     },
   ];
+  // Speaking: local speech recognition runs alongside the Gemini review; the local review waits for it.
+  if (run("transcribe:stt"))
+    list.push({
+      key: "transcribe",
+      label: "Transcribing speech",
+      state: runState("transcribe:stt"),
+      detail: run("transcribe:stt")?.status === "running" ? "Local speech recognition" : reviewDetail("transcribe:stt"),
+    });
   for (const p of ["gemini", "local"]) {
     if (!run(`review:${p}`) && a.mode !== "dual" && ((a.mode === "local") === (p === "gemini"))) continue;
-    list.push({ key: p, label: `${PROVIDER_NAMES[p]} independent review`, state: runState(`review:${p}`), detail: reviewDetail(`review:${p}`) });
+    const label = speaking ? (p === "gemini" ? "Google Gemini review (listens to the recording)" : "Local Qwen review (reads the transcript)") : `${PROVIDER_NAMES[p]} independent review`;
+    const waitingForTranscript = speaking && p === "local" && run(`review:${p}`)?.status === "pending" && run("transcribe:stt") && runState("transcribe:stt") !== "done";
+    list.push({ key: p, label, state: runState(`review:${p}`), detail: waitingForTranscript ? "Waits for the transcript" : reviewDetail(`review:${p}`) });
   }
   if (run("cross:gemini") || run("cross:local"))
     list.push({
@@ -59,7 +70,7 @@ function steps(a: AssessmentDetail) {
     });
   list.push({
     key: "consolidate",
-    label: "Consolidating the results",
+    label: speaking ? (a.mode === "dual" ? "Comparing results and consolidating feedback" : "Consolidating feedback") : "Consolidating the results",
     state: runState("consolidate") === "waiting" && !run("consolidate") ? "waiting" : runState("consolidate"),
     detail: reviewDetail("consolidate"),
   });
@@ -82,6 +93,7 @@ export function AssessmentProgress({ assessment }: { assessment: AssessmentDetai
   const started = Date.parse(assessment.created);
   const minutes = Math.floor((Date.now() - started) / 60_000);
   const dual = assessment.mode === "dual";
+  const speaking = assessment.skill === "speaking";
   const overdue = minutes > max;
   const current = list.find((s) => s.state === "active" || s.state === "retrying") ?? list.find((s) => s.state === "waiting");
   // A failed job keeps the stage list (what finished, what did not) but not the "still working" copy.
@@ -91,20 +103,32 @@ export function AssessmentProgress({ assessment }: { assessment: AssessmentDetai
       {waiting ? (
       <div className="rounded-lg border border-label-edge/60 bg-desk-card px-5 py-4">
         <h2 id="progress-title" className="font-bold text-ink">
-          Your response has been submitted successfully.
+          {speaking ? "Your recording has been saved successfully." : "Your response has been submitted successfully."}
         </h2>
         <p className="mt-2 max-w-prose text-ink">
-          {dual
-            ? "Two independent AI reviewers will evaluate your answer using IELTS assessment criteria."
-            : "The local AI reviewer will evaluate your answer using IELTS assessment criteria."}
+          {speaking
+            ? dual
+              ? "Your response will be transcribed and independently reviewed by two AI models."
+              : assessment.mode === "local"
+                ? "Your response will be transcribed and reviewed by the local AI model on this server. Your recording is not sent to Google."
+                : "Your response will be reviewed by Google Gemini, which listens to the recording."
+            : dual
+              ? "Two independent AI reviewers will evaluate your answer using IELTS assessment criteria."
+              : "The local AI reviewer will evaluate your answer using IELTS assessment criteria."}
         </p>
         <p className="mt-2 max-w-prose text-ink">
           Estimated assessment time: {min}–{max} minutes.
         </p>
         <p className="mt-2 max-w-prose text-ink-muted">
-          Assessments may take longer when the local AI model is starting, other assessments are queued, or additional review is required.
+          {speaking
+            ? "Longer recordings, queued assessments or additional review may require more time."
+            : "Assessments may take longer when the local AI model is starting, other assessments are queued, or additional review is required."}
         </p>
-        <p className="mt-2 max-w-prose text-ink-muted">You can continue studying or close this page. Your results will be available when you return.</p>
+        <p className="mt-2 max-w-prose text-ink-muted">
+          {speaking
+            ? "You can continue studying or safely close this page. We will notify you when your assessment is ready."
+            : "You can continue studying or close this page. Your results will be available when you return."}
+        </p>
         {overdue ? (
           <p className="mt-3 rounded-md bg-ochre-tint px-3 py-2 text-sm text-ink">
             This is taking longer than {max} minutes. It is still being processed{current ? `: ${current.label.toLowerCase()}${current.detail ? ` (${current.detail})` : ""}` : ""}. Your answer is saved.

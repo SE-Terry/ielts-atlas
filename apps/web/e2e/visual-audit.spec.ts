@@ -160,8 +160,15 @@ test("speaking: recorder states, transcript and results", async ({ page, context
   await page.getByRole("button", { name: "Finish practice" }).click();
   await page.getByRole("button", { name: "Finish and save" }).click();
   await expect(page.getByText("Not assessed")).toBeVisible();
-  const request = page.getByRole("region", { name: "Get AI feedback on this answer" });
-  await request.getByRole("button", { name: /Get feedback/ }).click();
+  const request = page.getByRole("region", { name: "Get AI feedback on this recording" });
+  const consent = request.getByLabel("I agree to send my Speaking recordings to Google Gemini for review.");
+  if (await consent.isVisible()) {
+    await shoot(page, "16a-speaking-audio-consent", ["desktop", "mobile"]);
+    await consent.check();
+    await request.getByRole("button", { name: "Use two reviewers" }).click();
+  } else {
+    await request.getByRole("button", { name: /Get feedback/ }).click();
+  }
   await expect(page.getByText("Estimated practice band")).toBeVisible({ timeout: 90_000 });
   await shoot(page, "16-speaking-results");
 });
