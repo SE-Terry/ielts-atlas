@@ -83,3 +83,16 @@ the model tier. The rubric text itself is verified.
   (e.g. other examiner-marked samples) to test prompt changes, then re-evaluate on this held-out
   set; compare v3 vs v4 prompts; test `qwen4-ielts-64k` (official weights).
 - Keep both providers: the local model was at least as close to examiners as Gemini here.
+
+## Speaking (Phase 5.2)
+
+There are no examiner-marked Speaking recordings in the catalogue suitable for score calibration,
+so **no Speaking calibration metric exists** and none is reported. Speaking is in a controlled beta
+with this limitation: every report shows "This is an experimental AI-generated Speaking assessment
+intended to support your practice. Its band estimates have not yet been calibrated against
+examiner-marked Speaking recordings." Pronunciation rests on Gemini alone (the local model cannot
+hear audio), labelled as unconfirmed. Real-provider runs on official sample recordings test the
+pipeline, not accuracy (`reports/phase5.2-speaking-real-provider-test.md`).
+
+**Phase 6 objective:** acquire authorized examiner-marked Speaking recordings (with published
+bands per criterion), then measure per-criterion error for each provider as was done for Writing.

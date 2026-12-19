@@ -10,7 +10,11 @@ only hides entry points.
 |---|---|
 | `AI_ENABLED` | **Kill switch.** No new assessment, recording, tutor message or enrichment for anyone (503). Results, conversations and submissions stay readable. The worker loads no providers, so queued jobs wait. |
 | `AI_WRITING_ENABLED` | No new Writing assessments (503). |
-| `AI_SPEAKING_ENABLED` (and `SPEAKING_AUDIO_ENABLED`) | No recording uploads or Speaking assessments (503). |
+| `AI_SPEAKING_ENABLED` | **Speaking kill switch.** No new recordings or Speaking assessments (503). Writing is unaffected; recordings, transcripts and reports stay playable/readable by their owner; text-only Speaking practice keeps working. |
+| `SPEAKING_AUDIO_ENABLED` | Recording availability: no uploads (503); recorder hidden. |
+| `GEMINI_AUDIO_ENABLED` | No recording is sent to Google: Speaking becomes local-only for everyone (default off). Queued jobs that had consent get the local review only. |
+| `AI_SPEAKING_LOCAL_ENABLED` | No local-only Speaking (default on); learners without audio consent cannot request Speaking feedback. |
+| `AI_SPEAKING_EXPECTED_MINUTES_MIN/MAX` | Waiting estimate shown for Speaking (default 5–15). |
 | `AI_TUTOR_ENABLED` | No new tutor messages (503); the Tutor link is hidden. |
 | `AI_VOCABULARY_ENRICHMENT_ENABLED` | AI study notes hidden; `scripts/ai-enrich-vocabulary.ts` refuses to run. |
 | `AI_DUAL_REVIEW_ENABLED` | New assessments use one reviewer (local when available) instead of two. |
@@ -55,6 +59,39 @@ Run as `node --env-file=.env --env-file-if-exists=.env.ai --import tsx scripts/a
 | Incompatible versions (API newer than schema) | run `pnpm db:migrate` (forward only; never downgrade the schema); the AI routes fail until the tables exist | — |
 | Migration failure | migrations run in one transaction: a failure changes nothing. Keep the error output, do not retry blindly, fix forward on an isolated restore first | database as before |
 | Restore from backup | **only** if data is corrupted: stop API/worker, `pg_restore --clean` the newest dump, restart. Restoring after learners have written new data loses that data | — |
+
+## Speaking (Phase 5.2)
+
+Activate: `AI_SPEAKING_ENABLED=true`, `SPEAKING_AUDIO_ENABLED=true`, `GEMINI_AUDIO_ENABLED=true`
+(keep `AI_BETA_USERS` as is), restart `atlas-api atlas-assessment-worker`. Learners still choose,
+per account, whether recordings may go to Google (separate consent), and can keep any recording
+local. Phones and tablets show an "experimental" notice until a physical iPhone test passes
+(`reports/phase5.2-mobile-compatibility.md`).
+
+Disable Speaking only: `AI_SPEAKING_ENABLED=false`, restart `atlas-api` (queued Speaking jobs
+still finish unless the worker is paused; nothing is deleted). Stop sending audio to Google but
+keep local Speaking: `GEMINI_AUDIO_ENABLED=false`, restart API and worker.
+
+## Local model profiles (Phase 5.2)
+
+`/mnt/data/llama-swap/config.yaml` has `qwen4-35b-a3b-16k` (routine, 16k context, 18 expert
+layers on CPU), `qwen4-35b-a3b` (64k, 20 layers, long-context fallback), `qwen4-ielts-64k` and
+`gemma4-12b`. llama-swap reads its config only at start, so a new entry needs
+`sudo systemctl restart llama-swap` (it unloads any loaded model; Open WebUI reconnects). Then in
+`.env.ai`:
+
+```
+LOCAL_AI_MODEL=qwen4-35b-a3b-16k
+LOCAL_AI_CONTEXT_TOKENS=16384
+LOCAL_AI_PROMPT_BUDGET_TOKENS=12000
+LOCAL_AI_LONG_CONTEXT_MODEL=qwen4-35b-a3b
+LOCAL_AI_LONG_CONTEXT_TOKENS=65536
+```
+
+and restart `atlas-api atlas-assessment-worker`. Rollback: restore the previous `.env.ai` values
+(`LOCAL_AI_MODEL=qwen4-35b-a3b`, no long-context entries) and restart the same two services; to
+remove the entry, copy back `config.yaml.bak-phase52-20261219-221157` and restart llama-swap.
+Prompts that cannot fit 16k move to the 64k entry automatically (a model reload, minutes).
 
 ## Production activation record
 

@@ -32,9 +32,19 @@
 - **Spend:** `AI_DAILY_BUDGET_USD` / `AI_MONTHLY_BUDGET_USD` are reserved atomically before
   each Gemini call. When a cap would be exceeded, that Gemini run is marked skipped (never
   retried, so no unbounded paid retries) and the report comes from the local review alone.
+- **Structured-output reliability (Phase 5.2):** every model attempt writes one content-free
+  row to `ai_structured_attempts` (outcome, failure category such as `truncated`,
+  `field_too_long`, `missing_field`, `invalid_json`, output tokens vs. cap). Report:
+  `scripts/ai-control.ts reliability [days]` (first-pass valid, valid after repair, failed, per
+  provider and purpose). Repaired output never counts as first-pass.
+- **Speaking pipeline:** worker providers `gemini`, `local` and `stt` (CPU transcription, one at a
+  time). The local Speaking review waits for transcription; Gemini does not.
 - **Watch:** `journalctl --user -u atlas-assessment-worker | grep -E 'ai-repair|run-failed'`.
   Repairs add 2–3 minutes each on the local model. If they are common, raise
   `LOCAL_AI_REVIEW_MAX_OUTPUT_TOKENS` (default 3,000) before changing the learner estimate.
 - **Procedures:** activation, emergency stop and rollback are in `docs/ai-activation.md`.
+- **Network:** who uses llama-swap and the (not applied) access proposal:
+  `reports/phase5.2-network-client-inventory.md`, `reports/phase5.2-network-security.md`.
+  llama-swap listens on all interfaces without keys; 192.168.27.81 is an active client.
 - **Local model:** routine and long-context entries, and how to switch, are in
   `reports/phase5.1-context-optimization.md` (git-ignored; copy kept on the host).

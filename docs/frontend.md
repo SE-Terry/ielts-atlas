@@ -41,3 +41,18 @@ TanStack Query caches server data (30-second default freshness; catalogue lists 
 ## Design
 
 See [DESIGN.md](../DESIGN.md). The tokens are in `app/globals.css`. The fonts (Atkinson Hyperlegible Next, Literata) are self-hosted in `app/fonts`.
+
+## Speaking AI (Phase 5.2)
+
+- `components/ai/recorder.tsx`: `MediaRecorder` with runtime capability check, codec negotiation
+  (WebM/Opus, then MP4, Ogg), stop on page hide, `beforeunload` warning for unsaved takes, and an
+  "experimental" notice on phones and tablets (user agent / touch points) until physical-device
+  tests pass.
+- `components/ai/request.tsx` `SpeakingAssessmentRequest`: recording-specific Google consent
+  (`AudioDisclosure`, `PUT /me/ai/audio`) or "Keep this recording local"; Settings has the same
+  control. The Writing consent card is unchanged.
+- `components/ai/progress.tsx`: Speaking shows "Transcribing speech", each provider separately,
+  and the Speaking waiting message (adapted for local-only).
+- `components/ai/report.tsx` `SpeakingBody`: calibration notice, recording player, timestamped
+  transcript lines and suggestions that play the recording from that time (segment resolution),
+  suggestion source, pronunciation basis, recording length instead of a word count.

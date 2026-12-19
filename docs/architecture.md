@@ -27,3 +27,13 @@ Packages: `packages/contracts` (Zod schemas shared by API and web), `packages/da
 ## Learner data isolation
 
 Every learner-owned row (practice sessions and their submissions, drafts, word cards, reviews, bookmarks, profiles) carries the owner's account id, and every query filters on the session's account. Another learner's id returns 404, never 403, so ids cannot be probed. `apps/api/test/http.test.ts` checks this across all kinds of learner data and checks that every route except health requires a session. Any new learner-owned table, including future AI assessment records, must follow the same rule and be added to that test and to the learner table list in `scripts/e2e-db.sh`.
+
+## AI assessment (Phases 5–5.2)
+
+`apps/worker` (systemd `atlas-assessment-worker`) runs jobs from a PostgreSQL queue
+(`assessment_jobs`, `assessment_runs`, leases, `FOR UPDATE SKIP LOCKED`). Providers and their
+global concurrency: `gemini` (Google, 2), `local` (llama-swap Qwen, 1), `stt` (whisper.cpp on the
+CPU, 1). Writing: two independent reviews → optional cross-review → consolidation. Speaking:
+transcription and the Gemini audio review start together; the local review waits for the
+transcript; consolidation is deterministic. Runs are claimed first-come first-served, so no skill
+can starve another. Details: `docs/assessment-pipeline.md`, `docs/speech-processing.md`.
