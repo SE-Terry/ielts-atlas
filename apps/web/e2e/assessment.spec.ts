@@ -28,7 +28,7 @@ test("writing: request AI feedback, follow progress, read the dual review", asyn
   const url = page.url();
   // Either still in progress (message and stages) or already finished (scripted reviews are fast).
   const progress = page.getByText("Your response has been submitted successfully.");
-  const ready = page.getByText("Estimated task band", { exact: true });
+  const ready = page.getByText("Consolidated estimated task band", { exact: true });
   await expect(progress.or(ready)).toBeVisible();
   if (await progress.isVisible()) {
     await expect(page.getByText("Estimated assessment time: 5–15 minutes.")).toBeVisible();
@@ -41,9 +41,12 @@ test("writing: request AI feedback, follow progress, read the dual review", asyn
     await page.goto(url);
   }
   await expect(ready).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByText("not an official IELTS score", { exact: false })).toBeVisible();
+  // The disclosure opens every report, and links to the methodology.
+  await expect(page.getByText("This assessment is an AI-generated learning estimate, not an official IELTS examiner score.")).toBeVisible();
+  await expect(page.getByText("often lower for strong writing", { exact: false })).toBeVisible();
+  await expect(page.getByRole("link", { name: "How estimates are made and their limits" })).toHaveAttribute("href", "/assessments/methodology");
   await expect(page.getByRole("tab", { name: "Consolidated review" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByText("Resolved on evidence")).toBeVisible();
+  await expect(page.getByText("Resolved on evidence").filter({ visible: true })).toBeVisible();
   await expect(page.locator("mark").first()).toBeVisible();
   await expect(page.locator("#annotation-list li").first()).toContainText("Suggestion (AI)");
 
@@ -51,8 +54,10 @@ test("writing: request AI feedback, follow progress, read the dual review", asyn
   await page.getByRole("tab", { name: "Google Gemini independent review" }).click();
   await expect(page.getByText("Google Gemini alone", { exact: false })).toBeVisible();
   await expect(page.getByText("After the cross-review", { exact: false }).first()).toBeVisible();
+  await expect(page.getByText("Google Gemini: independent estimate")).toBeVisible();
   await page.getByRole("tab", { name: "Local Qwen independent review" }).click();
   await expect(page.getByText("Local Qwen alone", { exact: false })).toBeVisible();
+  await expect(page.getByText("This assessment is an AI-generated learning estimate", { exact: false })).toBeVisible();
 
   const a11y = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
   expect(a11y.violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
@@ -108,10 +113,40 @@ test("speaking: record an answer, save it privately, and get a dual review with 
   }
   await expect(page).toHaveURL(/\/assessments\//);
   await expect(page.getByText("Estimated practice band")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("Speaking estimates are preliminary", { exact: false }).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Machine transcript" })).toBeVisible();
   await expect(page.getByText("It can mishear words", { exact: false })).toBeVisible();
   // The local reviewer could not hear the audio, so it did not rate pronunciation.
   await expect(page.getByRole("row", { name: /Pronunciation/ })).toContainText("Local Qwen not assessed");
   await page.getByRole("tab", { name: "Local Qwen independent review" }).click();
   await expect(page.getByText("could not hear the recording", { exact: false })).toBeVisible();
+});
+
+test("speaking: leaving the page while recording stops it and keeps what was recorded", async ({ page }) => {
+  const prompt = await first<Prompt>(page, "speaking/questions?part=1&ready=true&limit=1&offset=9");
+  await page.goto(`/speaking/${prompt.id}`);
+  await page.getByRole("button", { name: /Practise all questions|Practise this cue card/ }).or(page.getByRole("link", { name: "Resume practice" })).first().click();
+  await expect(page).toHaveURL(/\/practice\//);
+  await expect(async () => {
+    await page.getByRole("button", { name: "Record your answer" }).click({ timeout: 2000 });
+    await expect(page.getByText("Recording", { exact: true })).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 20_000 });
+  await page.waitForTimeout(2500);
+  // Simulate the phone putting the page in the background.
+  await page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect(page.getByText("Recording stopped when you left the page", { exact: false })).toBeVisible();
+  await expect(page.locator("audio").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save recording" })).toBeEnabled();
+});
+
+test("methodology page explains estimates, calibration and limits", async ({ page }) => {
+  await page.goto("/assessments/methodology");
+  await expect(page.getByRole("heading", { name: "How AI estimates work", level: 1 })).toBeVisible();
+  await expect(page.getByText("Every assessment is an AI-generated learning estimate, not an official IELTS examiner score.")).toBeVisible();
+  await expect(page.getByRole("table").first()).toContainText("8 or above");
+  const a11y = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+  expect(a11y.violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
 });

@@ -68,3 +68,12 @@ Machine-specific facts (paths, model files, hostnames, measurements) live in the
 - G: Impeccable audit 15/20, fixes; UI UX Pro Max live-region fixes.
 - H: backups extended and restore verified; migration rehearsal on today's dump; activation procedure; reports.
 - Waiting on the owner: production activation, DESIGN.md band-estimate rule, context/speed trade-off, llama-swap binding.
+
+### 2026-12-18/19 (Phase 5.1 brief: optimisation, activation, controlled beta)
+- Baseline re-verified; rubric accounting reconciled (120 descriptors = 108 exact cells x1 + 3 merged band-0 cells x4; 117 exact, 3 reviewed clipping) → reports/phase5.1-rubric-accounting.json.
+- Per-feature switches (AI_WRITING/SPEAKING/TUTOR/VOCABULARY_ENRICHMENT/DUAL_REVIEW_ENABLED) and an allowlist (AI_BETA_USERS), all checked by the API (403 = not in the beta, 503 = switched off); worker pause file; `scripts/ai-control.ts`; atomic tutor quota; budget caps under concurrency tested.
+- Disclosures: the exact estimate sentence and the calibration notice on every report (no ≥6.5 condition), methodology page with bias by band and by task, provider bands labelled. DESIGN.md/PRODUCT.md amended (labelled AI band estimates).
+- Routine/long-context model fallback (LOCAL_AI_LONG_CONTEXT_MODEL), concise output style and grammar switch for the local reviewer.
+- Production: backup 2026-12-19_0024 restored into a scratch DB with identical counts; migrations 003–008 applied (existing counts unchanged; rubric 120 descriptors seeded).
+- Network inventory written; firewall proposal NOT applied (awaits owner) → reports/phase5.1-network-security.md.
+- Context sweep: 16k raw+full done 2026-12-18; the session ended mid-sweep; resumed 2026-12-19 08:12 UTC; owner cut 8k/12k/24k at 08:25 (64k raw, 64k full, grammar cost, 16k with 18 expert layers, concise output).

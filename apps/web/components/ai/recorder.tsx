@@ -11,7 +11,7 @@ type State =
   | { kind: "asking" }
   | { kind: "denied"; reason: string }
   | { kind: "recording"; started: number }
-  | { kind: "recorded"; blob: Blob; url: string; seconds: number }
+  | { kind: "recorded"; blob: Blob; url: string; seconds: number; interrupted?: boolean }
   | { kind: "uploading"; blob: Blob; url: string; seconds: number }
   | { kind: "failed"; blob: Blob; url: string; seconds: number; reason: string }
   | { kind: "saved"; recording: Recording };
@@ -62,6 +62,28 @@ export function Recorder({
     return () => clearInterval(t);
   }, [state, maxSeconds]);
   useEffect(() => () => stopTracks(stream.current), []);
+  // Phones stop the microphone when the page goes to the background (iOS Safari does this
+  // without an error). Stop cleanly instead, keep what was recorded, and say why.
+  const interrupted = useRef(false);
+  useEffect(() => {
+    if (state.kind !== "recording") return;
+    const hidden = () => {
+      if (document.visibilityState === "hidden" && recorder.current?.state === "recording") {
+        interrupted.current = true;
+        recorder.current.stop();
+      }
+    };
+    document.addEventListener("visibilitychange", hidden);
+    return () => document.removeEventListener("visibilitychange", hidden);
+  }, [state.kind]);
+  // Leaving or reloading the page would lose an unsaved recording: ask first.
+  const unsaved = state.kind === "recording" || state.kind === "recorded" || state.kind === "uploading" || state.kind === "failed";
+  useEffect(() => {
+    if (!unsaved) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [unsaved]);
 
   async function start() {
     setState({ kind: "asking" });
@@ -83,6 +105,7 @@ export function Recorder({
     const mimeType = TYPES.find((t) => MediaRecorder.isTypeSupported(t));
     const r = new MediaRecorder(stream.current, mimeType ? { mimeType, audioBitsPerSecond: 32_000 } : undefined);
     chunks.current = [];
+    interrupted.current = false;
     const started = Date.now();
     r.ondataavailable = (e) => {
       if (e.data.size) chunks.current.push(e.data);
@@ -90,7 +113,7 @@ export function Recorder({
     r.onstop = () => {
       stopTracks(stream.current);
       const blob = new Blob(chunks.current, { type: r.mimeType || "audio/webm" });
-      setState({ kind: "recorded", blob, url: URL.createObjectURL(blob), seconds: Math.round((Date.now() - started) / 1000) });
+      setState({ kind: "recorded", blob, url: URL.createObjectURL(blob), seconds: Math.round((Date.now() - started) / 1000), interrupted: interrupted.current });
     };
     r.onerror = () => setState({ kind: "denied", reason: "Recording stopped unexpectedly. Try again." });
     recorder.current = r;
@@ -142,7 +165,10 @@ export function Recorder({
           asking: "Waiting for microphone permission.",
           denied: "",
           recording: "Recording started.",
-          recorded: "Recording stopped. Listen back, then save or record again.",
+          recorded:
+            state.kind === "recorded" && state.interrupted
+              ? "Recording stopped because the page was hidden. Listen back, then save or record again."
+              : "Recording stopped. Listen back, then save or record again.",
           uploading: "Saving the recording.",
           failed: "",
           saved: "Recording saved.",
@@ -188,7 +214,10 @@ export function Recorder({
               {state.reason} Your recording is still here; nothing was lost.
             </p>
           ) : (
-            <p className="text-xs text-ink-muted">Listen back first. Nothing is uploaded until you save.</p>
+            <p className="text-xs text-ink-muted">
+              {state.kind === "recorded" && state.interrupted ? "Recording stopped when you left the page; what you said so far is kept. " : ""}
+              Listen back first. Nothing is uploaded until you save.
+            </p>
           )}
         </div>
       ) : null}

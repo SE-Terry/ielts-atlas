@@ -46,6 +46,27 @@ const AGREEMENT: Record<string, { label: string; tone: "ready" | "accent" | "war
   single: { label: "One reviewer", tone: "plain" },
 };
 
+/** Agreement tag and each reviewer's band for one Writing criterion. */
+function WritingReviewers({ c }: { c: Report["criteria"][number] }) {
+  return (
+    <>
+      {c.agreement ? <Tag tone={AGREEMENT[c.agreement]?.tone ?? "plain"}>{AGREEMENT[c.agreement]?.label ?? c.agreement}</Tag> : null}
+      {c.providerBands ? (
+        <p className="mt-1 text-xs text-ink-muted tabular-nums">
+          {Object.entries(c.providerBands)
+            .map(([p, b]) => `${PROVIDER[p as keyof typeof PROVIDER] ?? p} ${b.toFixed(1)}`)
+            .join(" · ")}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+const speakingReviewers = (bands: Record<string, number | null> | undefined) =>
+  Object.entries(bands ?? {})
+    .map(([p, b]) => `${PROVIDER[p as keyof typeof PROVIDER] ?? p} ${b === null ? "not assessed" : b.toFixed(1)}`)
+    .join(" · ");
+
 export function AssessmentReport({ assessment }: { assessment: AssessmentDetail }) {
   const report = assessment.result as Report | null;
   const [view, setView] = useState<"consolidated" | "gemini" | "local">("consolidated");
@@ -154,31 +175,31 @@ function ReportBody({ report, response }: { report: Report; response: string }) 
       <section aria-labelledby="criteria">
         <SectionTitle id="criteria">By criterion</SectionTitle>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[36rem] border-collapse text-sm">
+          <table className="w-full border-collapse text-sm sm:min-w-[36rem]">
             <thead>
               <tr className="border-b border-rule-strong/60 text-left text-xs text-ink-muted">
                 <th scope="col" className="py-2 pr-3 font-bold">Criterion</th>
                 <th scope="col" className="py-2 pr-3 text-right font-bold">Estimate</th>
-                <th scope="col" className="py-2 pr-3 font-bold">Reviewers</th>
-                <th scope="col" className="py-2 pr-3 font-bold">Why</th>
+                <th scope="col" className="hidden py-2 pr-3 font-bold sm:table-cell">Reviewers</th>
+                <th scope="col" className="hidden py-2 pr-3 font-bold sm:table-cell">Why</th>
               </tr>
             </thead>
             <tbody>
               {report.criteria.map((c) => (
                 <tr key={c.criterion} className="border-b border-rule align-top">
-                  <th scope="row" className="py-3 pr-3 text-left font-bold">{c.name ?? NAMES[c.criterion]}</th>
+                  <th scope="row" className="py-3 pr-3 text-left align-top">
+                    <span className="font-bold">{c.name ?? NAMES[c.criterion]}</span>
+                    {/* Narrow screens: the reviewer and reason columns fold in here instead of scrolling off-screen. */}
+                    <div className="mt-2 space-y-1 font-normal sm:hidden">
+                      <WritingReviewers c={c} />
+                      <p className="text-ink">{c.basis}</p>
+                    </div>
+                  </th>
                   <td className="py-3 pr-3 text-right font-serif text-xl font-semibold tabular-nums">{c.band.toFixed(1)}</td>
-                  <td className="py-3 pr-3">
-                    {c.agreement ? <Tag tone={AGREEMENT[c.agreement]?.tone ?? "plain"}>{AGREEMENT[c.agreement]?.label ?? c.agreement}</Tag> : null}
-                    {c.providerBands ? (
-                      <p className="mt-1 text-xs text-ink-muted tabular-nums">
-                        {Object.entries(c.providerBands)
-                          .map(([p, b]) => `${PROVIDER[p as keyof typeof PROVIDER] ?? p} ${b.toFixed(1)}`)
-                          .join(" · ")}
-                      </p>
-                    ) : null}
+                  <td className="hidden py-3 pr-3 sm:table-cell">
+                    <WritingReviewers c={c} />
                   </td>
-                  <td className="max-w-md py-3 pr-3 text-ink">{c.basis}</td>
+                  <td className="hidden max-w-md py-3 pr-3 text-ink sm:table-cell">{c.basis}</td>
                 </tr>
               ))}
             </tbody>
@@ -434,26 +455,28 @@ function SpeakingBody({ report, audio }: { report: SpeakingReport; audio: string
       <section aria-labelledby="sp-criteria">
         <SectionTitle id="sp-criteria">By criterion</SectionTitle>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[36rem] border-collapse text-sm">
+          <table className="w-full border-collapse text-sm sm:min-w-[36rem]">
             <thead>
               <tr className="border-b border-rule-strong/60 text-left text-xs text-ink-muted">
                 <th scope="col" className="py-2 pr-3 font-bold">Criterion</th>
                 <th scope="col" className="py-2 pr-3 text-right font-bold">Estimate</th>
-                <th scope="col" className="py-2 pr-3 font-bold">Reviewers</th>
-                <th scope="col" className="py-2 pr-3 font-bold">Why</th>
+                <th scope="col" className="hidden py-2 pr-3 font-bold sm:table-cell">Reviewers</th>
+                <th scope="col" className="hidden py-2 pr-3 font-bold sm:table-cell">Why</th>
               </tr>
             </thead>
             <tbody>
               {report.criteria.map((c) => (
                 <tr key={c.criterion} className="border-b border-rule align-top">
-                  <th scope="row" className="py-3 pr-3 text-left font-bold">{SPEAKING_NAMES[c.criterion] ?? c.criterion}</th>
+                  <th scope="row" className="py-3 pr-3 text-left align-top">
+                    <span className="font-bold">{SPEAKING_NAMES[c.criterion] ?? c.criterion}</span>
+                    <div className="mt-2 space-y-1 font-normal sm:hidden">
+                      <p className="text-xs text-ink-muted tabular-nums">{speakingReviewers(c.providerBands)}</p>
+                      <p>{c.basis}</p>
+                    </div>
+                  </th>
                   <td className="py-3 pr-3 text-right font-serif text-xl font-semibold tabular-nums">{c.band === null ? "Not assessed" : c.band.toFixed(1)}</td>
-                  <td className="py-3 pr-3 text-xs text-ink-muted tabular-nums">
-                    {Object.entries(c.providerBands ?? {})
-                      .map(([p, b]) => `${PROVIDER[p as keyof typeof PROVIDER] ?? p} ${b === null ? "not assessed" : b.toFixed(1)}`)
-                      .join(" · ")}
-                  </td>
-                  <td className="max-w-md py-3 pr-3">{c.basis}</td>
+                  <td className="hidden py-3 pr-3 text-xs text-ink-muted tabular-nums sm:table-cell">{speakingReviewers(c.providerBands)}</td>
+                  <td className="hidden max-w-md py-3 pr-3 sm:table-cell">{c.basis}</td>
                 </tr>
               ))}
             </tbody>

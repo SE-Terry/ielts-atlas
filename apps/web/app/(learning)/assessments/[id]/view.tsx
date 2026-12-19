@@ -28,8 +28,9 @@ export function AssessmentView({ id }: { id: string }) {
           <span className="flex flex-wrap items-center gap-2">
             <Tag tone={s.tone}>{s.label}</Tag>
             <span>
-              Submitted {new Date(d.created).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })} · {d.words} words ·{" "}
-              {d.mode === "dual" ? "two independent AI reviewers" : "local AI reviewer"}
+              Submitted {new Date(d.created).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })} ·{" "}
+              {d.skill === "speaking" ? "" : `${d.words} words · `}
+              {d.mode === "dual" ? "two independent AI reviewers" : d.mode === "cloud" ? "Google Gemini reviewer" : "local AI reviewer"}
             </span>
           </span>
         }
@@ -58,7 +59,10 @@ export function AssessmentView({ id }: { id: string }) {
       ) : d.status === "failed" ? (
         <div className="space-y-6">
           <Notice tone="warn" title="This assessment could not be completed">
-            Neither AI review finished. Your answer is saved{d.retryable ? "; you can retry without resubmitting it" : ""}.
+            {d.runs.some((r) => r.role.startsWith("review:") && r.status === "completed")
+              ? "Not every stage finished, so there is no complete result."
+              : "Neither AI review finished."}{" "}
+            Your answer is saved{d.retryable ? "; you can retry without resubmitting it" : ""}.
           </Notice>
           <AssessmentProgress assessment={d} />
         </div>

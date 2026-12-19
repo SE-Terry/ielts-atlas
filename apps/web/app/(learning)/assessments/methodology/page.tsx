@@ -6,26 +6,28 @@ export const metadata: Metadata = { title: "How AI estimates work" };
 // Figures from the Phase 5 Writing calibration (2026-12-18). Keep in step with
 // docs/assessment-calibration.md and CALIBRATION_NOTICE in packages/ai/assessment/writing.ts.
 const BY_BAND = [
-  { group: "Examiner band 5.5 or below", n: "7", gemini: "−0.1", local: "−0.1" },
-  { group: "Examiner band 6 to 7", n: "5", gemini: "−0.9", local: "−0.8" },
-  { group: "Examiner band 8 or above", n: "4 / 3", gemini: "−2.1", local: "−1.8" },
+  { group: "5.5 or below", n: "7", gemini: "−0.1", local: "−0.1" },
+  { group: "6 to 7", n: "5", gemini: "−0.9", local: "−0.8" },
+  { group: "8 or above", n: "4 / 3", gemini: "−2.1", local: "−1.8" },
 ];
 const BY_TASK = [
   { group: "Task 1 (both modules)", n: "9 / 9", gemini: "−0.6", local: "−0.5" },
   { group: "Task 2 (both modules)", n: "7 / 6", gemini: "−1.2", local: "−0.9" },
 ];
 
-function BiasTable({ caption, rows }: { caption: string; rows: typeof BY_BAND }) {
+function BiasTable({ caption, group, rows }: { caption: string; group: string; rows: typeof BY_BAND }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[30rem] text-sm">
-        <caption className="pb-2 text-left text-ink-muted">{caption}</caption>
+      <table className="w-full text-sm">
+        <caption className="pb-2 text-left text-ink-muted">
+          {caption}. Differences are in bands; “Scripts” counts the scripts each reviewer completed (Gemini / local).
+        </caption>
         <thead>
           <tr className="border-b border-rule text-left text-ink-muted">
-            <th scope="col" className="py-2 pr-3 font-bold">Scripts</th>
-            <th scope="col" className="py-2 pr-3 text-right font-bold">Number (Gemini / local)</th>
-            <th scope="col" className="py-2 pr-3 text-right font-bold">Gemini, average difference</th>
-            <th scope="col" className="py-2 text-right font-bold">Local Qwen, average difference</th>
+            <th scope="col" className="py-2 pr-3 font-bold">{group}</th>
+            <th scope="col" className="py-2 pr-3 text-right font-bold">Scripts</th>
+            <th scope="col" className="py-2 pr-3 text-right font-bold">Gemini</th>
+            <th scope="col" className="py-2 text-right font-bold">Local Qwen</th>
           </tr>
         </thead>
         <tbody>
@@ -77,8 +79,8 @@ export default function Page() {
             We compared AI estimates with the published examiner bands of 16 official example scripts (Academic and General Training, Task 1 and
             Task 2) that the AI had not seen. A negative number means the AI gave a lower band than the examiner.
           </p>
-          <BiasTable caption="Average difference from the examiner's band, by examiner band" rows={BY_BAND} />
-          <BiasTable caption="Average difference from the examiner's band, by task" rows={BY_TASK} />
+          <BiasTable caption="Average difference from the examiner's band, by examiner band" group="Examiner band" rows={BY_BAND} />
+          <BiasTable caption="Average difference from the examiner's band, by task" group="Task" rows={BY_TASK} />
           <p>
             Over all 16 scripts, Gemini was on average 0.9 bands lower than the examiner and the local model 0.7 bands lower (one local review did
             not complete). The estimates were close for scripts marked 5.5 or below and were lower for stronger scripts.{" "}

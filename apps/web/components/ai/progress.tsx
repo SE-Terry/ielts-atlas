@@ -2,6 +2,7 @@
 import type { AssessmentDetail } from "@atlas/contracts";
 import { Check, CircleDashed, Clock, LoaderCircle, MinusCircle, TriangleAlert } from "lucide-react";
 import { cx } from "@/components/ui";
+import { isOpenAssessment } from "@/lib/queries";
 
 type StepState = "done" | "active" | "waiting" | "retrying" | "failed" | "skipped";
 
@@ -83,8 +84,11 @@ export function AssessmentProgress({ assessment }: { assessment: AssessmentDetai
   const dual = assessment.mode === "dual";
   const overdue = minutes > max;
   const current = list.find((s) => s.state === "active" || s.state === "retrying") ?? list.find((s) => s.state === "waiting");
+  // A failed job keeps the stage list (what finished, what did not) but not the "still working" copy.
+  const waiting = isOpenAssessment(assessment.status);
   return (
     <section aria-labelledby="progress-title" className="space-y-6">
+      {waiting ? (
       <div className="rounded-lg border border-label-edge/60 bg-desk-card px-5 py-4">
         <h2 id="progress-title" className="font-bold text-ink">
           Your response has been submitted successfully.
@@ -98,7 +102,7 @@ export function AssessmentProgress({ assessment }: { assessment: AssessmentDetai
           Estimated assessment time: {min}–{max} minutes.
         </p>
         <p className="mt-2 max-w-prose text-ink-muted">
-          Assessments may take longer when the local AI model is starting, other submissions are queued, or additional review is required.
+          Assessments may take longer when the local AI model is starting, other assessments are queued, or additional review is required.
         </p>
         <p className="mt-2 max-w-prose text-ink-muted">You can continue studying or close this page. Your results will be available when you return.</p>
         {overdue ? (
@@ -107,6 +111,9 @@ export function AssessmentProgress({ assessment }: { assessment: AssessmentDetai
           </p>
         ) : null}
       </div>
+      ) : (
+        <h2 id="progress-title" className="sr-only">Assessment stages</h2>
+      )}
       <ol className="space-y-1" aria-label="Assessment stages">
         {list.map((s) => {
           const { icon: Icon, label, tone } = ICON[s.state];
@@ -125,7 +132,7 @@ export function AssessmentProgress({ assessment }: { assessment: AssessmentDetai
         })}
       </ol>
       <p className="sr-only" aria-live="polite" aria-atomic="true">
-        {current ? `Assessment in progress: ${current.label}.` : ""}
+        {waiting && current ? `Assessment in progress: ${current.label}.` : ""}
       </p>
     </section>
   );
