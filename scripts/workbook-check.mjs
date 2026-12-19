@@ -60,6 +60,9 @@ const pdf = guide.resources.find((r) => r.pages.length).id;
 const audio = guide.resources.find((r) => !r.pages.length).id;
 const content = (id) => "assets/" + id + "/content";
 await req(content(pdf), null, "GET", 404);
+await req(`textbooks/field-guide/page?asset=${pdf}&page=4`, null, "GET", 404);
+await req(`textbooks/mindset-1/page?asset=${pdf}&page=1`, null, "GET", 404);
+assert.match((await req(`textbooks/field-guide/page?asset=${pdf}&page=2`)).body, /bookshop/);
 await req(content(pdf) + "?page=4", null, "GET", 404);
 await req(content(audio), null, "GET", 401, "");
 assert.equal(
