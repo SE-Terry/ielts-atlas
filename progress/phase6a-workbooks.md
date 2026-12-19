@@ -14,7 +14,7 @@
 - [x] F. Test practice ownership and existing vocabulary and assessment links.
 - [x] G. Render the catalogue, companion, reader and workbook at phone and desktop widths.
 - [x] H. Check independent curriculum and every answer against the server.
-- [ ] I. Run build, typecheck, lint, accessibility and regression tests. Document handoff and leave branch unmerged.
+- [x] I. Run build, typecheck, lint, accessibility and regression tests. Document handoff and leave branch unmerged.
 
 B. Verified both source articles and seven edition records. No publisher permission established for the advertised bundles. Commercial volumes remain metadata only with companion study.
 
@@ -28,3 +28,5 @@ F. Linked existing practice sessions in all four skills including text submissio
 G. Verified 34 Chromium views across desktop light and mobile dark, including the guide in page and text modes. Fixed narrow audio playback controls. Confirmed progress after a corrected attempt.
 
 H. Editorial expectations and HTTP grading agree for 33 objective items. All 18 self-review submissions stayed ungraded. The six instructional tracks and separate reader recording are synthetic originals.
+
+I. Final isolated verification passed 123 JavaScript tests and 38 Python tests. One existing licensed descriptor fixture was unavailable. Both database migrations, immutable version rollback, reviewed staging rejection, browser audit, lint, typechecks and builds passed. The Speaking mock timing fix is isolated in 0227c5e. Read docs/phase6a-integration-handoff.md before reconciling the two branches. No merge, push, production migration or deployment.
