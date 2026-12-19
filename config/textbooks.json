@@ -1,0 +1,155 @@
+[
+  {
+    "id": "mindset-foundation",
+    "series": "Mindset for IELTS",
+    "title": "Mindset for IELTS Foundation",
+    "level": "Foundation",
+    "publisher": "Cambridge University Press & Assessment",
+    "edition": "Student’s Book with Updated Digital Pack (2023)",
+    "description": "An introduction to IELTS skills for learners at CEFR A2.",
+    "url": "https://shop.cambridge.org/english/product/2700233491",
+    "isbn": "9781009280280",
+    "authors": [
+      "Greg Archer",
+      "Joanna Kosta",
+      "Lucy Passmore",
+      "Jishan Uddin",
+      "Susan Hutchison",
+      "Claire Wijayatilake",
+      "Peter Crosthwaite",
+      "Natasha De Souza",
+      "Marc Loewenthal"
+    ],
+    "authorScope": "series",
+    "reviewUrl": "https://onthiielts.com.vn/tron-bo-mindset-for-ielts/"
+  },
+  {
+    "id": "mindset-1",
+    "series": "Mindset for IELTS",
+    "title": "Mindset for IELTS Level 1",
+    "level": "Level 1",
+    "publisher": "Cambridge University Press & Assessment",
+    "edition": "Student’s Book with Updated Digital Pack (2023)",
+    "description": "Practise all four Academic skills with a target of band 5.5.",
+    "url": "https://shop.cambridge.org/english/product/2700233492",
+    "isbn": "9781009280297",
+    "authors": [
+      "Greg Archer",
+      "Joanna Kosta",
+      "Lucy Passmore",
+      "Jishan Uddin",
+      "Susan Hutchison",
+      "Claire Wijayatilake",
+      "Peter Crosthwaite",
+      "Natasha De Souza",
+      "Marc Loewenthal"
+    ],
+    "authorScope": "series",
+    "reviewUrl": "https://onthiielts.com.vn/tron-bo-mindset-for-ielts/",
+    "band": "5.5"
+  },
+  {
+    "id": "mindset-2",
+    "series": "Mindset for IELTS",
+    "title": "Mindset for IELTS Level 2",
+    "level": "Level 2",
+    "publisher": "Cambridge University Press & Assessment",
+    "edition": "Student’s Book with Updated Digital Pack (2023)",
+    "description": "Build strategies for Academic IELTS tasks at band 6.5.",
+    "url": "https://shop.cambridge.org/english/product/2700233493",
+    "isbn": "9781009280303",
+    "authors": [
+      "Greg Archer",
+      "Joanna Kosta",
+      "Lucy Passmore",
+      "Jishan Uddin",
+      "Susan Hutchison",
+      "Claire Wijayatilake",
+      "Peter Crosthwaite",
+      "Natasha De Souza",
+      "Marc Loewenthal"
+    ],
+    "authorScope": "series",
+    "reviewUrl": "https://onthiielts.com.vn/tron-bo-mindset-for-ielts/",
+    "band": "6.5"
+  },
+  {
+    "id": "mindset-3",
+    "series": "Mindset for IELTS",
+    "title": "Mindset for IELTS Level 3",
+    "level": "Level 3",
+    "publisher": "Cambridge University Press & Assessment",
+    "edition": "Student’s Book with Updated Digital Pack (2023)",
+    "description": "Refine Academic IELTS performance towards band 7.5.",
+    "url": "https://shop.cambridge.org/english/product/2700233494",
+    "isbn": "9781009280310",
+    "authors": [
+      "Greg Archer",
+      "Joanna Kosta",
+      "Lucy Passmore",
+      "Jishan Uddin",
+      "Susan Hutchison",
+      "Claire Wijayatilake",
+      "Peter Crosthwaite",
+      "Natasha De Souza",
+      "Marc Loewenthal"
+    ],
+    "authorScope": "series",
+    "reviewUrl": "https://onthiielts.com.vn/tron-bo-mindset-for-ielts/",
+    "band": "7.5"
+  },
+  {
+    "id": "complete-4",
+    "series": "Complete IELTS",
+    "title": "Complete IELTS Bands 4–5",
+    "level": "Bands 4–5",
+    "publisher": "Cambridge University Press",
+    "edition": "Student’s Book with Answers and CD-ROM (2012)",
+    "description": "Develop core grammar and vocabulary alongside IELTS practice.",
+    "url": "https://shop.cambridge.org/english/product/2700016332",
+    "isbn": "9780521179560",
+    "authors": [
+      "Guy Brook-Hart",
+      "Vanessa Jakeman"
+    ],
+    "authorScope": "volume",
+    "reviewUrl": "https://onthiielts.com.vn/complete-ielts/",
+    "band": "4–5"
+  },
+  {
+    "id": "complete-5",
+    "series": "Complete IELTS",
+    "title": "Complete IELTS Bands 5–6.5",
+    "level": "Bands 5–6.5",
+    "publisher": "Cambridge University Press",
+    "edition": "Student’s Book with Answers and CD-ROM (2012)",
+    "description": "Combine topic practice with exam strategies for intermediate learners.",
+    "url": "https://shop.cambridge.org/english/product/2700016589",
+    "isbn": "9780521179485",
+    "authors": [
+      "Guy Brook-Hart",
+      "Vanessa Jakeman"
+    ],
+    "authorScope": "volume",
+    "reviewUrl": "https://onthiielts.com.vn/complete-ielts/",
+    "band": "5–6.5"
+  },
+  {
+    "id": "complete-6",
+    "series": "Complete IELTS",
+    "title": "Complete IELTS Bands 6.5–7.5",
+    "level": "Bands 6.5–7.5",
+    "publisher": "Cambridge University Press",
+    "edition": "Student’s Book with Answers and CD-ROM (2013)",
+    "description": "Work on advanced language and exam technique across four skills.",
+    "url": "https://shop.cambridge.org/english/product/2700110491",
+    "isbn": "9781107625082",
+    "authors": [
+      "Guy Brook-Hart",
+      "Vanessa Jakeman"
+    ],
+    "authorScope": "volume",
+    "reviewUrl": "https://onthiielts.com.vn/complete-ielts/",
+    "band": "6.5–7.5"
+  }
+]
