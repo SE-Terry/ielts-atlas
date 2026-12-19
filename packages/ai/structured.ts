@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { log } from "../database";
 import { type AIProvider, type GenerateRequest, ProviderError, type Structured } from "./types";
 
 /** JSON Schema for a Zod schema, trimmed to keywords both providers accept. */
@@ -54,6 +55,13 @@ export function extractJson(text: string): unknown {
   }
 }
 
+/** A content-free label for a failed reply: schema paths and rule codes, or the kind of failure. */
+export function reasonOf(error: unknown): string {
+  if (error instanceof z.ZodError) return error.issues.slice(0, 8).map((i) => `${i.path.join(".")}:${i.code}`).join("; ");
+  if (error instanceof SyntaxError) return "not valid JSON";
+  return /cut off/.test(String(error)) ? "cut off at the output limit" : "other";
+}
+
 function describe(error: unknown) {
   if (error instanceof z.ZodError)
     return error.issues
@@ -95,6 +103,9 @@ export async function generateStructured<T>(
     } catch (error) {
       problem = error;
     }
+    // Record why a repair was needed (paths and rule names only, never the reply text, which can
+    // quote the learner): without this a repaired run leaves no trace of what went wrong.
+    log.warn({ event: "ai-repair", provider: provider.id, model: request.model, purpose: request.purpose, attempt: attempt + 1, reason: reasonOf(problem) });
     if (attempt >= maxRepairs)
       throw new ProviderError(provider.id, "invalid_output", `Output failed validation after ${attempt + 1} attempt(s): ${describe(problem)}`);
     messages = [

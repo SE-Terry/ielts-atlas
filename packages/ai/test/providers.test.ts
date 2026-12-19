@@ -296,6 +296,12 @@ describe("JSON schema for providers", () => {
     expect(schema).not.toHaveProperty("examples");
     expect(JSON.stringify(props.examples)).not.toContain("maxLength");
   });
+  it("labels a failed reply without its text", async () => {
+    const { reasonOf } = await import("../structured");
+    const r = z.object({ a: z.string().max(3) }).safeParse({ a: "private words" });
+    expect(reasonOf(r.error)).toBe("a:too_big");
+    expect(reasonOf(new SyntaxError("Unexpected token in private words"))).toBe("not valid JSON");
+  });
   it("states dropped length limits in the field description", async () => {
     const { jsonSchemaOf } = await import("../structured");
     const schema = jsonSchemaOf(z.object({ a: z.string().max(900), b: z.array(z.string().max(300).describe("One point.")) }));
