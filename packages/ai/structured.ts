@@ -102,6 +102,14 @@ export function categoryOf(error: unknown): RepairCategory {
 /** Where an attempt belongs (assessment job and run role), for the reliability record. */
 export type AttemptTrace = { jobId?: string | null; role?: string | null };
 
+export function isTestDatabase(url: string | undefined) {
+  try {
+    return new URL(String(url)).pathname.replace(/^\//, "").startsWith("atlas_test_");
+  } catch {
+    return false;
+  }
+}
+
 async function recordAttempt(row: {
   provider: string;
   model?: string;
@@ -115,6 +123,9 @@ async function recordAttempt(row: {
   truncated?: boolean;
   ms?: number;
 }) {
+  // Tests never write bookkeeping outside their own atlas_test_* database (Phase 5.2 finding:
+  // provider unit tests had recorded mock attempts in the database named by .env).
+  if (process.env.VITEST && !isTestDatabase(process.env.DATABASE_URL)) return;
   try {
     await rows(sql`insert into ai_structured_attempts(provider, model, purpose, job_id, role, attempt, outcome, category, reason, output_tokens, max_output_tokens, truncated, ms)
       values(${row.provider}, ${row.model ?? null}, ${row.purpose}, ${row.trace?.jobId ?? null}, ${row.trace?.role ?? null}, ${row.attempt}, ${row.outcome},

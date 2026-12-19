@@ -92,10 +92,18 @@ export class OpenAICompatibleProvider implements AIProvider {
         throw new ProviderError(this.id, "unsupported", `${model} cannot take ${p.kind} input`);
       }).join("");
     const signal = AbortSignal.timeout(this.options.countTimeoutMs ?? 900_000);
+    // node:http, not fetch: the first request may wait several minutes for a cold model load and
+    // fetch abandons any response whose headers take longer than 300 s (Phase 5.2 finding).
     const post = async (path: string, body: unknown) => {
-      const res = await fetch(`${base}${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal });
-      if (!res.ok) throw new ProviderError(this.id, res.status >= 500 ? "unavailable" : "bad_request", `${path} returned HTTP ${res.status}`);
-      return res.json();
+      let res: { status: number; text: string };
+      try {
+        res = await postJson(`${base}${path}`, body, signal);
+      } catch (e) {
+        if (signal.aborted) throw new ProviderError(this.id, "timeout", `${path} took longer than the token-count deadline`);
+        throw new ProviderError(this.id, "unavailable", `${path} failed: ${e instanceof Error ? e.message : e}`);
+      }
+      if (res.status < 200 || res.status >= 300) throw new ProviderError(this.id, res.status >= 500 ? "unavailable" : "bad_request", `${path} returned HTTP ${res.status}`);
+      return JSON.parse(res.text);
     };
     const kwargs = (this.options.extraBody as { chat_template_kwargs?: unknown } | undefined)?.chat_template_kwargs;
     const { prompt } = (await post("/apply-template", {
@@ -159,6 +167,21 @@ export class OpenAICompatibleProvider implements AIProvider {
       throw new ProviderError(this.id, "unavailable", `Local model server unreachable: ${e instanceof Error ? e.message : e}`);
     }
   }
+}
+
+/** POST JSON and read the whole reply with node:http: no header timeout, only the caller's signal. */
+export function postJson(url: string, body: unknown, signal: AbortSignal): Promise<{ status: number; text: string }> {
+  return new Promise((resolve, reject) => {
+    const data = JSON.stringify(body);
+    const req = httpRequest(url, { method: "POST", headers: { "content-type": "application/json", "content-length": Buffer.byteLength(data) }, signal }, (res) => {
+      const chunks: Buffer[] = [];
+      res.on("data", (c: Buffer) => chunks.push(c));
+      res.on("end", () => resolve({ status: res.statusCode ?? 0, text: Buffer.concat(chunks).toString("utf8") }));
+      res.on("error", reject);
+    });
+    req.on("error", reject);
+    req.end(data);
+  });
 }
 
 /**

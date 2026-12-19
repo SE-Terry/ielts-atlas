@@ -361,7 +361,9 @@ async function ensureTranscript(config: AIConfig, recordingId: string) {
   const file = await recordingFile(config, rec.path);
   let [t] = await rows<{ text: string }>(sql`select text from speech_transcripts where recording_id = ${recordingId} and kind = 'machine' order by created desc limit 1`);
   if (!t && config.AI_TEST_PROVIDERS === "scripted") {
-    await rows(sql`insert into speech_transcripts(recording_id, kind, engine, text) values(${recordingId}, 'machine', 'scripted-test', 'This is a scripted test transcript of the answer.')`);
+    const segments = [{ start: 0, end: 1.6, text: "This is a scripted test" }, { start: 1.6, end: 3.2, text: "transcript of the answer." }];
+    await rows(sql`insert into speech_transcripts(recording_id, kind, engine, text, segments, processing_ms)
+      values(${recordingId}, 'machine', 'scripted-test', 'This is a scripted test transcript of the answer.', ${JSON.stringify(segments)}, 1)`);
     t = { text: "This is a scripted test transcript of the answer." };
   }
   if (!t) {

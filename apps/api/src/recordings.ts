@@ -5,7 +5,7 @@ import { fromNodeHeaders } from "better-auth/node";
 import express, { type Express, type Request, type Response } from "express";
 import { aiAccess } from "../../../packages/ai";
 import { config as apiConfig } from "./assessments";
-import { detectAudio, probe } from "../../../packages/ai/speech";
+import { detectAudio, probe, remuxWebm } from "../../../packages/ai/speech";
 import { auth, env, log, rows, sql } from "../../../packages/database";
 
 /**
@@ -82,10 +82,20 @@ export function registerRecordingRoutes(server: Express) {
           await rm(file, { force: true });
           return problem(res, 422, `Recordings must be between ${config.AI_MIN_RECORDING_SECONDS} seconds and ${Math.round(config.AI_MAX_RECORDING_SECONDS / 60)} minutes`);
         }
+        // Give browser WebM a duration and seek index (container only; the audio is unchanged).
+        // The hash stays that of the upload, so identical re-uploads are still recognised.
+        let bytes = body.length;
+        if (kind.ext === "webm") {
+          try {
+            bytes = await remuxWebm(file);
+          } catch {
+            // Keep the original: it plays, only without a known length.
+          }
+        }
         const sha256 = createHash("sha256").update(body).digest("hex");
         const [row] = await rows<{ id: string }>(sql`
           insert into speech_recordings(id, owner, session_id, ordinal, path, mime, bytes, duration_s, sha256, expires)
-          values(${id}, ${who}, ${session}, ${ordinal}, ${relative}, ${kind.mime}, ${body.length}, ${duration}, ${sha256},
+          values(${id}, ${who}, ${session}, ${ordinal}, ${relative}, ${kind.mime}, ${bytes}, ${duration}, ${sha256},
                  now() + make_interval(days => ${config.AI_RECORDING_RETENTION_DAYS}))
           on conflict(session_id, ordinal, sha256) do nothing returning id`);
         if (!row) await rm(file, { force: true }); // identical upload already stored

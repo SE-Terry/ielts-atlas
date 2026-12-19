@@ -310,3 +310,29 @@ describe("JSON schema for providers", () => {
     expect((props.b.items as Record<string, unknown>).description).toBe("One point. At most 300 characters.");
   });
 });
+
+describe("local token counting (Phase 5.2: cold model loads)", () => {
+  it("counts through apply-template and tokenize over node:http, waiting for a slow model load", async () => {
+    const server = createServer(async (req, res) => {
+      for await (const _ of req) {
+      }
+      await new Promise((r) => setTimeout(r, 300)); // stands in for a cold load before headers
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify(req.url?.endsWith("/apply-template") ? { prompt: "abc" } : { tokens: [1, 2, 3, 4] }));
+    });
+    await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+    try {
+      const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+      const p = new OpenAICompatibleProvider({ baseUrl: `${url}/v1`, defaultModel: "qwen", timeoutMs: 5000 });
+      expect(await p.countTokens("s", [{ role: "user", parts: [{ kind: "text", text: "hi" }] }])).toBe(4);
+    } finally {
+      server.close();
+    }
+  });
+  it("turns a refused connection into a retryable provider error", async () => {
+    const p = new OpenAICompatibleProvider({ baseUrl: "http://127.0.0.1:9/v1", defaultModel: "qwen", timeoutMs: 5000 });
+    const e = await p.countTokens("s", [{ role: "user", parts: [{ kind: "text", text: "hi" }] }]).catch((x) => x);
+    expect(e).toBeInstanceOf(ProviderError);
+    expect(e.retryable).toBe(true);
+  });
+});

@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { readFile } from "node:fs/promises";
+import { readFile, rename, rm, stat } from "node:fs/promises";
 import { promisify } from "node:util";
 import { ProviderError } from "./types";
 
@@ -14,6 +14,21 @@ export function detectAudio(buf: Buffer): { mime: string; ext: string } | null {
   if (buf.toString("latin1", 0, 4) === "RIFF" && buf.toString("latin1", 8, 12) === "WAVE") return { mime: "audio/wav", ext: "wav" };
   if (buf.toString("latin1", 0, 3) === "ID3" || (buf[0] === 0xff && (buf[1] & 0xe0) === 0xe0)) return { mime: "audio/mpeg", ext: "mp3" };
   return null;
+}
+
+/**
+ * Browser WebM recordings have no duration or seek index, so players show 0:00 and seek slowly.
+ * Rewrite the container (no re-encoding: same audio bytes) so it carries both. Returns the new size.
+ */
+export async function remuxWebm(file: string): Promise<number> {
+  const out = `${file}.remux.webm`;
+  try {
+    await run("ffmpeg", ["-v", "error", "-i", file, "-map", "0:a:0", "-c", "copy", "-f", "webm", "-y", out], { timeout: 60_000, maxBuffer: 1e6 });
+    await rename(out, file);
+    return (await stat(file)).size;
+  } finally {
+    await rm(out, { force: true });
+  }
 }
 
 /** Decode check with ffprobe: there must be an audio stream with a real duration. */

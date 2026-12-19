@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { consolidateSpeaking, SPEAKING_CALIBRATION_NOTICE, type SpeakingContext, type SpeakingReview, speakingMessages, timeOf, validateSpeaking } from "../assessment/speaking";
+import { consolidateSpeaking, evidenceHolds, SPEAKING_CALIBRATION_NOTICE, type SpeakingContext, type SpeakingReview, speakingMessages, timeOf, validateSpeaking } from "../assessment/speaking";
 
 const ctx: SpeakingContext = {
   rubricVersion: "r",
@@ -139,5 +139,36 @@ describe("audio detection", () => {
     expect(detectAudio(Buffer.concat([Buffer.from("RIFF"), Buffer.alloc(4), Buffer.from("WAVE"), Buffer.alloc(8)]))?.mime).toBe("audio/wav");
     expect(detectAudio(Buffer.from("<html><script>alert(1)</script></html>"))).toBeNull();
     expect(detectAudio(Buffer.from("%PDF-1.7 something long enough"))).toBeNull();
+  });
+});
+
+describe("consolidated Speaking suggestions (Phase 5.2)", () => {
+  it("shows an identical suggestion from both reviewers once, credited to both, and repeats no limitation", () => {
+    const tip = { said: "it is quiet and green", better: "it's peaceful and leafy", why: "More natural." };
+    const g = review([6, 6, 6, 6]);
+    const l = review([6, 6, 6, null]);
+    g.improvements = [tip];
+    l.improvements = [{ ...tip, said: "It is quiet and green" }, { said: "Yes I like", better: "I really like", why: "Fuller." }];
+    g.limitations = ["Short sample."];
+    l.limitations = ["Short sample."];
+    const r = consolidateSpeaking(ctx, { gemini: validateSpeaking(ctx, g, true), local: validateSpeaking(ctx, l, false) }, 1);
+    expect(r.improvements.map((i) => i.source)).toEqual(["both", "local"]);
+    expect(r.limitations.filter((x) => x === "Short sample.")).toHaveLength(1);
+  });
+});
+
+describe("transcript evidence (Phase 5.2 real-run finding)", () => {
+  const t = "Yes I like my hometown because it is quiet and green.";
+  it("accepts quoted transcript words regardless of case, punctuation and shown times", () => {
+    expect(evidenceHolds(t, '"Yes, I like my hometown"')).toBe(true);
+    expect(evidenceHolds(t, 'Uses simple reasons: "because it is quiet and green."')).toBe(true);
+    expect(evidenceHolds(t, '[0:02] "quiet and green"')).toBe(true);
+  });
+  it("rejects a quote that is not in the transcript", () => {
+    expect(evidenceHolds(t, 'Says "my village is very crowded"')).toBe(false);
+  });
+  it("keeps observations and drops bare invented text", () => {
+    expect(evidenceHolds(t, "8 pauses of 0.4 s or more")).toBe(true);
+    expect(evidenceHolds(t, "invented words")).toBe(false);
   });
 });

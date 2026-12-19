@@ -29,3 +29,12 @@ describe("repair categories (content-free)", () => {
     expect(categoryOf(new Error("criteria must be fluency_coherence, ..."))).toBe("invalid_criterion");
   });
 });
+
+describe("test isolation", () => {
+  it("only atlas_test_* databases count as test databases", async () => {
+    const { isTestDatabase } = await import("../structured");
+    expect(isTestDatabase("postgres://u:p@127.0.0.1:55437/atlas_test_abc")).toBe(true);
+    expect(isTestDatabase("postgres://u:p@127.0.0.1:55437/atlas")).toBe(false);
+    expect(isTestDatabase(undefined)).toBe(false);
+  });
+});

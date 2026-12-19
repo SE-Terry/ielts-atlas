@@ -2,9 +2,9 @@ import { z } from "zod";
 import type { Hit } from "../retrieval";
 import type { Message } from "../types";
 import { CRITERION_NAMES, isBand, SPEAKING_CRITERIA, taskBand } from "./rubric";
-import { locate, type RubricBlock } from "./writing";
+import type { RubricBlock } from "./writing";
 
-export const SPEAKING_PROMPT_VERSION = "speaking-review-1";
+export const SPEAKING_PROMPT_VERSION = "speaking-review-2";
 
 const band = z.number().refine(isBand, "must be a whole or half band from 0 to 9");
 
@@ -93,7 +93,9 @@ ${ctx.question}
 >>>
 ${evidence}
 
-Return JSON: criteria (exactly 4: criterion, band or null, rationale, evidence [short quotes or observations], strengths, weaknesses); improvements (said, better, why); priorities (1-3); summary; limitations.`;
+Return JSON: criteria (exactly 4: criterion, band or null, rationale, evidence [short quotes or observations], strengths, weaknesses); improvements (said, better, why); priorities (1-3); summary; limitations.
+LENGTH LIMITS (longer output is rejected): rationale and summary at most 600 characters each (2-4 sentences); each evidence, strength, weakness, improvement field, priority and limitation at most 200 characters; at most 3 items per list, 6 improvements, 3 limitations.${hears ? "" : `
+Put words taken from the transcript in double quotes, exactly as transcribed (no times); quotes not in the transcript are removed. Observations (e.g. about pauses) go without quotes. "said" in improvements must be exact transcript words.`}`;
   const parts: Message["parts"] = [{ kind: "text", text }];
   if (hears && audio) parts.push({ kind: "audio", mime: audio.mime, data: audio.data });
   return { system: SYSTEM, messages: [{ role: "user", parts }] };
@@ -118,9 +120,8 @@ export function validateSpeaking(ctx: SpeakingContext, review: SpeakingReview, h
       return { ...c, band: null, rationale: "Not assessed: this reviewer had no audio.", evidence: [], strengths: [], weaknesses: [] };
     }
     if (ctx.transcript && !heardAudio)
-      c.evidence = c.evidence.filter((q) => {
-        // A quote may carry the start time shown in the prompt; match the words only.
-        const ok = locate(ctx.transcript as string, q.replace(/\[\d+:\d{2}\]\s*/g, "")) !== null;
+      c.evidence = c.evidence.filter((item) => {
+        const ok = evidenceHolds(ctx.transcript as string, item);
         if (!ok) unverified++;
         return ok;
       });
@@ -130,6 +131,25 @@ export function validateSpeaking(ctx: SpeakingContext, review: SpeakingReview, h
   const complete = bands.every((b): b is number => b !== null);
   const tb = complete ? taskBand(bands as number[]) : null;
   return { ...review, criteria, heardAudio, practiceBand: tb?.band ?? null, bandAverage: tb?.average ?? null, unverifiedQuotes: unverified, pronunciationClaimRejected: rejected };
+}
+
+/**
+ * Evidence from a transcript-only reviewer: every span in double quotes must occur in the
+ * transcript (case, punctuation and the [m:ss] times shown in the prompt ignored). An entry with no
+ * quotes is an observation (e.g. about pauses) and is kept unless it is itself a bare quote that
+ * is not in the transcript (more than three words, no digits, no description).
+ */
+export function evidenceHolds(transcript: string, item: string): boolean {
+  const said = norm(transcript);
+  const found = (q: string) => {
+    const n = norm(q.replace(/\[\d+:\d{2}\]\s*/g, ""));
+    return n.length > 0 && said.includes(n);
+  };
+  const quoted = [...item.matchAll(/["“”]([^"“”]{2,})["“”]/g)].map((m) => m[1]);
+  if (quoted.length) return quoted.every(found);
+  if (found(item)) return true;
+  // Unquoted: an observation ("8 pauses of 0.4 s or more", "answers stay short") is allowed.
+  return /\d|\b(pause|pauses|hesitat|repeat|repetition|self-correct|filler|speech rate|words per minute|answer|answers|uses|used|range|errors?|tense|vocabulary)\b/i.test(item);
 }
 
 /** The calibration disclosure shown on every Speaking report (Phase 5.2 decision; exact wording). */
@@ -150,7 +170,7 @@ export type SpeakingReport = {
   summaries: Partial<Record<"gemini" | "local", string>>;
   priorities: string[];
   /** Suggestions with the reviewer who made them and, when found in the transcript, where (seconds). */
-  improvements: (SpeakingReview["improvements"][number] & { source: "gemini" | "local"; at: number | null })[];
+  improvements: (SpeakingReview["improvements"][number] & { source: "gemini" | "local" | "both"; at: number | null })[];
   transcript: string | null;
   /** Timestamped transcript segments from the recogniser (verbatim, machine-made). */
   segments: Segment[] | null;
@@ -194,6 +214,19 @@ export function timeOf(phrase: string, segments: Segment[] | null): number | nul
 }
 
 const NAMES = { gemini: "Google Gemini", local: "the local model" } as const;
+
+type Improvement = SpeakingReview["improvements"][number] & { source: "gemini" | "local" | "both"; at: number | null };
+function dedupeImprovements(list: Improvement[]): Improvement[] {
+  const out: Improvement[] = [];
+  for (const i of list) {
+    const twin = out.find((o) => norm(o.said) === norm(i.said) && norm(o.better) === norm(i.better));
+    if (twin) {
+      if (twin.source !== i.source) twin.source = "both";
+      twin.at ??= i.at;
+    } else out.push({ ...i });
+  }
+  return out;
+}
 
 /**
  * Consolidate Speaking reviews in code (no extra model call): agreed bands are kept; differing
@@ -264,9 +297,10 @@ export function consolidateSpeaking(
     summary: first?.summary ?? "",
     summaries: Object.fromEntries(providers.map((p) => [p, (reviews[p] as ValidatedSpeakingReview).summary])),
     priorities: [...new Set(providers.flatMap((p) => (reviews[p] as ValidatedSpeakingReview).priorities))].slice(0, 3),
-    improvements: providers
-      .flatMap((p) => (reviews[p] as ValidatedSpeakingReview).improvements.map((i) => ({ ...i, source: p, at: timeOf(i.said, segments) })))
-      .slice(0, 8),
+    // The same suggestion from both reviewers is shown once, credited to both.
+    improvements: dedupeImprovements(
+      providers.flatMap((p) => (reviews[p] as ValidatedSpeakingReview).improvements.map((i) => ({ ...i, source: p, at: timeOf(i.said, segments) }))),
+    ).slice(0, 8),
     transcript: ctx.transcript,
     segments,
     transcription: transcription ? { engine: transcription.engine, engineVersion: transcription.engineVersion, processingMs: transcription.processingMs } : null,
@@ -288,8 +322,8 @@ export function consolidateSpeaking(
           ? ["Only one of the two reviews could be completed, so this is not a two-reviewer consensus."]
           : []),
       "The transcript is machine-made (speech recognition) and can contain recognition errors; those are not your mistakes.",
-      ...providers.flatMap((p) => (reviews[p] as ValidatedSpeakingReview).limitations).slice(0, 4),
-    ],
+      ...[...new Set(providers.flatMap((p) => (reviews[p] as ValidatedSpeakingReview).limitations))].slice(0, 4),
+    ].filter((l, i, all) => all.indexOf(l) === i),
     reviewers: providers,
     dual: providers.length === 2,
   };
