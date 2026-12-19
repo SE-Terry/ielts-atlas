@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useState } from "react";
+import { useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import { messageOf } from "@/lib/api";
 import { useAIPreferences, useSaveAIPreferences, useSaveAudioConsent, useStartAssessment } from "@/lib/queries";
 import { Button } from "@/components/ui";
@@ -30,6 +30,13 @@ export function AssessmentRequest({ session, ordinal = 0 }: { session: string; o
   const start = useStartAssessment();
   const router = useRouter();
   const [agree, setAgree] = useState(false);
+  // The button stays enabled: pressing it without the box ticked says what is missing, beside the box.
+  const [missing, setMissing] = useState(false);
+  const box = useRef<HTMLInputElement>(null);
+  const ask = () => {
+    setMissing(true);
+    box.current?.focus();
+  };
   const id = useId();
   // Learners outside the AI beta keep the practice review exactly as before: no AI prompt at all.
   if (prefs.isPending || prefs.error || !prefs.data?.enabled) return null;
@@ -61,16 +68,14 @@ export function AssessmentRequest({ session, ordinal = 0 }: { session: string; o
       ) : (
         <div className="mt-4 space-y-4">
           <CloudDisclosure />
-          <label className="flex max-w-prose cursor-pointer items-start gap-3 text-sm">
-            <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-1 size-4 accent-[var(--primary)]" />
+          <ConsentCheck checked={agree} onChange={setAgree} missing={missing} inputRef={box} id={id}>
             I agree to send this kind of work to Google Gemini for review.
-          </label>
+          </ConsentCheck>
           <div className="flex flex-wrap gap-3">
             <Button
               variant="primary"
-              disabled={!agree}
               busy={save.isPending || start.isPending}
-              onClick={() => save.mutate({ mode: "dual", cloudConsent: true }, { onSuccess: go })}
+              onClick={() => (agree ? save.mutate({ mode: "dual", cloudConsent: true }, { onSuccess: go }) : ask())}
             >
               Use two reviewers
             </Button>
@@ -117,6 +122,13 @@ export function SpeakingAssessmentRequest({ session, ordinal = 0 }: { session: s
   const start = useStartAssessment();
   const router = useRouter();
   const [agree, setAgree] = useState(false);
+  // The button stays enabled: pressing it without the box ticked says what is missing, beside the box.
+  const [missing, setMissing] = useState(false);
+  const box = useRef<HTMLInputElement>(null);
+  const ask = () => {
+    setMissing(true);
+    box.current?.focus();
+  };
   const id = useId();
   if (prefs.isPending || prefs.error || !prefs.data?.speakingAudio) return null;
   const p = prefs.data;
@@ -153,12 +165,11 @@ export function SpeakingAssessmentRequest({ session, ordinal = 0 }: { session: s
       ) : cloudAudio ? (
         <div className="mt-4 space-y-4">
           <AudioDisclosure />
-          <label className="flex max-w-prose cursor-pointer items-start gap-3 text-sm">
-            <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-1 size-4 accent-[var(--primary)]" />
+          <ConsentCheck checked={agree} onChange={setAgree} missing={missing} inputRef={box} id={id}>
             I agree to send my Speaking recordings to Google Gemini for review.
-          </label>
+          </ConsentCheck>
           <div className="flex flex-wrap gap-3">
-            <Button variant="primary" disabled={!agree} busy={busy} onClick={() => consent.mutate(true, { onSuccess: () => go(false) })}>
+            <Button variant="primary" busy={busy} onClick={() => (agree ? consent.mutate(true, { onSuccess: () => go(false) }) : ask())}>
               Use two reviewers
             </Button>
             {localOnly ? (
@@ -191,5 +202,38 @@ export function SpeakingAssessmentRequest({ session, ordinal = 0 }: { session: s
         </p>
       ) : null}
     </section>
+  );
+}
+
+/** The consent checkbox, with the message shown when a learner asks for two reviewers without ticking it. */
+function ConsentCheck(props: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  missing: boolean;
+  inputRef: RefObject<HTMLInputElement | null>;
+  id: string;
+  children: ReactNode;
+}) {
+  const show = props.missing && !props.checked;
+  return (
+    <div>
+      <label className="flex max-w-prose cursor-pointer items-start gap-3 text-sm">
+        <input
+          ref={props.inputRef}
+          type="checkbox"
+          checked={props.checked}
+          onChange={(e) => props.onChange(e.target.checked)}
+          aria-invalid={show || undefined}
+          aria-describedby={show ? `${props.id}-consent` : undefined}
+          className="mt-1 size-4 accent-[var(--primary)]"
+        />
+        {props.children}
+      </label>
+      {show ? (
+        <p id={`${props.id}-consent`} role="alert" className="mt-2 ml-7 max-w-prose text-sm text-ochre-ink">
+          Tick the box to agree first, or choose the local reviewer only.
+        </p>
+      ) : null}
+    </div>
   );
 }

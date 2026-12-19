@@ -20,8 +20,14 @@ test("writing: request AI feedback, follow progress, read the dual review", asyn
   const request = page.getByRole("region", { name: "Get AI feedback on this answer" });
   await expect(request).toContainText("We never send your name");
   const two = request.getByRole("button", { name: "Use two reviewers" });
-  await expect(two).toBeDisabled();
-  await request.getByLabel("I agree to send this kind of work to Google Gemini for review.").check();
+  // Pressing it without consent sends nothing: it explains what is missing and moves focus to the box.
+  await two.click();
+  await expect(request.getByRole("alert")).toHaveText("Tick the box to agree first, or choose the local reviewer only.");
+  const box = request.getByLabel("I agree to send this kind of work to Google Gemini for review.");
+  await expect(box).toBeFocused();
+  await expect(page).not.toHaveURL(/\/assessments\//);
+  await box.check();
+  await expect(request.getByRole("alert")).toHaveCount(0);
   await two.click();
 
   await expect(page).toHaveURL(/\/assessments\/[0-9a-f-]{36}$/);
@@ -119,6 +125,8 @@ test("speaking: record an answer, save it privately, and get a dual review with 
   await expect(page.getByText("have not yet been calibrated against examiner-marked Speaking recordings", { exact: false }).first()).toBeVisible();
   await expect(page.getByText("Pronunciation rests on Google Gemini alone", { exact: false })).toBeVisible();
   await expect(page.getByText("0 words")).toHaveCount(0);
+  // Timestamped transcript: each line can play the recording from its start time.
+  await expect(page.getByRole("list", { name: "Transcript with times" }).getByRole("button", { name: "Play from 0:02" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Machine transcript" })).toBeVisible();
   await expect(page.getByText("It can mishear words", { exact: false })).toBeVisible();
   // The local reviewer could not hear the audio, so it did not rate pronunciation.

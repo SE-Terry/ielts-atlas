@@ -400,7 +400,7 @@ type SpeakingReport = {
   criteria: SpeakingCriterion[];
   summary: string;
   priorities: string[];
-  improvements: { said: string; better: string; why: string; source?: "gemini" | "local"; at?: number | null }[];
+  improvements: { said: string; better: string; why: string; source?: "gemini" | "local" | "both"; at?: number | null }[];
   transcript: string | null;
   segments?: { start: number; end: number; text: string }[] | null;
   transcription?: { engine: string; engineVersion: string | null; processingMs: number | null } | null;
@@ -525,7 +525,7 @@ function SpeakingBody({ report, audio }: { report: SpeakingReport; audio: string
             {report.improvements.map((x) => (
               <li key={`${x.said}-${x.better}`} className="rounded-md border border-rule bg-surface px-4 py-3 text-sm">
                 <p className="mb-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
-                  {x.source ? <span>Suggested by {PROVIDER[x.source]}</span> : null}
+                  {x.source ? <span>{x.source === "both" ? "Suggested by both reviewers" : `Suggested by ${PROVIDER[x.source]}`}</span> : null}
                   {typeof x.at === "number" && canSeek ? (
                     <button type="button" onClick={() => seek(x.at as number)} className="min-h-11 font-bold text-primary-ink underline underline-offset-4 sm:min-h-0">
                       Play from {clockOf(x.at)}
@@ -551,7 +551,7 @@ function SpeakingBody({ report, audio }: { report: SpeakingReport; audio: string
           </p>
           {report.segments?.length ? (
             <ol className="max-w-prose space-y-1 rounded-md border border-rule bg-surface px-3 py-3" aria-label="Transcript with times">
-              {report.segments.map((g) => (
+              {report.segments.filter((g) => /[\p{L}\p{N}]/u.test(g.text)).map((g) => (
                 <li key={`${g.start}-${g.text}`} className="flex gap-3">
                   {canSeek ? (
                     <button

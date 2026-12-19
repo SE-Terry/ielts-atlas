@@ -73,7 +73,7 @@ function ProductiveReview({ session }: { session: PracticeDetail }) {
       {prompts.map((prompt, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: the same prompt can appear twice with different questions
         <section key={`${prompt.id}-${i}`} aria-labelledby={`p-${i}`} className="space-y-6">
-          <SectionTitle id={`p-${i}`} aside={session.submission?.words != null && prompts.length === 1 ? `${session.submission.words} words` : undefined}>
+          <SectionTitle id={`p-${i}`} aside={session.submission?.words != null && prompts.length === 1 && (session.skill !== "speaking" || session.submission.words > 0) ? `${session.submission.words} words` : undefined}>
             {prompts.length > 1 ? `${i + 1}. ` : ""}
             {prompt.area}
           </SectionTitle>
