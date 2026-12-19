@@ -300,6 +300,65 @@ describe("spending caps under concurrency", () => {
     expect(order.indexOf("review:local")).toBeGreaterThan(order.indexOf("stt-end"));
   });
 
+  it("Speaking: cancelling during transcription stops it and the local review never runs", { timeout: 20_000 }, async () => {
+    const id = await newJob();
+    const order: string[] = [];
+    const h = { ...handlers(), preRuns: () => [{ role: "transcribe:stt", provider: "stt", detail: "Waiting to transcribe speech" }] };
+    const ex = {
+      ...executors([]),
+      transcribe: (_run: import("../queue").Run, _job: unknown, signal: AbortSignal) =>
+        new Promise<never>((_, reject) => {
+          order.push("stt-start");
+          signal.addEventListener("abort", () => {
+            order.push("stt-aborted");
+            reject(new Error("aborted"));
+          });
+        }),
+      review: async (run: import("../queue").Run) => {
+        order.push(run.role);
+        return { output: {} };
+      },
+    };
+    // The worker notices a cancelled run at its next heartbeat (every lease/3, at least 5 s;
+    // about 40 s with the production lease of 120 s).
+    const worker = w.startWorker({ config: { ...cfg, AI_JOB_LEASE_SECONDS: 6 }, handlers: h, executors: ex, limits: { gemini: 2, local: 1, stt: 1 }, pollMs: 50 });
+    try {
+      for (let i = 0; i < 100 && !order.includes("stt-start"); i++) await new Promise((r) => setTimeout(r, 50));
+      await q.cancelJob(id);
+      for (let i = 0; i < 200 && !order.includes("stt-aborted"); i++) await new Promise((r) => setTimeout(r, 50));
+      await new Promise((r) => setTimeout(r, 300));
+    } finally {
+      await worker.stop();
+    }
+    expect(order).toContain("stt-aborted");
+    expect(order).not.toContain("review:local");
+    const runs = await q.runsOf(id);
+    expect(runs.filter((r) => !["cancelled", "completed"].includes(r.status))).toEqual([]);
+    expect(runs.find((r) => r.role === "review:local")?.status).toBe("cancelled");
+  });
+
+  it("Speaking: a failed transcription releases the local review instead of leaving it waiting", async () => {
+    const id = await newJob();
+    const order: string[] = [];
+    const h = { ...handlers(), preRuns: () => [{ role: "transcribe:stt", provider: "stt", detail: "Waiting to transcribe speech" }] };
+    const ex = {
+      ...executors([]),
+      transcribe: async () => {
+        throw new Error("speech recognition unavailable");
+      },
+      review: async (run: import("../queue").Run) => {
+        order.push(run.role);
+        return { output: {} };
+      },
+    };
+    const worker = w.startWorker({ config: cfg, handlers: h, executors: ex, limits: { gemini: 2, local: 1, stt: 1 }, pollMs: 50 });
+    const status = await runUntil(id, worker, ["completed", "partially_completed", "failed"]);
+    await worker.stop();
+    expect(["completed", "partially_completed"]).toContain(status);
+    expect(order).toContain("review:local");
+    expect((await q.runsOf(id)).find((r) => r.role === "transcribe:stt")?.status).toBe("failed");
+  });
+
   it("claims runs first-come first-served across skills, so a long Speaking job cannot starve Writing", async () => {
     const { sql, rows } = store;
     const first = await newJob("local");
