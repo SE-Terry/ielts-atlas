@@ -36,12 +36,15 @@ trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/systemd" "$work/tailscale"
 cp ~/.config/systemd/user/atlas-*.service ~/.config/systemd/user/atlas-*.timer "$work/systemd/" 2>/dev/null || true
 tailscale serve status --json > "$work/tailscale/serve.json" 2>/dev/null || true
+# Model configuration metadata (llama-swap profiles: which models, context sizes, GPU layers).
+mkdir -p "$work/models"
+cp "${LLAMA_SWAP_CONFIG:-/mnt/data/llama-swap/config.yaml}" "$work/models/llama-swap-config.yaml" 2>/dev/null || true
 config_items=(.env)
 [ -f .env.web ] && config_items+=(.env.web)
 [ -f .env.ai ] && config_items+=(.env.ai)
 [ -d reports ] && config_items+=(reports)
 [ -f data/sources.json ] && config_items+=(data/sources.json)
-tar -czf "$DEST/config-$STAMP.tar.gz" "${config_items[@]}" -C "$work" systemd tailscale
+tar -czf "$DEST/config-$STAMP.tar.gz" "${config_items[@]}" -C "$work" systemd tailscale models
 
 # 3. Educational files and learner uploads, only when something changed.
 data_items=(data)
