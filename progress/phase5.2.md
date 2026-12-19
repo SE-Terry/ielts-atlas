@@ -17,13 +17,13 @@ Living document; update after every milestone. Machine-specific facts live in th
 | | Scope | Status |
 |---|---|---|
 | A | Baseline; 16k llama-swap profile | entry added to the config (backup taken, YAML valid, verified identical to the 64k entry except alias/context/expert layers); **restart needs the owner's sudo** |
-| B | Structured-output reliability, repair classification, output budgets | in progress |
-| C | Speaking integration (consent, concurrent transcription, evidence policy, real test) | code done; real test pending |
-| D | Speaking frontend (consent, stages, transcript/timestamps, report) | code done; rendered audit pending |
-| E | Controlled Speaking activation | pending |
-| F | Network client investigation | evidence gathered; report pending |
-| G | Hardening (cancellation, recovery, backups, Frigate, regressions) | pending |
-| H | Reports, commits | pending |
+| B | Structured-output reliability, repair classification, output budgets | **done**: per-attempt records + categories + `reliability` report; local Speaking cap 4,000 kept (max use 66 %) |
+| C | Speaking integration (consent, concurrent transcription, evidence policy, real test) | **done**: real Part 1 + Part 2 dual runs pass after 3 fixes (cold-load token count, quote matching, length limits) |
+| D | Speaking frontend (consent, stages, transcript/timestamps, report) | **done**: Impeccable + UI UX Pro Max rendered audit, 7 findings fixed or justified |
+| E | Controlled Speaking activation | **done 2026-12-19 ~23:00** for the allowlist; production run via Vercel 5.2 min, dual |
+| F | Network client investigation | **done** (reports; nothing applied) |
+| G | Hardening (cancellation, recovery, backups, Frigate, regressions) | **done**: Speaking cancel/failed-STT tests; no Frigate degradation; WebM duration fix; test-isolation leak fixed |
+| H | Reports, commits | **done**; outstanding: owner sudo restart (16k), physical iPhone, network policy decision |
 
 ## Decisions
 
@@ -36,6 +36,10 @@ Living document; update after every milestone. Machine-specific facts live in th
 | P5 | Local-only Speaking by choice finishes `completed` (labelled single reviewer, not consensus); a dual job missing one review stays `partially_completed`. | Distinguish choice from failure. |
 | P6 | New switches `GEMINI_AUDIO_ENABLED` (default off) and `AI_SPEAKING_LOCAL_ENABLED` (default on); Speaking wait estimate `AI_SPEAKING_EXPECTED_MINUTES_MIN/MAX`. | Brief §41: independent control. |
 | P7 | Queue stays FIFO by job creation per provider; tested that a running Speaking review never lets later work jump ahead or block forever. | Brief §33 fairness without a new broker. |
+| P8 | Transcript evidence: quoted spans must match the transcript ignoring case, punctuation and shown times; unquoted measured observations are kept; prompt `speaking-review-2` states quoting and length limits. | Real run: 9/9 valid quotes were discarded by the verbatim matcher. |
+| P9 | Browser WebM uploads are remuxed on the server (`ffmpeg -c copy`); the upload hash is kept for deduplication. | Players showed 0:00 and the client-side workaround raced with learner seeks. |
+| P10 | Structured-attempt bookkeeping is skipped under Vitest unless the database is `atlas_test_*`. | Provider tests had written mock rows to production. |
+| P11 | Consent buttons stay enabled and explain a missing tick beside the box. | UI UX Pro Max: disabled submit hides what is missing. |
 
 ## Resume
 
@@ -49,3 +53,8 @@ Living document; update after every milestone. Machine-specific facts live in th
 - Implemented P1–P7, migration 009, tests (speaking 15, queue +2, API +1). Unit/API 105 pass; typecheck, lint pass.
 - llama-swap 16k entry written to `/mnt/data/llama-swap/config.yaml` (backup `config.yaml.bak-phase52-20261219-221157`). Not active until `sudo systemctl restart llama-swap`.
 - Network: 192.168.27.81 (allowed in the 5.1 proposal as the Blackbox exporter) also sends chat completions: 101 in 7 days (python-httpx), which the 5.1 proposal did not account for; tailnet 100.103.215.11 (a MacBook Air) was also missing. .94 is a Proxmox VM (5 requests, Dec 17); 172.22.0.3 was a since-removed Docker bridge (Dec 5–17).
+- 22:20–22:41: real Part 1 (isolated DB): Gemini valid 16.5 s; local failed at 302 s ("fetch failed": token count during a cold load) → fixed (node:http), retried only the local run: valid, consensus dual. All 9 local quotes dropped → evidence matching fixed (P8).
+- 22:43–22:57: real Part 2 (69.5 s): dual, completed with uncertainty, 14.3 min; one local `field_too_long` repair → length limits in the prompt. Host swapping (6.8 GB) while another checkout's build/tests ran; local 3–5 tok/s.
+- 22:58: e2e 59 pass. ~23:00: Speaking activated for the allowlist (`.env.ai` backed up). Production smoke through Vercel with the synthetic beta account: 5.2 min, dual, 19 checks (4 script-timing re-checks).
+- Found and cleaned 12 mock attempt rows written to production by provider unit tests (P10). WebM duration fixed server-side (P9). Speaking cancel / failed-transcription queue tests added (16/16).
+- Commits: 2e0c87e, 0dc2dd5, 5d5a134, b508266 (local only, not pushed).
