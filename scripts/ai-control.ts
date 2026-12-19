@@ -5,6 +5,8 @@
 //   resume              claim again
 //   cancel-open --yes   cancel every job that has not finished. Completed provider reviews and
 //                       all submissions stay in the database; learners see "cancelled".
+//   reliability [days]  structured-output attempts per provider and purpose (default 30 days):
+//                       first-pass valid, valid after repair, failed; failure categories; tokens.
 import { mkdirSync, rmSync, existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { aiConfig } from "../packages/ai/config";
@@ -29,6 +31,27 @@ if (command === "pause") {
   const open = await rows<{ id: string }>(sql`select id from assessment_jobs where status not in (${terminal})`);
   for (const j of open) await cancelJob(j.id);
   console.log(`cancelled ${open.length} job(s); finished reviews and submissions are kept`);
+} else if (command === "reliability") {
+  const days = Number(process.argv[3] ?? 30);
+  // A "call" is one generateStructured run: attempt 1 plus its repairs, for one job role.
+  const calls = await rows<{ provider: string; purpose: string; calls: number; first_pass: number; repaired: number; failed: number; avg_out: number | null; max_out: number | null; truncated: number }>(sql`
+    with a as (
+      select *, sum(case when attempt = 1 then 1 else 0 end) over (partition by provider, purpose, coalesce(job_id::text, ''), coalesce(role, '') order by id) call
+      from ai_structured_attempts where at >= now() - make_interval(days => ${days})),
+    c as (
+      select provider, purpose, job_id, role, call,
+             bool_or(outcome = 'valid' and attempt = 1) first_pass, bool_or(outcome = 'valid' and attempt > 1) repaired,
+             not bool_or(outcome = 'valid') failed,
+             avg(output_tokens) filter (where outcome = 'valid') out_tokens, bool_or(truncated) truncated
+      from a group by 1, 2, 3, 4, 5)
+    select provider, purpose, count(*)::int calls, count(*) filter (where first_pass)::int first_pass,
+           count(*) filter (where repaired)::int repaired, count(*) filter (where failed)::int failed,
+           round(avg(out_tokens))::int avg_out, max(out_tokens)::int max_out, count(*) filter (where truncated)::int truncated
+    from c group by 1, 2 order by 1, 2`);
+  const categories = await rows<{ provider: string; category: string; n: number }>(sql`
+    select provider, category, count(*)::int n from ai_structured_attempts
+    where outcome <> 'valid' and at >= now() - make_interval(days => ${days}) group by 1, 2 order by 1, 3 desc`);
+  console.log(JSON.stringify({ days, calls, failureCategories: categories, note: "counts only; no prompt, reply or learner text is stored" }, null, 2));
 } else if (command === "status" || !command) {
   const jobs = await rows<{ status: string; n: number; oldest: string | null }>(
     sql`select status, count(*)::int n, min(created)::text oldest from assessment_jobs group by status order by status`,

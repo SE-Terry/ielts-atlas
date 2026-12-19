@@ -23,6 +23,7 @@ process.env.AI_USER_MAX_PENDING_ASSESSMENTS = "2";
 process.env.SPEAKING_AUDIO_ENABLED = "true";
 process.env.AI_WRITING_ENABLED = "true";
 process.env.AI_SPEAKING_ENABLED = "true";
+process.env.GEMINI_AUDIO_ENABLED = "true";
 process.env.AI_TUTOR_ENABLED = "true";
 process.env.AI_VOCABULARY_ENRICHMENT_ENABLED = "true";
 // Everyone is in the beta here; one test narrows it to check server-side enforcement.
@@ -442,6 +443,45 @@ it("stores Speaking recordings privately, validates them and isolates them per l
   expect(existsSync(join(dir, path))).toBe(false);
   expect((await get(cookie)).status).toBe(404);
 });
+
+it("sends a recording to Gemini only with recording-specific consent, never inferred from the Writing consent", async () => {
+  const carol = await login("carol");
+  const dir = String(process.env.AI_STORAGE_PATH);
+  const out = join(dir, "carol.webm");
+  expect(spawnSync("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "sine=frequency=330:duration=4", "-c:a", "libopus", "-b:a", "32k", "-y", out]).status).toBe(0);
+  // Writing consent given: audio consent stays off.
+  const prefs = await call("me/ai", { mode: "dual", cloudConsent: true }, "PUT", 200, carol);
+  expect(prefs).toMatchObject({ cloudConsent: true, audioConsent: false, speakingAudio: true });
+  expect(prefs.speaking).toMatchObject({ cloudAudio: true, localOnly: true });
+  const [sp] = await call("speaking/questions?part=1&ready=true&limit=1", undefined, "GET", 200, carol);
+  const s: Practice = await call("practice", { skill: "speaking", selection: [{ id: sp.id, index: 0 }] }, "POST", 200, carol);
+  const up = await fetch(`${base}/api/v1/recordings?session=${s.id}&ordinal=0`, { method: "POST", headers: { origin, cookie: carol, "content-type": "audio/webm" }, body: new Uint8Array(readFileSync(out)) });
+  expect(up.status).toBe(201);
+  await call(`practice/${s.id}/submit`, { kind: "written", responses: [""] }, "POST", 200, carol);
+  const consentOf = async (id: string) => (await store.pool.query("select consent_version from assessment_jobs where id = $1", [id])).rows[0].consent_version;
+
+  const local = await call("assessments", { session: s.id }, "POST", 200, carol);
+  expect(local).toMatchObject({ skill: "speaking", mode: "local" });
+  expect(await consentOf(local.id)).toBeNull();
+
+  const agreed = await call("me/ai/audio", { audioConsent: true }, "PUT", 200, carol);
+  expect(agreed).toMatchObject({ audioConsent: true, cloudConsent: true });
+  expect(agreed.audioConsentAt).not.toBeNull();
+  const dual = await call("assessments", { session: s.id }, "POST", 200, carol);
+  expect(dual).toMatchObject({ mode: "dual" });
+  expect(await consentOf(dual.id)).toBe(agreed.currentAudioConsentVersion);
+  const detail = await call(`assessments/${dual.id}`, undefined, "GET", 200, carol);
+  expect(detail.expectedMinutes).toEqual(agreed.speaking.expectedMinutes);
+  await call(`assessments/${dual.id}`, undefined, "GET", 404, other);
+
+  // A learner can keep one recording local even with consent.
+  const kept = await call("assessments", { session: s.id, localOnly: true }, "POST", 200, carol);
+  expect(kept).toMatchObject({ mode: "local", id: local.id });
+
+  // Withdrawing audio consent leaves the Writing consent alone.
+  expect(await call("me/ai/audio", { audioConsent: false }, "PUT", 200, carol)).toMatchObject({ audioConsent: false, audioConsentAt: null, cloudConsent: true });
+  for (const id of [dual.id, local.id]) await call(`assessments/${id}/cancel`, {}, "POST", 200, carol);
+}, 60000);
 
 it("answers tutor questions in the background with validated citations and per-learner isolation", async () => {
   const asked = await call("tutor/messages", { message: "How can I improve coherence in my Writing Task 2 essays? Find a similar practice question about technology." });

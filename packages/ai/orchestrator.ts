@@ -31,6 +31,12 @@ export type Handlers = {
   /** Providers configured and allowed for this job (e.g. Gemini needs a key and the learner's consent). */
   available(job: Job): Promise<ReviewProvider[]>;
   prepare(job: Job): Promise<unknown>;
+  /**
+   * Work that is not a review but that a review depends on, created with the reviews so it runs
+   * at the same time as reviews that do not need it (Speaking: local speech recognition, which
+   * the local review waits for and the Gemini audio review does not).
+   */
+  preRuns?(job: Job): { role: string; provider: string; detail: string }[];
   /** Decide whether the independent reviews disagree enough to need a cross-review. */
   disagreement(job: Job, reviews: Record<ReviewProvider, unknown>): { crossReview: boolean; reasons: string[] };
   /** Provider that consolidates (Gemini when allowed, otherwise local). */
@@ -59,6 +65,10 @@ export async function advance(jobId: string, handlers: Handlers): Promise<string
         await event(job.id, "preparing", "started", null, tx);
         const context = await handlers.prepare(job);
         const allowed = await handlers.available(job);
+        for (const pre of handlers.preRuns?.(job) ?? []) {
+          await addRun(job.id, pre.role, pre.provider, tx);
+          await event(job.id, pre.role, "pending", pre.detail, tx);
+        }
         for (const provider of providersFor(job.mode)) {
           if (allowed.includes(provider)) {
             await addRun(job.id, `review:${provider}`, provider, tx);

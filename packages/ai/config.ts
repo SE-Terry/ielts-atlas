@@ -37,6 +37,9 @@ export const aiConfigSchema = z.object({
   AI_ASSESSMENT_DEFAULT_MODE: z.enum(["dual", "local", "cloud"]).default("dual"),
   AI_ASSESSMENT_EXPECTED_MINUTES_MIN: count(5),
   AI_ASSESSMENT_EXPECTED_MINUTES_MAX: count(15),
+  /** Waiting-time estimate shown for Speaking (measured separately from Writing; see reports/phase5.2-speaking-performance.md). */
+  AI_SPEAKING_EXPECTED_MINUTES_MIN: count(5),
+  AI_SPEAKING_EXPECTED_MINUTES_MAX: count(15),
 
   GEMINI_ENABLED: flag,
   GEMINI_API_KEY: z.string().min(20).optional(),
@@ -105,6 +108,13 @@ export const aiConfigSchema = z.object({
 
   // Speaking audio
   SPEAKING_AUDIO_ENABLED: flag,
+  /**
+   * Sending recordings to Google Gemini (audio-aware review). Independent of GEMINI_ENABLED for
+   * Writing: false keeps Speaking local-only (Whisper transcript + local model) for everyone.
+   */
+  GEMINI_AUDIO_ENABLED: flag,
+  /** Local-only Speaking assessment (transcript + measurements, no Google). Default on. */
+  AI_SPEAKING_LOCAL_ENABLED: flag.default(true),
   AI_MAX_RECORDING_SECONDS: count(240),
   AI_MIN_RECORDING_SECONDS: count(2),
   AI_MAX_RECORDING_BYTES: count(3_000_000),

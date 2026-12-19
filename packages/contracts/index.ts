@@ -355,6 +355,15 @@ export const aiPreferences = z.object({
   enabled: z.boolean(),
   /** Speaking recording and assessment available to this learner. */
   speakingAudio: z.boolean(),
+  /**
+   * Recording-specific authorization to send voice recordings to Google Gemini. Separate from
+   * cloudConsent (Writing answers): agreeing to one never implies the other.
+   */
+  audioConsent: z.boolean(),
+  audioConsentAt: nullable,
+  currentAudioConsentVersion: text,
+  /** Which Speaking review routes this server offers right now. */
+  speaking: z.object({ cloudAudio: z.boolean(), localOnly: z.boolean(), expectedMinutes: z.tuple([integer, integer]) }),
   tutor: z.boolean(),
   vocabularyNotes: z.boolean(),
   dualReview: z.boolean(),
@@ -362,7 +371,13 @@ export const aiPreferences = z.object({
   limits: z.object({ dailyAssessments: integer, maxPending: integer, maxWords: integer }),
 });
 export const aiPreferencesUpdate = z.strictObject({ mode: aiMode, cloudConsent: z.boolean() });
-export const assessmentStart = z.strictObject({ session: z.uuid(), ordinal: integer.min(0).max(19).default(0) });
+export const aiAudioConsentUpdate = z.strictObject({ audioConsent: z.boolean() });
+export const assessmentStart = z.strictObject({
+  session: z.uuid(),
+  ordinal: integer.min(0).max(19).default(0),
+  /** Speaking: keep this recording on this server (local transcript and local model only). */
+  localOnly: z.boolean().optional(),
+});
 export const assessmentStatus = z.enum([
   "queued", "preparing", "evaluating", "reconciling", "finalizing", "completed",
   "completed_with_uncertainty", "partially_completed", "retry_scheduled", "failed", "cancelled",
@@ -401,6 +416,8 @@ export const assessmentDetail = assessmentSummary.extend({
   retryable: z.boolean(),
   cancellable: z.boolean(),
   audio: z.uuid().nullable(),
+  /** Speaking: the recording's length, measured on the server (the statistic shown instead of a word count). */
+  recordingSeconds: z.number().nullable().optional(),
 });
 export const recording = z.object({ id: z.uuid(), ordinal: integer, mime: text, bytes: integer, duration: z.number(), created: text });
 export type Recording = z.infer<typeof recording>;

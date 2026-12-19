@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { consolidateSpeaking, type SpeakingContext, type SpeakingReview, speakingMessages, validateSpeaking } from "../assessment/speaking";
+import { consolidateSpeaking, SPEAKING_CALIBRATION_NOTICE, type SpeakingContext, type SpeakingReview, speakingMessages, timeOf, validateSpeaking } from "../assessment/speaking";
 
 const ctx: SpeakingContext = {
   rubricVersion: "r",
@@ -35,7 +35,8 @@ describe("speaking validation", () => {
   it("drops transcript quotes that are not in the transcript", () => {
     const v = validateSpeaking(ctx, review([6, 6, 6, null], ["quiet and green", "invented words"]), false);
     expect(v.criteria[0].evidence).toEqual(["quiet and green"]);
-    expect(v.unverifiedQuotes).toBe(4);
+    // Three text criteria each lose the invented quote; pronunciation observations are removed outright.
+    expect(v.unverifiedQuotes).toBe(3);
   });
   it("tells the local model it cannot hear and must not rate pronunciation", () => {
     const text = JSON.stringify(speakingMessages(ctx, "local").messages);
@@ -63,6 +64,68 @@ describe("speaking consolidation", () => {
     expect(r.practiceBand).toBeNull();
     expect(r.criteria.find((c) => c.criterion === "pronunciation")?.agreement).toBe("not_assessed");
     expect(r.dual).toBe(false);
+  });
+});
+
+describe("Phase 5.2 Speaking evidence policy", () => {
+  it("rejects every pronunciation claim from a reviewer without audio, not only the band", () => {
+    const r = review([6, 6, 6, 7]);
+    r.criteria[3].strengths = ["clear vowels"];
+    r.criteria[3].evidence = ["quiet and green"];
+    const v = validateSpeaking(ctx, r, false);
+    const pron = v.criteria.find((c) => c.criterion === "pronunciation");
+    expect(pron).toMatchObject({ band: null, strengths: [], evidence: [], weaknesses: [] });
+    expect(v.pronunciationClaimRejected).toBe(true);
+  });
+  it("labels pronunciation from one audio-aware reviewer as unconfirmed", () => {
+    const gemini = validateSpeaking(ctx, review([6, 6, 6, 6]), true);
+    const local = validateSpeaking(ctx, review([6, 6, 6, null]), false);
+    const r = consolidateSpeaking(ctx, { gemini, local }, 1);
+    expect(r.pronunciationEvidence).toBe("one_audio_reviewer");
+    expect(r.criteria.find((c) => c.criterion === "pronunciation")?.basis).toMatch(/one audio-aware reviewer.*no independent confirmation/);
+    expect(r.consensus).toBe("dual");
+  });
+  it("local-only: no pronunciation, no overall band, not called a consensus", () => {
+    const local = validateSpeaking(ctx, review([6, 6, 6, null]), false);
+    const r = consolidateSpeaking(ctx, { local }, 1, null, "local");
+    expect(r.consensus).toBe("single_by_choice");
+    expect(r.pronunciationEvidence).toBe("none");
+    expect(r.practiceBand).toBeNull();
+    expect(r.limitations.join(" ")).toContain("Local-only feedback");
+    expect(r.limitations.join(" ")).toContain("not a two-reviewer consensus");
+  });
+  it("a dual job with one failed reviewer is a partial result, not a choice", () => {
+    const gemini = validateSpeaking(ctx, review([6, 6, 6, 6]), true);
+    expect(consolidateSpeaking(ctx, { gemini }, 1, null, "dual").consensus).toBe("single_partial");
+  });
+  it("always carries the exact calibration disclosure", () => {
+    const local = validateSpeaking(ctx, review([6, 6, 6, null]), false);
+    const r = consolidateSpeaking(ctx, { local }, 1);
+    expect(r.calibrationNotice).toBe(SPEAKING_CALIBRATION_NOTICE);
+    expect(r.limitations[0]).toBe(SPEAKING_CALIBRATION_NOTICE);
+  });
+  it("links suggestions to the time they were said", () => {
+    const segments = [
+      { start: 0, end: 4.2, text: "Yes, I like my hometown" },
+      { start: 4.2, end: 9, text: "because it is quiet and green." },
+    ];
+    expect(timeOf("it is quiet and green", segments)).toBe(4.2);
+    expect(timeOf("my hometown because", segments)).toBe(0);
+    expect(timeOf("never said this", segments)).toBeNull();
+    const gemini = validateSpeaking(ctx, { ...review([6, 6, 6, 6]), improvements: [{ said: "quiet and green", better: "peaceful and leafy", why: "range" }] }, true);
+    const r = consolidateSpeaking(ctx, { gemini }, 1, { segments, engine: "stt:x", engineVersion: null, processingMs: 10 }, "cloud");
+    expect(r.improvements[0]).toMatchObject({ source: "gemini", at: 4.2 });
+    expect(r.segments).toHaveLength(2);
+  });
+  it("shows the local model timestamps and forbids claiming to have listened", () => {
+    const text = JSON.stringify(speakingMessages({ ...ctx, segments: [{ start: 65, end: 70, text: "Yes I like it" }] }, "local").messages);
+    expect(text).toContain("[1:05] Yes I like it");
+    expect(text).toContain("Never say or imply that you listened");
+  });
+  it("tells Gemini only that a recording is attached when it has one", () => {
+    const m = speakingMessages(ctx, "gemini", { mime: "audio/webm", data: Buffer.from("x") });
+    expect(m.messages[0].parts.some((p) => p.kind === "audio")).toBe(true);
+    expect(JSON.stringify(speakingMessages(ctx, "gemini").messages)).toContain("You cannot hear the recording");
   });
 });
 

@@ -266,4 +266,52 @@ describe("spending caps under concurrency", () => {
     expect(m.filter((r) => r.status === "fulfilled")).toHaveLength(4);
     await rows(sql`delete from ai_usage`);
   });
+
+  it("Speaking: transcription runs alongside the Gemini review, and the local review waits for it", async () => {
+    const id = await newJob();
+    const order: string[] = [];
+    let releaseStt: () => void = () => {};
+    const sttGate = new Promise<void>((r) => {
+      releaseStt = r;
+    });
+    const h = { ...handlers(), preRuns: () => [{ role: "transcribe:stt", provider: "stt", detail: "Waiting to transcribe speech" }] };
+    const ex = {
+      ...executors([]),
+      transcribe: async () => {
+        order.push("stt-start");
+        await sttGate;
+        order.push("stt-end");
+        return { output: { words: 10 } };
+      },
+      review: async (run: import("../queue").Run) => {
+        order.push(run.role);
+        return { output: { role: run.role } };
+      },
+    };
+    const worker = w.startWorker({ config: cfg, handlers: h, executors: ex, limits: { gemini: 2, local: 1, stt: 1 }, pollMs: 50 });
+    // Gemini finishes while speech recognition is still running; the local review has not started.
+    for (let i = 0; i < 100 && !order.includes("review:gemini"); i++) await new Promise((r) => setTimeout(r, 50));
+    expect(order).toContain("stt-start");
+    expect(order).toContain("review:gemini");
+    expect(order).not.toContain("review:local");
+    releaseStt();
+    expect(await runUntil(id, worker, ["completed", "partially_completed"])).toBe("completed");
+    await worker.stop();
+    expect(order.indexOf("review:local")).toBeGreaterThan(order.indexOf("stt-end"));
+  });
+
+  it("claims runs first-come first-served across skills, so a long Speaking job cannot starve Writing", async () => {
+    const { sql, rows } = store;
+    const first = await newJob("local");
+    await rows(sql`update assessment_jobs set skill = 'speaking' where id = ${first}`);
+    const second = await newJob("local");
+    for (const id of [first, second]) await orch.advance(id, handlers({ available: ["local"] }));
+    const a = must(await q.claim("local", 1, "t", 30));
+    expect(a.job_id).toBe(first);
+    // While the Speaking review holds the only local slot nothing else is claimed ...
+    expect(await q.claim("local", 1, "t", 30)).toBeNull();
+    await q.complete(a, "t", {}, {});
+    // ... and the Writing job submitted next is the very next claim.
+    expect(must(await q.claim("local", 1, "t", 30)).job_id).toBe(second);
+  });
 });

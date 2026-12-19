@@ -83,6 +83,8 @@ export async function claim(provider: string, limit: number, worker: string, lea
       from assessment_runs r join assessment_jobs j on j.id = r.job_id
       where r.provider = ${provider} and r.status in ('pending','retry_scheduled') and r.run_after <= now()
         and j.status not in ('cancelled','failed')
+        and not (r.role = 'review:local' and exists(select 1 from assessment_runs t where t.job_id = r.job_id
+                 and t.role like 'transcribe:%' and t.status not in ('completed','failed','unavailable','skipped','cancelled')))
       order by j.priority desc, r.run_after, j.created
       for update of r skip locked limit 1`)
     ).rows;
@@ -162,6 +164,7 @@ export async function setJob(jobId: string, status: JobStatus, patch: { result?:
     update assessment_jobs set status = ${status}, updated = now(),
       result = coalesce(${patch.result === undefined ? null : JSON.stringify(patch.result)}::jsonb, result),
       context = coalesce(${patch.context === undefined ? null : JSON.stringify(patch.context)}::jsonb, context),
+      rubric_version = coalesce((${patch.context === undefined ? null : JSON.stringify(patch.context)}::jsonb)->>'rubricVersion', rubric_version),
       error = ${patch.error ?? null},
       finished = case when ${status} = any(${`{${TERMINAL_JOB.join(",")}}`}::text[]) then now() else finished end
     where id = ${jobId}`, c);

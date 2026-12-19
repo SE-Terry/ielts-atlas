@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { log } from "../database";
+import { log, rows, sql } from "../database";
 import { type AIProvider, type GenerateRequest, ProviderError, type Structured } from "./types";
 
 /** JSON Schema for a Zod schema, trimmed to keywords both providers accept. */
@@ -62,6 +62,71 @@ export function reasonOf(error: unknown): string {
   return /cut off/.test(String(error)) ? "cut off at the output limit" : "other";
 }
 
+export type RepairCategory =
+  | "invalid_json"
+  | "truncated"
+  | "missing_field"
+  | "wrong_type"
+  | "field_too_long"
+  | "too_many_items"
+  | "too_few_items"
+  | "invalid_enum"
+  | "invalid_score"
+  | "invalid_criterion"
+  | "invalid_evidence"
+  | "provider_error"
+  | "other_schema";
+
+/**
+ * One category per failed attempt (the most telling issue first), for reliability counts. Never
+ * looks at the reply text, only at the validation error.
+ */
+export function categoryOf(error: unknown): RepairCategory {
+  if (error instanceof SyntaxError) return "invalid_json";
+  if (/cut off/.test(String(error))) return "truncated";
+  if (!(error instanceof z.ZodError)) return /criteria must be|criterion/i.test(String(error)) ? "invalid_criterion" : "other_schema";
+  const codes = error.issues.map((i) => i as { code: string; origin?: string; message: string; path: PropertyKey[] });
+  const has = (f: (i: (typeof codes)[number]) => boolean) => codes.some(f);
+  // Zod 4 omits the input by default; its message names what was received.
+  if (has((i) => i.code === "invalid_type" && /received undefined/.test(i.message))) return "missing_field";
+  if (has((i) => i.code === "too_big" && i.origin === "string")) return "field_too_long";
+  if (has((i) => i.code === "too_big" && i.origin === "array")) return "too_many_items";
+  if (has((i) => i.code === "too_small" && i.origin === "array")) return "too_few_items";
+  if (has((i) => i.code === "invalid_value" || i.code === "invalid_enum_value")) return "invalid_enum";
+  if (has((i) => i.code === "custom" && /band/i.test(i.message))) return "invalid_score";
+  if (has((i) => i.path.some((p) => p === "evidence" || p === "annotations"))) return "invalid_evidence";
+  if (has((i) => i.code === "invalid_type")) return "wrong_type";
+  return "other_schema";
+}
+
+/** Where an attempt belongs (assessment job and run role), for the reliability record. */
+export type AttemptTrace = { jobId?: string | null; role?: string | null };
+
+async function recordAttempt(row: {
+  provider: string;
+  model?: string;
+  purpose: string;
+  trace?: AttemptTrace;
+  attempt: number;
+  outcome: "valid" | "invalid" | "error";
+  error?: unknown;
+  outputTokens?: number;
+  maxOutputTokens: number;
+  truncated?: boolean;
+  ms?: number;
+}) {
+  try {
+    await rows(sql`insert into ai_structured_attempts(provider, model, purpose, job_id, role, attempt, outcome, category, reason, output_tokens, max_output_tokens, truncated, ms)
+      values(${row.provider}, ${row.model ?? null}, ${row.purpose}, ${row.trace?.jobId ?? null}, ${row.trace?.role ?? null}, ${row.attempt}, ${row.outcome},
+             ${row.outcome === "valid" ? null : row.outcome === "error" ? "provider_error" : categoryOf(row.error)},
+             ${row.outcome === "valid" ? null : row.outcome === "error" ? String((row.error as { kind?: string })?.kind ?? "error") : reasonOf(row.error).slice(0, 400)},
+             ${row.outputTokens ?? null}, ${row.maxOutputTokens}, ${row.truncated ?? null}, ${row.ms ?? null})`);
+  } catch (e) {
+    // Never let bookkeeping fail an assessment (e.g. the table is missing on an old schema).
+    log.warn({ event: "ai-attempt-record-failed", error: e instanceof Error ? e.message.slice(0, 120) : String(e) });
+  }
+}
+
 function describe(error: unknown) {
   if (error instanceof z.ZodError)
     return error.issues
@@ -81,31 +146,42 @@ export async function generateStructured<T>(
   request: Omit<GenerateRequest, "jsonSchema">,
   schema: z.ZodType<T>,
   maxRepairs = 1,
+  trace?: AttemptTrace,
 ): Promise<Structured<T>> {
   const jsonSchema = jsonSchemaOf(schema);
   const caps = provider.capabilities(request.model);
   let messages = request.messages;
   const usage = { inputTokens: 0, outputTokens: 0, thoughtTokens: 0, audioInputTokens: 0, imageInputTokens: 0 };
   let latencyMs = 0;
+  const base = { provider: provider.id, model: request.model, purpose: request.purpose, trace, maxOutputTokens: request.maxOutputTokens };
   for (let attempt = 0; ; attempt++) {
-    const result = await provider.generate({
-      ...request,
-      messages,
-      jsonSchema: caps.structuredOutput ? jsonSchema : undefined,
-    });
+    let result: Awaited<ReturnType<AIProvider["generate"]>>;
+    try {
+      result = await provider.generate({
+        ...request,
+        messages,
+        jsonSchema: caps.structuredOutput ? jsonSchema : undefined,
+      });
+    } catch (e) {
+      // A provider failure (timeout, outage, budget) is an attempt too; aborts on shutdown are not.
+      if (!request.signal?.aborted) await recordAttempt({ ...base, attempt: attempt + 1, outcome: "error", error: e });
+      throw e;
+    }
     for (const k of Object.keys(usage) as (keyof typeof usage)[]) usage[k] += result.usage[k];
     latencyMs += result.latencyMs;
     let problem: unknown;
     try {
       if (result.truncated) throw new Error("The reply was cut off at the output limit; write shorter text in every field");
       const value = schema.parse(extractJson(result.text));
+      await recordAttempt({ ...base, attempt: attempt + 1, outcome: "valid", outputTokens: result.usage.outputTokens, truncated: false, ms: result.latencyMs });
       return { ...result, usage, latencyMs, value, repairs: attempt };
     } catch (error) {
       problem = error;
     }
     // Record why a repair was needed (paths and rule names only, never the reply text, which can
     // quote the learner): without this a repaired run leaves no trace of what went wrong.
-    log.warn({ event: "ai-repair", provider: provider.id, model: request.model, purpose: request.purpose, attempt: attempt + 1, reason: reasonOf(problem) });
+    log.warn({ event: "ai-repair", provider: provider.id, model: request.model, purpose: request.purpose, attempt: attempt + 1, category: categoryOf(problem), reason: reasonOf(problem), out: result.usage.outputTokens, max: request.maxOutputTokens });
+    await recordAttempt({ ...base, attempt: attempt + 1, outcome: "invalid", error: problem, outputTokens: result.usage.outputTokens, truncated: Boolean(result.truncated), ms: result.latencyMs });
     if (attempt >= maxRepairs)
       throw new ProviderError(provider.id, "invalid_output", `Output failed validation after ${attempt + 1} attempt(s): ${describe(problem)}`);
     messages = [

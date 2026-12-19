@@ -19,3 +19,9 @@ export function aiAccess(config: AIConfig, owner: string) {
     enrichment: eligible && config.AI_VOCABULARY_ENRICHMENT_ENABLED,
   } satisfies Record<AIFeature | "eligible", boolean>;
 }
+
+/**
+ * Version of the voice-recording notice a learner agrees to before any recording is sent to
+ * Google Gemini (docs/ai-privacy.md). Bump it when what is sent or to whom changes.
+ */
+export const AUDIO_CONSENT_VERSION = "audio-2026-12-19";

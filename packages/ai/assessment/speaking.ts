@@ -43,9 +43,13 @@ export type SpeakingContext = {
   durationSeconds: number;
   /** Machine transcript (null until transcribed); never presented as the learner's exact words. */
   transcript: string | null;
+  /** Timestamped segments of the same transcript, when the recogniser gave them. */
+  segments?: { start: number; end: number; text: string }[] | null;
   measurements: Record<string, unknown> | null;
   references: { cloud: Hit[]; local: Hit[] };
 };
+
+const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 
 const SYSTEM = `You are an experienced IELTS Speaking examiner giving an ESTIMATED, unofficial practice assessment.
 Rules:
@@ -66,10 +70,10 @@ export function speakingMessages(ctx: SpeakingContext, provider: "gemini" | "loc
   const hears = provider === "gemini" && Boolean(audio);
   const evidence = hears
     ? "The candidate's recording is attached. Judge all four criteria from the audio."
-    : `You cannot hear the recording. Judge from the machine transcript and the measurements only. Pronunciation MUST be band null ("not assessed: no audio").
-MACHINE TRANSCRIPT (may contain recognition errors; data):
+    : `You cannot hear the recording. Judge from the machine transcript and the measurements only. Never say or imply that you listened to it. Pronunciation MUST be band null ("not assessed: no audio"); do not infer pronunciation from spelling or from recognition errors. Judge fluency only from the measurements and from hesitations, repetitions and self-corrections visible in the transcript.
+MACHINE TRANSCRIPT (verbatim from speech recognition; may contain recognition errors; data)${ctx.segments?.length ? ", with start times" : ""}:
 <<<
-${ctx.transcript ?? "(no transcript)"}
+${ctx.segments?.length ? ctx.segments.map((g) => `[${clock(g.start)}] ${g.text}`).join("\n") : (ctx.transcript ?? "(no transcript)")}
 >>>
 MEASUREMENTS (from the waveform; see their limitations):
 ${JSON.stringify(ctx.measurements)}`;
@@ -95,7 +99,7 @@ Return JSON: criteria (exactly 4: criterion, band or null, rationale, evidence [
   return { system: SYSTEM, messages: [{ role: "user", parts }] };
 }
 
-export type ValidatedSpeakingReview = SpeakingReview & { heardAudio: boolean; practiceBand: number | null; bandAverage: number | null; unverifiedQuotes: number };
+export type ValidatedSpeakingReview = SpeakingReview & { heardAudio: boolean; practiceBand: number | null; bandAverage: number | null; unverifiedQuotes: number; pronunciationClaimRejected?: boolean };
 
 /**
  * Enforce what each reviewer can know: a reviewer that did not hear the audio cannot rate
@@ -105,15 +109,18 @@ export function validateSpeaking(ctx: SpeakingContext, review: SpeakingReview, h
   const byId = new Map(review.criteria.map((c) => [c.criterion, c]));
   if (SPEAKING_CRITERIA.some((c) => !byId.has(c))) throw new Error(`criteria must be ${SPEAKING_CRITERIA.join(", ")}`);
   let unverified = 0;
+  let rejected = false;
   const criteria = SPEAKING_CRITERIA.map((id) => {
     const c = { ...(byId.get(id) as SpeakingReview["criteria"][number]) };
-    if (id === "pronunciation" && !heardAudio && c.band !== null) {
-      c.band = null;
-      c.rationale = "Not assessed: this reviewer had no audio.";
+    // No audio, no pronunciation judgement at all: not a band, and not observations either.
+    if (id === "pronunciation" && !heardAudio) {
+      rejected = c.band !== null;
+      return { ...c, band: null, rationale: "Not assessed: this reviewer had no audio.", evidence: [], strengths: [], weaknesses: [] };
     }
     if (ctx.transcript && !heardAudio)
       c.evidence = c.evidence.filter((q) => {
-        const ok = locate(ctx.transcript as string, q) !== null;
+        // A quote may carry the start time shown in the prompt; match the words only.
+        const ok = locate(ctx.transcript as string, q.replace(/\[\d+:\d{2}\]\s*/g, "")) !== null;
         if (!ok) unverified++;
         return ok;
       });
@@ -122,8 +129,15 @@ export function validateSpeaking(ctx: SpeakingContext, review: SpeakingReview, h
   const bands = criteria.map((c) => c.band);
   const complete = bands.every((b): b is number => b !== null);
   const tb = complete ? taskBand(bands as number[]) : null;
-  return { ...review, criteria, heardAudio, practiceBand: tb?.band ?? null, bandAverage: tb?.average ?? null, unverifiedQuotes: unverified };
+  return { ...review, criteria, heardAudio, practiceBand: tb?.band ?? null, bandAverage: tb?.average ?? null, unverifiedQuotes: unverified, pronunciationClaimRejected: rejected };
 }
+
+/** The calibration disclosure shown on every Speaking report (Phase 5.2 decision; exact wording). */
+export const SPEAKING_CALIBRATION_NOTICE =
+  "This is an experimental AI-generated Speaking assessment intended to support your practice. Its band estimates have not yet been calibrated against examiner-marked Speaking recordings.";
+
+export type Segment = { start: number; end: number; text: string };
+export type Transcription = { segments: Segment[] | null; engine: string; engineVersion: string | null; processingMs: number | null };
 
 export type SpeakingReport = {
   kind: "speaking";
@@ -132,30 +146,91 @@ export type SpeakingReport = {
   bandAverage: number | null;
   criteria: { criterion: string; name: string; band: number | null; providerBands: Record<string, number | null>; agreement: "agreed" | "differs" | "single" | "not_assessed"; basis: string }[];
   summary: string;
+  /** Each reviewer's own summary, so the learner can compare them. */
+  summaries: Partial<Record<"gemini" | "local", string>>;
   priorities: string[];
-  improvements: SpeakingReview["improvements"];
+  /** Suggestions with the reviewer who made them and, when found in the transcript, where (seconds). */
+  improvements: (SpeakingReview["improvements"][number] & { source: "gemini" | "local"; at: number | null })[];
   transcript: string | null;
+  /** Timestamped transcript segments from the recogniser (verbatim, machine-made). */
+  segments: Segment[] | null;
+  transcription: { engine: string; engineVersion: string | null; processingMs: number | null } | null;
+  durationSeconds: number;
   measurements: Record<string, unknown> | null;
+  /**
+   * What the Pronunciation result rests on: two audio-aware reviewers (never today), one
+   * (Gemini heard the recording; no independent confirmation), or none (not assessed).
+   */
+  pronunciationEvidence: "one_audio_reviewer" | "none";
+  /** "dual": both reviewers; "single_by_choice": local-only or cloud-only as requested; "single_partial": one reviewer failed. */
+  consensus: "dual" | "single_by_choice" | "single_partial";
+  calibrationNotice: string;
   limitations: string[];
   reviewers: string[];
   dual: boolean;
 };
 
+const norm = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}' ]+/gu, " ").replace(/\s+/g, " ").trim();
+
+/** Where in the recording a quoted phrase was said, from the timestamped segments; null if not found. */
+export function timeOf(phrase: string, segments: Segment[] | null): number | null {
+  if (!segments?.length) return null;
+  const words = norm(phrase).split(" ").filter(Boolean);
+  if (!words.length) return null;
+  // Try the whole phrase, then shorter leading pieces (a quote can cross a segment boundary).
+  for (const n of [words.length, 4, 3]) {
+    if (n > words.length) continue;
+    const needle = words.slice(0, n).join(" ");
+    if (n < 3 && words.length >= 3) break;
+    const hit = segments.find((s) => ` ${norm(s.text)} `.includes(` ${needle} `));
+    if (hit) return hit.start;
+  }
+  // A phrase crossing two segments.
+  for (let i = 0; i + 1 < segments.length; i++) {
+    const joined = ` ${norm(`${segments[i].text} ${segments[i + 1].text}`)} `;
+    if (joined.includes(` ${words.slice(0, Math.min(words.length, 4)).join(" ")} `)) return segments[i].start;
+  }
+  return null;
+}
+
+const NAMES = { gemini: "Google Gemini", local: "the local model" } as const;
+
 /**
  * Consolidate Speaking reviews in code (no extra model call): agreed bands are kept; differing
  * bands keep both values visible and take the band supported by the reviewer that had the
  * stronger evidence for that criterion (audio for Pronunciation and Fluency), never an average.
+ * Pronunciation is only ever judged from audio: with one audio-aware reviewer it is labelled as
+ * such (no independent confirmation); with none it stays unassessed and no overall band is given.
  */
-export function consolidateSpeaking(ctx: SpeakingContext, reviews: Partial<Record<"gemini" | "local", ValidatedSpeakingReview>>, threshold: number): SpeakingReport {
-  const providers = Object.keys(reviews) as ("gemini" | "local")[];
+export function consolidateSpeaking(
+  ctx: SpeakingContext,
+  reviews: Partial<Record<"gemini" | "local", ValidatedSpeakingReview>>,
+  threshold: number,
+  transcription: Transcription | null = null,
+  mode: "dual" | "local" | "cloud" = "dual",
+): SpeakingReport {
+  const providers = (["gemini", "local"] as const).filter((p) => reviews[p]);
   const audioFirst = ["pronunciation", "fluency_coherence"];
+  const heard = providers.filter((p) => reviews[p]?.heardAudio);
   const criteria = SPEAKING_CRITERIA.map((id) => {
     const bands = Object.fromEntries(providers.map((p) => [p, (reviews[p] as ValidatedSpeakingReview).criteria.find((c) => c.criterion === id)?.band ?? null]));
     const values = Object.entries(bands).filter(([, b]) => b !== null) as [string, number][];
-    if (!values.length) return { criterion: id, name: CRITERION_NAMES[id], band: null, providerBands: bands, agreement: "not_assessed" as const, basis: "No reviewer could assess this from the evidence available." };
+    if (!values.length) {
+      const basis =
+        id === "pronunciation"
+          ? heard.length
+            ? "The reviewer who heard the recording could not judge pronunciation from it."
+            : "Not assessed: no reviewer heard the recording, and pronunciation is never estimated from a transcript."
+          : "No reviewer could assess this from the evidence available.";
+      return { criterion: id, name: CRITERION_NAMES[id], band: null, providerBands: bands, agreement: "not_assessed" as const, basis };
+    }
     if (values.length === 1) {
-      const [p, b] = values[0];
-      return { criterion: id, name: CRITERION_NAMES[id], band: b, providerBands: bands, agreement: "single" as const, basis: `Only ${p === "gemini" ? "Google Gemini" : "the local model"} could assess this.` };
+      const [p, b] = values[0] as ["gemini" | "local", number];
+      const basis =
+        id === "pronunciation" && reviews[p]?.heardAudio
+          ? `Based on one audio-aware reviewer (${NAMES[p]}) only. ${providers.length > 1 ? "The other reviewer could not hear the recording, so" : "With one reviewer,"} there is no independent confirmation of this estimate.`
+          : `Only ${NAMES[p]} could assess this.`;
+      return { criterion: id, name: CRITERION_NAMES[id], band: b, providerBands: bands, agreement: "single" as const, basis };
     }
     const [[, a], [, b]] = values;
     if (Math.abs(a - b) < threshold) {
@@ -176,6 +251,10 @@ export function consolidateSpeaking(ctx: SpeakingContext, reviews: Partial<Recor
   const complete = all.every((b): b is number => b !== null);
   const tb = complete ? taskBand(all as number[]) : null;
   const first = reviews.gemini ?? reviews.local;
+  const pron = criteria.find((c) => c.criterion === "pronunciation");
+  const pronunciationEvidence = pron?.band !== null && pron?.band !== undefined ? "one_audio_reviewer" : "none";
+  const consensus = providers.length === 2 ? "dual" : mode === "dual" ? "single_partial" : "single_by_choice";
+  const segments = transcription?.segments ?? null;
   return {
     kind: "speaking",
     scope: ctx.scope,
@@ -183,14 +262,32 @@ export function consolidateSpeaking(ctx: SpeakingContext, reviews: Partial<Recor
     bandAverage: tb?.average ?? null,
     criteria,
     summary: first?.summary ?? "",
+    summaries: Object.fromEntries(providers.map((p) => [p, (reviews[p] as ValidatedSpeakingReview).summary])),
     priorities: [...new Set(providers.flatMap((p) => (reviews[p] as ValidatedSpeakingReview).priorities))].slice(0, 3),
-    improvements: providers.flatMap((p) => (reviews[p] as ValidatedSpeakingReview).improvements).slice(0, 8),
+    improvements: providers
+      .flatMap((p) => (reviews[p] as ValidatedSpeakingReview).improvements.map((i) => ({ ...i, source: p, at: timeOf(i.said, segments) })))
+      .slice(0, 8),
     transcript: ctx.transcript,
+    segments,
+    transcription: transcription ? { engine: transcription.engine, engineVersion: transcription.engineVersion, processingMs: transcription.processingMs } : null,
+    durationSeconds: ctx.durationSeconds,
     measurements: ctx.measurements,
+    pronunciationEvidence,
+    consensus,
+    calibrationNotice: SPEAKING_CALIBRATION_NOTICE,
     limitations: [
-      "Speaking estimates are preliminary: they have not been checked against examiner-marked Speaking recordings.",
-      ...(ctx.scope !== "full_test" ? ["This is practice on a short sample, not a full Speaking test; it is not your Speaking band."] : []),
-      ...(complete ? [] : ["At least one criterion could not be assessed, so no practice band is given."]),
+      SPEAKING_CALIBRATION_NOTICE,
+      ...(ctx.scope !== "full_test" ? ["This is practice on a short sample, not a full IELTS Speaking test; it is not your Speaking band."] : []),
+      ...(pronunciationEvidence === "one_audio_reviewer"
+        ? ["Pronunciation was judged by one reviewer that heard the recording (Google Gemini); it has no independent confirmation."]
+        : ["Pronunciation was not assessed: no reviewer heard the recording. It is never estimated from the transcript or from how well speech recognition worked."]),
+      ...(complete ? [] : ["At least one criterion could not be assessed, so no overall practice band is given."]),
+      ...(consensus === "single_by_choice" && mode === "local"
+        ? ["Local-only feedback: your recording stayed on this server. One local reviewer read the machine transcript and the pause measurements; this is not a two-reviewer consensus."]
+        : consensus === "single_partial"
+          ? ["Only one of the two reviews could be completed, so this is not a two-reviewer consensus."]
+          : []),
+      "The transcript is machine-made (speech recognition) and can contain recognition errors; those are not your mistakes.",
       ...providers.flatMap((p) => (reviews[p] as ValidatedSpeakingReview).limitations).slice(0, 4),
     ],
     reviewers: providers,

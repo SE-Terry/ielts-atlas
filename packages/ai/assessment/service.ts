@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import { readFile as readStored, realpath as realStored } from "node:fs/promises";
 import { resolve as resolveStored, sep as sepStored } from "node:path";
 import { measure, transcribe } from "../speech";
+import { AUDIO_CONSENT_VERSION } from "../access";
 import { type Message, ProviderError } from "../types";
 import { consolidateSpeaking, SPEAKING_PROMPT_VERSION, type SpeakingContext, speakingMessages, speakingReview, type ValidatedSpeakingReview, validateSpeaking } from "./speaking";
 import { promisify } from "node:util";
@@ -244,6 +245,7 @@ export function writingExecutors(ctx: Ctx): Record<"review" | "cross" | "consoli
         { purpose: "assessment", system, messages, signal, ...s, model, ...(which === "local" ? { onStage: stageEvents(job.id, run.role) } : {}) },
         schema,
         ctx.config.AI_MAX_REPAIR_ATTEMPTS,
+        { jobId: job.id, role: run.role },
       );
       const validated = validateReview(context, result.value);
       return { output: validated, model: result.model, modelVersion: result.modelVersion, usage: { ...result.usage, repairs: result.repairs, sawVisual: Boolean(visual) } };
@@ -257,7 +259,7 @@ export function writingExecutors(ctx: Ctx): Record<"review" | "cross" | "consoli
       const s = settings(which, ctx.config);
       const build = (c: WritingContext) => crossReviewMessages(c, reviews[which] as ValidatedReview, reviews[other] as ValidatedReview, d.reasons, d.criteria);
       const { system, messages, model } = which === "local" ? await fitLocalModel(ctx, context, 2_500, build, jsonSchemaOf(crossReview)) : { ...build(context), model: s.model };
-      const result = await generateStructured(providerFor(ctx, which, "cross_review", job), { purpose: "cross_review", system, messages, signal, model, maxOutputTokens: which === "local" ? 2_500 : 4_000 }, crossReview, ctx.config.AI_MAX_REPAIR_ATTEMPTS);
+      const result = await generateStructured(providerFor(ctx, which, "cross_review", job), { purpose: "cross_review", system, messages, signal, model, maxOutputTokens: which === "local" ? 2_500 : 4_000 }, crossReview, ctx.config.AI_MAX_REPAIR_ATTEMPTS, { jobId: job.id, role: run.role });
       // Targeted: criteria outside the dispute keep the reviewer's original band, whatever the model says.
       const own = (reviews[which] as ValidatedReview).criteria;
       const value: CrossReview = {
@@ -285,6 +287,7 @@ export function writingExecutors(ctx: Ctx): Record<"review" | "cross" | "consoli
         { purpose: "consolidation", system, messages, signal, model, maxOutputTokens: which === "gemini" ? 8_000 : 3_000 },
         consolidation,
         ctx.config.AI_MAX_REPAIR_ATTEMPTS,
+        { jobId: job.id, role: run.role },
       );
       const used = which === "gemini" ? context.references.cloud : context.references.local;
       const report = buildReport(context, reviews, finals, result.value, used.filter((h) => h.kind === "examiner_script" || h.kind === "key_criteria"));
@@ -363,9 +366,13 @@ async function ensureTranscript(config: AIConfig, recordingId: string) {
   }
   if (!t) {
     if (!config.STT_ENABLED) throw new ProviderError("local", "unsupported", "No local speech recognition is configured, so the local model cannot review this recording");
+    const began = Date.now();
     const r = await transcribe({ baseUrl: config.STT_BASE_URL, apiKey: config.STT_API_KEY, model: config.STT_MODEL, timeoutMs: config.STT_TIMEOUT_MS }, file, rec.mime);
-    await rows(sql`insert into speech_transcripts(recording_id, kind, engine, engine_version, text, segments)
-      values(${recordingId}, 'machine', ${r.engine}, ${r.engineVersion}, ${r.text}, ${r.segments ? JSON.stringify(r.segments) : null})`);
+    const ms = Date.now() - began;
+    // Verbatim: hesitations, repetitions and self-corrections stay as recognised; nothing is tidied.
+    await rows(sql`insert into speech_transcripts(recording_id, kind, engine, engine_version, text, segments, processing_ms)
+      values(${recordingId}, 'machine', ${r.engine}, ${r.engineVersion ?? config.STT_MODEL}, ${r.text}, ${r.segments ? JSON.stringify(r.segments) : null}, ${ms})`);
+    log.info({ event: "stt-done", recording: recordingId, ms, audioSeconds: rec.duration_s, segments: r.segments?.length ?? 0 });
     t = { text: r.text };
   }
   let [m] = await rows<{ measurements: Record<string, unknown> }>(sql`select measurements from speech_measurements where recording_id = ${recordingId}`);
@@ -378,8 +385,29 @@ async function ensureTranscript(config: AIConfig, recordingId: string) {
   return { transcript: t.text, measurements: m.measurements, file, mime: rec.mime };
 }
 
-function speakingExecutors(ctx: Ctx): Record<"review" | "cross" | "consolidate", Executor> {
+/** Speaking transcripts stored for a recording, with timestamps when the recogniser gave them. */
+async function storedTranscript(recordingId: string) {
+  const [t] = await rows<{ text: string; segments: { start: number; end: number; text: string }[] | null; engine: string; engine_version: string | null; processing_ms: number | null }>(
+    sql`select text, segments, engine, engine_version, processing_ms from speech_transcripts where recording_id = ${recordingId} and kind = 'machine' order by created desc limit 1`,
+  );
+  return t ?? null;
+}
+
+function speakingExecutors(ctx: Ctx): Record<"review" | "cross" | "consolidate" | "transcribe", Executor> {
   return {
+    /** Local speech recognition and waveform measurements (CPU, loopback); the local review waits for it. */
+    async transcribe(_run, job) {
+      const context = job.context as SpeakingContext;
+      void event(job.id, "transcribe:stt", "generating", "Transcribing speech").catch(() => undefined);
+      const t = await ensureTranscript(ctx.config, context.recordingId);
+      const stored = await storedTranscript(context.recordingId);
+      return {
+        output: { words: (t.transcript.match(/\S+/gu) ?? []).length, segments: stored?.segments?.length ?? 0 },
+        model: stored?.engine ?? "stt",
+        modelVersion: stored?.engine_version ?? null,
+        usage: { processingMs: stored?.processing_ms ?? null, audioSeconds: context.durationSeconds },
+      };
+    },
     async review(run, job, signal) {
       const which = run.provider as ReviewProvider;
       const context = job.context as SpeakingContext;
@@ -388,16 +416,17 @@ function speakingExecutors(ctx: Ctx): Record<"review" | "cross" | "consolidate",
         if (!rec) throw new ProviderError("gemini", "bad_request", "Recording was deleted");
         const audio = { mime: rec.mime, data: await readStored(await recordingFile(ctx.config, rec.path)) };
         const { system, messages } = speakingMessages(context, "gemini", audio);
-        const r = await generateStructured(providerFor(ctx, "gemini", "assessment", job), { purpose: "assessment", system, messages, signal, model: ctx.config.GEMINI_ASSESSMENT_MODEL, maxOutputTokens: 10_000 }, speakingReview, ctx.config.AI_MAX_REPAIR_ATTEMPTS);
-        return { output: validateSpeaking(context, r.value, true), model: r.model, modelVersion: r.modelVersion, usage: r.usage };
+        const r = await generateStructured(providerFor(ctx, "gemini", "assessment", job), { purpose: "assessment", system, messages, signal, model: ctx.config.GEMINI_ASSESSMENT_MODEL, maxOutputTokens: 10_000 }, speakingReview, ctx.config.AI_MAX_REPAIR_ATTEMPTS, { jobId: job.id, role: run.role });
+        return { output: validateSpeaking(context, r.value, true), model: r.model, modelVersion: r.modelVersion, usage: { ...r.usage, repairs: r.repairs, audioSeconds: context.durationSeconds, audioBytes: audio.data.length } };
       }
       const t = await ensureTranscript(ctx.config, context.recordingId);
-      const withText = { ...context, transcript: t.transcript, measurements: t.measurements };
+      const stored = await storedTranscript(context.recordingId);
+      const withText = { ...context, transcript: t.transcript, segments: stored?.segments ?? null, measurements: t.measurements };
       // 2,500 was too small: the Phase 5.1 benchmark saw the reply cut off at that limit (both attempts at 64k).
       const out = LOCAL_SPEAKING_MAX_OUTPUT_TOKENS;
       const { system, messages, model } = await fitLocalModel(ctx, withText, out, (c) => speakingMessages(c, "local"), jsonSchemaOf(speakingReview));
-      const r = await generateStructured(providerFor(ctx, "local", "assessment", job), { purpose: "assessment", system, messages, signal, model, maxOutputTokens: out, onStage: stageEvents(job.id, run.role) }, speakingReview, ctx.config.AI_MAX_REPAIR_ATTEMPTS);
-      return { output: validateSpeaking(withText, r.value, false), model: r.model, modelVersion: r.modelVersion, usage: r.usage };
+      const r = await generateStructured(providerFor(ctx, "local", "assessment", job), { purpose: "assessment", system, messages, signal, model, maxOutputTokens: out, onStage: stageEvents(job.id, run.role) }, speakingReview, ctx.config.AI_MAX_REPAIR_ATTEMPTS, { jobId: job.id, role: run.role });
+      return { output: validateSpeaking(withText, r.value, false), model: r.model, modelVersion: r.modelVersion, usage: { ...r.usage, repairs: r.repairs } };
     },
     async cross() {
       throw new Error("Speaking has no cross-review step");
@@ -405,35 +434,66 @@ function speakingExecutors(ctx: Ctx): Record<"review" | "cross" | "consolidate",
     async consolidate(_run, job) {
       const context = job.context as SpeakingContext;
       const reviews = await completedOutputs<ValidatedSpeakingReview>(job.id, "review");
-      const [t] = await rows<{ text: string }>(sql`select text from speech_transcripts where recording_id = ${context.recordingId} and kind = 'machine' order by created desc limit 1`);
+      const t = await storedTranscript(context.recordingId);
       const [m] = await rows<{ measurements: Record<string, unknown> }>(sql`select measurements from speech_measurements where recording_id = ${context.recordingId}`);
-      const report = consolidateSpeaking({ ...context, transcript: t?.text ?? null, measurements: m?.measurements ?? null }, reviews, ctx.config.AI_DISAGREEMENT_THRESHOLD);
+      const report = consolidateSpeaking(
+        { ...context, transcript: t?.text ?? null, measurements: m?.measurements ?? null },
+        reviews,
+        ctx.config.AI_DISAGREEMENT_THRESHOLD,
+        t ? { segments: t.segments, engine: t.engine, engineVersion: t.engine_version, processingMs: t.processing_ms } : null,
+        job.mode,
+      );
       return { output: report, model: "deterministic", modelVersion: "speaking-consolidation-1" };
     },
   };
 }
 
 /** Executors for every assessment skill. */
-export function assessmentExecutors(ctx: Ctx): Record<"review" | "cross" | "consolidate", Executor> {
+export function assessmentExecutors(ctx: Ctx): Record<"review" | "cross" | "consolidate" | "transcribe", Executor> {
   const writing = writingExecutors(ctx);
   const speaking = speakingExecutors(ctx);
   const pick = (kind: "review" | "cross" | "consolidate"): Executor => (run, job, signal) =>
     (job.skill === "speaking" ? speaking : writing)[kind](run, job, signal);
-  return { review: pick("review"), cross: pick("cross"), consolidate: pick("consolidate") };
+  return { review: pick("review"), cross: pick("cross"), consolidate: pick("consolidate"), transcribe: speaking.transcribe };
+}
+
+/** Speech recognition runs as its own provider ("stt", CPU) when a recogniser is configured. */
+const hasStt = (config: AIConfig) => config.STT_ENABLED || config.AI_TEST_PROVIDERS === "scripted";
+
+/** Per-provider concurrency for the worker (all workers combined). */
+export function workerLimits({ config, providers }: Ctx): Record<string, number> {
+  return {
+    ...(providers.gemini ? { gemini: Math.max(1, config.GEMINI_MAX_CONCURRENT_REQUESTS) } : {}),
+    ...(providers.local ? { local: Math.max(1, config.LOCAL_AI_MAX_CONCURRENT_REQUESTS) } : {}),
+    ...(hasStt(config) ? { stt: 1 } : {}),
+  };
 }
 
 /** Orchestrator handlers for every assessment skill. */
 export function assessmentHandlers(ctx: Ctx): Handlers {
   const writing = writingHandlers(ctx);
   return {
-    available: writing.available,
+    async available(job) {
+      if (job.skill !== "speaking") return writing.available(job);
+      // A recording goes to Gemini only with recording-specific consent recorded on the job and the
+      // server's audio switch on. The Writing consent never counts.
+      const out: ReviewProvider[] = [];
+      if (ctx.providers.gemini && job.mode !== "local" && ctx.config.GEMINI_AUDIO_ENABLED) {
+        const [j] = await rows<{ consent_version: string | null }>(sql`select consent_version from assessment_jobs where id = ${job.id}`);
+        if (j?.consent_version === AUDIO_CONSENT_VERSION) out.push("gemini");
+      }
+      if (ctx.providers.local && job.mode !== "cloud") out.push("local");
+      return out;
+    },
+    preRuns: (job) => (job.skill === "speaking" && hasStt(ctx.config) ? [{ role: "transcribe:stt", provider: "stt", detail: "Waiting to transcribe speech" }] : []),
     prepare: (job) => (job.skill === "speaking" ? prepareSpeaking(job) : prepareWriting(job)),
     disagreement: (job, reviews) => (job.skill === "speaking" ? { crossReview: false, reasons: [] } : writing.disagreement(job, reviews)),
     consolidator: writing.consolidator,
     outcome: (job, consolidated, ok) => {
       if (job.skill !== "speaking") return writing.outcome(job, consolidated, ok);
       const report = consolidated as { dual: boolean; criteria: { providerBands: Record<string, number | null> }[] };
-      if (!report.dual) return "partially_completed";
+      // Local-only (or cloud-only) by the learner's choice is complete with its one reviewer.
+      if (!report.dual) return job.mode === "dual" ? "partially_completed" : "completed";
       const disputed = report.criteria.some((c) => {
         const v = Object.values(c.providerBands).filter((b): b is number => b !== null);
         return v.length === 2 && Math.abs(v[0] - v[1]) >= ctx.config.AI_DISAGREEMENT_THRESHOLD;

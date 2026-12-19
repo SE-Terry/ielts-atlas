@@ -5,13 +5,13 @@ import { advance, type Handlers, type Job, openJobs } from "./orchestrator";
 import { claim, complete, failRun, heartbeat, recoverExpiredLeases, type Run } from "./queue";
 
 export type RunResult = { output: unknown; model?: string; modelVersion?: string | null; usage?: unknown };
-/** Executes one run (role prefix "review", "cross" or "consolidate"); must honour the signal. */
+/** Executes one run (role prefix "transcribe", "review", "cross" or "consolidate"); must honour the signal. */
 export type Executor = (run: Run, job: Job, signal: AbortSignal) => Promise<RunResult>;
 
 export type WorkerOptions = {
   config: AIConfig;
   handlers: Handlers;
-  executors: Record<"review" | "cross" | "consolidate", Executor>;
+  executors: Record<"review" | "cross" | "consolidate", Executor> & { transcribe?: Executor };
   /** Concurrency per provider across all workers. */
   limits: Record<string, number>;
   /**
@@ -50,7 +50,9 @@ export function startWorker(options: WorkerOptions) {
     try {
       const job = await jobOf(run.job_id);
       const kind = run.role.split(":")[0] as keyof WorkerOptions["executors"];
-      const result = await options.executors[kind](run, job, controller.signal);
+      const executor = options.executors[kind];
+      if (!executor) throw new Error(`No executor for ${run.role}`);
+      const result = await executor(run, job, controller.signal);
       if (controller.signal.aborted && stopping) throw new Error("stopped");
       await complete(run, id, result.output, result);
     } catch (e) {

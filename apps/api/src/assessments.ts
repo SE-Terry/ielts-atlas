@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { aiAccess, aiConfig, createProviders, embeddingOptions } from "../../../packages/ai";
+import { AUDIO_CONSENT_VERSION, aiAccess, aiConfig, createProviders, embeddingOptions } from "../../../packages/ai";
 import { useEmbeddings } from "../../../packages/ai/retrieval";
 import { RUBRIC_VERSION } from "../../../packages/ai/assessment/rubric";
 import { WRITING_PROMPT_VERSION } from "../../../packages/ai/assessment/writing";
@@ -23,12 +23,25 @@ export const config = aiConfig();
 export const providers = createProviders(config);
 useEmbeddings(embeddingOptions(config));
 const expected: [number, number] = [config.AI_ASSESSMENT_EXPECTED_MINUTES_MIN, config.AI_ASSESSMENT_EXPECTED_MINUTES_MAX];
+const speakingExpected: [number, number] = [config.AI_SPEAKING_EXPECTED_MINUTES_MIN, config.AI_SPEAKING_EXPECTED_MINUTES_MAX];
+/** Speaking routes the server offers: Gemini hears audio only with its own switch; local-only needs STT and the local model. */
+const speakingRoutes = {
+  cloudAudio: Boolean(providers.gemini) && config.GEMINI_AUDIO_ENABLED,
+  localOnly: Boolean(providers.local) && config.AI_SPEAKING_LOCAL_ENABLED && (config.STT_ENABLED || config.AI_TEST_PROVIDERS === "scripted"),
+};
 
 export async function preferences(owner: string) {
-  const [p] = await rows<{ mode: "dual" | "local" | "cloud"; cloud_consent_version: string | null; cloud_consent_at: string | null }>(
-    sql`select mode, cloud_consent_version, cloud_consent_at::text from learner_ai_preferences where owner = ${owner}`,
+  const [p] = await rows<{
+    mode: "dual" | "local" | "cloud";
+    cloud_consent_version: string | null;
+    cloud_consent_at: string | null;
+    audio_consent_version: string | null;
+    audio_consent_at: string | null;
+  }>(
+    sql`select mode, cloud_consent_version, cloud_consent_at::text, audio_consent_version, audio_consent_at::text from learner_ai_preferences where owner = ${owner}`,
   );
   const consent = p?.cloud_consent_version === CONSENT_VERSION;
+  const audioConsent = p?.audio_consent_version === AUDIO_CONSENT_VERSION;
   const access = aiAccess(config, owner);
   return {
     mode: p?.mode ?? (consent ? config.AI_ASSESSMENT_DEFAULT_MODE : "local"),
@@ -38,7 +51,11 @@ export async function preferences(owner: string) {
     currentConsentVersion: CONSENT_VERSION,
     providers: { gemini: Boolean(providers.gemini), local: Boolean(providers.local) },
     enabled: access.writing && Boolean(providers.gemini || providers.local),
-    speakingAudio: access.speaking && Boolean(providers.gemini || providers.local),
+    speakingAudio: access.speaking && (speakingRoutes.cloudAudio || speakingRoutes.localOnly),
+    audioConsent,
+    audioConsentAt: audioConsent ? (p?.audio_consent_at ?? null) : null,
+    currentAudioConsentVersion: AUDIO_CONSENT_VERSION,
+    speaking: { ...speakingRoutes, expectedMinutes: speakingExpected },
     tutor: access.tutor && Boolean(providers.gemini || providers.local),
     vocabularyNotes: access.enrichment,
     dualReview: config.AI_DUAL_REVIEW_ENABLED,
@@ -79,6 +96,19 @@ route("PUT", "me/ai", c.empty, c.aiPreferencesUpdate, c.aiPreferences, async ({ 
   return preferences(owner);
 });
 
+/** Recording-specific consent: only this changes it; the Writing consent above never implies it. */
+route("PUT", "me/ai/audio", c.empty, c.aiAudioConsentUpdate, c.aiPreferences, async ({ owner, q }) => {
+  await rows(sql`
+    insert into learner_ai_preferences(owner, mode, audio_consent_version, audio_consent_at, updated)
+    values(${owner}, 'local', ${q.audioConsent ? AUDIO_CONSENT_VERSION : null}, ${q.audioConsent ? sql`now()` : null}, now())
+    on conflict(owner) do update set audio_consent_version = excluded.audio_consent_version,
+      audio_consent_at = case when excluded.audio_consent_version is null then null
+                              when learner_ai_preferences.audio_consent_version = excluded.audio_consent_version then learner_ai_preferences.audio_consent_at
+                              else now() end,
+      updated = now()`);
+  return preferences(owner);
+});
+
 const summary = sql`
   select j.id, r.session_id session, j.skill, j.mode, j.status, j.created::text, j.finished::text,
          r.prompt->>'question' question, r.prompt->>'area' area,
@@ -94,7 +124,7 @@ route("POST", "assessments", c.empty, c.assessmentStart, c.assessmentSummary, as
     left join selections sel on sel.session_id = p.id and sel.ordinal = ${q.ordinal}
     where p.id = ${q.session} and p.owner = ${owner}`);
   if (!s) throw new Problem(404, "Not found");
-  if (s.skill === "speaking") return startSpeaking(owner, q.session, q.ordinal, prefs, s);
+  if (s.skill === "speaking") return startSpeaking(owner, q.session, q.ordinal, prefs, s, q.localOnly ?? false);
   if (s.skill !== "writing") throw new Problem(400, "Only Writing and Speaking practice can be assessed");
   if (!prefs.enabled) notAvailable(owner, "Writing assessment");
   if (s.status !== "completed" || s.payload?.kind !== "written") throw new Problem(409, "Submit the practice before asking for an assessment");
@@ -163,7 +193,8 @@ route("GET", "assessments/:id", c.sessionId, c.empty, c.assessmentDetail, async 
   const job = await one<Record<string, unknown> & { status: string; response: string; words: number }>(sql`
     select j.id, r.session_id session, j.skill, j.mode, j.status, j.created::text, j.finished::text,
       r.prompt->>'question' question, r.prompt->>'area' area, (j.result->>'estimatedTaskBand')::float8 "estimatedTaskBand",
-      r.response, r.words, j.rubric_version "rubricVersion", j.prompt_version "promptVersion", j.result, r.audio_id audio
+      r.response, r.words, j.rubric_version "rubricVersion", j.prompt_version "promptVersion", j.result, r.audio_id audio,
+      (select duration_s::float8 from speech_recordings sr where sr.id = r.audio_id and sr.owner = j.owner) "recordingSeconds"
     from assessment_jobs j join submission_revisions r on r.id = j.revision_id where j.id = ${p.id} and j.owner = ${owner}`);
   const runs = await rows(sql`select role, provider, status, attempts, model_version model, started::text, finished::text
     from assessment_runs where job_id = ${p.id} order by role`);
@@ -173,7 +204,7 @@ route("GET", "assessments/:id", c.sessionId, c.empty, c.assessmentDetail, async 
     ...job,
     runs,
     events,
-    expectedMinutes: expected,
+    expectedMinutes: job.skill === "speaking" ? speakingExpected : expected,
     retryable: ["failed", "partially_completed"].includes(job.status) && runs.some((r) => ["failed", "skipped"].includes(String(r.status))),
     cancellable: !terminal,
   };
@@ -220,6 +251,21 @@ route("POST", "notifications/read", c.empty, c.empty, z.object({ ok: z.boolean()
   return { ok: true };
 });
 
+/**
+ * Speaking route for one recording. Gemini hears the recording only with the learner's
+ * recording-specific consent, the server's audio switch and a request that did not ask to stay
+ * local; otherwise the local transcript and local model only. Never inferred from the Writing consent.
+ */
+export function speakingMode(prefs: { audioConsent: boolean }, localOnly: boolean): "dual" | "local" | "cloud" {
+  const cloud = !localOnly && prefs.audioConsent && speakingRoutes.cloudAudio;
+  if (!cloud) {
+    if (!speakingRoutes.localOnly) throw new Problem(503, localOnly || !prefs.audioConsent ? "Local-only Speaking feedback is not available right now" : "No Speaking reviewer is available");
+    return "local";
+  }
+  if (!speakingRoutes.localOnly || !config.AI_DUAL_REVIEW_ENABLED) return "cloud";
+  return "dual";
+}
+
 /** Speaking: one assessment per recorded answer. The words assessed come from the transcript, made later by the worker. */
 async function startSpeaking(
   owner: string,
@@ -227,6 +273,7 @@ async function startSpeaking(
   ordinal: number,
   prefs: Awaited<ReturnType<typeof preferences>>,
   s: { status: string; entity: string | null; prompt_index: number | null },
+  localOnly: boolean,
 ) {
   if (!prefs.speakingAudio) notAvailable(owner, "Speaking assessment");
   if (s.status !== "completed") throw new Problem(409, "Finish the practice before asking for an assessment");
@@ -240,7 +287,7 @@ async function startSpeaking(
   if (!prompt?.ready) throw new Problem(409, "This question is not available for assessment");
   const single = s.prompt_index !== null && prompt.part !== 2;
   const question = prompt.cue ?? (single ? prompt.questions[s.prompt_index as number] : prompt.questions.join("\n")) ?? prompt.body;
-  const mode = effectiveMode(prefs);
+  const mode = speakingMode(prefs, localOnly);
   return db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`atlas-assess-${owner}`}))`);
     const existing = await rows<{ id: string }>(sql`
@@ -261,7 +308,7 @@ async function startSpeaking(
     const revisionId = rev?.id ?? (await rows<{ id: string }>(sql`select id from submission_revisions where session_id = ${session} and ordinal = ${ordinal} and checksum = ${rec.sha256}`, tx))[0].id;
     const [job] = await rows<{ id: string }>(sql`
       insert into assessment_jobs(owner, revision_id, skill, mode, status, rubric_version, prompt_version, consent_version)
-      values(${owner}, ${revisionId}, 'speaking', ${mode}, 'queued', ${RUBRIC_VERSION}, ${SPEAKING_PROMPT_VERSION}, ${mode === "local" ? null : CONSENT_VERSION})
+      values(${owner}, ${revisionId}, 'speaking', ${mode}, 'queued', ${RUBRIC_VERSION}, ${SPEAKING_PROMPT_VERSION}, ${mode === "local" ? null : AUDIO_CONSENT_VERSION})
       returning id`, tx);
     await rows(sql`insert into assessment_events(job_id, stage, status, detail) values(${job.id}, 'saved', 'completed', 'Recording saved')`, tx);
     return one(sql`${summary} where j.id = ${job.id}`, tx);
