@@ -45,8 +45,12 @@ const path = (b: Book) => `/textbooks/${b.id}`;
 function status(b: Book) {
   const docs = b.resources.filter((r) => r.pages.length);
   return [
-    docs.length ? "PDF reader" : "Companion study",
-    b.resources.some((r) => r.mime.startsWith("audio/")) ? "Audio" : "",
+    docs.length
+      ? docs.some((r) => r.category === "student-book")
+        ? "PDF reader"
+        : "PDF supplement"
+      : "Companion study · No PDF",
+    b.resources.some((r) => r.mime.startsWith("audio/")) ? "Audio" : "No audio",
     b.position.unit,
     b.position.ownPage ? `p. ${b.position.ownPage}` : b.position.page ? `Reader p. ${b.position.page}` : "",
   ]
@@ -138,6 +142,8 @@ function Study({ book: b, reader }: { book: Book; reader?: boolean }) {
   const session = state.data?.sessions.find((s) => s.course === course?.id && s.active);
   const docs = b.resources.filter((r) => r.pages.length);
   const audio = b.resources.filter((r) => r.mime.startsWith("audio/"));
+  const [track, setTrack] = useState("");
+  const activeTrack = audio.find((r) => r.id === track) ?? audio[0];
   const [doc, setDoc] = useState(b.position.resource);
   const selected = docs.find((r) => r.id === doc) ?? docs[0];
   const reading = reader && selected;
@@ -182,11 +188,24 @@ function Study({ book: b, reader }: { book: Book; reader?: boolean }) {
                     Publisher record · ISBN {b.isbn}
                   </a>
                 )}
+                {b.preview && (
+                  <div>
+                    <a
+                      className="font-bold text-primary-ink underline"
+                      href={b.preview}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Cambridge sample PDF{b.previewIsbn !== b.isbn ? " · earlier edition" : ""} (opens in new
+                      tab)
+                    </a>
+                  </div>
+                )}
                 {b.band && <p>Target band {b.band}</p>}
                 <p>
                   {selected
                     ? `Available in the reader · ${docs.map((d) => d.title).join(", ")}`
-                    : "Use your own copy. No PDF is available here."}{" "}
+                    : "Use your own copy. No book PDF in the family library."}{" "}
                   {!audio.length && "No audio is available."}
                 </p>
               </div>
@@ -195,17 +214,31 @@ function Study({ book: b, reader }: { book: Book; reader?: boolean }) {
           )}
         </div>
         <aside className="min-w-0 space-y-6">
-          {audio.map((r) => (
-            <div key={r.id}>
-              <AudioPlayer asset={r.id} label={r.title} />
-              {r.transcript && (
-                <details>
-                  <summary className="cursor-pointer py-3 font-bold text-primary-ink">Transcript</summary>
-                  {r.transcript}
-                </details>
-              )}
+          {audio.length > 1 && (
+            <div>
+              <Label htmlFor="audio-track">Choose a recording</Label>
+              <Select id="audio-track" value={activeTrack.id} onChange={(e) => setTrack(e.target.value)}>
+                {audio.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {[r.unit, r.track, r.title].filter(Boolean).join(" · ")}
+                  </option>
+                ))}
+              </Select>
             </div>
-          ))}
+          )}
+          {activeTrack &&
+            [activeTrack].map((r) => (
+              <div key={r.id}>
+                <p className="mb-2 font-bold [overflow-wrap:anywhere]">{r.title}</p>
+                <AudioPlayer asset={r.id} label={r.title} />
+                {r.transcript && (
+                  <details>
+                    <summary className="cursor-pointer py-3 font-bold text-primary-ink">Transcript</summary>
+                    {r.transcript}
+                  </details>
+                )}
+              </div>
+            ))}
           {course && (
             <section className="space-y-2 border-y border-rule py-4">
               <SectionTitle>Related Atlas course</SectionTitle>

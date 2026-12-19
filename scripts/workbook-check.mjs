@@ -24,7 +24,7 @@ async function learner() {
 }
 const a = await learner(),
   b = await learner();
-await pool.end();
+
 const times = {};
 async function req(
   path,
@@ -42,6 +42,8 @@ async function req(
     body: body ? JSON.stringify(body) : undefined,
   });
   assert.equal(result.status, status, method + " " + path + " got " + result.status + " expected " + status);
+  if (path.startsWith("assets/") && result.ok)
+    assert.match(result.headers.get("cache-control") ?? "", /private, no-store/);
   const data = result.headers.get("content-type")?.includes("json")
     ? await result.json()
     : Buffer.from(await result.arrayBuffer());
@@ -59,6 +61,50 @@ const guide = books.find((x) => x.id === "field-guide");
 const pdf = guide.resources.find((r) => r.pages.length).id;
 const audio = guide.resources.find((r) => !r.pages.length).id;
 const content = (id) => "assets/" + id + "/content";
+const late = await learner();
+
+for (const account of [b, late]) {
+  assert.deepEqual(await req("textbooks", null, "GET", 200, account), books);
+  assert.deepEqual((await req("learn", null, "GET", 200, account)).courses, initial.courses);
+  assert.equal(
+    (await req(content(pdf) + "?page=1", null, "GET", 200, account)).subarray(1, 4).toString(),
+    "PNG",
+  );
+  assert.equal(
+    (await req(content(audio), null, "GET", 206, account, undefined, { Range: "bytes=0-63" })).length,
+    64,
+  );
+}
+await req(content(pdf) + "?page=1", null, "GET", 401, "");
+// Only in the disposable workbook database. Restore the exact set even on assertion failure.
+const withdrawn = await pool.query(
+  "update wb_resources set published=false where v='atlas-learning-v1' and book='field-guide' and published returning asset",
+);
+try {
+  assert.ok(withdrawn.rows.some((r) => r.asset === audio) && withdrawn.rows.some((r) => r.asset === pdf));
+  for (const who of [a, b, late]) {
+    await req(content(pdf) + "?page=1", null, "GET", 404, who);
+    await req(content(audio), null, "GET", 404, who);
+    await req("assets/" + audio, null, "GET", 404, who);
+    await req(`textbooks/field-guide/page?asset=${pdf}&page=1`, null, "GET", 404, who);
+    assert.deepEqual(
+      await req(`textbooks/field-guide/search?asset=${pdf}&q=evidence`, null, "GET", 200, who),
+      [],
+    );
+    assert.deepEqual(
+      (await req("textbooks", null, "GET", 200, who)).find((x) => x.id === guide.id).resources,
+      [],
+    );
+  }
+} finally {
+  await pool.query(
+    "update wb_resources set published=true where v='atlas-learning-v1' and book='field-guide' and asset=any($1::text[])",
+    [withdrawn.rows.map((r) => r.asset)],
+  );
+  await pool.end();
+}
+console.log("Unpublished files denied to all accounts including media, page text and search");
+console.log("Shared catalogue, authenticated media and automatic access for a new account passed");
 await req(content(pdf), null, "GET", 404);
 await req(`textbooks/field-guide/page?asset=${pdf}&page=4`, null, "GET", 404);
 await req(`textbooks/mindset-1/page?asset=${pdf}&page=1`, null, "GET", 404);
@@ -76,6 +122,17 @@ await req("textbooks/field-guide", { resource: pdf, page: 2, marks: [2] }, "PUT"
 await req("textbooks/mindset-1", { unit: "2", ownPage: 27, review: "2027-01-05" }, "PUT");
 assert.equal((await req("textbooks")).find((x) => x.id === "mindset-1").position.ownPage, 27);
 assert.ok((await req("textbooks", null, "GET", 200, b)).every((x) => !Object.keys(x.position).length));
+await req("textbooks/field-guide", { resource: pdf, page: 3, marks: [1, 3] }, "PUT", 200, b);
+for (const [account, page, marks] of [
+  [a, 2, [2]],
+  [b, 3, [1, 3]],
+]) {
+  const pos = (await req("textbooks", null, "GET", 200, account)).find(
+    (x) => x.id === "field-guide",
+  ).position;
+  assert.equal(pos.page, page);
+  assert.deepEqual(pos.marks, marks);
+}
 const scope = "book:mindset-1";
 for (const body of ["test", "updated", ""]) {
   await req("learn/note", { scope, body }, "PUT");
@@ -102,6 +159,9 @@ for (const { id, version } of initial.courses) {
     assert.deepEqual(wrong.due, [s.current]);
     assert.deepEqual(wrong.attempts[0].answers, ["passport"]);
     const other = await req("learn/enroll", enrollment, "POST", 200, b);
+    assert.notEqual(other.id, s.id);
+    await req("learn/sessions/" + other.id, { activity: s.current, response: ["photo"] }, "POST", 200, b);
+    await req("learn/sessions/" + other.id, { current: items.at(-1).id }, "PUT", 200, b);
     for (const [skill, route] of Object.entries({
       writing: "writing/questions?ready=true",
       speaking: "speaking/questions?part=1&ready=true",
@@ -116,6 +176,7 @@ for (const { id, version } of initial.courses) {
           kind: "written",
           responses: ["A local test response."],
         });
+      await req("practice/" + practice.id, null, "GET", 404, b);
       const link = { activity: items.find((x) => x.practice === skill).id, practiceId: practice.id };
       await req("learn/sessions/" + other.id, link, "PUT", 404, b);
       const result = await req(path, link, "PUT");
@@ -126,6 +187,7 @@ for (const { id, version } of initial.courses) {
     const [word] = await req("vocabulary?status=exact_match");
     await req("vocabulary/" + word.id + "/learn", { sense: word.sense_id });
     assert.equal((await req("vocabulary/reviews/due")).length, 1);
+    assert.equal((await req("vocabulary/reviews/due", null, "GET", 200, b)).length, 0);
   }
   let last;
   for (const item of items) {
@@ -145,6 +207,16 @@ for (const { id, version } of initial.courses) {
     (await req("learn", null, "GET", 200, a, "progress")).sessions.find((r) => r.id === s.id).finished,
   );
 }
+const solo = (await req("learn", null, "GET", 200, b)).sessions;
+assert.equal(solo.length, 1);
+assert.equal(solo[0].finished, false);
+assert.deepEqual(
+  solo[0].attempts.map((x) => x.response),
+  [["photo"]],
+);
+assert.deepEqual(solo[0].links, []);
+assert.deepEqual((await req("learn", null, "GET", 200, late)).sessions, []);
+console.log("Separate attempts, book positions, bookmarks, practice links and FSRS due queues passed");
 const metrics = Object.fromEntries(
   Object.entries(times).map(([k, v]) => [
     k,

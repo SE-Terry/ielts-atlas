@@ -9,7 +9,7 @@ assert.equal(db.host, "127.0.0.1:55461");
 assert.equal(db.pathname, "/atlas_workbook_e2e");
 assert.equal(process.env.AUTH_BASE_URL, origin);
 assert.equal(process.env.AI_ENABLED, "false");
-const dir = "reports/screens";
+const dir = "reports/screens-6a1";
 mkdirSync(dir, { recursive: true });
 process.env.ALLOW_SIGNUP = "true";
 const { auth, pool } = await import("../../packages/database/index.ts");
@@ -62,7 +62,7 @@ try {
         overflow,
         violations.map((v) => v.id),
       );
-      writeFileSync("reports/workbook-axe.json", JSON.stringify(results, null, 2));
+      writeFileSync("reports/workbook-axe-6a1.json", JSON.stringify(results, null, 2));
     }
     await p.goto("/textbooks");
     await p.getByText("Foundation", { exact: true }).waitFor();

@@ -1,14 +1,17 @@
 """Render the original reader companion. Run using uv run --with reportlab."""
 
 import os
+from io import BytesIO
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 from reportlab.lib.utils import simpleSplit
 from reportlab.pdfgen.canvas import Canvas
 
 root = Path(os.environ["TEXTBOOK_ROOT"]) / "original"
 root.mkdir(parents=True, exist_ok=True)
-guide = Canvas(str(root / "field-guide.pdf"), pagesize=(540, 690), invariant=1)
+buffer = BytesIO()
+guide = Canvas(buffer, pagesize=(540, 690), invariant=1)
 guide.setTitle("A field guide to evidence")
 for number, (heading, lead, example, task) in enumerate(
     [
@@ -59,3 +62,6 @@ for number, (heading, lead, example, task) in enumerate(
     assert y > 10
     guide.showPage()
 guide.save()
+with NamedTemporaryFile(dir=root, delete=False) as out:
+    out.write(buffer.getvalue())
+Path(out.name).replace(root / "field-guide.pdf")

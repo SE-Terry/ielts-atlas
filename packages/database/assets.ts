@@ -4,8 +4,12 @@ import { createHash } from "node:crypto";
 import { env } from "./index";
 export const hash = (bytes: string | Buffer) => createHash("sha256").update(bytes).digest("hex");
 export function checkedAsset(id: string, path: string) {
-  const root = realpathSync(env.ASSET_ROOT);
-  const file = realpathSync(resolve(root, path));
+  const textbook = path.startsWith("textbooks/");
+  const base = textbook ? process.env.TEXTBOOK_ROOT : env.ASSET_ROOT;
+  if (!base) throw Error("Asset storage unavailable");
+  const root = realpathSync(base);
+  if (textbook) path = path.slice("textbooks/".length);
+  const file = realpathSync(resolve(root, textbook ? "attachments" : ".", path));
   if (!file.startsWith(root + sep) || !path.startsWith(`${id.slice(0, 2)}/${id}.`))
     throw Error("Asset outside storage");
   const data = readFileSync(file);

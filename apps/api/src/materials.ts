@@ -74,7 +74,7 @@ route(
     } catch {
       throw new Problem(404, "Asset unavailable");
     }
-    res.set({ "Cache-Control": "private, max-age=300", "X-Content-Type-Options": "nosniff" });
+    res.set({ "Cache-Control": asset.path.startsWith("textbooks/")?"private, no-store":"private, max-age=300", "X-Content-Type-Options": "nosniff" });
     if (rendering) {
       const n = String(q.page);
       const { stdout } = await promisify(execFile)(

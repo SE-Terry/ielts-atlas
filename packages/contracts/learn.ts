@@ -116,6 +116,14 @@ export const book = z.object({
   band: str.optional(),
   authors: strings.optional(),
   authorScope: str.optional(),
+  preview: z
+    .string()
+    .regex(/^https:\/\/assets\.cambridge\.org\/[0-9]+\/[0-9]+\/excerpt\/[0-9]+_excerpt\.pdf$/)
+    .optional(),
+  previewIsbn: z
+    .string()
+    .regex(/^\d{13}$/)
+    .optional(),
   programme: learnId.optional(),
 });
 export const bookResource = z.object({
@@ -145,6 +153,8 @@ export const readingPosition = z.strictObject({
   words: z.string().max(2000).optional(),
   edition: z.string().max(160).optional(),
 });
-export const bookshelf = z.array(book.extend({ resources: z.array(bookResource), position: readingPosition }));
+export const bookshelf = z.array(
+  book.extend({ resources: z.array(bookResource), position: readingPosition }),
+);
 export type Book = z.infer<typeof bookshelf>[number];
 export type ReadingPosition = z.infer<typeof readingPosition>;

@@ -36,3 +36,5 @@ I. Final isolated verification passed 123 JavaScript tests and 38 Python tests. 
 - A. Continued from ada201c on the existing isolated branch. Confirmed loopback ports, two workbook databases, closed signup and disabled inference. Main was dirty and left untouched.
 - B. Both article GETs returned 200. Each of five SharePoint HEAD chains returned 302 then 403. Checked seven public publisher sample PDFs and distinguished earlier Mindset editions. No grant for server storage established.
 - C. Added owner intake, private review drafts, bounded resumable transfers, ZIP safety and full local audio decoding. Empty owner directory and no authorized commercial transfer. All original media verified.
+- D–F. Reused book ids, media routes and workbook APIs. Verified eight hard-linked original assets, separate family logs and authenticated withdrawal. All four courses and 51 activities remain.
+- G. 46 Python tests passed, one licensed rubric test skipped. 106 API and AI tests and 17 web tests passed. Typechecks, lint, build, 34 browser states and two separate playback checks passed.

@@ -1,12 +1,20 @@
 /** Local operator command. No server route accepts course packages or files. */
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, readdirSync, writeFileSync, realpathSync, existsSync } from "node:fs";
+import {
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  writeFileSync,
+  realpathSync,
+  existsSync,
+  linkSync,
+} from "node:fs";
 import { dirname, join, sep } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 import { activities, parsePackage } from "../apps/api/src/course-package";
 import { book, bookResource as resource } from "../packages/contracts/learn";
-import { db, env, pool, sql, rows } from "../packages/database";
+import { db, pool, sql, rows } from "../packages/database";
 import { hash } from "../packages/database/assets";
 
 const dry = process.argv.includes("--dry-run");
@@ -59,7 +67,7 @@ type Media = {
   bookId?: string;
   source: string;
   path: string;
-  data: Buffer;
+  size: number;
   meta: z.infer<typeof resource>;
   texts: string[];
 };
@@ -78,7 +86,7 @@ function add(
   const pdf = category !== "audio";
   const mime = pdf ? "application/pdf" : String(info.mime ?? "audio/mpeg");
   if (pdf && (!pages.length || !data.subarray(0, 1024).includes("%PDF-"))) throw Error("Invalid PDF");
-  if (!pdf && !/^audio\/(mpeg|mp4|wav|ogg|flac)$/.test(mime)) throw Error("Invalid audio");
+  if (!pdf && !/^audio\/(mpeg|mp4|wav|ogg|flac|aac)$/.test(mime)) throw Error("Invalid audio");
   const duration = pdf
     ? null
     : Number(
@@ -102,7 +110,7 @@ function add(
   });
   if (files.has(id) && (files.get(id)?.bookId !== bookId || !isDeepStrictEqual(files.get(id)?.meta, meta)))
     throw Error("Conflicting resource permissions");
-  files.set(id, { bookId, source: bookId ?? "atlas-original", path, data, meta, texts });
+  files.set(id, { bookId, source: bookId ?? "atlas-original", path, size: data.length, meta, texts });
   return id;
 }
 const guide = original("field-guide.pdf");
@@ -179,20 +187,22 @@ try {
       await tx.execute(
         sql`update wb_resources set published=false where v=${v} and book is not null and book<>'field-guide'`,
       );
-    for (const { bookId, source, data, meta, texts } of files.values()) {
+    for (const { bookId, source, path: sourcePath, size, meta, texts } of files.values()) {
       const { id, mime, pages, duration } = meta;
       const path = id.slice(0, 2) + "/" + id + "." + mime.split("/")[1];
-      const dest = join(env.ASSET_ROOT, path);
-      mkdirSync(dirname(dest), { recursive: true });
-      if (!existsSync(dest)) writeFileSync(dest, data, { flag: "wx", mode: 0o600 });
+      const dest = join(root, "attachments", path);
+      mkdirSync(dirname(dest), { recursive: true, mode: 0o700 });
+      safe(dirname(dest));
+      if (!existsSync(dest)) linkSync(sourcePath, dest);
+      safe(dest);
       if (hash(readFileSync(dest)) !== id) throw Error("Corrupt stored asset");
       const b = books.find((b) => b.id === bookId);
       await tx.execute(
         sql`insert into sources(v,id,publisher,permission) values(${v},${source},${b?.publisher ?? "IELTS Atlas"},'Approved local study only') on conflict do nothing`,
       );
       await tx.execute(sql`insert into assets(v,id,path,size,mime,duration,delivery,pages)
- values(${v},${id},${path},${data.length},${mime},${duration},${pages.length ? "pages" : "file"},${sql.raw("ARRAY[" + pages.join(",") + "]::integer[]")})
- on conflict(v,id) do update set pages=excluded.pages`);
+ values(${v},${id},${"textbooks/" + path},${size},${mime},${duration},${pages.length ? "pages" : "file"},${sql.raw("ARRAY[" + pages.join(",") + "]::integer[]")})
+ on conflict(v,id) do update set pages=excluded.pages,path=excluded.path`);
       await tx.execute(sql`insert into documents(v,id,source,category,asset,filename,acquired_at)
  values(${v},${id},${source},'learning',${id},${meta.title},now()) on conflict do nothing`);
       await tx.execute(sql`insert into wb_resources(v,asset,book,metadata,published) values(${v},${id},${bookId ?? null},${JSON.stringify(meta)},true)
