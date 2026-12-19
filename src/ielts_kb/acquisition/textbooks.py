@@ -2,6 +2,7 @@
 
 import json
 import re
+import time
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from hashlib import file_digest, sha256
@@ -42,6 +43,7 @@ class Entry(BaseModel):
     reviewer: str
     rightsReviewed: bool
     allowExtraction: bool
+    storageOnly: bool = False
     allowDownload: bool = False
     allowDisplay: bool = False
     studentMaterialOnly: bool
@@ -49,6 +51,7 @@ class Entry(BaseModel):
     displayPages: list[int] = []
     unit: str | None = None
     track: str | None = None
+    volumeAudio: bool = False
     transcript: str | None = None
     transcriptApproved: bool = False
 
@@ -73,7 +76,11 @@ def manifest(root: Path):
             r.id in seen
             or r.bookId not in books
             or books[r.bookId]["isbn"] != r.isbn
-            or not (r.rightsReviewed and r.allowExtraction and r.studentMaterialOnly)
+            or not (
+                r.rightsReviewed
+                and (r.allowExtraction or r.storageOnly)
+                and r.studentMaterialOnly
+            )
             or re.search(
                 r"teacher|answer[ _-]?key|instructor",
                 r.title + " " + r.source,
@@ -81,6 +88,10 @@ def manifest(root: Path):
             )
         ):
             raise ValueError(f"Unapproved, duplicate or mismatched resource {r.id}")
+        if r.storageOnly and (
+            r.allowDisplay or r.allowExtraction or r.displayPages or r.transcript
+        ):
+            raise ValueError("Storage only cannot enable processing")
         seen.add(r.id)
         if r.source.startswith("https://"):
             url = urlsplit(r.source)
@@ -140,33 +151,92 @@ def verify(path, expected):
             raise ValueError("SHA-256 mismatch")
 
 
-def chunks(root, r, online):
-    if r.source.startswith("https://"):
-        if not online:
-            raise ValueError("Remote acquisition requires --online")
-        with httpx.stream(
-            "GET", r.source, timeout=30, follow_redirects=False, trust_env=False
-        ) as res:
-            res.raise_for_status()
-            yield from res.iter_bytes(65536)
-    else:
-        src = root / "inbox" / r.source
-        if src.is_symlink() or not src.is_file():
-            raise ValueError("Expected regular file in inbox")
-        with src.open("rb") as f:
-            yield from iter(lambda: f.read(65536), b"")
+def download(url, dest, expected):
+    partial = dest.with_suffix(".part")
+    if partial.is_symlink():
+        raise ValueError("Linked partial")
+    for attempt in range(3):
+        offset = partial.stat().st_size if partial.exists() else 0
+        if offset and digest_matches(partial, expected):
+            partial.replace(dest)
+            return
+        headers = {"Accept-Encoding": "identity"}
+        if offset:
+            headers["Range"] = f"bytes={offset}-"
+        try:
+            with httpx.stream(
+                "GET",
+                url,
+                headers=headers,
+                timeout=30,
+                follow_redirects=False,
+                trust_env=False,
+            ) as res:
+                if (
+                    res.status_code in {502, 503, 504}
+                    and attempt < 2
+                    and "retry-after" not in res.headers
+                ):
+                    time.sleep(2**attempt)
+                    continue
+                if res.status_code == 416 and offset and attempt == 0:
+                    partial.unlink()
+                    continue
+                res.raise_for_status()
+                if res.status_code == 206:
+                    match = re.fullmatch(
+                        r"bytes (\d+)-(\d+)/(\d+)", res.headers.get("content-range", "")
+                    )
+                    if (
+                        not match
+                        or int(match[1]) != offset
+                        or int(match[2]) + 1 != int(match[3])
+                    ):
+                        raise ValueError("Invalid range")
+                elif res.status_code != 200:
+                    raise ValueError("Unexpected download status")
+                with partial.open("ab" if res.status_code == 206 else "wb") as f:
+                    for chunk in res.iter_bytes(65536):
+                        if f.tell() + len(chunk) > LIMIT:
+                            raise ValueError("File too large")
+                        f.write(chunk)
+            try:
+                verify(partial, expected)
+            except ValueError:
+                partial.unlink(missing_ok=True)
+                raise
+            partial.replace(dest)
+            return
+        except httpx.TransportError:
+            if attempt == 2:
+                raise
+            time.sleep(2**attempt)
+
+
+def digest_matches(path, expected):
+    try:
+        verify(path, expected)
+    except ValueError:
+        return False
+    return True
 
 
 def materialize(root, r, fetch, online):
     path = root / "objects" / r.sha256
     if fetch and not path.exists():
-        with atomic(path) as f:
-            for chunk in chunks(root, r, online):
-                if f.tell() + len(chunk) > LIMIT:
-                    raise ValueError("File too large")
-                f.write(chunk)
-            f.flush()
-            verify(Path(f.name), r.sha256)
+        path.parent.mkdir(mode=0o700, exist_ok=True)
+        if r.source.startswith("https://"):
+            if not online:
+                raise ValueError("Remote acquisition requires --online")
+            download(r.source, path, r.sha256)
+        else:
+            src = root / "inbox" / r.source
+            verify(src, r.sha256)
+            with src.open("rb") as original, atomic(path) as f:
+                for chunk in iter(lambda: original.read(65536), b""):
+                    f.write(chunk)
+                f.flush()
+                verify(Path(f.name), r.sha256)
     verify(path, r.sha256)
     return path
 
@@ -175,6 +245,8 @@ def inspect_media(root, r, path, action):
     # Cache only facts about the bytes. Rights and mappings are evaluated on every run.
     # Validation deliberately uses fresh extraction, independent of this cache.
     audio = r.category == "audio"
+    if r.storageOnly:
+        return media.audio(path) if audio else media.pdf_info(path)
     cache = root / "extracted" / f".{r.sha256}-{'audio' if audio else 'pdf'}-v3.json"
     if action == "rebuild" and cache.is_file() and not cache.is_symlink():
         try:
@@ -198,14 +270,14 @@ def inspect_media(root, r, path, action):
 
 
 def record(root, r, path, info):
-    ready = r.allowDisplay and r.contentReviewed
+    ready = r.allowDisplay and r.contentReviewed and not r.storageOnly
     if r.category == "audio":
-        ready = ready and bool(r.track and r.unit)
+        ready = ready and bool(r.track and r.unit or r.volumeAudio)
     else:
         if any(n < 1 or n > info["pageCount"] for n in r.displayPages):
             raise ValueError("Page outside PDF")
         ready = ready and bool(r.displayPages)
-        for p in info["pages"]:
+        for p in info.get("pages", []):
             if p["page"] in r.displayPages:
                 if p["ocrRequired"] or any(
                     b["kind"] == "restricted" for b in p["blocks"]
@@ -219,7 +291,11 @@ def record(root, r, path, info):
         isbn=r.isbn,
         allowExtraction=r.allowExtraction,
         allowExternalAI=False,
-        method="ffprobe" if r.category == "audio" else "poppler-bbox-layout",
+        method="ffprobe"
+        if r.category == "audio"
+        else "pdf-info"
+        if r.storageOnly
+        else "poppler-bbox-layout",
     )
     for page in info.get("pages", []):
         for block in page["blocks"]:
@@ -260,6 +336,7 @@ def record(root, r, path, info):
         path=str(path),
         extractionPath=str(dest),
         eligible=ready,
+        scope="FAMILY_LIBRARY" if ready else "LOCAL_ONLY",
         reviewRequired=not ready,
         displayPages=r.displayPages if ready else [],
     )
@@ -281,19 +358,40 @@ def run(root, action, online=False):
         save(stage, [])
     entries = manifest(root)
     staged = []
+    first_error = None
+    failures = []
     for r in entries:
-        path = materialize(root, r, action in ("acquire", "rebuild"), online)
-        info = inspect_media(root, r, path, action)
-        if action in ("inspect", "acquire"):
-            typer.echo(json.dumps(dict(id=r.id, **info)))
-            continue
-        row, dest = record(root, r, path, info)
-        if action == "validate":
-            if json.loads(dest.read_text()) != info:
-                raise ValueError("Stale extraction")
-        else:
-            save(dest, info)
-        staged.append(row)
+        try:
+            path = materialize(root, r, action in ("acquire", "rebuild"), online)
+            info = inspect_media(root, r, path, action)
+            if action in ("inspect", "acquire"):
+                typer.echo(json.dumps(dict(id=r.id, **info)))
+                continue
+            row, dest = record(root, r, path, info)
+            if action == "validate":
+                if json.loads(dest.read_text()) != info:
+                    raise ValueError("Stale extraction")
+            else:
+                save(dest, info)
+            staged.append(row)
+        except Exception as exc:
+            if action not in ("acquire", "rebuild"):
+                raise
+            if first_error is None:
+                first_error = exc
+            failures.append(
+                {
+                    "id": r.id,
+                    "error": type(exc).__name__,
+                    "http": exc.response.status_code
+                    if isinstance(exc, httpx.HTTPStatusError)
+                    else None,
+                }
+            )
+    if action in ("acquire", "rebuild"):
+        save(root / "failures.json", failures)
+        if failures:
+            raise first_error
     if action == "validate":
         if json.loads(stage.read_text()) != staged:
             raise ValueError("Stale staging manifest")
@@ -360,3 +458,60 @@ def validate(root: Path = ROOT):
 def rebuild(root: Path = ROOT, online: bool = False):
     """Incrementally stage the manifest. Run validate before publication."""
     run(root, "rebuild", online)
+
+
+@app.command("import")
+def import_files(root: Path = ROOT, book: str | None = None):
+    """Inspect authorized owner files in import/ without publishing anything."""
+    from .textbook_import import scan
+
+    root.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if root.stat().st_mode & 0o077:
+        raise ValueError("Private storage required")
+    rows = scan(root, catalog(), book)
+    typer.echo(
+        json.dumps(
+            {
+                "records": len(rows),
+                "validated": sum(bool(r.get("validated")) for r in rows),
+                "manifest": "manifests/intake.json",
+            }
+        )
+    )
+
+
+@app.command("check")
+def check_previews():
+    """HEAD the seven public publisher excerpts only. Never fetch the files."""
+    from .textbook_inventory import check
+
+    data = check(catalog())
+    save(Path("reports/phase6a.1-preview-check.json"), data)
+    typer.echo(json.dumps(data))
+
+
+@app.command("inventory")
+def inventory(root: Path = ROOT):
+    """Rebuild ignored evidence and file validation reports offline."""
+    from .textbook_inventory import inventory as build
+
+    reports = Path("reports")
+    probes = []
+    for name in ["phase6a.1-discovery.json", "phase6a.1-preview-check.json"]:
+        if (reports / name).exists():
+            probes.extend(json.loads((reports / name).read_text()))
+    data = build(root, catalog(), probes)
+    save(reports / "phase6a.1-textbook-acquisition-manifest.json", data)
+    save(
+        reports / "phase6a.1-file-validation.json",
+        {k: v for k, v in data.items() if k not in ("books", "probes")},
+    )
+    typer.echo(
+        json.dumps(
+            {
+                "volumes": len(data["books"]),
+                "originals": len(data["atlasOriginals"]),
+                "intake": len(data["intake"]),
+            }
+        )
+    )

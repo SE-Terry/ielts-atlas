@@ -11,6 +11,7 @@ from pypdf import PdfReader
 
 AUDIO = {
     "mp3": "audio/mpeg",
+    "aac": "audio/aac",
     "wav": "audio/wav",
     "mov": "audio/mp4",
     "ogg": "audio/ogg",
@@ -48,6 +49,29 @@ def audio(path: Path):
     ):
         raise ValueError("Invalid audio stream")
     mime = AUDIO[data["format"]["format_name"].split(",")[0]]
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-nostdin",
+            "-v",
+            "error",
+            "-xerror",
+            "-protocol_whitelist",
+            "file",
+            "-format_whitelist",
+            ",".join(AUDIO),
+            "-i",
+            str(path),
+            "-map",
+            "0:a:0",
+            "-f",
+            "null",
+            "-",
+        ],
+        check=True,
+        timeout=180,
+        stderr=subprocess.PIPE,
+    )
     return {
         "mime": mime,
         "duration": duration,
@@ -61,11 +85,22 @@ def pdf_info(path: Path):
     with path.open("rb") as source:
         if source.read(5) != b"%PDF-":
             raise ValueError("Expected PDF")
+        source.seek(max(0, path.stat().st_size - 1024))
+        if b"%%EOF" not in source.read():
+            raise ValueError("Incomplete PDF")
         source.seek(0)
-        reader = PdfReader(source)
+        reader = PdfReader(source, strict=True)
         if reader.is_encrypted or not 1 <= len(reader.pages) <= 1500:
             raise ValueError("Encrypted, empty or oversized PDF")
-        return {"mime": "application/pdf", "pageCount": len(reader.pages)}
+        for page in reader.pages:
+            if not page.mediabox.width or not page.mediabox.height:
+                raise ValueError("Invalid page dimensions")
+        return {
+            "mime": "application/pdf",
+            "pageCount": len(reader.pages),
+            "encrypted": False,
+            "documentTitle": str((reader.metadata or {}).get("/Title", "")),
+        }
 
 
 TYPES = [
@@ -119,7 +154,9 @@ def layout(xml: bytes):
                     "kind": kind,
                     "answerSpace": bool(re.search(r"_{3,}|\.{4,}", text)),
                     "trackReferences": re.findall(
-                        r"\b(?:track|recording|cd)\s*\d+(?:[.-]\d+)?", text, re.IGNORECASE
+                        r"\b(?:track|recording|cd)\s*\d+(?:[.-]\d+)?",
+                        text,
+                        re.IGNORECASE,
                     ),
                 }
             )

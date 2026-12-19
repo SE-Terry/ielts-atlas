@@ -30,3 +30,9 @@ G. Verified 34 Chromium views across desktop light and mobile dark, including th
 H. Editorial expectations and HTTP grading agree for 33 objective items. All 18 self-review submissions stayed ungraded. The six instructional tracks and separate reader recording are synthetic originals.
 
 I. Final isolated verification passed 123 JavaScript tests and 38 Python tests. One existing licensed descriptor fixture was unavailable. Both database migrations, immutable version rollback, reviewed staging rejection, browser audit, lint, typechecks and builds passed. The Speaking mock timing fix is isolated in 0227c5e. Read docs/phase6a-integration-handoff.md before reconciling the two branches. No merge, push, production migration or deployment.
+
+## Phase 6A.1 family library
+
+- A. Continued from ada201c on the existing isolated branch. Confirmed loopback ports, two workbook databases, closed signup and disabled inference. Main was dirty and left untouched.
+- B. Both article GETs returned 200. Each of five SharePoint HEAD chains returned 302 then 403. Checked seven public publisher sample PDFs and distinguished earlier Mindset editions. No grant for server storage established.
+- C. Added owner intake, private review drafts, bounded resumable transfers, ZIP safety and full local audio decoding. Empty owner directory and no authorized commercial transfer. All original media verified.

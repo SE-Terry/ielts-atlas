@@ -173,3 +173,135 @@ def test_failed_download_does_not_leave_bytes(tmp_path, sample, monkeypatch):
         tb.rebuild(tmp_path, online=True)
     assert not list((tmp_path / "objects").glob("*"))
     assert staged(tmp_path) == []
+
+
+def test_public_samples():
+    books = tb.catalog()
+    assert len(books) == 7
+    assert all(
+        b["preview"].startswith("https://assets.cambridge.org/")
+        and b["previewIsbn"] in b["preview"]
+        for b in books.values()
+    )
+
+
+def test_storage_without_extraction(tmp_path, sample, monkeypatch):
+    write(tmp_path, sample | {"storageOnly": True, "allowExtraction": False})
+    monkeypatch.setattr(tb.media, "pdf_pages", lambda *_: pytest.fail("unauthorized"))
+    tb.rebuild(tmp_path)
+    assert staged(tmp_path)[0]["scope"] == "LOCAL_ONLY"
+
+
+def test_resumed_remote(tmp_path, sample, monkeypatch):
+    from contextlib import contextmanager
+
+    import httpx
+
+    content = (tmp_path / "inbox/sample.pdf").read_bytes()
+    dest = tmp_path / "objects" / sample["sha256"]
+    dest.parent.mkdir()
+    dest.with_suffix(".part").write_bytes(content[:12])
+
+    @contextmanager
+    def mock(method, url, headers, **kwargs):
+        assert headers["Range"] == "bytes=12-"
+        yield httpx.Response(
+            206,
+            headers={"Content-Range": f"bytes 12-{len(content) - 1}/{len(content)}"},
+            content=content[12:],
+            request=httpx.Request(method, url),
+        )
+
+    monkeypatch.setattr(tb.httpx, "stream", mock)
+    write(
+        tmp_path,
+        sample
+        | {"source": "https://www.cambridge.org/demo.pdf", "allowDownload": True},
+    )
+    tb.acquire(tmp_path, online=True)
+    assert dest.read_bytes() == content
+    tb.acquire(tmp_path, online=False)
+
+
+def test_partial_acquisition(tmp_path, sample):
+    write(
+        tmp_path,
+        sample | {"id": "missing", "source": "other.pdf", "sha256": "1" * 64},
+        sample,
+    )
+    with pytest.raises(ValueError):
+        tb.acquire(tmp_path)
+    assert (tmp_path / "objects" / sample["sha256"]).is_file()
+    assert json.loads((tmp_path / "failures.json").read_text())[0]["id"] == "missing"
+
+
+def test_import_zip_pdf_and_bad_files(tmp_path, sample):
+    from zipfile import ZipFile
+
+    from ielts_kb.acquisition.textbook_import import scan
+
+    folder = tmp_path / "import" / "Mindset for IELTS Level 1"
+    folder.mkdir(parents=True)
+    pdf = folder / "Student's Book.pdf"
+    pdf.write_bytes((tmp_path / "inbox/sample.pdf").read_bytes())
+    (folder / "broken.pdf").write_text("<html>Error</html>")
+    (folder / "truncated.pdf").write_bytes(pdf.read_bytes()[:-50])
+    (folder / "invalid.mp3").write_bytes(b"html")
+    with wave.open(str(folder / "a.wav"), "wb") as f:
+        f.setparams((1, 2, 8000, 0, "NONE", ""))
+        f.writeframes(bytes(16000))
+    with ZipFile(folder / "pack.zip", "w") as z:
+        z.write(folder / "a.wav", "Unit A/clip.wav")
+    with ZipFile(folder / "unsafe.zip", "w") as z:
+        z.writestr("../outside.wav", b"bad")
+    rows = scan(tmp_path, tb.catalog())
+    assert scan(tmp_path, tb.catalog()) == rows
+    assert sum(bool(r["validated"]) for r in rows) == 4
+    assert sum(bool(r.get("duplicate")) for r in rows) == 1
+    assert not (tmp_path / "outside.wav").exists()
+    assert (tmp_path / "objects" / sample["sha256"]).samefile(pdf)
+    assert next(r for r in rows if r.get("pageCount"))["bookId"] == "mindset-1"
+    assert all(r["status"] != "FAMILY_LIBRARY" for r in rows)
+    assert not (tmp_path / "staging.json").exists()
+
+
+@pytest.mark.parametrize("ext", ["mp3", "m4a", "aac"])
+def test_volume_only_audio_and_native_formats(tmp_path, sample, ext):
+    import subprocess
+
+    f = tmp_path / "inbox" / ("clip." + ext)
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-nostdin",
+            "-loglevel",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=frequency=440:duration=1",
+            str(f),
+        ],
+        check=True,
+    )
+    entry = sample | {
+        "source": f.name,
+        "sha256": hashlib.sha256(f.read_bytes()).hexdigest(),
+        "category": "audio",
+        "volumeAudio": True,
+        "contentReviewed": True,
+        "allowDisplay": True,
+    }
+    write(tmp_path, entry)
+    tb.rebuild(tmp_path)
+    row = staged(tmp_path)[0]
+    assert row["scope"] == "FAMILY_LIBRARY" and not row.get("track")
+    assert (
+        row["mime"]
+        == {"mp3": "audio/mpeg", "m4a": "audio/mp4", "aac": "audio/aac"}[ext]
+    )
+    assert (
+        0.9
+        < json.loads((tmp_path / "extracted/demo.json").read_text())["duration"]
+        < 1.2
+    )

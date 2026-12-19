@@ -21,7 +21,9 @@
       "Marc Loewenthal"
     ],
     "authorScope": "series",
-    "reviewUrl": "https://onthiielts.com.vn/tron-bo-mindset-for-ielts/"
+    "reviewUrl": "https://onthiielts.com.vn/tron-bo-mindset-for-ielts/",
+    "preview": "https://assets.cambridge.org/97810092/80280/excerpt/9781009280280_excerpt.pdf",
+    "previewIsbn": "9781009280280"
   },
   {
     "id": "mindset-1",
@@ -46,7 +48,9 @@
     ],
     "authorScope": "series",
     "reviewUrl": "https://onthiielts.com.vn/tron-bo-mindset-for-ielts/",
-    "band": "5.5"
+    "band": "5.5",
+    "preview": "https://assets.cambridge.org/97813166/40050/excerpt/9781316640050_excerpt.pdf",
+    "previewIsbn": "9781316640050"
   },
   {
     "id": "mindset-2",
@@ -71,7 +75,9 @@
     ],
     "authorScope": "series",
     "reviewUrl": "https://onthiielts.com.vn/tron-bo-mindset-for-ielts/",
-    "band": "6.5"
+    "band": "6.5",
+    "preview": "https://assets.cambridge.org/97813166/40159/excerpt/9781316640159_excerpt.pdf",
+    "previewIsbn": "9781316640159"
   },
   {
     "id": "mindset-3",
@@ -96,7 +102,9 @@
     ],
     "authorScope": "series",
     "reviewUrl": "https://onthiielts.com.vn/tron-bo-mindset-for-ielts/",
-    "band": "7.5"
+    "band": "7.5",
+    "preview": "https://assets.cambridge.org/97813166/49268/excerpt/9781316649268_excerpt.pdf",
+    "previewIsbn": "9781316649268"
   },
   {
     "id": "complete-4",
@@ -114,7 +122,9 @@
     ],
     "authorScope": "volume",
     "reviewUrl": "https://onthiielts.com.vn/complete-ielts/",
-    "band": "4–5"
+    "band": "4–5",
+    "preview": "https://assets.cambridge.org/97805211/79560/excerpt/9780521179560_excerpt.pdf",
+    "previewIsbn": "9780521179560"
   },
   {
     "id": "complete-5",
@@ -132,7 +142,9 @@
     ],
     "authorScope": "volume",
     "reviewUrl": "https://onthiielts.com.vn/complete-ielts/",
-    "band": "5–6.5"
+    "band": "5–6.5",
+    "preview": "https://assets.cambridge.org/97805211/79485/excerpt/9780521179485_excerpt.pdf",
+    "previewIsbn": "9780521179485"
   },
   {
     "id": "complete-6",
@@ -150,6 +162,8 @@
     ],
     "authorScope": "volume",
     "reviewUrl": "https://onthiielts.com.vn/complete-ielts/",
-    "band": "6.5–7.5"
+    "band": "6.5–7.5",
+    "preview": "https://assets.cambridge.org/97811076/25082/excerpt/9781107625082_excerpt.pdf",
+    "previewIsbn": "9781107625082"
   }
 ]
