@@ -1,7 +1,7 @@
 "use client";
 import { useParams } from "next/navigation";
 import { api, fmt, useApi, useWrite } from "@/lib/api";
-import { Button, Card, ErrorBox, Loading, Notice, PageHeader, Status, Table, td, th } from "@/components/ui";
+import { Button, Card, ConfirmButton, ErrorBox, Loading, Notice, PageHeader, Status, Table, td, th } from "@/components/ui";
 
 type Detail = {
   id: string;
@@ -51,9 +51,9 @@ export default function JobPage() {
               </Button>
             ) : null}
             {!TERMINAL.includes(d.status) ? (
-              <Button variant="danger" busy={cancel.isPending} onClick={() => cancel.mutate(undefined)}>
-                Cancel
-              </Button>
+              <ConfirmButton label="Cancel" title="Cancel this assessment" confirm="Cancel assessment" busy={cancel.isPending} onConfirm={() => cancel.mutate(undefined)}>
+                Reviews still waiting will not run and the learner sees the assessment as cancelled. Finished reviews and their costs are kept. This cannot be undone.
+              </ConfirmButton>
             ) : null}
           </>
         }

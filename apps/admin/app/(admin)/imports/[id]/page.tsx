@@ -3,7 +3,7 @@ import { Upload } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useRef, useState } from "react";
 import { ApiError, api, fmt, useApi, useWrite } from "@/lib/api";
-import { Button, Card, Check, Dialog, ErrorBox, Loading, Notice, PageHeader, Pill, Select, Stat, Status, Table, cx, td, th } from "@/components/ui";
+import { Button, Card, Check, ConfirmButton, Dialog, ErrorBox, Loading, Notice, PageHeader, Pill, Select, Stat, Status, Table, cx, td, th } from "@/components/ui";
 
 type Item = { source: string; archive: string | null; name: string; sha256: string | null; bytes: number | null; category: string | null; kind: string | null; bookId: string | null; confidence: string | null; validated: boolean; status: string | null; duplicateOf: string | null; review: string | null; pages: number | null; duration: number | null; inLibrary: { book: string | null; published: boolean } | null };
 type Job = {
@@ -97,10 +97,14 @@ export default function ImportPage() {
         actions={
           <>
             {["uploading", "waiting", "validating", "reviewing", "storing", "failed"].includes(j.status) ? (
-              <Button variant="danger" busy={cancel.isPending} onClick={() => cancel.mutate(undefined)}>Cancel import</Button>
+              <ConfirmButton label="Cancel import" title="Cancel this import" confirm="Cancel import" busy={cancel.isPending} onConfirm={() => cancel.mutate(undefined)}>
+                Any running check stops and this import cannot continue. Uploaded copies stay in staging until you remove them; nothing already stored is affected.
+              </ConfirmButton>
             ) : null}
             {["completed", "partially_completed", "cancelled", "failed"].includes(j.status) && j.files.length ? (
-              <Button busy={cleanup.isPending} onClick={() => cleanup.mutate(undefined)}>Remove staged copies</Button>
+              <ConfirmButton label="Remove staged copies" title="Remove the staged copies" confirm="Remove copies" busy={cleanup.isPending} onConfirm={() => cleanup.mutate(undefined)}>
+                Deletes the uploaded copies of this import from staging. Files already stored in the library and your original files elsewhere are not touched. This cannot be undone.
+              </ConfirmButton>
             ) : null}
           </>
         }

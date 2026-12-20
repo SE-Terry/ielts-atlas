@@ -405,9 +405,16 @@ function MappingEditor({ d }: { d: Detail }) {
           </Field>
           <Notice>A recording from another textbook or edition is refused, so the Complete 6.5–7.5 mix-up cannot be repeated.</Notice>
           <ErrorBox error={save.error} />
-          <Button type="submit" variant="primary" busy={save.isPending} disabled={!page}>
-            Save mapping
-          </Button>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="submit" variant="primary" busy={save.isPending} disabled={!page}>
+              Save mapping
+            </Button>
+            {save.isSuccess ? (
+              <span role="status" className="text-sm text-correct">
+                Saved. {save.variables?.state === "verified" ? "Learners see this link now." : "Kept as a note; learners do not see it."}
+              </span>
+            ) : null}
+          </div>
         </form>
       </Card>
     </div>

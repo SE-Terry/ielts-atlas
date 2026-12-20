@@ -3,5 +3,6 @@
 @source "../app";
 @source "../components";
 
-/* Admin density: tables and forms are compact, never below 14px text or 36px targets. */
-.admin-table th { font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; }
+/* Admin density: compact tables and forms; body text stays at 14px and targets at 36px or more.
+   Column headers use the Passport label step (0.6875rem, uppercase). */
+.admin-table th { font-size: 0.6875rem; letter-spacing: 0.08em; text-transform: uppercase; }

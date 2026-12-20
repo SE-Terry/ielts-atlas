@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { type ComponentProps, type ReactNode, useEffect, useId, useRef } from "react";
+import { type ComponentProps, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { AlertTriangle, ChevronLeft, ChevronRight, Inbox, LoaderCircle, X } from "lucide-react";
 import type { ApiError } from "@/lib/api";
 
@@ -271,5 +271,39 @@ export function OneTimeSecret({ value }: { value: string }) {
       </div>
       <p className="mt-2 text-ink-muted">Give it to the learner in person. It is not stored anywhere you can see it again.</p>
     </div>
+  );
+}
+
+/** A danger button that asks first, naming exactly what happens, for actions that cannot be undone. */
+export function ConfirmButton({ label, title, children, confirm, onConfirm, busy }: { label: string; title: string; children: ReactNode; confirm: string; onConfirm: () => void; busy?: boolean }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button variant="danger" onClick={() => setOpen(true)}>
+        {label}
+      </Button>
+      <Dialog
+        open={open}
+        onClose={() => setOpen(false)}
+        title={title}
+        footer={
+          <>
+            <Button onClick={() => setOpen(false)}>Keep it</Button>
+            <Button
+              variant="danger"
+              busy={busy}
+              onClick={() => {
+                onConfirm();
+                setOpen(false);
+              }}
+            >
+              {confirm}
+            </Button>
+          </>
+        }
+      >
+        <div className="text-sm">{children}</div>
+      </Dialog>
+    </>
   );
 }
