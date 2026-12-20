@@ -1,0 +1,130 @@
+"use client";
+import Link from "next/link";
+import { fmt, useApi } from "@/lib/api";
+import { Card, ErrorBox, Loading, PageHeader, Pill, Stat } from "@/components/ui";
+
+type Overview = {
+  users: { learners: number; owners: number; active: number; disabled: number; archived: number; active_week: number };
+  recent: { name: string; last: string }[];
+  library: { books: number; pdfs: number; pdfs_published: number; recordings: number; recordings_published: number; audio_seconds: number; unpublished: number; pages: number };
+  bank: { version: string; writing: number; speaking: number; reading: number; listening: number; vocabulary: number; pending_edits: number };
+  curriculum: { courses: number; published_versions: number; units: number };
+  mappings: { verified: number; probable: number; ambiguous: number; unresolved: number };
+  imports: { reviewing: number; running: number; failed: number };
+  ai: { queued: number; processing: number; completed_week: number; partial_week: number; failed_week: number; retries_week: number; median_seconds: number | null };
+};
+type Health = { checked: string; services: { id: string; label: string; ok: boolean; detail: string }[] };
+
+export default function OverviewPage() {
+  const o = useApi<Overview>(["overview"], "/overview");
+  const h = useApi<Health>(["health"], "/system/health");
+  if (o.isPending) return <Loading />;
+  if (o.isError) return <ErrorBox error={o.error} retry={() => o.refetch()} />;
+  const d = o.data;
+  const attention = [
+    d.users.disabled ? { text: `${d.users.disabled} disabled account(s)`, href: "/users?status=disabled" } : null,
+    d.bank.pending_edits ? { text: `${d.bank.pending_edits} question bank edit(s) not yet published`, href: "/questions/revision" } : null,
+    d.imports.reviewing ? { text: `${d.imports.reviewing} import(s) waiting for your review`, href: "/imports" } : null,
+    d.imports.failed ? { text: `${d.imports.failed} import(s) failed`, href: "/imports" } : null,
+    d.ai.failed_week ? { text: `${d.ai.failed_week} AI assessment(s) failed this week`, href: "/ai?status=failed" } : null,
+    d.ai.partial_week ? { text: `${d.ai.partial_week} AI assessment(s) finished partially this week`, href: "/ai?status=partially_completed" } : null,
+    d.mappings.ambiguous + d.mappings.unresolved ? { text: `${d.mappings.ambiguous + d.mappings.unresolved} page-to-audio mapping(s) not settled`, href: "/textbooks" } : null,
+    ...(h.data?.services.filter((s) => !s.ok).map((s) => ({ text: `${s.label}: ${s.detail}`, href: "/system" })) ?? []),
+  ].filter((x): x is { text: string; href: string } => !!x);
+  return (
+    <>
+      <PageHeader title="Overview" lede="Current figures from the database. Nothing here calls a model." />
+      <Card title="Needs attention" className="mb-5">
+        {attention.length ? (
+          <ul className="flex flex-col gap-1.5">
+            {attention.map((a) => (
+              <li key={a.text}>
+                <Link href={a.href} className="text-sm text-primary-ink underline-offset-2 hover:underline">
+                  {a.text}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-ink-muted">{h.isPending ? "Checking services…" : "Nothing needs attention right now."}</p>
+        )}
+      </Card>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Card title="Accounts" actions={<Link className="text-sm text-primary-ink hover:underline" href="/users">Manage</Link>}>
+          <div className="grid grid-cols-2 gap-1 sm:grid-cols-4">
+            <Stat label="Learners" value={d.users.learners} href="/users?role=learner" />
+            <Stat label="Owners" value={d.users.owners} href="/users?role=owner" />
+            <Stat label="Active" value={d.users.active} />
+            <Stat label="Studied this week" value={d.users.active_week} />
+          </div>
+          {d.recent.length ? (
+            <ul className="mt-3 divide-y divide-rule border-t border-rule text-sm">
+              {d.recent.map((r) => (
+                <li key={r.name} className="flex justify-between py-1.5">
+                  <span>{r.name}</span>
+                  <span className="text-ink-muted">{fmt.ago(r.last)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-3 text-sm text-ink-muted">No practice recorded yet.</p>
+          )}
+        </Card>
+        <Card title="AI assessments" actions={<Link className="text-sm text-primary-ink hover:underline" href="/ai">Open queue</Link>}>
+          <div className="grid grid-cols-2 gap-1 sm:grid-cols-4">
+            <Stat label="Queued" value={d.ai.queued} href="/ai?status=queued" />
+            <Stat label="Processing" value={d.ai.processing} href="/ai?open=true" />
+            <Stat label="Completed (7 days)" value={d.ai.completed_week} />
+            <Stat label="Failed (7 days)" value={d.ai.failed_week} href="/ai?status=failed" />
+          </div>
+          <p className="mt-2 px-2 text-xs text-ink-muted">
+            {d.ai.retries_week} retr{d.ai.retries_week === 1 ? "y" : "ies"} this week · median time to result {d.ai.median_seconds === null ? "not available yet" : fmt.duration(d.ai.median_seconds)}
+          </p>
+        </Card>
+        <Card title="Textbook library" actions={<Link className="text-sm text-primary-ink hover:underline" href="/textbooks">Manage</Link>}>
+          <div className="grid grid-cols-2 gap-1 sm:grid-cols-4">
+            <Stat label="Volumes" value={d.library.books} />
+            <Stat label="PDFs published" value={`${d.library.pdfs_published} / ${d.library.pdfs}`} sub={`${fmt.n(d.library.pages)} approved pages`} />
+            <Stat label="Recordings published" value={`${d.library.recordings_published} / ${d.library.recordings}`} sub={fmt.duration(d.library.audio_seconds)} />
+            <Stat label="Unpublished files" value={d.library.unpublished} />
+          </div>
+          <p className="mt-2 px-2 text-xs text-ink-muted">
+            Audio mappings: {d.mappings.verified} verified · {d.mappings.probable} probable · {d.mappings.ambiguous} ambiguous · {d.mappings.unresolved} unresolved
+          </p>
+        </Card>
+        <Card title="Question bank and courses" actions={<Link className="text-sm text-primary-ink hover:underline" href="/questions/writing">Manage</Link>}>
+          <div className="grid grid-cols-3 gap-1 sm:grid-cols-6">
+            <Stat label="Writing" value={fmt.n(d.bank.writing)} href="/questions/writing" />
+            <Stat label="Speaking" value={fmt.n(d.bank.speaking)} href="/questions/speaking" />
+            <Stat label="Reading" value={d.bank.reading} href="/questions/reading" />
+            <Stat label="Listening" value={d.bank.listening} href="/questions/listening" />
+            <Stat label="Vocabulary" value={fmt.n(d.bank.vocabulary)} href="/questions/vocabulary" />
+            <Stat label="Courses" value={d.curriculum.courses} href="/courses" />
+          </div>
+          <p className="mt-2 flex flex-wrap items-center gap-2 px-2 text-xs text-ink-muted">
+            Catalogue version <code className="font-mono">{d.bank.version.slice(0, 20)}</code>
+            {d.bank.pending_edits ? <Pill tone="warn">{d.bank.pending_edits} unpublished edits</Pill> : null}
+          </p>
+        </Card>
+      </div>
+      <Card title="Services" className="mt-5" actions={<Link className="text-sm text-primary-ink hover:underline" href="/system">Details</Link>}>
+        {h.isPending ? (
+          <Loading label="Checking services" />
+        ) : h.isError ? (
+          <ErrorBox error={h.error} />
+        ) : (
+          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {h.data.services.map((s) => (
+              <li key={s.id} className="flex items-center justify-between gap-2 rounded-lg border border-rule px-3 py-2 text-sm">
+                <span className="truncate">{s.label}</span>
+                <Pill tone={s.ok ? "good" : "bad"} dot>
+                  {s.ok ? "OK" : "Problem"}
+                </Pill>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+    </>
+  );
+}

@@ -5,7 +5,7 @@ import { useEmbeddings } from "../../../packages/ai/retrieval";
 import { RUBRIC_VERSION } from "../../../packages/ai/assessment/rubric";
 import { WRITING_PROMPT_VERSION } from "../../../packages/ai/assessment/writing";
 import { SPEAKING_PROMPT_VERSION } from "../../../packages/ai/assessment/speaking";
-import { cancelJob, TERMINAL_JOB } from "../../../packages/ai/queue";
+import { cancelJob, retryUnfinished, TERMINAL_JOB } from "../../../packages/ai/queue";
 import * as c from "../../../packages/contracts";
 import { db, rows, sql } from "../../../packages/database";
 import { limit, one, Problem, route } from "./routes";
@@ -220,15 +220,11 @@ route("GET", "assessments/:id/reviews", c.sessionId, c.empty, c.assessmentReview
 });
 
 route("POST", "assessments/:id/retry", c.sessionId, c.empty, c.assessmentSummary, async ({ owner, p }) => {
-  const job = await one<{ status: string }>(sql`select status from assessment_jobs where id = ${p.id} and owner = ${owner}`);
-  if (!["failed", "partially_completed"].includes(job.status)) throw new Problem(409, "Only a failed or partial assessment can be retried");
+  await one(sql`select id from assessment_jobs where id = ${p.id} and owner = ${owner}`);
   // Re-run only the unfinished pieces; completed provider reviews are kept, never repeated.
-  const reset = await rows(sql`update assessment_runs set status = 'pending', run_after = now(), error = null, finished = null
-    where job_id = ${p.id} and status in ('failed','skipped') returning role`);
-  if (!reset.length) throw new Problem(409, "Nothing in this assessment can be retried");
-  await rows(sql`delete from assessment_runs where job_id = ${p.id} and role = 'consolidate'`);
-  await rows(sql`update assessment_jobs set status = 'evaluating', updated = now(), finished = null, error = null where id = ${p.id}`);
-  await rows(sql`insert into assessment_events(job_id, stage, status, detail) values(${p.id}, 'retry', 'started', 'Retrying the unfinished reviews')`);
+  const outcome = await db.transaction((tx) => retryUnfinished(p.id, undefined, tx));
+  if (outcome === "not_retryable") throw new Problem(409, "Only a failed or partial assessment can be retried");
+  if (outcome === "nothing") throw new Problem(409, "Nothing in this assessment can be retried");
   return one(sql`${summary} where j.id = ${p.id}`);
 });
 

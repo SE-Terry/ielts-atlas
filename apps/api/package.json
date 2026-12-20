@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild src/main.ts --bundle --platform=node --format=esm --packages=external --target=node24 --outfile=dist/main.js",
+    "build": "esbuild src/main.ts --bundle --platform=node --format=esm --packages=external --target=node24 --outfile=dist/main.js && esbuild src/admin/main.ts --bundle --platform=node --format=esm --packages=external --target=node24 --outfile=dist/admin.js",
     "dev": "cd ../.. && node --env-file=.env --import tsx apps/api/src/main.ts"
   }
 }

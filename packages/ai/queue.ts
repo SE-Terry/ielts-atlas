@@ -192,3 +192,20 @@ export async function cancelJob(jobId: string, c: Connection = db) {
   await rows(sql`update assessment_jobs set status = 'cancelled', updated = now(), finished = now() where id = ${jobId}`, c);
   await event(jobId, "ready", "cancelled", "Assessment cancelled", c);
 }
+
+/**
+ * Retry the unfinished pieces of a failed or partial job. Completed provider reviews are kept and
+ * never repeated, so a paid review is not bought twice. Shared by the learner and admin APIs.
+ * Returns false when the job is not retryable or nothing can be retried.
+ */
+export async function retryUnfinished(jobId: string, detail = "Retrying the unfinished reviews", c: Connection = db) {
+  const [job] = await rows<{ status: string }>(sql`select status from assessment_jobs where id = ${jobId} for update`, c);
+  if (!job || !["failed", "partially_completed"].includes(job.status)) return "not_retryable" as const;
+  const reset = await rows(sql`update assessment_runs set status = 'pending', run_after = now(), error = null, finished = null
+    where job_id = ${jobId} and status in ('failed','skipped') returning role`, c);
+  if (!reset.length) return "nothing" as const;
+  await rows(sql`delete from assessment_runs where job_id = ${jobId} and role = 'consolidate'`, c);
+  await rows(sql`update assessment_jobs set status = 'evaluating', updated = now(), finished = null, error = null where id = ${jobId}`, c);
+  await rows(sql`insert into assessment_events(job_id, stage, status, detail) values(${jobId}, 'retry', 'started', ${detail})`, c);
+  return "retried" as const;
+}

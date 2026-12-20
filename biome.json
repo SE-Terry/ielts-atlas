@@ -14,7 +14,9 @@
       "!!**/dist",
       "!!**/.next",
       "!apps/web/app/**/*.css",
-      "!apps/web/app/icon.svg"
+      "!apps/web/app/icon.svg",
+      "!apps/admin/app/**/*.css",
+      "!apps/admin/app/icon.svg"
     ]
   }
 }

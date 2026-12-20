@@ -1,0 +1,20 @@
+# IELTS Atlas private admin web (Phase 6D). Binds 127.0.0.1:3200 only; Tailscale Serve publishes it
+# to the tailnet on :9443 (never Funnel). PROPOSAL: not installed; see docs/phase6d-tailnet-deployment.md.
+[Unit]
+Description=IELTS Atlas admin web (private)
+After=atlas-admin-api.service
+Wants=atlas-admin-api.service
+
+[Service]
+Type=simple
+WorkingDirectory=%h/Project/ielts-atlas/apps/admin
+Environment=NODE_ENV=production
+Environment=ADMIN_API_INTERNAL_URL=http://127.0.0.1:3201
+ExecStart=/usr/bin/node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3200
+Restart=on-failure
+RestartSec=3
+MemoryMax=512M
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target
