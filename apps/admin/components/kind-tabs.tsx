@@ -22,4 +22,3 @@ export function KindTabs({ active }: { active: string }) {
     </nav>
   );
 }
-
