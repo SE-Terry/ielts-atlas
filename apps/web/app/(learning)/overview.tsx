@@ -82,7 +82,7 @@ export function Overview() {
     <>
       <section aria-labelledby="passport-name" className="cover relative overflow-hidden">
         <div className="mx-auto w-full max-w-[90rem] px-3 pt-5 pb-8 sm:px-6 lg:px-10 lg:pt-9 lg:pb-12">
-          <div className="grid grid-cols-[minmax(0,1fr)] overflow-hidden rounded-[1.375rem] shadow-3 ring-1 ring-white/[0.07] lg:grid-cols-2">
+          <div className="rise grid grid-cols-[minmax(0,1fr)] overflow-hidden rounded-[1.375rem] shadow-3 ring-1 ring-white/[0.07] lg:grid-cols-2">
             <DataPage
               name={me.data?.name}
               preferences={me.data?.preferences}
@@ -167,12 +167,10 @@ function DataPage({
     <div className="relative flex min-h-[19rem] flex-col bg-[linear-gradient(160deg,#13261f,#0d1b16)] p-6 sm:p-8 lg:p-10">
       <div aria-hidden className="absolute inset-0 bg-[repeating-radial-gradient(circle_at_20%_120%,rgb(47_207_156/0.08)_0_1px,transparent_1px_9px)]" />
       <div className="relative flex flex-1 flex-col">
-        <p className="text-[0.6875rem] font-bold tracking-[0.14em] text-on-cover-muted uppercase">
-          Learner{p?.module ? ` · ${p.module} module` : ""}
-        </p>
-        <h1 id="passport-name" className="mt-2 text-[2rem] leading-[1.1] font-extrabold tracking-[-0.03em] text-on-cover sm:text-[2.5rem] lg:text-[2.75rem]">
+        <h1 id="passport-name" className="text-[2rem] leading-[1.1] font-extrabold tracking-[-0.03em] text-on-cover sm:text-[2.5rem] lg:text-[2.75rem]">
           {name ?? <span className="inline-block h-10 w-64 max-w-full animate-pulse rounded-md bg-white/10" />}
         </h1>
+        {p?.module ? <p className="mt-1.5 text-sm text-on-cover-muted">{p.module} module</p> : null}
         {loading ? (
           <Skeleton className="mt-7 h-28 bg-white/10" />
         ) : (
@@ -191,8 +189,10 @@ function DataPage({
               )}
             </Field>
             <Field label="This week" href="/history">
-              {week.length} {week.length === 1 ? "session" : "sessions"}
-              {weekSkills.length ? <Sub>{weekSkills.join(", ")}</Sub> : null}
+              <span className="whitespace-nowrap">
+                {week.length} {week.length === 1 ? "session" : "sessions"}
+              </span>
+              {weekSkills.length ? <span className="mt-0.5 block text-[0.8125rem] font-medium text-on-cover-muted">{weekSkills.join(", ")}</span> : null}
             </Field>
             <Field label="Words due" href={due ? "/vocabulary/review" : "/vocabulary"}>
               {due}
@@ -225,8 +225,8 @@ function EntryPage(props: {
     <div className="relative flex min-h-[19rem] flex-col border-t border-dashed border-white/15 bg-[linear-gradient(200deg,#15281f,#0e1c17)] p-6 sm:p-8 lg:border-t-0 lg:border-l lg:p-10">
       <div aria-hidden className="absolute inset-0 bg-[repeating-radial-gradient(circle_at_90%_-20%,rgb(129_140_248/0.07)_0_1px,transparent_1px_9px)]" />
       <div className="relative flex flex-1 flex-col">
-        <h2 className="text-[0.6875rem] font-bold tracking-[0.14em] text-on-cover-muted uppercase">Next entry</h2>
-        <div className="mt-4 flex-1">
+        <h2 className="sr-only">Next entry</h2>
+        <div className="flex-1">
           {props.loading ? (
             <Skeleton className="h-44 bg-white/10" />
           ) : props.failed ? (
@@ -310,7 +310,7 @@ function ResumeVisa({ session, more }: { session: Practice; more: number }) {
   return (
     <Visa
       ink={skill}
-      kicker={`${title.data?.detail ?? skillName[skill]} · in progress`}
+      kicker={`${skillName[skill]} · in progress`}
       title={title.data ? title.data.title : <Skeleton className="h-6 w-72 max-w-full bg-white/10" />}
       detail={`Started ${shortDate(session.started)}${session.seconds ? " · test conditions" : ""}${more > 0 ? ` · ${more} more in progress` : ""}`}
       href={`/practice/${session.id}`}
@@ -346,9 +346,10 @@ function Visa({
   const v = visaInk[ink];
   return (
     <div className={cx("rounded-2xl bg-gradient-to-br p-5 ring-1 ring-inset sm:p-6", v.box)}>
-      <p className={cx("text-xs font-bold tracking-[0.08em] uppercase", v.kicker)}>{kicker}</p>
-      <div className="mt-2 line-clamp-3 text-xl leading-snug font-bold text-on-cover sm:text-[1.375rem]">{title}</div>
-      <p className="mt-2 text-sm text-on-cover-muted">{detail}</p>
+      <div className="line-clamp-3 text-xl leading-snug font-bold text-on-cover sm:text-[1.375rem]">{title}</div>
+      <p className="mt-2 text-sm text-on-cover-muted">
+        <span className={cx("font-bold", v.kicker)}>{kicker}</span> · {detail}
+      </p>
       <Link
         href={href}
         className="mt-5 inline-flex min-h-12 items-center gap-2 rounded-xl bg-foil px-5 font-extrabold text-cover shadow-[0_0_28px_rgb(47_207_156/0.4)] transition-[background-color,box-shadow] duration-200 hover:bg-[#4fe0b2] hover:shadow-[0_0_36px_rgb(47_207_156/0.55)]"
@@ -388,12 +389,12 @@ function Stamps({ sessions, progress, due, cards }: { sessions: Practice[]; prog
         <p className="text-sm text-ink-muted">A skill is stamped once you complete practice in it.</p>
       </div>
       <ul className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
-        {list.map((s) => (
-          <li key={s.key}>
+        {list.map((s, i) => (
+          <li key={s.key} className="rise" style={{ "--i": i + 2 } as React.CSSProperties}>
             <StampCard s={s} />
           </li>
         ))}
-        <li className="col-span-2 lg:col-span-1">
+        <li className="rise col-span-2 lg:col-span-1" style={{ "--i": 6 } as React.CSSProperties}>
           <StampCard
             vocabulary
             s={{
@@ -418,13 +419,13 @@ function StampCard({ s, vocabulary }: { s: StampData; vocabulary?: boolean }) {
   return (
     <Link
       href={s.href}
-      className="group relative flex h-full min-h-[11.5rem] flex-col rounded-2xl border border-rule bg-surface p-4 shadow-1 transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-rule-strong hover:shadow-2 sm:p-5"
+      className="group relative flex h-full min-h-[11.5rem] flex-col rounded-2xl border border-dashed border-rule-strong/50 bg-paper/60 p-4 transition-[transform,border-color,background-color] duration-200 hover:-translate-y-0.5 hover:border-solid hover:border-rule-strong hover:bg-surface sm:p-5"
     >
       <span
         aria-hidden
         className={cx(
-          "grid size-16 place-items-center rounded-xl border-[2.5px] text-center text-[0.6875rem] leading-tight font-extrabold tracking-[0.08em] transition-transform duration-300",
-          stamped ? cx(inkClass[s.ink], "-rotate-[8deg] bg-transparent group-hover:-rotate-[4deg]") : "border-dashed border-rule-strong text-ink-faint",
+          "grid size-[4.5rem] place-items-center rounded-full border-4 text-center text-[0.6875rem] leading-tight font-extrabold tracking-[0.08em] transition-transform duration-300",
+          stamped ? cx(inkClass[s.ink], "border-double -rotate-[10deg] bg-transparent group-hover:-rotate-[5deg]") : "border-2 border-dashed border-rule-strong text-ink-faint",
         )}
       >
         <span>

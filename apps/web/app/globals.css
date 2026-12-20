@@ -301,6 +301,39 @@
   }
 }
 
+/* Motion. Short, purposeful, and off under reduced motion (rule below).
+   --dur-1 hover and press, --dur-2 small reveals, --dur-3 page entrance. */
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-1: 150ms;
+  --dur-2: 220ms;
+  --dur-3: 420ms;
+}
+@keyframes atlas-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes atlas-stamp {
+  0% {
+    opacity: 0;
+    transform: scale(1.25) rotate(-14deg);
+  }
+  60% {
+    opacity: 1;
+  }
+}
+.rise {
+  animation: atlas-rise var(--dur-3) var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+.stamp-in {
+  animation: atlas-stamp var(--dur-3) var(--ease-out) both;
+  animation-delay: calc(120ms + var(--i, 0) * 70ms);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

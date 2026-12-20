@@ -26,9 +26,9 @@ env DATABASE_URL="$DB" "${AI_ENV[@]}" AI_JOB_LEASE_SECONDS=30 LOCAL_AI_CONTEXT_T
   node --env-file=.env --import tsx apps/worker/src/main.ts &
 cd apps/web
 if [ -n "${PREVIEW_BUILD:-}" ]; then
-  API_INTERNAL_URL="http://127.0.0.1:$API_PORT" ATLAS_PUBLIC_URL="" ATLAS_EDGE_SECRET="" node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port "$WEB_PORT" &
+  API_INTERNAL_URL="http://127.0.0.1:$API_PORT" ATLAS_PUBLIC_URL="" ATLAS_EDGE_SECRET="" ATLAS_DESIGN_PREVIEW=1 node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port "$WEB_PORT" &
 else
-  API_INTERNAL_URL="http://127.0.0.1:$API_PORT" ATLAS_PUBLIC_URL="" ATLAS_EDGE_SECRET="" node node_modules/next/dist/bin/next dev --hostname 127.0.0.1 --port "$WEB_PORT" &
+  API_INTERNAL_URL="http://127.0.0.1:$API_PORT" ATLAS_PUBLIC_URL="" ATLAS_EDGE_SECRET="" ATLAS_DESIGN_PREVIEW=1 node node_modules/next/dist/bin/next dev --hostname 127.0.0.1 --port "$WEB_PORT" &
 fi
 echo "Preview: $WEB (synthetic learner credentials in $STACK's folder, credentials.json)"
 wait

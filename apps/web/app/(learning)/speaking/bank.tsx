@@ -83,7 +83,7 @@ export function SpeakingBank() {
         <Empty title="No speaking prompts match">Try another word or a different part.</Empty>
       ) : (
         <div className={list.isPlaceholderData ? "opacity-60 transition-opacity" : undefined}>
-          <ul className="divide-y divide-rule border-y border-rule">
+          <ul className="divide-y divide-rule rounded-2xl border border-rule bg-surface px-4 shadow-1 sm:px-5">
             {list.data.map((p) => (
               <Row key={p.id} prompt={p} saved={saved.has(p.id)} />
             ))}

@@ -35,7 +35,7 @@ export function AssessmentList() {
           Submit a Writing practice, then choose “Get AI feedback” on its review page.
         </Empty>
       ) : (
-        <ul className="divide-y divide-rule border-y border-rule">
+        <ul className="divide-y divide-rule rounded-2xl border border-rule bg-surface px-4 shadow-1 sm:px-5">
           {list.data.map((a) => {
             const s = STATUS[a.status] ?? { label: a.status, tone: "plain" as const };
             return (

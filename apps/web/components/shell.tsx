@@ -89,11 +89,11 @@ export function Shell({ name, children }: { name: string; children: React.ReactN
         Skip to content
       </a>
 
-      <header className="cover sticky top-0 z-30 border-b border-cover-line">
+      <header className="cover @container sticky top-0 z-30 border-b border-cover-line">
         <div className="mx-auto flex h-14 max-w-[90rem] items-center gap-2 px-2 sm:px-4 lg:h-16 lg:gap-3 lg:px-6 xl:px-10">
           <Logo />
           {/* Desktop: Study links, then the Resources and You menus */}
-          <nav aria-label="Main" className="hidden min-w-0 flex-1 items-center gap-1 lg:flex">
+          <nav aria-label="Main" className="hidden min-w-0 flex-1 items-center gap-1 @min-[66rem]:flex">
             <ul className="flex items-center gap-0.5">
               {[home, ...study].map((item) => (
                 <li key={item.href}>
@@ -107,7 +107,7 @@ export function Shell({ name, children }: { name: string; children: React.ReactN
           </nav>
           <div className="ml-auto flex items-center gap-1">
             <NotificationBell />
-            <span className="hidden lg:block">
+            <span className="hidden @min-[66rem]:block">
               <AccountMenu name={name} />
             </span>
             <button
@@ -116,7 +116,7 @@ export function Shell({ name, children }: { name: string; children: React.ReactN
               onClick={() => setOpen(true)}
               aria-label="Open menu"
               aria-haspopup="dialog"
-              className="inline-flex size-11 items-center justify-center rounded-full text-on-cover hover:bg-white/10 lg:hidden"
+              className="inline-flex size-11 items-center justify-center rounded-full text-on-cover hover:bg-white/10 @min-[66rem]:hidden"
             >
               <Menu aria-hidden className="size-6" />
             </button>
@@ -132,7 +132,7 @@ export function Shell({ name, children }: { name: string; children: React.ReactN
           menuButton.current?.focus();
         }}
         aria-label="Menu"
-        className="cover m-0 ml-auto h-dvh max-h-none w-[min(21rem,90vw)] max-w-none p-0 backdrop:bg-black/50 lg:hidden"
+        className="cover m-0 ml-auto h-dvh max-h-none w-[min(21rem,90vw)] max-w-none p-0 backdrop:bg-black/50"
       >
         <div className="flex h-full flex-col">
           <div className="flex h-14 items-center justify-between px-2">
@@ -216,7 +216,7 @@ function Logo() {
       <span aria-hidden className="relative size-6 rounded-full border-2 border-foil shadow-[0_0_16px_rgb(47_207_156/0.55)]">
         <span className="absolute inset-[4px] rounded-full border border-foil/60" />
       </span>
-      <span className="text-[1.0625rem] font-extrabold tracking-tight text-on-cover lg:max-xl:sr-only">IELTS Atlas</span>
+      <span className="text-[1.0625rem] font-extrabold tracking-tight text-on-cover @min-[66rem]:@max-[80rem]:sr-only">IELTS Atlas</span>
     </Link>
   );
 }

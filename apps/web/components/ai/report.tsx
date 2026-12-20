@@ -148,7 +148,6 @@ function BandScale({ band, marks, label }: { band: number | null; marks?: { name
 function BandHeader({ band, average, task, note, label = "Estimated task band" }: { band: number; average: number; task: Report["task"]; note: string; label?: string }) {
   return (
     <div className="relative overflow-hidden rounded-2xl border border-ai-ink/25 bg-ai-tint/60 p-5 sm:p-6">
-      <div aria-hidden className="pointer-events-none absolute -top-10 -right-10 size-44 rounded-full border-[3px] border-double border-ai-ink/20" />
       <div className="relative flex flex-wrap items-center gap-x-8 gap-y-4">
         <div className="grid size-28 shrink-0 place-items-center rounded-full border-[3px] border-double border-ai-ink/60 bg-surface-raised text-center shadow-1">
           <span>
@@ -345,7 +344,7 @@ function Annotated({ response, annotations }: { response: string; annotations: A
       {shown.length ? (
         <ol id="annotation-list" aria-label="Notes in the margin" className="space-y-3 xl:max-h-[80dvh] xl:overflow-y-auto xl:pr-1">
           {shown.map((a, i) => (
-            <li key={`${a.start}-${a.quote}`} className={cx("rounded-xl border border-rule border-l-4 bg-surface px-4 py-3 text-sm", a.severity === "major" ? "border-l-wrong" : "border-l-writing")}>
+            <li key={`${a.start}-${a.quote}`} className={cx("rounded-xl border px-4 py-3 text-sm", a.severity === "major" ? "border-wrong/45 bg-wrong-tint/50" : "border-writing-ink/35 bg-writing-tint/50")}>
               <p className="font-bold">
                 <span className="tabular-nums text-writing-ink">{i + 1}.</span> {CATEGORY_LABEL[a.category] ?? a.category}
                 {a.severity === "major" ? <span className="ml-2 text-wrong">major</span> : null}
@@ -468,7 +467,6 @@ const SCOPE: Record<string, string> = { single_answer: "a single answer", part_p
 function SpeakingBand({ band, scope, note, label = "Estimated practice band" }: { band: number | null; scope: string; note: string; label?: string }) {
   return (
     <div className="relative overflow-hidden rounded-2xl border border-ai-ink/25 bg-ai-tint/60 p-5 sm:p-6">
-      <div aria-hidden className="pointer-events-none absolute -top-10 -right-10 size-44 rounded-full border-[3px] border-double border-ai-ink/20" />
       <div className="relative flex flex-wrap items-center gap-x-8 gap-y-4">
         <div className="grid size-28 shrink-0 place-items-center rounded-full border-[3px] border-double border-ai-ink/60 bg-surface-raised text-center shadow-1">
           <span>
@@ -701,7 +699,7 @@ function SpeakingProviderReview({ review, provider }: { review: SpeakingProvider
  */
 function AIDisclosure({ skill }: { skill: string }) {
   return (
-    <aside aria-label="About AI estimates" className="max-w-prose space-y-1.5 rounded-xl border border-ai-ink/25 border-l-4 border-l-ai-ink bg-ai-tint/50 py-3 pr-4 pl-4 text-sm text-ink">
+    <aside aria-label="About AI estimates" className="max-w-prose space-y-1.5 rounded-xl border border-ai-ink/40 bg-ai-tint/60 px-4 py-3 text-sm text-ink">
       <p className="font-bold">This assessment is an AI-generated learning estimate, not an official IELTS examiner score.</p>
       <p className="text-ink-muted">
         {skill === "speaking"

@@ -58,7 +58,7 @@ export function Saved() {
           Use the Save button on any question, passage, resource or word to keep it here.
         </Empty>
       ) : (
-        <ul className="divide-y divide-rule border-y border-rule">
+        <ul className="divide-y divide-rule rounded-2xl border border-rule bg-surface px-4 shadow-1 sm:px-5">
           {list.map((b) => (
             <SavedRow key={b.id} bookmark={b} />
           ))}

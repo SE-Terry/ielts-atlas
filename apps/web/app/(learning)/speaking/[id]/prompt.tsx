@@ -62,7 +62,7 @@ export function SpeakingPrompt({ id }: { id: string }) {
           <SectionTitle id="qs" aside={`${p.questions.length} questions`}>
             Questions
           </SectionTitle>
-          <ol className="divide-y divide-rule border-y border-rule">
+          <ol className="divide-y divide-rule rounded-2xl border border-rule bg-surface px-4 shadow-1 sm:px-5">
             {p.questions.map((question, index) => (
               <li key={question} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
                 <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-speaking-ink/50 text-speaking-ink text-sm font-bold tabular-nums dark:border-rule-strong">

@@ -9,6 +9,8 @@ export default function LoginPage() {
     <main className="grid min-h-dvh lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
       <section className="flex flex-col justify-between cover px-6 py-8 text-on-cover sm:px-10 lg:py-12">
         <p className=" text-xl font-extrabold tracking-tight">IELTS Atlas</p>
+        {/* biome-ignore lint/performance/noImgElement: static decorative WebP, sized, no optimisation needed */}
+        <img src="/illustrations/passport-desk.webp" alt="" width={640} height={480} decoding="async" className="mx-auto my-6 hidden w-full max-w-md lg:block" />
         <div className="my-10 max-w-md lg:my-0">
           <p className="font-serif text-2xl leading-snug sm:text-3xl">
             A private study workspace for Writing, Speaking, Reading, Listening and vocabulary.

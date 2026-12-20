@@ -127,7 +127,7 @@ export function Skeleton({ className }: { className?: string }) {
 
 export function RowsSkeleton({ rows = 6, label = "Loading" }: { rows?: number; label?: string }) {
   return (
-    <div role="status" aria-label={label} className="divide-y divide-rule border-y border-rule">
+    <div role="status" aria-label={label} className="divide-y divide-rule rounded-2xl border border-rule bg-surface px-4 shadow-1 sm:px-5">
       {Array.from({ length: rows }, (_, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: static placeholders
         <div key={i} className="flex items-center gap-4 py-4">
@@ -147,16 +147,24 @@ export function Empty({
   children,
   action,
   icon = "search",
+  illustration,
 }: {
   title: string;
   children?: ReactNode;
   action?: ReactNode;
   icon?: "search" | "info";
+  /** A decorative file from /illustrations (see design/illustrations/PROVENANCE.md). */
+  illustration?: "passport-desk" | "book-stack";
 }) {
   const Icon = icon === "search" ? SearchX : Info;
   return (
     <div className="flex flex-col items-start gap-3 rounded-2xl border border-dashed border-rule-strong/60 bg-surface/60 px-5 py-6">
-      <Icon aria-hidden className="size-5 text-ink-muted" />
+      {illustration ? (
+        // biome-ignore lint/performance/noImgElement: static decorative WebP
+        <img src={`/illustrations/${illustration}.webp`} alt="" width={640} height={480} loading="lazy" decoding="async" className="-my-2 w-48" />
+      ) : (
+        <Icon aria-hidden className="size-5 text-ink-muted" />
+      )}
       <div>
         <p className="font-bold text-ink">{title}</p>
         {children ? <div className="mt-1 max-w-prose text-sm text-ink-muted">{children}</div> : null}

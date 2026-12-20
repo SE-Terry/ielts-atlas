@@ -119,7 +119,7 @@ export function Tutor() {
           {list.isPending ? (
             <RowsSkeleton />
           ) : list.data?.length ? (
-            <ul className="mt-3 divide-y divide-rule border-y border-rule text-sm">
+            <ul className="mt-3 divide-y divide-rule rounded-2xl border border-rule bg-surface px-4 text-sm shadow-1">
               {list.data.map((cv) => (
                 <li key={cv.id}>
                   <button
