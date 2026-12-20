@@ -1,3 +1,4 @@
+import { testTarget } from "../../../packages/database/test-target";
 import { spawnSync } from "node:child_process";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { Pool } from "pg";
@@ -7,9 +8,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { INestApplication } from "@nestjs/common";
 import type { Practice, Prompt } from "../../../packages/contracts";
-const admin = new Pool({ connectionString: process.env.DATABASE_URL });
-const url = new URL(String(process.env.DATABASE_URL));
-if (!["127.0.0.1", "localhost"].includes(url.hostname)) throw Error("Use local PostgreSQL");
+const url = testTarget(process.env.DATABASE_URL);
+const admin = new Pool({ connectionString: url.href });
 const database = `atlas_test_${randomUUID().replaceAll("-", "")}`;
 url.pathname = `/${database}`;
 process.env.DATABASE_URL = url.href;

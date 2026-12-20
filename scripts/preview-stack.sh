@@ -3,7 +3,6 @@
 # Google or local-model calls). Run scripts/e2e-db.sh first. Ports default to 3720 (web) and
 # 3820 (API) so the preview never collides with production (3000/3100) or another checkout's
 # test stack (3010/3110). Stop with Ctrl-C.
-#   ATLAS_E2E_DB=atlas_e2e_redesign ATLAS_E2E_STORAGE=... ./scripts/e2e-db.sh
 #   ./scripts/preview-stack.sh            # next dev (hot reload)
 #   PREVIEW_BUILD=1 ./scripts/preview-stack.sh   # next start on the last build
 set -euo pipefail
@@ -15,7 +14,7 @@ API_PORT="${ATLAS_E2E_API_PORT:-3820}"
 DB=$(node -e 'console.log(require(process.argv[1]).databaseUrl)' "$PWD/$STACK")
 SECRET=$(node -e 'console.log(require(process.argv[1]).authSecret)' "$PWD/$STACK")
 STORAGE=$(node -e 'console.log(require(process.argv[1]).storage)' "$PWD/$STACK")
-case "$(basename "$DB")" in atlas_e2e*) ;; *) echo "Refusing a non-test database" >&2; exit 1;; esac
+node -e 'const u=new URL(process.argv[1]); if(u.host!=="127.0.0.1:55472" || u.pathname!=="/atlas_e2e_integration" || u.username!=="atlas_test" || u.search || u.hash) throw Error("Refusing non-test database")' "$DB"
 WEB="http://127.0.0.1:$WEB_PORT"
 AI_ENV=(AI_ENABLED=true AI_TEST_PROVIDERS=scripted SPEAKING_AUDIO_ENABLED=true AI_WRITING_ENABLED=true AI_SPEAKING_ENABLED=true
   GEMINI_AUDIO_ENABLED=true AI_TUTOR_ENABLED=true AI_VOCABULARY_ENRICHMENT_ENABLED=true AI_BETA_USERS='*' AI_STORAGE_PATH="$STORAGE")

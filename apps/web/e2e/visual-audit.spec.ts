@@ -18,8 +18,8 @@ test.setTimeout(240_000);
 
 const stack = JSON.parse(readFileSync(new URL("./.auth/stack.json", import.meta.url), "utf8")) as { databaseUrl: string; storage: string };
 const dbName = new URL(stack.databaseUrl).pathname.slice(1);
-if (!dbName.startsWith("atlas_e2e")) throw new Error("visual audit only runs against the e2e database");
-const psql = (q: string) => execFileSync("docker", ["exec", "ielts-atlas-postgres-1", "psql", "-U", "atlas", "-d", dbName, "-Atc", q], { encoding: "utf8" }).trim();
+if (process.env.ATLAS_E2E_BASE_URL || dbName !== "atlas_e2e_integration" || new URL(stack.databaseUrl).host !== "127.0.0.1:55472") throw new Error("visual audit only runs against the e2e database");
+const psql = (q: string) => execFileSync("docker", ["exec", "atlas-phase6b2-test", "psql", "-U", "atlas_test", "-d", dbName, "-Atc", q], { encoding: "utf8" }).trim();
 const pauseFile = join(stack.storage, "control", "worker-paused");
 const pause = () => {
   mkdirSync(join(stack.storage, "control"), { recursive: true });

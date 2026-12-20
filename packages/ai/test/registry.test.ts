@@ -1,11 +1,11 @@
+import { testTarget } from "../../database/test-target";
 import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 // Throwaway database with synthetic descriptor rows (the official text is not in Git).
-const admin = new Pool({ connectionString: process.env.DATABASE_URL });
-const url = new URL(String(process.env.DATABASE_URL));
-if (!["127.0.0.1", "localhost"].includes(url.hostname)) throw Error("Use local PostgreSQL");
+const url = testTarget(process.env.DATABASE_URL);
+const admin = new Pool({ connectionString: url.href });
 const database = `atlas_test_${randomUUID().replaceAll("-", "")}`;
 url.pathname = `/${database}`;
 process.env.DATABASE_URL = url.href;
