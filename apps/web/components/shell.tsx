@@ -16,6 +16,7 @@ import {
   MessageSquareText,
   MessagesSquare,
   NotebookPen,
+  Route,
   Settings,
   X,
 } from "lucide-react";
@@ -45,6 +46,7 @@ const resources: Item[] = [
   { href: "/saved", label: "Saved", icon: BookMarked, hint: "Questions you kept for later" },
 ];
 const you: Item[] = [
+  { href: "/learning", label: "Study plan", icon: Route, hint: "Today's plan, roadmap and weekly review" },
   { href: "/assessments", label: "Assessments", icon: ClipboardCheck, hint: "AI feedback on Writing and Speaking" },
   { href: "/tutor", label: "Tutor", icon: MessagesSquare, hint: "Ask about the official criteria" },
   { href: "/history", label: "History", icon: History, hint: "Every practice session" },
