@@ -9,8 +9,9 @@ const history = sql`select p.*, (select json_agg(json_build_object('id',entity,'
 const invalid = () => {
   throw new Problem(422, "Selection or answer incompatible with session");
 };
-route("POST", "practice", empty, c.start, practice, async ({ v, owner, q }) =>
-  db.transaction(async (tx) => {
+/** Create a practice session. Shared with Phase 7 diagnostics and plan activities (same checks). */
+export function startPractice(owner: string, v: string, q: z.infer<typeof c.start>) {
+  return db.transaction(async (tx) => {
     const objective = ["reading", "listening"].includes(q.skill);
     const list = q.selection;
     if ((objective || q.skill === "writing") && list.length !== 1) invalid();
@@ -37,9 +38,10 @@ route("POST", "practice", empty, c.start, practice, async ({ v, owner, q }) =>
       await tx.execute(
         sql`insert into selections values(${session.id},${v},${item.id},${ordinal},${item.index ?? null})`,
       );
-    return one(sql`${history} where p.id=${session.id}`, tx);
-  }),
-);
+    return one<c.Practice>(sql`${history} where p.id=${session.id}`, tx);
+  });
+}
+route("POST", "practice", empty, c.start, practice, ({ v, owner, q }) => startPractice(owner, v, q));
 route(
   "GET",
   "practice",

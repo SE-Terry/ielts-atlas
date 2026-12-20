@@ -17,6 +17,7 @@ import "./personal";
 import "./assessments";
 import "./tutor";
 import "./enrichment";
+import "./learning/routes";
 import { registerRecordingRoutes } from "./recordings";
 function schema(s: z.ZodType) {
   const { $schema: _, ...json } = z.toJSONSchema(s, { target: "draft-2020-12" });
