@@ -45,7 +45,8 @@ export function proxy(request: NextRequest) {
   if (api) return NextResponse.rewrite(new URL(pathname + search, API()), { request: { headers: forwarded } });
 
   const signedIn = SESSION.some((name) => request.cookies.has(name));
-  if (pathname !== "/login" && !signedIn) {
+  const branding = pathname === "/og-image.jpg" || pathname === "/apple-touch-icon.png";
+  if (pathname !== "/login" && !branding && !signedIn) {
     // Stay on the host the visitor used: the front door's domain, or this server's own name.
     const origin = client.host ? `https://${client.host}` : request.nextUrl.origin;
     const target = pathname === "/" ? "/login" : `/login?next=${encodeURIComponent(pathname + search)}`;

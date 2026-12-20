@@ -30,3 +30,54 @@ test("security headers and crawler policy are served", async ({ request }) => {
   expect(h["content-security-policy"]).toContain("frame-ancestors 'none'");
   expect(await (await request.get("/robots.txt")).text()).toContain("Disallow: /");
 });
+
+test("shared links expose only generic server-rendered branding without a session", async ({ browser, baseURL }) => {
+  const site = "https://ieltsatlas.vercel.app";
+  const title = "IELTS Atlas — Your Passport to IELTS Success";
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, userAgent: "Twitterbot/1.0" });
+  try {
+    const page = await context.newPage();
+    for (const path of ["/", "/assessments/private-canary"]) {
+      const response = await page.goto(path);
+      expect(response?.status()).toBe(200);
+      expect(new URL(page.url()).pathname).toBe("/login");
+      await expect(page).toHaveTitle(title);
+      const head = page.locator("head");
+      await expect(head.locator('link[rel="canonical"]')).toHaveAttribute("href", site);
+      await expect(head.locator('link[rel="icon"]')).toHaveAttribute("href", `${site}/icon.svg`);
+      await expect(head.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+      const description = await head.locator('meta[name="description"]').getAttribute("content");
+      expect(description).toContain("four-skill practice");
+      for (const [key, value] of Object.entries({
+        "og:type": "website",
+        "og:site_name": "IELTS Atlas",
+        "og:url": site,
+        "og:title": title,
+        "og:description": description,
+        "og:image": `${site}/og-image.jpg`,
+        "og:image:width": "1200",
+        "og:image:height": "630",
+        "og:image:type": "image/jpeg",
+        "twitter:title": title,
+        "twitter:description": description,
+        "twitter:card": "summary_large_image",
+        "twitter:image": `${site}/og-image.jpg`,
+      })) {
+        const attribute = key.startsWith("og:") ? "property" : "name";
+        await expect(head.locator(`meta[${attribute}="${key}"]`)).toHaveAttribute("content", value ?? "");
+      }
+      await expect(head.locator('meta[property="og:image:alt"]')).toHaveAttribute("content", /IELTS Atlas/);
+      expect(await head.innerHTML()).not.toMatch(/private-canary|\.ts\.net|127\.0\.0\.1/);
+    }
+    const image = await context.request.get("/og-image.jpg", { maxRedirects: 0 });
+    expect(image.status()).toBe(200);
+    expect(image.headers()["content-type"]).toBe("image/jpeg");
+    await page.goto("/og-image.jpg");
+    expect(await page.locator("img").evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight])).toEqual([1200, 630]);
+    expect((await context.request.get("/apple-touch-icon.png", { maxRedirects: 0 })).status()).toBe(200);
+    expect((await context.request.get("/og-image.jpg/private", { maxRedirects: 0 })).status()).toBe(307);
+    expect((await context.request.get("/api/v1/textbooks")).status()).toBe(401);
+  } finally {
+    await context.close();
+  }
+});

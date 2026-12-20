@@ -2,9 +2,34 @@ import type { Metadata, Viewport } from "next";
 import { Providers } from "@/components/providers";
 import "./globals.css";
 
+// Shared links always describe the site, even when a learner shares a private route.
+const site = "https://ieltsatlas.vercel.app/";
+const title = "IELTS Atlas — Your Passport to IELTS Success";
+const description =
+  "A personal IELTS learning space for structured study, four-skill practice, AI-powered feedback and continuous progress.";
+const image = {
+  url: new URL("og-image.jpg", site),
+  alt: "IELTS Atlas — Your passport to IELTS success. A green study passport with a gold globe and open book.",
+};
+
 export const metadata: Metadata = {
-  title: { default: "IELTS Atlas", template: "%s · IELTS Atlas" },
-  description: "A private IELTS study workspace.",
+  metadataBase: new URL(site),
+  title: { default: title, template: "%s · IELTS Atlas" },
+  description,
+  alternates: { canonical: site },
+  icons: {
+    icon: { url: new URL("icon.svg", site), type: "image/svg+xml", sizes: "any" },
+    apple: { url: new URL("apple-touch-icon.png", site), sizes: "180x180", type: "image/png" },
+  },
+  openGraph: {
+    type: "website",
+    siteName: "IELTS Atlas",
+    title,
+    description,
+    url: site,
+    images: [{ ...image, type: "image/jpeg", width: 1200, height: 630 }],
+  },
+  twitter: { card: "summary_large_image", title, description, images: [image] },
   robots: { index: false, follow: false },
 };
 
