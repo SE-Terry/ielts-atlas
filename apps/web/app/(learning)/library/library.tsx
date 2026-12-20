@@ -110,7 +110,7 @@ function Phrases({ offset, onPage }: { offset: number; onPage: (o: number) => vo
       <div className="space-y-8">
         {[...groups].map(([topic, phrases]) => (
           <section key={topic} aria-label={topic}>
-            <h2 className="mb-2 border-b-[1.5px] border-shell pb-1.5 text-sm font-extrabold text-shell capitalize dark:border-rule-strong dark:text-ink">
+            <h2 className="mb-2 border-b border-rule pb-2 text-base font-extrabold tracking-tight text-ink capitalize">
               {topic.toLowerCase()}
             </h2>
             <ul className="divide-y divide-rule">

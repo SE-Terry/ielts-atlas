@@ -82,7 +82,7 @@ const ICON: Record<StepState, { icon: typeof Check; label: string; tone: string 
   done: { icon: Check, label: "Done", tone: "text-correct" },
   active: { icon: LoaderCircle, label: "In progress", tone: "text-primary-ink" },
   waiting: { icon: CircleDashed, label: "Waiting", tone: "text-ink-muted" },
-  retrying: { icon: Clock, label: "Retrying", tone: "text-ochre-ink" },
+  retrying: { icon: Clock, label: "Retrying", tone: "text-warn" },
   failed: { icon: TriangleAlert, label: "Could not finish", tone: "text-wrong" },
   skipped: { icon: MinusCircle, label: "Not available", tone: "text-ink-muted" },
 };
@@ -101,7 +101,7 @@ export function AssessmentProgress({ assessment }: { assessment: AssessmentDetai
   return (
     <section aria-labelledby="progress-title" className="space-y-6">
       {waiting ? (
-      <div className="rounded-lg border border-label-edge/60 bg-desk-card px-5 py-4">
+      <div className="rounded-2xl border border-rule bg-surface-raised shadow-1 px-5 py-4">
         <h2 id="progress-title" className="font-bold text-ink">
           {speaking ? "Your recording has been saved successfully." : "Your response has been submitted successfully."}
         </h2>
@@ -130,7 +130,7 @@ export function AssessmentProgress({ assessment }: { assessment: AssessmentDetai
             : "You can continue studying or close this page. Your results will be available when you return."}
         </p>
         {overdue ? (
-          <p className="mt-3 rounded-md bg-ochre-tint px-3 py-2 text-sm text-ink">
+          <p className="mt-3 rounded-md bg-warn-tint px-3 py-2 text-sm text-ink">
             This is taking longer than {max} minutes. It is still being processed{current ? `: ${current.label.toLowerCase()}${current.detail ? ` (${current.detail})` : ""}` : ""}. Your answer is saved.
           </p>
         ) : null}

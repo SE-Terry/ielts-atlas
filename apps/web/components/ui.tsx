@@ -8,13 +8,13 @@ export function cx(...parts: (string | false | null | undefined)[]) {
 
 type Variant = "primary" | "secondary" | "quiet" | "danger";
 const variants: Record<Variant, string> = {
-  primary: "bg-primary text-on-primary hover:bg-primary-hover border border-transparent",
-  secondary: "bg-surface text-primary-ink border border-primary hover:bg-primary-tint",
+  primary: "bg-primary text-on-primary hover:bg-primary-hover border border-transparent shadow-[0_1px_0_rgb(255_255_255/0.18)_inset,0_6px_16px_-8px_rgb(16_128_95/0.7)]",
+  secondary: "bg-surface-raised text-primary-ink border border-primary/70 hover:bg-primary-tint hover:border-primary",
   quiet: "text-primary-ink border border-transparent hover:bg-primary-tint",
   danger: "bg-surface text-wrong border border-wrong/60 hover:bg-wrong-tint",
 };
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-md px-4 min-h-11 text-sm font-bold transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer select-none whitespace-nowrap";
+  "inline-flex items-center justify-center gap-2 rounded-xl px-4 min-h-11 text-sm font-bold transition-[background-color,border-color,box-shadow] duration-150 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer select-none whitespace-nowrap";
 const small = "min-h-9 px-3 pointer-coarse:min-h-11";
 
 export function Button({
@@ -71,7 +71,7 @@ export function PageHeader({
             {back.label}
           </Link>
         ) : null}
-        <h1 className="font-serif text-2xl font-semibold tracking-[-0.01em] text-ink sm:text-3xl">{title}</h1>
+        <h1 className=" text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">{title}</h1>
         {lede ? <div className="mt-1.5 text-base text-ink-muted">{lede}</div> : null}
       </div>
       {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
@@ -81,8 +81,8 @@ export function PageHeader({
 
 export function SectionTitle({ children, aside, id }: { children: ReactNode; aside?: ReactNode; id?: string }) {
   return (
-    <div className="mb-3 flex items-baseline justify-between gap-4 border-b border-shell/80 pb-2 dark:border-rule-strong">
-      <h2 id={id} className="text-base font-bold text-ink">
+    <div className="mb-4 flex items-baseline justify-between gap-4 border-b border-rule pb-2.5">
+      <h2 id={id} className="text-lg font-extrabold tracking-tight text-ink">
         {children}
       </h2>
       {aside ? <div className="text-sm text-ink-muted">{aside}</div> : null}
@@ -103,15 +103,15 @@ export function Tag({
   const tones = {
     plain: "border-rule-strong/50 text-ink-muted",
     ready: "border-primary/50 text-primary-ink bg-primary-tint/60",
-    warn: "border-ochre-ink/40 text-ochre-ink bg-ochre-tint",
-    accent: "border-label-edge text-ink bg-surface",
+    warn: "border-warn/40 text-warn bg-warn-tint",
+    accent: "border-textbook-ink/50 text-textbook-ink bg-textbook-tint",
     correct: "border-correct/40 text-correct bg-correct-tint",
     wrong: "border-wrong/40 text-wrong bg-wrong-tint",
   } as const;
   return (
     <span
       className={cx(
-        "inline-flex items-center gap-1 whitespace-nowrap rounded-sm border px-1.5 py-px text-xs font-bold leading-5",
+        "inline-flex items-center gap-1 whitespace-nowrap rounded-md border px-1.5 py-px text-xs font-bold leading-5",
         tones[tone],
         className,
       )}
@@ -155,7 +155,7 @@ export function Empty({
 }) {
   const Icon = icon === "search" ? SearchX : Info;
   return (
-    <div className="flex flex-col items-start gap-3 rounded-md border border-dashed border-rule-strong/60 px-5 py-6">
+    <div className="flex flex-col items-start gap-3 rounded-2xl border border-dashed border-rule-strong/60 bg-surface/60 px-5 py-6">
       <Icon aria-hidden className="size-5 text-ink-muted" />
       <div>
         <p className="font-bold text-ink">{title}</p>
@@ -180,7 +180,7 @@ export function Failure({
 }) {
   const Icon = offline ? WifiOff : AlertTriangle;
   return (
-    <div role="alert" className="flex flex-col items-start gap-3 rounded-md border border-wrong/40 bg-wrong-tint px-5 py-5">
+    <div role="alert" className="flex flex-col items-start gap-3 rounded-2xl border border-wrong/40 bg-wrong-tint px-5 py-5">
       <div className="flex items-start gap-3">
         <Icon aria-hidden className="mt-0.5 size-5 shrink-0 text-wrong" />
         <div>
@@ -210,11 +210,11 @@ export function Notice({
   return (
     <div
       className={cx(
-        "flex gap-3 rounded-md border px-4 py-3 text-sm",
-        tone === "warn" ? "border-ochre-ink/30 bg-ochre-tint text-ink" : "border-primary/30 bg-primary-tint/70 text-ink",
+        "flex gap-3 rounded-xl border px-4 py-3 text-sm",
+        tone === "warn" ? "border-warn/30 bg-warn-tint text-ink" : "border-primary/30 bg-primary-tint/70 text-ink",
       )}
     >
-      <Icon aria-hidden className={cx("mt-0.5 size-4 shrink-0", tone === "warn" ? "text-ochre-ink" : "text-primary-ink")} />
+      <Icon aria-hidden className={cx("mt-0.5 size-4 shrink-0", tone === "warn" ? "text-warn" : "text-primary-ink")} />
       <div>
         {title ? <p className="font-bold">{title}</p> : null}
         <div>{children}</div>
@@ -224,7 +224,7 @@ export function Notice({
 }
 
 const fieldBase =
-  "min-h-11 w-full rounded-md border border-rule-strong bg-surface px-3 text-base text-ink placeholder:text-ink-muted/80 transition-colors focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-focus disabled:opacity-60";
+  "min-h-11 w-full rounded-lg border border-rule-strong bg-surface-raised px-3 text-base text-ink placeholder:text-ink-muted/80 transition-colors focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-focus disabled:opacity-60";
 
 export function Input({ className, ...props }: ComponentProps<"input">) {
   return <input className={cx(fieldBase, className)} {...props} />;

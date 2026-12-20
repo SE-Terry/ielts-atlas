@@ -7,24 +7,24 @@ related_targets: []
 
 # Surface brief: IELTS Atlas learning app (all authenticated screens)
 
-Scope: the authenticated Next.js app in apps/web: Overview, question banks, practice workspaces, vocabulary, library, saved, history, progress, settings, plus sign-in.
-Mode: Operate (Read inside passages, prompts and library documents).
-Audience: independent IELTS candidates (operator plus a few family and friends), long sessions on desktop, short sessions on phones, over a private tailnet.
-Job: know what to study next within seconds, start or resume deliberate practice, trust every count and score.
-Proof: live catalogue counts from /catalog/overview and /catalog/coverage; real visuals, PDF pages and audio through the authenticated asset API.
-Constraints: no fabricated progress, bands or content; incomplete material labelled and never offered as practice; Writing and Speaking unassessed; Speaking text-only; timers informational.
-Open decisions: none.
+Scope: the authenticated Next.js app in apps/web: shell and navigation, Overview, question banks and detail pages, vocabulary, library, saved, history, progress, assessments and AI reports, settings, sign-in, plus fixture previews for textbooks, courses and Workbook (Codex binds real data). Practice workspaces live inside the separate test frame (components/exam), which copies the computer-delivered IELTS test and is not restyled by this direction.
+Mode: Operate (Read inside passages, prompts, sample essays and reports).
+Audience: adult and young-adult IELTS candidates in one family (Vietnamese learners), long sessions on a laptop, short sessions on a phone, private tailnet.
+Job: know what to study next within seconds, start or resume practice, read honest feedback, trust every number.
+Proof: live catalogue counts, the learner's own sessions, vocabulary schedule and AI assessment records.
+Constraints: no fabricated progress, bands, streaks or stamps; AI estimates labelled; exact calibration notice and "Estimated assessment time: 5–15 minutes."; Speaking recording notice kept; both themes designed; Vietnamese glyphs; WCAG 2.2 AA.
+Open decisions: textbook, course and Workbook data contracts (provisional until Codex publishes docs/phase6b-frontend-integration-contract.md).
 
 ## Direction contract
 
-THESIS: The study app as a library card catalogue: every question, paper and word is a filed card with a drawer code, and the catalogue shows exactly what is ready. It refuses the KPI-card SaaS dashboard and the cream-paper serif reading-room default.
+THESIS: The learner's IELTS journey as a passport: a midnight-green cover holds a data page (who, which module, target band, exam date) and visa pages where every real finished practice is an ink entry stamp. It refuses the KPI-card SaaS dashboard and the cream-paper serif card catalogue the owner rejected.
 
-OWN-WORLD: Forest-green shell (#143C37) and a forest desk band, ivory stock ground (#F6F3EB) with brighter card surfaces, ink text, teal (#267A73) only for actions and progress, ochre brass label holders (#B58C48 edge, #C39B59 fill) for drawer codes and due counts. Atkinson Hyperlegible Next for interface and figures (tabular), Literata for titles and long reading. Hairline-ruled rows, fixed column positions, 4px module, 6px radii.
+OWN-WORLD: Cover: deep midnight forest (#0a1411 to #112620) with emerald foil light (#1fb789) and fine guilloche line-work. Pages: midnight paper in dark mode, warm ivory security paper (#f6f4ec) in light mode, both with a faint guilloche field. Inks: amber Writing, coral Speaking, emerald Reading, ocean Listening, lime Vocabulary, ochre Textbooks, periwinkle AI. Manrope for interface and display, Literata for long reading, a plain test face inside the test frame. Stamps: rotated inked frames, double rules, dated.
 
-STORY: The learner sees their desk (resume, due words, next suggestion), sees the catalogue drawers with how much is ready, opens a drawer into a dense filed list, starts practice in a focused workspace, and reviews honest results afterwards.
+STORY: The learner opens the passport, reads their data page, sees the next entry (resume or start), sees which skills hold stamps and what is ready, opens a skill into a dense list, practises in the exam frame, then reads feedback that shows both reviewers side by side and where they disagree.
 
-FIRST VIEWPORT: Desktop: 232px forest sidebar; a forest desk band spanning the content with greeting, exam facts line and the resume card; below, a two-column grid with catalogue drawers (readiness bars) on the left and due words plus recent activity on the right. Mobile: forest top bar, desk band stacked, bottom tabs. Primary action: Resume (or Review / Choose a task when nothing is open).
+FIRST VIEWPORT: Desktop: midnight top bar (logo, Study links, Resources and You menus, notifications, avatar); a two-page passport spread: left data page (name, module, target, exam date, this week, words due) with guilloche and a machine-readable line drawn from real data; right next-entry page with the resume/start action and any pending feedback stamp; below, five skill stamp blocks with real ready counts. Mobile: cover header, data page condensed, next entry, stamps in a two-column grid, bottom tabs. Primary action: the next-entry button.
 
-FORM: Card catalogue, grounded candidate 3 of re-roll round 1, seed:113f0df12532695d. Steered by the user: "Make it more modern, less blank". Raises: one saturated ink for the next action (orienteering), every count opens its list (monochrome marketing), columns never move (split-flap), one visible module (Crouwel).
+FORM: Passport (IMPECCABLE'S PICK; my top-ranked grounded candidate 1, chosen by the owner over the assigned test-day kit), seed:935fcd930f7f4d33. Raises: states stamp and stay visible (ticket wallet), rank by weight in dense lists (timetable), report evidence hangs beside the essay (centre rail), destructive actions isolated (console).
 
 FINISH: "unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance"

@@ -47,7 +47,7 @@ export function AssessmentList() {
                 detail={`${a.area} · ${new Date(a.created).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })} · ${a.mode === "dual" ? "two AI reviewers" : "local AI reviewer"}`}
                 state={
                   <span className="flex flex-wrap items-center justify-end gap-2">
-                    {a.estimatedTaskBand !== null ? <span className="font-serif text-lg font-semibold tabular-nums">{a.estimatedTaskBand.toFixed(1)}</span> : null}
+                    {a.estimatedTaskBand !== null ? <span className=" text-lg font-extrabold tracking-tight tabular-nums">{a.estimatedTaskBand.toFixed(1)}</span> : null}
                     <Tag tone={s.tone}>{isOpenAssessment(a.status) ? `${s.label}…` : s.label}</Tag>
                   </span>
                 }

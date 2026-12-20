@@ -29,12 +29,34 @@ export function markFor(areaOrKind: string, extra?: string | null): string {
   return kinds[a] ?? a.slice(0, 3).toUpperCase();
 }
 
+/** The skill a mark belongs to, so marks carry that skill's ink. */
+export function inkFor(mark: string): "writing" | "speaking" | "reading" | "listening" | "vocabulary" | "textbook" | "ai" {
+  if (/^(AW|GW|W)/.test(mark)) return "writing";
+  if (/^S/.test(mark)) return "speaking";
+  if (/^R/.test(mark)) return "reading";
+  if (/^L(?!IB)/.test(mark)) return "listening";
+  if (/^(V|PHR)/.test(mark)) return "vocabulary";
+  return "textbook";
+}
+
+export const inkClass = {
+  writing: "border-writing-ink/55 bg-writing-tint text-writing-ink",
+  speaking: "border-speaking-ink/55 bg-speaking-tint text-speaking-ink",
+  reading: "border-reading-ink/55 bg-reading-tint text-reading-ink",
+  listening: "border-listening-ink/55 bg-listening-tint text-listening-ink",
+  vocabulary: "border-vocabulary-ink/55 bg-vocabulary-tint text-vocabulary-ink",
+  textbook: "border-textbook-ink/55 bg-textbook-tint text-textbook-ink",
+  ai: "border-ai-ink/55 bg-ai-tint text-ai-ink",
+} as const;
+
+/** A small inked stamp: the item's code in its skill's colour. */
 export function ShelfMark({ mark, className }: { mark: string; className?: string }) {
   return (
     <span
       aria-hidden
       className={cx(
-        "inline-flex h-6 min-w-11 items-center justify-center rounded-sm border border-label-edge bg-surface px-1.5 text-xs font-bold tracking-[0.02em] text-shell tabular-nums dark:text-ink",
+        "inline-flex h-7 min-w-12 items-center justify-center rounded-md border-[1.5px] px-1.5 text-xs font-extrabold tracking-[0.04em] tabular-nums",
+        inkClass[inkFor(mark)],
         className,
       )}
     >
@@ -101,16 +123,16 @@ export function Drawer({
   return (
     <Link
       href={href}
-      className="group flex flex-col rounded-md border border-rule bg-drawer p-3 transition-colors duration-150 hover:border-label-edge"
+      className="group flex flex-col rounded-2xl border border-rule bg-surface p-4 shadow-1 transition-[box-shadow,border-color] duration-150 hover:border-rule-strong hover:shadow-2"
     >
-      <span className="rounded-sm border-[1.5px] border-label-edge bg-surface px-2 py-1.5 text-sm font-bold text-shell group-hover:text-primary-ink dark:text-ink">
+      <span className="text-base font-bold text-ink group-hover:text-primary-ink">
         {label}
       </span>
       <span className="mt-3 text-2xl font-bold tabular-nums text-ink">
         {count}
         <span className="ml-1.5 text-xs font-normal text-ink-muted">{unit}</span>
       </span>
-      {note ? <span className="mt-0.5 text-xs text-ochre-ink">{note}</span> : null}
+      {note ? <span className="mt-0.5 text-xs text-warn">{note}</span> : null}
     </Link>
   );
 }

@@ -1,68 +1,155 @@
 "use client";
 import * as c from "@atlas/contracts";
-import type { Card, Coverage, Overview as OverviewData, Practice, Preferences } from "@atlas/contracts";
+import type { AssessmentSummary, Card, Coverage, Overview as OverviewData, Practice, Preferences, SkillProgress } from "@atlas/contracts";
 import { useQueries } from "@tanstack/react-query";
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { api, messageOf } from "@/lib/api";
-import { useCoverage, useDue, useExercises, useHistory, useMe, useOverview, useSupplements, useVocabularyProgress } from "@/lib/queries";
+import {
+  isOpenAssessment,
+  useAssessments,
+  useCoverage,
+  useDue,
+  useExercises,
+  useHistory,
+  useMe,
+  useOverview,
+  useSkillProgress,
+  useSupplements,
+  useVocabularyProgress,
+} from "@/lib/queries";
 import { useSessionTitle } from "@/lib/titles";
-import { ShelfMark, markFor } from "@/components/shelf";
+import { ShelfMark, inkClass, inkFor, markFor } from "@/components/shelf";
 import { Failure, LinkButton, Skeleton, cx } from "@/components/ui";
 
 const skills = ["writing", "speaking", "reading", "listening"] as const;
-const skillHref = { writing: "/writing", speaking: "/speaking", reading: "/reading", listening: "/listening" };
-const skillName = { writing: "Writing", speaking: "Speaking", reading: "Reading", listening: "Listening" };
+type Skill = (typeof skills)[number];
+type Ink = keyof typeof inkClass;
+const skillHref: Record<Skill, string> = { writing: "/writing", speaking: "/speaking", reading: "/reading", listening: "/listening" };
+const skillName: Record<Skill, string> = { writing: "Writing", speaking: "Speaking", reading: "Reading", listening: "Listening" };
+const inkText: Record<Ink, string> = {
+  writing: "text-writing-ink",
+  speaking: "text-speaking-ink",
+  reading: "text-reading-ink",
+  listening: "text-listening-ink",
+  vocabulary: "text-vocabulary-ink",
+  textbook: "text-textbook-ink",
+  ai: "text-ai-ink",
+};
+const inkFill: Record<Ink, string> = {
+  writing: "bg-writing",
+  speaking: "bg-speaking",
+  reading: "bg-reading",
+  listening: "bg-listening",
+  vocabulary: "bg-vocabulary",
+  textbook: "bg-textbook",
+  ai: "bg-ai",
+};
 const WEEK = 7 * 86_400_000;
-
-function greeting() {
-  const h = new Date().getHours();
-  return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
-}
 
 function daysToExam(p?: Preferences) {
   if (!p?.exam) return null;
   return Math.ceil((Date.parse(`${p.exam}T00:00:00`) - Date.now()) / 86_400_000);
 }
-
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+const longDate = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+const stampDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short" }).toUpperCase();
+
+/** A decorative machine-readable line built only from the learner's own name and settings. */
+function mrz(name: string, p?: Preferences) {
+  const clean = (s: string) =>
+    s
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/đ/gi, "D")
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, "<");
+  const parts = ["P<ATLAS", clean(name)];
+  if (p?.module) parts.push(clean(p.module));
+  if (p?.target) parts.push(String(p.target).replace(".", "<"));
+  return `${parts.join("<<")}${"<".repeat(44)}`.slice(0, 44);
+}
 
 export function Overview() {
   const me = useMe();
   const history = useHistory(undefined, 0, 50);
   const vocab = useVocabularyProgress();
+  const progress = useSkillProgress();
   const sessions = history.data ?? [];
+  const due = vocab.data?.due ?? 0;
+  const cards = vocab.data?.cards ?? 0;
   return (
     <>
-      <DeskBand
-        name={me.data?.name?.split(" ")[0]}
-        preferences={me.data?.preferences}
-        sessions={sessions}
-        loading={history.isPending || vocab.isPending}
-        failed={history.error ?? vocab.error}
-        retry={() => { history.refetch(); vocab.refetch(); }}
-        due={vocab.data?.due ?? 0}
-        cards={vocab.data?.cards ?? 0}
-      />
-      <div className="mx-auto grid w-full max-w-7xl gap-x-10 gap-y-10 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(18rem,1fr)] lg:px-10">
-        <Catalogue />
-        <aside className="flex flex-col gap-10">
-          <DuePanel due={vocab.data?.due ?? 0} cards={vocab.data?.cards ?? 0} loading={vocab.isPending} />
-          <Recently sessions={sessions} loading={history.isPending} />
-        </aside>
+      <section aria-labelledby="passport-name" className="cover relative overflow-hidden">
+        <div className="mx-auto w-full max-w-[90rem] px-3 pt-5 pb-8 sm:px-6 lg:px-10 lg:pt-9 lg:pb-12">
+          <div className="grid grid-cols-[minmax(0,1fr)] overflow-hidden rounded-[1.375rem] shadow-3 ring-1 ring-white/[0.07] lg:grid-cols-2">
+            <DataPage
+              name={me.data?.name}
+              preferences={me.data?.preferences}
+              sessions={sessions}
+              loading={me.isPending || history.isPending || vocab.isPending}
+              due={due}
+              cards={cards}
+            />
+            <EntryPage
+              sessions={sessions}
+              loading={history.isPending || vocab.isPending}
+              failed={history.error ?? vocab.error}
+              retry={() => {
+                history.refetch();
+                vocab.refetch();
+              }}
+              due={due}
+              cards={cards}
+              preferred={me.data?.preferences?.skills}
+            />
+          </div>
+        </div>
+      </section>
+      <div className="guilloche">
+        <div className="mx-auto w-full max-w-[90rem] px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
+          <Stamps sessions={sessions} progress={progress.data} due={due} cards={cards} />
+          <div className="mt-12 grid gap-x-10 gap-y-12 lg:grid-cols-[minmax(0,1.55fr)_minmax(19rem,1fr)]">
+            <QuestionBank />
+            <aside className="flex flex-col gap-12">
+              <DuePanel due={due} cards={cards} loading={vocab.isPending} />
+              <Recently sessions={sessions} loading={history.isPending} />
+            </aside>
+          </div>
+        </div>
       </div>
     </>
   );
 }
 
-/* ---------------------------------------------------------------- desk band */
+/* ------------------------------------------------------------- data page */
 
-function DeskBand({
+function Field({ label, children, href }: { label: string; children: React.ReactNode; href?: string }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-[0.6875rem] font-bold tracking-[0.14em] text-on-cover-muted uppercase">{label}</dt>
+      <dd className="mt-1 text-lg font-bold text-on-cover sm:text-xl">
+        {href ? (
+          <Link href={href} className="underline-offset-4 hover:underline">
+            {children}
+          </Link>
+        ) : (
+          children
+        )}
+      </dd>
+    </div>
+  );
+}
+
+function Sub({ children }: { children: React.ReactNode }) {
+  return <span className="ml-1.5 text-[0.8125rem] font-medium text-on-cover-muted">{children}</span>;
+}
+
+function DataPage({
   name,
-  preferences,
+  preferences: p,
   sessions,
   loading,
-  failed,
-  retry,
   due,
   cards,
 }: {
@@ -70,73 +157,127 @@ function DeskBand({
   preferences?: Preferences;
   sessions: Practice[];
   loading: boolean;
+  due: number;
+  cards: number;
+}) {
+  const days = daysToExam(p);
+  const week = sessions.filter((s) => s.status === "completed" && Date.now() - Date.parse(s.started) < WEEK);
+  const weekSkills = [...new Set(week.map((s) => s.skill))];
+  return (
+    <div className="relative flex min-h-[19rem] flex-col bg-[linear-gradient(160deg,#13261f,#0d1b16)] p-6 sm:p-8 lg:p-10">
+      <div aria-hidden className="absolute inset-0 bg-[repeating-radial-gradient(circle_at_20%_120%,rgb(47_207_156/0.08)_0_1px,transparent_1px_9px)]" />
+      <div className="relative flex flex-1 flex-col">
+        <p className="text-[0.6875rem] font-bold tracking-[0.14em] text-on-cover-muted uppercase">
+          Learner{p?.module ? ` · ${p.module} module` : ""}
+        </p>
+        <h1 id="passport-name" className="mt-2 text-[2rem] leading-[1.1] font-extrabold tracking-[-0.03em] text-on-cover sm:text-[2.5rem] lg:text-[2.75rem]">
+          {name ?? <span className="inline-block h-10 w-64 max-w-full animate-pulse rounded-md bg-white/10" />}
+        </h1>
+        {loading ? (
+          <Skeleton className="mt-7 h-28 bg-white/10" />
+        ) : (
+          <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 sm:mt-7">
+            <Field label="Target" href={p?.target ? undefined : "/settings"}>
+              {p?.target ? `Band ${p.target.toFixed(1)}` : <span className="text-base text-on-cover-muted">Set a target</span>}
+            </Field>
+            <Field label="Exam date" href={p?.exam ? undefined : "/settings"}>
+              {p?.exam ? (
+                <>
+                  {longDate(p.exam)}
+                  {days !== null && days >= 0 ? <Sub>{days === 0 ? "today" : `${days} ${days === 1 ? "day" : "days"}`}</Sub> : <Sub>passed</Sub>}
+                </>
+              ) : (
+                <span className="text-base text-on-cover-muted">Add your date</span>
+              )}
+            </Field>
+            <Field label="This week" href="/history">
+              {week.length} {week.length === 1 ? "session" : "sessions"}
+              {weekSkills.length ? <Sub>{weekSkills.join(", ")}</Sub> : null}
+            </Field>
+            <Field label="Words due" href={due ? "/vocabulary/review" : "/vocabulary"}>
+              {due}
+              <Sub>{cards ? `of ${cards.toLocaleString()} in your deck` : "no deck yet"}</Sub>
+            </Field>
+          </dl>
+        )}
+        <p aria-hidden className="mt-auto truncate pt-8 font-mono text-[0.8125rem] tracking-[0.18em] text-[#4f6e61]">
+          {name ? mrz(name, p) : ""}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------ entry page */
+
+function EntryPage(props: {
+  sessions: Practice[];
+  loading: boolean;
   failed: unknown;
   retry: () => void;
   due: number;
   cards: number;
+  preferred?: Preferences["skills"];
 }) {
-  const days = daysToExam(preferences);
-  const thisWeek = sessions.filter((s) => s.status === "completed" && Date.now() - Date.parse(s.started) < WEEK).length;
-  const context = [preferences?.module, preferences?.target ? `target band ${preferences.target}` : null].filter(Boolean).join(" · ");
-  const facts: { value: string; label: string; href: string }[] = [];
-  if (days !== null && days >= 0) facts.push({ value: String(days), label: days === 1 ? "day to exam" : "days to exam", href: "/settings" });
-  facts.push({ value: String(due), label: due === 1 ? "word due" : "words due", href: due ? "/vocabulary/review" : "/vocabulary" });
-  facts.push({ value: String(thisWeek), label: "completed this week", href: "/history" });
+  const open = useAssessments(true);
+  const reviewing = (open.data ?? []).filter((a) => isOpenAssessment(a.status));
   return (
-    <section aria-labelledby="desk-title" className="desk-band bg-shell-raised text-on-shell">
-      <div className="mx-auto w-full max-w-7xl px-4 pt-7 pb-6 sm:px-6 lg:px-10 lg:pt-9">
-        <h1 id="desk-title" className="font-serif text-2xl font-semibold text-white sm:text-[1.75rem]">
-          {name ? `${greeting()}, ${name}` : greeting()}
-        </h1>
-        <p className="mt-1 text-sm text-on-shell-muted">
-          {context || (
-            <>
-              Add your exam date and target band in{" "}
-              <Link href="/settings" className="text-white underline underline-offset-4">
-                Settings
-              </Link>
-              .
-            </>
-          )}
-        </p>
-        {loading ? null : (
-          <dl className="mt-5 flex flex-wrap gap-x-8 gap-y-3">
-            {facts.map((f) => (
-              <div key={f.label} className="flex flex-col-reverse">
-                <dt className="text-xs text-on-shell-muted">{f.label}</dt>
-                <dd>
-                  <Link href={f.href} className="text-xl font-extrabold tabular-nums text-white underline-offset-4 hover:underline">
-                    {f.value}
-                  </Link>
-                </dd>
-              </div>
-            ))}
-          </dl>
-        )}
-        <div className="mt-5">
-          {loading ? (
-            <Skeleton className="h-20 bg-white/10" />
-          ) : failed ? (
-            <Failure message={messageOf(failed)} retry={retry} />
+    <div className="relative flex min-h-[19rem] flex-col border-t border-dashed border-white/15 bg-[linear-gradient(200deg,#15281f,#0e1c17)] p-6 sm:p-8 lg:border-t-0 lg:border-l lg:p-10">
+      <div aria-hidden className="absolute inset-0 bg-[repeating-radial-gradient(circle_at_90%_-20%,rgb(129_140_248/0.07)_0_1px,transparent_1px_9px)]" />
+      <div className="relative flex flex-1 flex-col">
+        <h2 className="text-[0.6875rem] font-bold tracking-[0.14em] text-on-cover-muted uppercase">Next entry</h2>
+        <div className="mt-4 flex-1">
+          {props.loading ? (
+            <Skeleton className="h-44 bg-white/10" />
+          ) : props.failed ? (
+            <Failure message={messageOf(props.failed)} retry={props.retry} />
           ) : (
-            <NextUp sessions={sessions} due={due} cards={cards} preferred={preferences?.skills} />
+            <NextUp sessions={props.sessions} due={props.due} cards={props.cards} preferred={props.preferred} />
           )}
         </div>
+        {reviewing.length ? <ReviewStamp assessments={reviewing} /> : null}
       </div>
-    </section>
+    </div>
+  );
+}
+
+/** Pending AI feedback, shown as an inked stamp that stays until the result is ready. */
+function ReviewStamp({ assessments }: { assessments: AssessmentSummary[] }) {
+  const first = assessments[0];
+  return (
+    <Link
+      href={assessments.length === 1 ? `/assessments/${first.id}` : "/assessments"}
+      className="group mt-5 flex items-center gap-4 self-start rounded-xl pr-3"
+    >
+      <span
+        aria-hidden
+        className="grid size-[4.5rem] shrink-0 -rotate-12 place-items-center rounded-full border-[3px] border-double border-[#a5adff]/80 text-center text-[0.5625rem] leading-tight font-extrabold tracking-[0.1em] text-[#a5adff]"
+      >
+        FEEDBACK
+        <br />
+        IN REVIEW
+      </span>
+      <span className="text-sm text-on-cover-muted group-hover:text-on-cover">
+        <strong className="block text-on-cover">
+          {assessments.length === 1 ? "AI feedback in progress" : `${assessments.length} AI assessments in progress`}
+        </strong>
+        {first.area} · requested {shortDate(first.created)}
+      </span>
+    </Link>
   );
 }
 
 /** The one next action. Open sessions first, then due words, then the least recently practised skill. */
 function NextUp({ sessions, due, cards, preferred }: { sessions: Practice[]; due: number; cards: number; preferred?: Preferences["skills"] }) {
   const open = sessions.filter((s) => s.status === "in_progress");
-  if (open.length) return <ResumeCard session={open[0]} more={open.length - 1} />;
+  if (open.length) return <ResumeVisa session={open[0]} more={open.length - 1} />;
   if (due > 0)
     return (
-      <DeskCard
-        mark="V"
+      <Visa
+        ink="vocabulary"
+        kicker="Vocabulary · spaced review"
         title={`Review ${due} ${due === 1 ? "word" : "words"} due today`}
-        detail="Spaced repetition: a few minutes now keeps them from slipping."
+        detail="A few minutes now keeps them from slipping."
         href="/vocabulary/review"
         action="Start review"
       />
@@ -145,15 +286,16 @@ function NextUp({ sessions, due, cards, preferred }: { sessions: Practice[]; due
   const last = new Map<string, number>();
   for (const s of sessions) if (s.status === "completed" && !last.has(s.skill)) last.set(s.skill, Date.parse(s.started));
   const untried = order.filter((s) => !last.has(s));
-  const next = untried[0] ?? [...order].sort((a, b) => (last.get(a) ?? 0) - (last.get(b) ?? 0))[0];
+  const next = (untried[0] ?? [...order].sort((a, b) => (last.get(a) ?? 0) - (last.get(b) ?? 0))[0]) as Skill;
   const detail = !sessions.length
     ? "Nothing practised yet. Open the question bank and pick a task that interests you."
     : untried.length
       ? `You have not completed any ${skillName[next].toLowerCase()} practice yet.`
       : `Your least recent skill, last completed ${shortDate(new Date(last.get(next) ?? 0).toISOString())}.`;
   return (
-    <DeskCard
-      mark={markFor(next)}
+    <Visa
+      ink={next}
+      kicker={`${skillName[next]} · suggested`}
       title={`Practise ${skillName[next]}`}
       detail={cards === 0 && sessions.length ? `${detail} You can also start a vocabulary deck.` : detail}
       href={skillHref[next]}
@@ -162,136 +304,236 @@ function NextUp({ sessions, due, cards, preferred }: { sessions: Practice[]; due
   );
 }
 
-function ResumeCard({ session, more }: { session: Practice; more: number }) {
+function ResumeVisa({ session, more }: { session: Practice; more: number }) {
   const title = useSessionTitle(session);
+  const skill = session.skill as Skill;
   return (
-    <DeskCard
-      mark={markFor(title.data?.mark ?? session.skill)}
-      title={title.data ? `Resume: ${title.data.title}` : <Skeleton className="h-5 w-72 max-w-full" />}
-      detail={`${title.data?.detail ?? skillName[session.skill]} · started ${shortDate(session.started)}${more > 0 ? ` · ${more} more in progress` : ""}`}
-      state="In progress"
+    <Visa
+      ink={skill}
+      kicker={`${title.data?.detail ?? skillName[skill]} · in progress`}
+      title={title.data ? title.data.title : <Skeleton className="h-6 w-72 max-w-full bg-white/10" />}
+      detail={`Started ${shortDate(session.started)}${session.seconds ? " · test conditions" : ""}${more > 0 ? ` · ${more} more in progress` : ""}`}
       href={`/practice/${session.id}`}
       action="Resume"
     />
   );
 }
 
-function DeskCard({
-  mark,
+/* The visa sits on the cover in both themes, so it uses the cover-side inks directly. */
+const visaInk = {
+  writing: { box: "from-[#f1b85b]/18 to-[#f1b85b]/[0.04] ring-[#f1b85b]/40", kicker: "text-[#f4c77a]" },
+  speaking: { box: "from-[#f2867b]/18 to-[#f2867b]/[0.04] ring-[#f2867b]/40", kicker: "text-[#f6a39a]" },
+  reading: { box: "from-[#1fb789]/18 to-[#1fb789]/[0.04] ring-[#1fb789]/40", kicker: "text-[#4fd3a8]" },
+  listening: { box: "from-[#6aa8e0]/18 to-[#6aa8e0]/[0.04] ring-[#6aa8e0]/40", kicker: "text-[#8cc0ee]" },
+  vocabulary: { box: "from-[#b7d96b]/18 to-[#b7d96b]/[0.04] ring-[#b7d96b]/40", kicker: "text-[#c9e48b]" },
+} as const;
+
+function Visa({
+  ink,
+  kicker,
   title,
   detail,
-  state,
   href,
   action,
 }: {
-  mark: string;
+  ink: keyof typeof visaInk;
+  kicker: string;
   title: React.ReactNode;
   detail: string;
-  state?: string;
   href: string;
   action: string;
 }) {
+  const v = visaInk[ink];
   return (
-    <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 rounded-lg border border-label-edge/60 bg-desk-card px-4 py-3.5 text-ink shadow-[0_2px_8px_rgb(0_0_0/0.12)] sm:grid-cols-[auto_minmax(0,1fr)_auto_auto]">
-      <ShelfMark mark={mark} />
-      <div className="min-w-0">
-        <p className="font-bold">{title}</p>
-        <p className="mt-0.5 text-sm text-ink-muted">{detail}</p>
-      </div>
-      {state ? <span className="col-start-2 text-sm font-bold text-ochre-ink sm:col-start-auto">{state}</span> : null}
-      <LinkButton href={href} variant="primary" className="col-span-2 sm:col-span-1">
+    <div className={cx("rounded-2xl bg-gradient-to-br p-5 ring-1 ring-inset sm:p-6", v.box)}>
+      <p className={cx("text-xs font-bold tracking-[0.08em] uppercase", v.kicker)}>{kicker}</p>
+      <div className="mt-2 line-clamp-3 text-xl leading-snug font-bold text-on-cover sm:text-[1.375rem]">{title}</div>
+      <p className="mt-2 text-sm text-on-cover-muted">{detail}</p>
+      <Link
+        href={href}
+        className="mt-5 inline-flex min-h-12 items-center gap-2 rounded-xl bg-foil px-5 font-extrabold text-cover shadow-[0_0_28px_rgb(47_207_156/0.4)] transition-[background-color,box-shadow] duration-200 hover:bg-[#4fe0b2] hover:shadow-[0_0_36px_rgb(47_207_156/0.55)]"
+      >
         {action}
-      </LinkButton>
+        <ArrowRight aria-hidden className="size-4" />
+      </Link>
     </div>
   );
 }
 
-/* ---------------------------------------------------------------- catalogue */
+/* ---------------------------------------------------------------- stamps */
 
-function Catalogue() {
+type StampData = { key: string; ink: Ink; code: string; label: string; href: string; count?: number; unit: string; done: number; last?: string };
+
+function Stamps({ sessions, progress, due, cards }: { sessions: Practice[]; progress?: SkillProgress; due: number; cards: number }) {
+  const coverage = useCoverage();
+  const overview = useOverview();
+  const exercises = useExercises();
+  const ready = (pattern: RegExp) =>
+    (coverage.data ?? []).filter((r) => r.unit === "canonical prompts" && pattern.test(r.area)).reduce((n, r) => n + r.ready, 0);
+  const lastDone = (skill: Skill) => sessions.find((s) => s.skill === skill && s.status === "completed")?.started;
+  const done = (skill: Skill) => progress?.find((p) => p.skill === skill)?.completed ?? 0;
+  const counted = Boolean(coverage.data && overview.data);
+  const list: StampData[] = [
+    { key: "writing", ink: "writing", code: "WRITE", label: "Writing", href: "/writing", count: counted ? ready(/Writing Task/) : undefined, unit: "Task 1 and Task 2 prompts ready", done: done("writing"), last: lastDone("writing") },
+    { key: "speaking", ink: "speaking", code: "SPEAK", label: "Speaking", href: "/speaking", count: counted ? ready(/Speaking Part/) : undefined, unit: "Part 1, 2 and 3 questions ready", done: done("speaking"), last: lastDone("speaking") },
+    { key: "reading", ink: "reading", code: "READ", label: "Reading", href: "/reading", count: overview.data?.complete_reading, unit: "complete papers, plus single passages", done: done("reading"), last: lastDone("reading") },
+    { key: "listening", ink: "listening", code: "LISTEN", label: "Listening", href: "/listening", count: exercises.data?.length, unit: "exercises with audio", done: done("listening"), last: lastDone("listening") },
+  ];
+  return (
+    <section aria-labelledby="stamps-title">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 id="stamps-title" className="text-xl font-extrabold tracking-tight text-ink">
+          Visa pages
+        </h2>
+        <p className="text-sm text-ink-muted">A skill is stamped once you complete practice in it.</p>
+      </div>
+      <ul className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
+        {list.map((s) => (
+          <li key={s.key}>
+            <StampCard s={s} />
+          </li>
+        ))}
+        <li className="col-span-2 lg:col-span-1">
+          <StampCard
+            vocabulary
+            s={{
+              key: "vocabulary",
+              ink: "vocabulary",
+              code: "WORDS",
+              label: "Vocabulary",
+              href: due ? "/vocabulary/review" : "/vocabulary",
+              count: due,
+              unit: cards ? `due today of ${cards.toLocaleString()} in your deck` : "due · start a deck from the explorer",
+              done: 0,
+            }}
+          />
+        </li>
+      </ul>
+    </section>
+  );
+}
+
+function StampCard({ s, vocabulary }: { s: StampData; vocabulary?: boolean }) {
+  const stamped = vocabulary ? (s.count ?? 0) > 0 : s.done > 0 || Boolean(s.last);
+  return (
+    <Link
+      href={s.href}
+      className="group relative flex h-full min-h-[11.5rem] flex-col rounded-2xl border border-rule bg-surface p-4 shadow-1 transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-rule-strong hover:shadow-2 sm:p-5"
+    >
+      <span
+        aria-hidden
+        className={cx(
+          "grid size-16 place-items-center rounded-xl border-[2.5px] text-center text-[0.6875rem] leading-tight font-extrabold tracking-[0.08em] transition-transform duration-300",
+          stamped ? cx(inkClass[s.ink], "-rotate-[8deg] bg-transparent group-hover:-rotate-[4deg]") : "border-dashed border-rule-strong text-ink-faint",
+        )}
+      >
+        <span>
+          {s.code}
+          {!vocabulary && s.last ? <span className="mt-0.5 block text-[0.5625rem] tracking-[0.06em]">{stampDate(s.last)}</span> : null}
+        </span>
+      </span>
+      <span className="absolute top-4 right-4 text-[1.625rem] leading-none font-extrabold tracking-tight text-ink tabular-nums sm:top-5 sm:right-5">
+        {s.count === undefined ? <span className="inline-block h-7 w-12 animate-pulse rounded-md bg-surface-sunk" /> : s.count.toLocaleString()}
+      </span>
+      <span className="mt-4 text-base font-bold text-ink group-hover:text-primary-ink">{s.label}</span>
+      <span className="mt-0.5 text-[0.8125rem] leading-snug text-ink-muted">{s.unit}</span>
+      {!vocabulary ? (
+        <span className={cx("mt-auto pt-3 text-xs font-bold", s.done ? inkText[s.ink] : "text-ink-faint")}>
+          {s.done ? `${s.done} completed` : s.last ? "Completed" : "No entries yet"}
+        </span>
+      ) : null}
+    </Link>
+  );
+}
+
+/* ---------------------------------------------------------- question bank */
+
+function SectionTitle({ id, children, aside }: { id: string; children: React.ReactNode; aside?: React.ReactNode }) {
+  return (
+    <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+      <h2 id={id} className="text-xl font-extrabold tracking-tight text-ink">
+        {children}
+      </h2>
+      {aside ? <span className="text-sm text-ink-muted">{aside}</span> : null}
+    </div>
+  );
+}
+
+function QuestionBank() {
   const coverage = useCoverage();
   const overview = useOverview();
   return (
-    <section aria-labelledby="catalogue">
-      <h2 id="catalogue" className="mb-3 flex items-baseline justify-between gap-3 border-b-[1.5px] border-shell pb-2 text-sm font-extrabold text-shell dark:border-rule-strong dark:text-ink">
-        Catalogue
-        {overview.data ? (
-          <span className="font-normal text-ink-muted tabular-nums">
-            {overview.data.individual_questions.toLocaleString()} individual questions
-          </span>
-        ) : null}
-      </h2>
+    <section aria-labelledby="bank">
+      <SectionTitle id="bank" aside={overview.data ? `${overview.data.individual_questions.toLocaleString()} individual questions` : undefined}>
+        Question bank
+      </SectionTitle>
       {coverage.error || overview.error ? (
-        <Failure message={messageOf(coverage.error ?? overview.error)} retry={() => { coverage.refetch(); overview.refetch(); }} />
+        <Failure
+          message={messageOf(coverage.error ?? overview.error)}
+          retry={() => {
+            coverage.refetch();
+            overview.refetch();
+          }}
+        />
       ) : !coverage.data || !overview.data ? (
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-          {Array.from({ length: 9 }, (_, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: placeholders
-            <Skeleton key={i} className="h-[6.5rem]" />
-          ))}
-        </div>
+        <Skeleton className="h-80 rounded-2xl" />
       ) : (
-        <Drawers coverage={coverage.data} overview={overview.data} />
+        <BankRows coverage={coverage.data} overview={overview.data} />
       )}
       <p className="mt-3 text-xs text-ink-muted">
-        Counts come from the current import. The bar shows how much of each drawer is ready to practise; the rest is
-        reference only.
+        Counts come from the current import. The bar shows how much of each set is ready to practise; the rest is reference only.
       </p>
     </section>
   );
 }
 
-type DrawerData = { href: string; label: string; count: number; unit: string; ready?: number; total?: number };
+type Row = { href: string; label: string; mark: string; count: number; unit: string; ready?: number; total?: number };
 
-function Drawers({ coverage, overview }: { coverage: Coverage; overview: OverviewData }) {
+function BankRows({ coverage, overview }: { coverage: Coverage; overview: OverviewData }) {
   const exercises = useExercises();
   const guides = useSupplements();
   const prompts = (area: string) => coverage.find((r) => r.area === area && r.unit === "canonical prompts");
-  const positions = (word: string) =>
-    coverage.filter((r) => r.unit === "answer positions" && r.area.includes(word)).reduce((n, r) => n + r.total, 0);
+  const positions = (word: string) => coverage.filter((r) => r.unit === "answer positions" && r.area.includes(word)).reduce((n, r) => n + r.total, 0);
   const e = overview.entities;
-  const list: DrawerData[] = [];
-  for (const [area, label, q] of [
-    ["Academic Writing Task 1", "Academic Writing 1", "module=Academic&task=1"],
-    ["Academic Writing Task 2", "Academic Writing 2", "module=Academic&task=2"],
-    ["General Training Writing Task 1", "General Writing 1", "module=General+Training&task=1"],
-    ["General Training Writing Task 2", "General Writing 2", "module=General+Training&task=2"],
+  const list: Row[] = [];
+  for (const [area, label, mark, q] of [
+    ["Academic Writing Task 1", "Academic Writing 1", "AW1", "module=Academic&task=1"],
+    ["Academic Writing Task 2", "Academic Writing 2", "AW2", "module=Academic&task=2"],
+    ["General Training Writing Task 1", "General Writing 1", "GW1", "module=General+Training&task=1"],
+    ["General Training Writing Task 2", "General Writing 2", "GW2", "module=General+Training&task=2"],
   ] as const) {
     const r = prompts(area);
-    if (r) list.push({ href: `/writing?${q}`, label, count: r.ready, unit: `ready of ${r.total.toLocaleString()}`, ready: r.ready, total: r.total });
+    if (r) list.push({ href: `/writing?${q}`, label, mark, count: r.ready, unit: `ready of ${r.total.toLocaleString()}`, ready: r.ready, total: r.total });
   }
   const sp = ["Speaking Part 1", "Speaking Part 2", "Speaking Part 3"].map(prompts);
   const spReady = sp.reduce((n, r) => n + (r?.ready ?? 0), 0);
   const spTotal = sp.reduce((n, r) => n + (r?.total ?? 0), 0);
-  if (spTotal) list.push({ href: "/speaking", label: "Speaking 1 · 2 · 3", count: spReady, unit: `ready of ${spTotal.toLocaleString()}`, ready: spReady, total: spTotal });
-  list.push({ href: "/reading", label: "Reading", count: overview.complete_reading, unit: `full papers · ${positions("Reading")} positions` });
-  list.push({ href: "/listening", label: "Listening", count: exercises.data?.length ?? 0, unit: `exercises · ${positions("Listening")} positions` });
-  list.push({ href: "/vocabulary", label: "Vocabulary", count: e.vocabulary ?? 0, unit: "entries" });
-  list.push({ href: "/library", label: "Library", count: (e.assessment ?? 0) + (e.scripts ?? 0) + (e.phrases ?? 0) + (guides.data?.length ?? 0), unit: "resources" });
+  if (spTotal) list.push({ href: "/speaking", label: "Speaking 1 · 2 · 3", mark: "S", count: spReady, unit: `ready of ${spTotal.toLocaleString()}`, ready: spReady, total: spTotal });
+  list.push({ href: "/reading", label: "Reading", mark: "R", count: overview.complete_reading, unit: `full papers · ${positions("Reading")} positions` });
+  list.push({ href: "/listening", label: "Listening", mark: "L", count: exercises.data?.length ?? 0, unit: `exercises · ${positions("Listening")} positions` });
+  list.push({ href: "/vocabulary", label: "Vocabulary", mark: "V", count: e.vocabulary ?? 0, unit: "entries" });
+  list.push({ href: "/library", label: "Library", mark: "LIB", count: (e.assessment ?? 0) + (e.scripts ?? 0) + (e.phrases ?? 0) + (guides.data?.length ?? 0), unit: "resources" });
   return (
-    <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+    <ul className="overflow-hidden rounded-2xl border border-rule bg-surface shadow-1">
       {list.map((d) => (
-        <li key={d.label}>
+        <li key={d.label} className="border-b border-rule last:border-b-0">
           <Link
             href={d.href}
-            className="group flex h-full flex-col rounded-md border border-rule bg-drawer p-3 transition-colors duration-150 hover:border-label-edge"
+            className="group grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 px-4 py-3.5 transition-colors duration-150 hover:bg-surface-hover sm:px-5"
           >
-            <span className="rounded-sm border-[1.5px] border-label-edge bg-surface px-2 py-1 text-[0.8125rem] font-bold text-shell group-hover:text-primary-ink dark:text-ink">
-              {d.label}
+            <ShelfMark mark={d.mark} />
+            <span className="min-w-0">
+              <span className="block font-bold text-ink group-hover:text-primary-ink">{d.label}</span>
+              {d.total ? (
+                <span role="img" aria-label={`${Math.round(((d.ready ?? 0) / d.total) * 100)}% ready`} className="mt-1.5 block h-1.5 max-w-64 overflow-hidden rounded-full bg-surface-sunk">
+                  <span className={cx("block h-full rounded-full", inkFill[inkFor(d.mark)])} style={{ width: `${((d.ready ?? 0) / d.total) * 100}%` }} />
+                </span>
+              ) : null}
             </span>
-            <span className="mt-2.5 text-[1.375rem] font-extrabold leading-tight tabular-nums text-shell dark:text-ink">
-              {d.count.toLocaleString()}
-              <span className="ml-1.5 text-xs font-normal text-ink-muted">{d.unit}</span>
+            <span className="text-right">
+              <span className="block text-lg leading-tight font-extrabold text-ink tabular-nums">{d.count.toLocaleString()}</span>
+              <span className="block text-xs text-ink-muted">{d.unit}</span>
             </span>
-            {d.total ? (
-              <span
-                role="img"
-                aria-label={`${Math.round(((d.ready ?? 0) / d.total) * 100)}% ready`}
-                className="mt-2 block h-[5px] overflow-hidden rounded-full bg-rule"
-              >
-                <span className="block h-full rounded-full bg-primary" style={{ width: `${((d.ready ?? 0) / d.total) * 100}%` }} />
-              </span>
-            ) : null}
           </Link>
         </li>
       ))}
@@ -299,16 +541,7 @@ function Drawers({ coverage, overview }: { coverage: Coverage; overview: Overvie
   );
 }
 
-/* ---------------------------------------------------------------- side panels */
-
-function PanelTitle({ id, children, aside }: { id: string; children: React.ReactNode; aside?: React.ReactNode }) {
-  return (
-    <h2 id={id} className="mb-3 flex items-baseline justify-between gap-3 border-b-[1.5px] border-shell pb-2 text-sm font-extrabold text-shell dark:border-rule-strong dark:text-ink">
-      {children}
-      {aside ? <span className="font-normal text-ink-muted">{aside}</span> : null}
-    </h2>
-  );
-}
+/* ------------------------------------------------------------ side panels */
 
 function DuePanel({ due, cards, loading }: { due: number; cards: number; loading: boolean }) {
   const list = useDue();
@@ -322,22 +555,22 @@ function DuePanel({ due, cards, loading }: { due: number; cards: number; loading
   });
   return (
     <section aria-labelledby="due">
-      <PanelTitle id="due" aside={cards ? `${cards.toLocaleString()} in your deck` : undefined}>
+      <SectionTitle id="due" aside={cards ? `${cards.toLocaleString()} in your deck` : undefined}>
         Due for review
-      </PanelTitle>
+      </SectionTitle>
       {loading ? (
-        <Skeleton className="h-36" />
+        <Skeleton className="h-40 rounded-2xl" />
       ) : (
-        <div className="rounded-lg border border-rule bg-surface p-4">
-          <p className="text-[1.75rem] font-extrabold leading-tight tabular-nums text-shell dark:text-ink">
-            {due} {due === 1 ? "word" : "words"}
+        <div className="rounded-2xl border border-rule bg-surface p-5 shadow-1">
+          <p className="text-[2rem] leading-none font-extrabold tracking-tight text-ink tabular-nums">
+            {due} <span className="text-base font-bold text-ink-muted">{due === 1 ? "word" : "words"}</span>
           </p>
           {due > 0 ? (
             <>
-              <ul aria-label="Some of the words due" className="mt-3 mb-4 flex flex-wrap gap-1.5">
+              <ul aria-label="Some of the words due" className="mt-4 mb-5 flex flex-wrap gap-1.5">
                 {words.map((w, i) =>
                   w.data ? (
-                    <li key={first[i].id} className="rounded-sm bg-ochre-tint px-2 py-0.5 text-sm">
+                    <li key={first[i].id} className="rounded-md bg-vocabulary-tint px-2 py-0.5 text-sm font-semibold text-vocabulary-ink">
                       {w.data.word}
                     </li>
                   ) : null,
@@ -349,15 +582,15 @@ function DuePanel({ due, cards, loading }: { due: number; cards: number; loading
               </LinkButton>
             </>
           ) : (
-            <p className="mt-1 mb-4 text-sm text-ink-muted">
-              {cards ? "Nothing due right now. Words come back on their schedule." : "Add words from the Vocabulary explorer to build a review deck."}
-            </p>
+            <>
+              <p className="mt-2 mb-5 text-sm text-ink-muted">
+                {cards ? "Nothing due right now. Words come back on their schedule." : "Add words from the Vocabulary explorer to build a review deck."}
+              </p>
+              <LinkButton href="/vocabulary" variant="secondary">
+                {cards ? "Find more words" : "Find words"}
+              </LinkButton>
+            </>
           )}
-          {due === 0 ? (
-            <LinkButton href="/vocabulary" variant="secondary">
-              {cards ? "Find more words" : "Find words"}
-            </LinkButton>
-          ) : null}
         </div>
       )}
     </section>
@@ -370,15 +603,22 @@ function Recently({ sessions, loading }: { sessions: Practice[]; loading: boolea
   const recent = sessions.slice(0, 4);
   return (
     <section aria-labelledby="recent">
-      <PanelTitle id="recent" aside={<Link href="/history" className="text-primary-ink underline underline-offset-4">History</Link>}>
-        Recently
-      </PanelTitle>
+      <SectionTitle
+        id="recent"
+        aside={
+          <Link href="/history" className="font-semibold text-primary-ink underline underline-offset-4">
+            History
+          </Link>
+        }
+      >
+        Recent entries
+      </SectionTitle>
       {loading ? (
-        <Skeleton className="h-32" />
+        <Skeleton className="h-36 rounded-2xl" />
       ) : recent.length === 0 ? (
         <p className="text-sm text-ink-muted">Your practice sessions will be listed here, newest first.</p>
       ) : (
-        <ul>
+        <ul className="overflow-hidden rounded-2xl border border-rule bg-surface shadow-1">
           {recent.map((s) => (
             <RecentRow key={s.id} session={s} />
           ))}
@@ -392,11 +632,14 @@ function RecentRow({ session }: { session: Practice }) {
   const title = useSessionTitle(session);
   return (
     <li className="border-b border-rule last:border-b-0">
-      <Link href={`/practice/${session.id}`} className="group grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 py-2.5 text-sm">
+      <Link
+        href={`/practice/${session.id}`}
+        className="group grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 text-sm transition-colors duration-150 hover:bg-surface-hover"
+      >
         <ShelfMark mark={markFor(title.data?.mark ?? session.skill)} />
         <span className="min-w-0">
           <span className={cx("line-clamp-2 font-bold group-hover:text-primary-ink", session.status === "abandoned" && "text-ink-muted line-through")}>
-            {title.data?.title ?? skillName[session.skill]}
+            {title.data?.title ?? skillName[session.skill as Skill]}
           </span>
           <span className="block text-xs text-ink-muted">{statusLabel[session.status]}</span>
         </span>

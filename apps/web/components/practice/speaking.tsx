@@ -206,7 +206,7 @@ function SpeakingPrompt({
         </div>
         {part === 2 && prompt.cue ? (
           <>
-            <div className="rounded-md border-2 border-shell bg-surface p-5 dark:border-rule-strong">
+            <div className="rounded-2xl border border-speaking-ink/40 bg-surface-raised p-5 shadow-1">
               <div className="whitespace-pre-line font-serif text-lg leading-relaxed text-ink">{tidy(prompt.cue)}</div>
             </div>
             <PartTwoTimers />
@@ -294,7 +294,7 @@ function Countdown({ label, seconds }: { label: string; seconds: number }) {
     <div className="flex items-center gap-3 rounded-md border border-rule bg-surface px-3 py-2">
       <div className="min-w-0 flex-1">
         <p className="text-xs text-ink-muted">{label}</p>
-        <p role="timer" aria-live={done ? "assertive" : "off"} className={cx("text-xl font-bold tabular-nums", done && "text-ochre-ink")}>
+        <p role="timer" aria-live={done ? "assertive" : "off"} className={cx("text-xl font-bold tabular-nums", done && "text-warn")}>
           {done ? "Time is up" : formatClock(left)}
         </p>
       </div>

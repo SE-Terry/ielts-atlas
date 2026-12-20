@@ -106,7 +106,7 @@ function ViewButton({ active, onClick, children }: { active: boolean; onClick: (
       onClick={onClick}
       className={cx(
         "inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-1.5 rounded-[5px] px-3 font-bold",
-        active ? "bg-shell text-on-shell dark:bg-primary dark:text-on-primary" : "text-ink-muted hover:text-ink",
+        active ? "bg-primary text-on-primary" : "text-ink-muted hover:text-ink",
       )}
     >
       {children}
@@ -470,12 +470,12 @@ export function ObjectiveReview({ session }: { session: PracticeDetail }) {
   const section = sections[active];
   return (
     <div className="space-y-8">
-      <section aria-labelledby="score" className="flex flex-wrap items-end gap-x-10 gap-y-4 border-y border-shell/70 py-5 dark:border-rule-strong">
+      <section aria-labelledby="score" className="flex flex-wrap items-end gap-x-10 gap-y-4 rounded-2xl border border-rule bg-surface-raised px-5 py-5 shadow-1">
         <div>
           <h2 id="score" className="text-sm font-bold text-ink-muted">
             Raw score
           </h2>
-          <p className="font-serif text-4xl font-semibold tabular-nums text-ink">
+          <p className=" text-4xl font-extrabold tracking-tight tabular-nums text-ink">
             {result.raw}
             <span className="text-2xl text-ink-muted"> / {result.maximum}</span>
           </p>

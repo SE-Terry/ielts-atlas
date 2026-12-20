@@ -30,7 +30,7 @@ export function VocabNav() {
           >
             {t.label}
             {t.label === "Review" && progress.data?.due ? (
-              <span className="rounded-full bg-ochre px-1.5 text-xs leading-5 tabular-nums text-on-ochre">{progress.data.due}</span>
+              <span className="rounded-full bg-vocabulary px-1.5 text-xs font-extrabold leading-5 tabular-nums text-cover">{progress.data.due}</span>
             ) : null}
           </Link>
         );

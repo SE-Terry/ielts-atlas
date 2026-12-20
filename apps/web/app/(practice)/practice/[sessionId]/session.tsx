@@ -16,7 +16,7 @@ export function SessionView({ id }: { id: string }) {
   if (!ok || (session.error instanceof ApiError && (session.error.status === 404 || session.error.status === 400)))
     return (
       <main className="mx-auto max-w-xl px-6 py-16">
-        <h1 className="font-serif text-2xl font-semibold">Practice session not found</h1>
+        <h1 className=" text-2xl font-extrabold tracking-tight">Practice session not found</h1>
         <p className="mt-2 text-ink-muted">It may belong to another account, or the link is incomplete.</p>
         <LinkButton href="/history" className="mt-6">
           Open your history

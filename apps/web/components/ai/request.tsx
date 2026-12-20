@@ -45,7 +45,7 @@ export function AssessmentRequest({ session, ordinal = 0 }: { session: string; o
     start.mutate({ session, ordinal }, { onSuccess: (a) => router.push(`/assessments/${a.id}`) });
   const both = p.providers.gemini && p.providers.local;
   return (
-    <section aria-labelledby={`${id}-title`} className="rounded-lg border border-label-edge/60 bg-desk-card px-5 py-4">
+    <section aria-labelledby={`${id}-title`} className="rounded-2xl border border-rule bg-surface-raised shadow-1 px-5 py-4">
       <h2 id={`${id}-title`} className="font-bold text-ink">
         Get AI feedback on this answer
       </h2>
@@ -137,7 +137,7 @@ export function SpeakingAssessmentRequest({ session, ordinal = 0 }: { session: s
     start.mutate({ session, ordinal, ...(local ? { localOnly: true } : {}) }, { onSuccess: (a) => router.push(`/assessments/${a.id}`) });
   const busy = start.isPending || consent.isPending;
   return (
-    <section aria-labelledby={`${id}-title`} className="rounded-lg border border-label-edge/60 bg-desk-card px-5 py-4">
+    <section aria-labelledby={`${id}-title`} className="rounded-2xl border border-rule bg-surface-raised shadow-1 px-5 py-4">
       <h2 id={`${id}-title`} className="font-bold text-ink">
         Get AI feedback on this recording
       </h2>
@@ -230,7 +230,7 @@ function ConsentCheck(props: {
         {props.children}
       </label>
       {show ? (
-        <p id={`${props.id}-consent`} role="alert" className="mt-2 ml-7 max-w-prose text-sm text-ochre-ink">
+        <p id={`${props.id}-consent`} role="alert" className="mt-2 ml-7 max-w-prose text-sm text-warn">
           Tick the box to agree first, or choose the local reviewer only.
         </p>
       ) : null}

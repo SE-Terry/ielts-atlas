@@ -33,7 +33,7 @@ export function StudyTimer({ started, minutes }: { started: string; minutes: num
       title={label}
       className={cx(
         "inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm font-bold tabular-nums",
-        over ? "bg-ochre-tint text-ochre-ink" : "text-ink",
+        over ? "bg-warn-tint text-warn" : "text-ink",
       )}
     >
       <Timer aria-hidden className="size-4" />
@@ -66,7 +66,7 @@ export function SaveStatus({ state, savedAt }: { state: SaveState; savedAt: numb
     offline: {
       icon: <CloudOff aria-hidden className="size-4" />,
       text: "Offline. Kept on this device until the connection returns.",
-      tone: "text-ochre-ink",
+      tone: "text-warn",
     },
   };
   const s = map[state];
@@ -152,10 +152,10 @@ export function ConfirmDialog({
       ref={ref}
       onClose={onClose}
       aria-labelledby="confirm-title"
-      className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-lg border border-rule bg-surface p-0 text-ink shadow-raised backdrop:bg-shell/50"
+      className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-lg border border-rule bg-surface p-0 text-ink shadow-raised backdrop:bg-cover/60"
     >
       <div className="p-6">
-        <h2 id="confirm-title" className="font-serif text-xl font-semibold">
+        <h2 id="confirm-title" className=" text-xl font-extrabold tracking-tight">
           {title}
         </h2>
         <div className="mt-3 text-ink-muted">{children}</div>
