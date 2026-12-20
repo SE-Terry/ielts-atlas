@@ -71,6 +71,8 @@ const resourceFields = z.strictObject({
 });
 handle(textbooks, "patch", "/textbook-resources/:id", z.object({ id: hash }), resourceFields, async ({ p, q, owner, audit }) => {
   const r = await first<{ v: string; metadata: Record<string, unknown> }>(sql`select v,metadata from wb_resources where asset=${p.id}`);
+  if (q.category && q.category !== r.metadata.category && /teacher|answer[ -]?key|restricted/i.test(String(r.metadata.category)))
+    throw new Problem(409, "Restricted categories require a new reviewed intake");
   const next = bookResource.parse({ ...r.metadata, ...q });
   await db.transaction(async (tx) => {
     await tx.execute(sql`update wb_resources set metadata=${JSON.stringify(next)} where asset=${p.id} and v=${r.v}`);
@@ -93,7 +95,7 @@ handle(
   async ({ p, q, audit }) => {
     const r = await first<{ published: boolean; category: string; mime: string }>(sql`select r.published,r.metadata->>'category' category,a.mime
       from wb_resources r join assets a on a.v=r.v and a.id=r.asset where r.asset=${p.id}`);
-    if (q.published && /teacher|answer key|restricted/i.test(r.category ?? ""))
+    if (q.published && /teacher|answer[ -]?key|restricted/i.test(r.category ?? ""))
       throw new Problem(409, "Teacher resources, answer keys and restricted material stay private");
     if (q.published) {
       const [a] = await rows<{ delivery: string }>(sql`select a.delivery from wb_resources r join assets a on a.v=r.v and a.id=r.asset where r.asset=${p.id}`);

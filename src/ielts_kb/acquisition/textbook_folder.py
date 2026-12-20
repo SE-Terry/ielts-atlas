@@ -208,7 +208,7 @@ def inspect(path, row, books):
             row["evidence"].append("embedded metadata or opening pages")
 
 
-def scan_folder(root, source, books, dry):
+def scan_folder(root, source, books, dry, *, intake_id=None, scratch=None):
     if not source.is_absolute() or not source.is_dir():
         raise ValueError("Expected absolute, readable owner folder")
     source = source.resolve()
@@ -216,7 +216,9 @@ def scan_folder(root, source, books, dry):
         raise ValueError("Output inside source")
     objects = root / "objects"
     manifests = root / "manifests"
-    target = manifests / "folder-intake.json"
+    if intake_id and not re.fullmatch(r"[a-f0-9]{32}", intake_id):
+        raise ValueError("Invalid job identifier")
+    target = manifests / (f"admin-{intake_id}.json" if intake_id else "folder-intake.json")
     if any(p.is_symlink() for p in (root, objects, manifests, target)):
         raise ValueError("Linked storage")
     if not dry:
@@ -256,32 +258,34 @@ def scan_folder(root, source, books, dry):
                 **identify(path, name, books),
             )
             seen.setdefault(sha, name)
-            if dry:
+            if dry and scratch is None:
                 return
-            dest = objects / sha
-            if dest.is_symlink():
-                raise ValueError("Linked object")
-            if not dest.exists():
-                with atomic(dest) as tmp, path.open("rb") as src:
-                    shutil.copyfileobj(src, tmp, 1024 * 1024)
-                    tmp.flush()
-                    verify(Path(tmp.name), sha)
-            verify(dest, sha)
-            row.update(
-                path=str(dest),
-                acquiredAt=datetime.fromtimestamp(
-                    dest.stat().st_mtime, UTC
-                ).isoformat(),
-            )
-            prior = old.get((name, sha))
-            if (
-                prior
-                and prior["validated"]
-                and row["category"] != "archive"
-                and not prior.get("review")
-            ):
-                row.update(prior, duplicateOf=row["duplicateOf"])
-                return
+            dest = path
+            if not dry:
+                dest = objects / sha
+                if dest.is_symlink():
+                    raise ValueError("Linked object")
+                if not dest.exists():
+                    with atomic(dest) as tmp, path.open("rb") as src:
+                        shutil.copyfileobj(src, tmp, 1024 * 1024)
+                        tmp.flush()
+                        verify(Path(tmp.name), sha)
+                verify(dest, sha)
+                row.update(
+                    path=str(dest),
+                    acquiredAt=datetime.fromtimestamp(
+                        dest.stat().st_mtime, UTC
+                    ).isoformat(),
+                )
+                prior = old.get((name, sha))
+                if (
+                    prior
+                    and prior["validated"]
+                    and row["category"] != "archive"
+                    and not prior.get("review")
+                ):
+                    row.update(prior, duplicateOf=row["duplicateOf"])
+                    return
             if row["category"] == "archive":
                 if budget is None:
                     budget = [1500, min(2**31, max(1024**2, row["bytes"] * 200))]
@@ -290,7 +294,7 @@ def scan_folder(root, source, books, dry):
                 start = len(rows)
                 try:
                     for member, child in children(
-                        dest, objects, budget, row["originalName"]
+                        dest, scratch if dry else objects, budget, row["originalName"]
                     ):
                         add(child, name + "!" + member, depth + 1, sha, budget)
                     if len(rows) == start:

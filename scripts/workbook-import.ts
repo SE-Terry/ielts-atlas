@@ -19,6 +19,9 @@ import { hash } from "../packages/database/assets";
 
 const dry = process.argv.includes("--dry-run");
 const publish = process.argv.includes("--publish-reviewed");
+const adminJob = process.argv.find((arg) => arg.startsWith("--admin-import="))?.split("=")[1];
+if (adminJob !== undefined && (!publish || !z.uuid().safeParse(adminJob).success))
+  throw Error("Use --admin-import=<uuid> with --publish-reviewed");
 const v = "atlas-learning-v1";
 const root = realpathSync(z.string().min(1).parse(process.env.TEXTBOOK_ROOT));
 const json = (path: string) => JSON.parse(readFileSync(path, "utf8"));
@@ -144,7 +147,12 @@ for (const p of packages) {
     }
 }
 if (publish) {
-  execFileSync("uv", ["run", "--offline", "ielts-kb", "textbooks", "validate", "--root", root], {
+  const python = process.env.ADMIN_INTAKE_PYTHON;
+  const args = python
+    ? ["-c", "from ielts_kb.acquisition.textbooks import app; app()"]
+    : ["run", "--offline", "ielts-kb", "textbooks"];
+  execFileSync(python || "uv", [...args, "validate", "--root", root], {
+    env: { ...process.env, PYTHONPATH: join(process.cwd(), "src") },
     timeout: 1200000,
   });
   for (const r of json(safe(join(root, "staging.json")))) {
@@ -167,6 +175,26 @@ if (publish) {
 try {
   await db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(61006)`);
+    if (adminJob) {
+      // Import Centre decisions narrow an already reviewed manifest. They never grant delivery.
+      const [job] = await rows<{
+        review: Record<string, { bookId: string | null; exclude: boolean }>;
+        result: { items: { sha256: string; validated: boolean }[] };
+      }>(
+        sql`select review,result from admin_imports where id=${adminJob}
+          and status in ('completed','partially_completed') for share`,
+        tx,
+      );
+      if (!job) throw Error("Complete the Import Centre job first");
+      const checked = new Set(job.result.items.filter((i) => i.validated).map((i) => i.sha256));
+      for (const [id, f] of files) {
+        const decision = job.review[id];
+        if (!decision || decision.exclude || !checked.has(id)) files.delete(id);
+        else if (!f.bookId || decision.bookId !== f.bookId || f.bookId === "field-guide")
+          throw Error("Intake decision conflicts with reviewed volume");
+      }
+      if (!files.size) throw Error("No approved assets match this intake");
+    }
     for (const p of packages) {
       const [old] = await rows(
         sql`select body from wb_courses where id=${p.id} and version=${p.version}`,
@@ -183,22 +211,28 @@ try {
       if (files.has(row.asset) && (files.get(row.asset)?.bookId ?? null) !== row.book)
         throw Error("Ambiguous asset ownership");
     if (dry) return;
-    await tx.execute(sql`update wb_resources set published=false where v=${v} and book='field-guide'`);
+
     await tx.execute(
       sql`insert into versions(v,manifest) values(${v},'{"type":"learning"}') on conflict do nothing`,
     );
-    for (const p of packages)
+    for (const p of adminJob ? [] : packages)
       await tx.execute(
         sql`insert into wb_courses(id,version,body) values(${p.id},${p.version},${JSON.stringify(p)}) on conflict do nothing`,
       );
-    for (const b of books)
+    for (const b of adminJob ? [] : books)
       await tx.execute(
-        sql`insert into wb_books(id,metadata) values(${b.id},${JSON.stringify(b)}) on conflict(id) do update set metadata=excluded.metadata`,
+        sql`insert into wb_books(id,metadata) values(${b.id},${JSON.stringify(b)}) on conflict(id) do update set metadata=excluded.metadata where not exists (select 1 from admin_revisions where kind='book' and target=excluded.id)`,
       );
-    if (publish)
-      await tx.execute(
-        sql`update wb_resources set published=false where v=${v} and book is not null and book<>'field-guide'`,
-      );
+    // Only a complete manifest may retire absent assets. A scoped job is incremental.
+    if (!adminJob) {
+      const ids = [...files.keys()];
+      await tx.execute(sql`update assets a set delivery='blocked'
+        from wb_resources r where a.v=r.v and r.v=${v} and a.id=r.asset
+          and (r.book='field-guide' or (${publish} and r.book is not null))
+          and not (r.asset=any(${"{" + ids.join(",") + "}"}::text[]))`);
+      await tx.execute(sql`update wb_resources r set published=false from assets a
+        where r.v=${v} and a.v=r.v and a.id=r.asset and a.delivery='blocked'`);
+    }
     for (const { bookId, source, path: sourcePath, size, meta, texts } of files.values()) {
       const { id, mime, pages, duration } = meta;
       const path = id.slice(0, 2) + "/" + id + "." + mime.split("/")[1];
@@ -214,11 +248,14 @@ try {
       );
       await tx.execute(sql`insert into assets(v,id,path,size,mime,duration,delivery,pages)
  values(${v},${id},${"textbooks/" + path},${size},${mime},${duration},${pages.length ? "pages" : "file"},${sql.raw("ARRAY[" + pages.join(",") + "]::integer[]")})
- on conflict(v,id) do update set pages=excluded.pages,path=excluded.path`);
+ on conflict(v,id) do update set pages=excluded.pages,path=excluded.path,delivery=excluded.delivery`);
       await tx.execute(sql`insert into documents(v,id,source,category,asset,filename,acquired_at)
  values(${v},${id},${source},'learning',${id},${meta.title},now()) on conflict do nothing`);
       await tx.execute(sql`insert into wb_resources(v,asset,book,metadata,published) values(${v},${id},${bookId ?? null},${JSON.stringify(meta)},true)
- on conflict(v,asset) do update set metadata=excluded.metadata,published=true,book=excluded.book`);
+ on conflict(v,asset) do update set metadata=case
+   when exists(select 1 from admin_revisions where kind='resource' and target=excluded.asset)
+   then excluded.metadata || (wb_resources.metadata - 'pages' - 'sections' - 'editionIsbn' - 'mime' - 'duration')
+   else excluded.metadata end, book=excluded.book`);
       await tx.execute(
         sql`delete from wb_pages where v=${v} and asset=${id} and page<>all(${"{" + pages.join(",") + "}"}::int[])`,
       );

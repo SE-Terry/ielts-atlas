@@ -7,14 +7,33 @@ route("GET", "textbooks", c.empty, c.empty, c.bookshelf, async ({ owner }) => {
   const list = await rows<{
     metadata: Record<string, unknown>;
     position: c.ReadingPosition;
-    resources: unknown[];
+    resources: c.Book["resources"];
   }>(sql`
  select b.metadata,coalesce(p.position,'{}') position,
  coalesce((select json_agg(r.metadata order by r.metadata->>'title') from wb_resources r where r.book=b.id and published),'[]') resources
  from wb_books b left join wb_positions p on p.book=b.id and p.owner=${owner}
  order by case b.metadata->>'series' when 'Mindset for IELTS' then 1 when 'Complete IELTS' then 2 else 3 end,
  b.metadata->>'level'`);
-  return list.map((b) => ({ ...b.metadata, resources: b.resources, position: b.position }));
+  return list.map(({ metadata, resources, position }) => {
+    const available = new Set(resources.map((r) => r.id));
+    for (const r of resources) {
+      if (r.linkedAudio) {
+        for (const [page, ids] of Object.entries(r.linkedAudio)) {
+          const visible = ids.filter((id) => available.has(id));
+          if (visible.length) r.linkedAudio[page] = visible;
+          else delete r.linkedAudio[page];
+        }
+      }
+    }
+    if (position.documents)
+      for (const id of Object.keys(position.documents)) if (!available.has(id)) delete position.documents[id];
+    if (position.resource && !available.has(position.resource)) {
+      delete position.resource;
+      delete position.page;
+      delete position.marks;
+    }
+    return { ...metadata, resources, position };
+  });
 });
 route("PUT", "textbooks/:id", c.byId, c.positionChange, c.readingPosition, async ({ owner, p, q }) => {
   await one(sql`select id from wb_books where id=${p.id}`);

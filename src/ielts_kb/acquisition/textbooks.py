@@ -7,7 +7,8 @@ from contextlib import contextmanager
 from datetime import UTC, datetime
 from hashlib import file_digest, sha256
 from pathlib import Path
-from tempfile import NamedTemporaryFile
+from tempfile import NamedTemporaryFile, TemporaryDirectory
+from uuid import UUID
 from typing import Literal
 from urllib.parse import urlsplit
 
@@ -37,6 +38,8 @@ class Entry(BaseModel):
     linkedAudio: dict[str, list[str]] = {}
     ocrHash: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
     reviewedScans: list[int] = []
+    # Private manifest keyed by page and digest of an individually checked exercise block.
+    instructionReviews: dict[str, list[str]] = {}
     title: str
     category: Literal[
         "student-book", "workbook", "audio", "transcript", "supplementary"
@@ -339,6 +342,20 @@ def record(root, r, path, info):
                             {"id": f"ocr-{p['page']}", "kind": "ocr", "text": text}
                         ]
                     p["scanReviewed"] = True
+                if ready and r.category == "student-book":
+                    reviewed = r.instructionReviews.get(str(p["page"]), [])
+                    for block in p["blocks"]:
+                        text = block["text"]
+                        if (
+                            block["kind"] == "restricted"
+                            and re.match(r"(?i)^answers\b", text)
+                            and not re.search(
+                                r"(?i)answer key|suggested answers|model answers|teacher.s notes|scripts?",
+                                text,
+                            )
+                            and sha256(text.encode()).hexdigest() in reviewed
+                        ):
+                            block.update(kind="instruction", reviewedAsInstruction=True)
                 if (p["ocrRequired"] and not p.get("scanReviewed")) or any(
                     b["kind"] == "restricted" for b in p["blocks"]
                 ):
@@ -540,11 +557,23 @@ def import_files(
     book: str | None = None,
     source: Path | None = None,
     dry_run: bool = False,
+    intake_id: UUID | None = None,
 ):
     """Inspect authorized owner files in import/ without publishing anything."""
     from .textbook_folder import scan_folder
     from .textbook_import import scan
 
+    if intake_id:
+        if source is None:
+            raise ValueError("Admin intake requires a private staging directory")
+        if dry_run:
+            # Archive members live only for inspection on the private staging disk.
+            with TemporaryDirectory(dir=source.parent) as tmp:
+                rows = scan_folder(root, source, catalog(), True, intake_id=intake_id.hex, scratch=Path(tmp))
+        else:
+            rows = scan_folder(root, source, catalog(), False, intake_id=intake_id.hex)
+        typer.echo(json.dumps(rows))
+        return
     if source or dry_run:
         rows = scan_folder(root, source or root / "import", catalog(), dry_run)
         typer.echo(

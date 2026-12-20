@@ -58,3 +58,45 @@ def test_archive_folder(tmp_path):
     assert len([x for x in rows if x.get("pageCount") == 1]) == 2
     assert not (tmp_path / "outside.pdf").exists()
     assert not next(r for r in rows if r["originalName"] == "escape.zip")["validated"]
+
+
+def test_admin_dry_run_validates_and_separate_store_preserves_library(tmp_path):
+    source = tmp_path / "files"
+    source.mkdir()
+    root = tmp_path / "private"
+    (source / "sample.pdf").write_bytes(document())
+    (source / "broken.pdf").write_bytes(b"%PDF-1.4")
+    scratch = tmp_path / "scratch"
+    scratch.mkdir()
+    job = "a" * 32
+    preview = scan_folder(root, source, catalog(), True, intake_id=job, scratch=scratch)
+    assert not root.exists()
+    assert [r["originalName"] for r in preview if r["validated"]] == ["sample.pdf"]
+    root.mkdir(mode=0o700)
+    manifests = root / "manifests"
+    manifests.mkdir()
+    baseline = manifests / "folder-intake.json"
+    baseline.write_text("[]")
+    scan_folder(root, source, catalog(), False, intake_id=job)
+    assert baseline.read_text() == "[]"
+    assert (manifests / f"admin-{job}.json").is_file()
+
+
+def test_instruction_review_requires_matching_page_and_exact_block():
+    import hashlib
+    import pytest
+    from ielts_kb.acquisition.textbooks import Entry, record
+
+    text = "Answers in questions 6 to 10"
+    item = Entry.model_validate(dict(
+        id="lesson", title="Lesson", source="local.pdf", sha256="b" * 64,
+        isbn=None, bookId="test", category="student-book", reviewer="operator",
+        rightsEvidence="Synthetic exercise", rightsReviewed=True,
+        studentMaterialOnly=True, allowExtraction=True, allowDisplay=True,
+        contentReviewed=True, displayPages=[1],
+        instructionReviews={"1": [hashlib.sha256(text.encode()).hexdigest()]},
+    ))
+    for wrong in ["Answers", "Answer key", "Answers and scripts"]:
+        page = dict(page=1, ocrRequired=False, blocks=[dict(kind="restricted", text=wrong)])
+        with pytest.raises(ValueError, match="restricted"):
+            record(Path("."), item, Path("unused"), dict(pageCount=1, pages=[page]))

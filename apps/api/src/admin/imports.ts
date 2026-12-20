@@ -227,7 +227,7 @@ let scheduled = false;
 function intake(id: string, args: string[]) {
   return new Promise<string>((resolve, reject) => {
     // Fixed argument lists only: no shell, no user-supplied command text.
-    const cli = ["import", "--root", String(adminEnv.TEXTBOOK_ROOT), "--source", stagingDir(id), ...args];
+    const cli = ["import", "--root", String(adminEnv.TEXTBOOK_ROOT), "--source", stagingDir(id), "--intake-id", id, ...args];
     const python = adminEnv.ADMIN_INTAKE_PYTHON;
     // With an interpreter, load only the textbook intake (not the whole CLI and its browser tooling).
     const command = python
@@ -272,7 +272,7 @@ export async function summarise(rowsIn: IntakeRow[]) {
     : [];
   const library = Object.fromEntries(known.map((k) => [k.asset, { book: k.book, published: k.published }]));
   const items = rowsIn.map((r) => ({
-    source: r.source,
+    source: r.source.split("/files/").pop() ?? r.originalName,
     archive: r.archive ?? null,
     name: r.originalName ?? r.source,
     sha256: r.sha256 ?? null,
@@ -283,9 +283,9 @@ export async function summarise(rowsIn: IntakeRow[]) {
     confidence: r.confidence ?? null,
     validated: !!r.validated,
     status: r.status ?? null,
-    duplicateOf: r.duplicateOf ?? null,
+    duplicateOf: r.duplicateOf?.split("/files/").pop() ?? null,
     review: r.review ?? null,
-    pages: typeof r.pages === "number" ? r.pages : null,
+    pages: typeof r.pageCount === "number" ? r.pageCount : null,
     duration: typeof r.duration === "number" ? r.duration : null,
     inLibrary: r.sha256 ? (library[r.sha256] ?? null) : null,
   }));
@@ -324,10 +324,12 @@ async function step() {
       await rows(sql`update admin_imports set status='reviewing',result=${JSON.stringify(result)},updated=now() where id=${job.id}`);
       await audit({ actor: null, label: "import runner", action: "import.inspected", type: "import", target: job.id, outcome: "success", summary: result.summary });
     } else {
-      const stored = JSON.parse(out) as { records?: number; validated?: number; manifest?: string };
-      const partial = (stored.validated ?? 0) < (stored.records ?? 0);
+      // Bind publication to the validated bytes that were stored, not the preliminary inspection.
+      const verified = await summarise(z.array(z.looseObject({source:z.string()})).parse(JSON.parse(out)));
+      const stored = { records: verified.summary.files, validated: verified.summary.validated };
+      const partial = stored.validated < stored.records;
       await rows(sql`update admin_imports set status=${partial ? "partially_completed" : "completed"},
-        result=jsonb_set(coalesce(result,'{}'),'{stored}',${JSON.stringify(stored)}::jsonb),finished=now(),updated=now() where id=${job.id}`);
+        result=${JSON.stringify({...verified,stored})},finished=now(),updated=now() where id=${job.id}`);
       await audit({ actor: null, label: "import runner", action: "import.stored", type: "import", target: job.id, outcome: "success", summary: stored });
     }
   } catch (e) {
