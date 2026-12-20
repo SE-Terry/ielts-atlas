@@ -77,6 +77,7 @@ export function Overview() {
   const history = useHistory(undefined, 0, 50);
   const vocab = useVocabularyProgress();
   const progress = useSkillProgress();
+  const recent = useAssessments().data?.find(a=>["completed","completed_with_uncertainty","partially_completed"].includes(a.status));
   const sessions = history.data ?? [];
   const due = vocab.data?.due ?? 0;
   const cards = vocab.data?.cards ?? 0;
@@ -116,6 +117,7 @@ export function Overview() {
             <aside className="flex flex-col gap-12">
               <CourseShortcut /><ResumeReading /><BookReviews />
               <DuePanel due={due} cards={cards} loading={vocab.isPending} />
+              {recent && <Link className="flex items-center gap-3 py-2 font-bold hover:underline" href={"/assessments/"+recent.id}><ShelfMark mark="AI" />Latest {recent.skill} feedback{recent.status==="partially_completed"?" (partial)":""}</Link>}
               <Recently sessions={sessions} loading={history.isPending} />
             </aside>
           </div>
@@ -428,7 +430,7 @@ function StampCard({ s, vocabulary }: { s: StampData; vocabulary?: boolean }) {
         aria-hidden
         className={cx(
           "grid size-[4.5rem] place-items-center rounded-full border-4 text-center text-[0.6875rem] leading-tight font-extrabold tracking-[0.08em] transition-transform duration-300",
-          stamped ? cx(inkClass[s.ink], "border-double -rotate-[10deg] bg-transparent group-hover:-rotate-[5deg]") : "border-2 border-dashed border-rule-strong text-ink-faint",
+          stamped ? cx(inkClass[s.ink], "stamp-in border-double -rotate-[10deg] bg-transparent group-hover:-rotate-[5deg]") : "border-2 border-dashed border-rule-strong text-ink-faint",
         )}
       >
         <span>

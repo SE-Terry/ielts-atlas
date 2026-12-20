@@ -96,7 +96,7 @@ WebGL runtime ships. They appear on the sign-in panel and on empty states only, 
 | Passport spread, visa, stamp cards | `app/(learning)/overview.tsx` | Real data only |
 | AI report: estimate seal, BandScale, margin notes | `components/ai/report.tsx` | Text and notices unchanged |
 | Exam frame | `components/exam/*` | See the exam section below |
-| Textbook cover, shelf, reader, course outline, Workbook | `components/resources/*` | Presentational, fixture-previewed at `/design-preview` |
+| Textbook cover, shelf, reader, course outline, Workbook | `components/resources/*` | Bound to the authenticated learning APIs in Phase 6B.2 |
 
 ## Exam frame
 

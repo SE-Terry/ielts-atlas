@@ -54,7 +54,7 @@ export function TextbookCard({ book, href }: { book: TextbookSummary; href: stri
         </span>
         {book.progress ? (
           <span className="mt-2 block">
-            <span role="img" aria-label={`${done} of ${book.units ? book.units+" units · " : ""}{book.detail} completed`} className="block h-1.5 overflow-hidden rounded-full bg-surface-sunk">
+            <span role="img" aria-label={`${done} of ${book.units} units completed`} className="block h-1.5 overflow-hidden rounded-full bg-surface-sunk">
               <span className="block h-full rounded-full bg-textbook" style={{ width: `${(done / Math.max(1, book.units)) * 100}%` }} />
             </span>
             <span className="mt-1 block text-xs text-ink-muted tabular-nums">

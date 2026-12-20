@@ -29,4 +29,3 @@ export type CourseLesson = {
 };
 
 export type CourseUnit = { id: string; title: string; lessons: CourseLesson[] };
-

@@ -274,7 +274,7 @@ Practice screens sit outside the passport on purpose. The exam frame copies the 
 
 ## Colors
 
-A deep forest cover with one emerald foil highlight, quiet ink-on-paper neutrals, and seven saturated skill inks that only ever mark what they belong to. Light values are in the frontmatter; dark values are in `.impeccable/design.json` (`colorMeta.*.dark`) and in `apps/web/app/globals.css` under `:root.dark`.
+A deep forest cover with one emerald foil highlight, quiet ink-on-paper neutrals, and seven saturated skill inks that only ever mark what they belong to. Light values are in the frontmatter; dark values are in `apps/web/.impeccable/design.json` (`colorMeta.*.dark`) and in `apps/web/app/globals.css` under `:root.dark`.
 
 ### Primary
 - **Forest Emerald** `primary` (#10805f; dark #22b98b): primary buttons, links and selected states on the pages. Text links and quiet buttons use **Deep Emerald** `primary-ink` (#0b6a4e; dark #4fd3a8), which is also the focus ring.
@@ -359,7 +359,7 @@ The dark theme deepens all three shadows to black at 0.25–0.8.
 
 **Guilloche:** a fine repeating radial ring (`--guilloche`, a 1px line every 9px, emerald at 7% in light and 6% in dark) on the Overview pages and the passport pages. `.cover` adds an emerald foil glow at the top right and a faint periwinkle glow at the bottom left.
 
-**Motion:** `--dur-1` 150ms (hover, press), `--dur-2` 220ms (small reveals), `--dur-3` 420ms (entrance), easing `--ease-out` cubic-bezier(0.22, 1, 0.36, 1). The passport spread and stamp cards rise in once (`.rise`: 10px up and fade, staggered 60ms by `--i`). Stamp cards lift 2px on hover and their stamp turns from −8° to −4°. Under `prefers-reduced-motion: reduce` every animation and transition drops to 0.01ms.
+**Motion:** `--dur-1` 150ms (hover, press), `--dur-2` 220ms (small reveals), `--dur-3` 420ms (entrance), easing `--ease-out` cubic-bezier(0.16, 1, 0.3, 1). The passport spread and stamp cards rise in once (`.rise`: 10px up and fade, staggered 60ms by `--i`). Earned stamps use the brief stamp-in entrance. Stamp cards lift 2px on hover and their stamp turns from −8° to −4°. Under `prefers-reduced-motion: reduce` every animation and transition drops to 0.01ms.
 
 ### Named Rules
 **The Quiet Texture Rule.** Guilloche is decoration at single-digit opacity and never sits behind long reading.
@@ -374,7 +374,7 @@ The dark theme deepens all three shadows to black at 0.25–0.8.
 
 ## Components
 
-**Buttons** (`components/ui.tsx`): solid, rounded, confident. 44px high, 16px side padding, 22px radius, 0.875rem bold. Variants: primary (emerald fill, white text, inset highlight and emerald glow; hover deepens to `primary-hover`), secondary (raised surface, `primary-ink` text, emerald border at 70%; hover tints), quiet (text only; hover tints), danger (surface, `wrong` text, `wrong` border at 60%; hover `wrong-tint`). Disabled is 50% opacity; busy shows a spinning icon and sets `aria-busy`. Background, border and shadow transition over 150ms.
+**Buttons** (`apps/web/components/ui.tsx`): solid, rounded, confident. 44px high, 16px side padding, 22px radius, 0.875rem bold. Variants: primary (emerald fill, white text, inset highlight and emerald glow; hover deepens to `primary-hover`), secondary (raised surface, `primary-ink` text, emerald border at 70%; hover tints), quiet (text only; hover tints), danger (surface, `wrong` text, `wrong` border at 60%; hover `wrong-tint`). Disabled is 50% opacity; busy shows a spinning icon and sets `aria-busy`. Background, border and shadow transition over 150ms.
 
 **Next-entry button** (Overview): the one primary action on the cover. Foil fill, cover-coloured text, 48px high, 20px padding, a foil glow that brightens on hover.
 
@@ -390,15 +390,15 @@ The dark theme deepens all three shadows to black at 0.25–0.8.
 
 **Passport spread** (signature): the data page (cover gradient, guilloche, cover-label fields, passport name, machine line) beside the next-entry page (a visa in the suggested skill's cover-side ink with the next-entry button, plus the "FEEDBACK IN REVIEW" stamp while AI feedback is pending). 22px radius, `shadow-3`, a white ring at 7%.
 
-**AI band seal and report** (`components/ai/report.tsx`): a periwinkle panel (`ai-tint` at 60%, `ai-ink` border at 25%) holding a 112px double-ruled seal with the band and "AI ESTIMATE". `BandScale` is a thin track filled in `ai`, with each reviewer's band marked as a dot, so both reviewers' scores and their agreement tag show side by side. `AIDisclosure` is an `ai-tint` aside with a 4px `ai-ink` left rule.
+**AI band seal and report** (`apps/web/components/ai/report.tsx`): a periwinkle panel (`ai-tint` at 60%, `ai-ink` border at 25%) holding a 112px double-ruled seal with the band and "AI ESTIMATE". `BandScale` is a thin track filled in `ai`, with each reviewer's band marked as a dot, so both reviewers' scores and their agreement tag show side by side. `AIDisclosure` is an `ai-tint` aside with a 4px `ai-ink` left rule.
 
 **Notices, empty and failure states**: Notice is info in emerald tint or warn in warn tint, with a 22px radius. Empty teaches the next step with an icon or a decorative illustration (`passport-desk`, `book-stack`, `alt=""`). Failure uses `wrong-tint` with a retry button and says plainly when the learner is offline.
 
-**Navigation** (`components/shell.tsx`): a cover top bar with the foil-ring logo, Overview and Study links as 40px pills (`on-cover-muted`, white at 6% on hover), Resources and You disclosure menus (`surface-raised`, 22px radius, `shadow-3`), notifications and the account menu. Active link: foil at 15% with a 45% foil inset line. The vocabulary due count is a lime badge. Narrow widths open a cover drawer; phones get the bottom tab bar.
+**Navigation** (`apps/web/components/shell.tsx`): a cover top bar with the foil-ring logo, Overview and Study links as 40px pills (`on-cover-muted`, white at 6% on hover), Resources and You disclosure menus (`surface-raised`, 22px radius, `shadow-3`), notifications and the account menu. Active link: foil at 15% with a 45% foil inset line. The vocabulary due count is a lime badge. Narrow widths open a cover drawer; phones get the bottom tab bar.
 
-**Resources** (`components/resources/*`): a textbook without a real cover image gets a plain typographic cover in the textbook ink, never invented art. Shelf, reader, course outline and Workbook use the same cards, rows and tokens.
+**Resources** (`apps/web/components/resources/*`): a textbook without a real cover image gets a plain typographic cover in the textbook ink, never invented art. Shelf, reader, course outline and Workbook use the same cards, rows and tokens.
 
-**Exam frame** (`components/exam/*`): `.exam` scopes its own palette: white background, #ececea bar, #d3d3d0 rules, #121212 ink, #1f4f8f accent, and #ffe680 highlight and #cfe2ff note marks drawn with the CSS Custom Highlight API. The dark theme switches to neutral greys with a #8fb6ec accent. Learner settings mirror the test: text size standard, large (zoom 1.15) and extra large (1.3); contrast black on white, white on black and yellow on black (#ffeb3b). The header is 56px with context, a centred clock, Leave, Settings, Help and Volume.
+**Exam frame** (`apps/web/components/exam/*`): `.exam` scopes its own palette: white background, #ececea bar, #d3d3d0 rules, #121212 ink, #1f4f8f accent, and #ffe680 highlight and #cfe2ff note marks drawn with the CSS Custom Highlight API. The dark theme switches to neutral greys with a #8fb6ec accent. Learner settings mirror the test: text size standard, large (zoom 1.15) and extra large (1.3); contrast black on white, white on black and yellow on black (#ffeb3b). The header is 56px with context, a centred clock, Leave, Settings, Help and Volume.
 
 ## Do's and Don'ts
 
@@ -420,3 +420,7 @@ The dark theme deepens all three shadows to black at 0.25–0.8.
 - **Don't** set guilloche behind long reading or raise its opacity above single digits.
 - **Don't** put small uppercase kicker lines above titles; uppercase tracked labels are reserved for passport fields, stamps and seals.
 - **Don't** use motion to convey information.
+
+## Learning resources
+
+Use the TB shelf mark for the commercial catalogue. Separate guided book study from the original Atlas programmes. Jackets use the cover surface with a foil series label, the book title and its level. Physical page numbers always come from the selected document. Reader controls follow the approved page list even where it skips numbers. Keep response controls and private notes on calm paper surfaces. The sign-in study passport uses the Atlas orbit and wordmark.

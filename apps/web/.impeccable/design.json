@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-20T07:59:31.427538+00:00",
+  "generatedAt": "2026-12-20T08:19:08.449469+00:00",
   "title": "Design System: IELTS Atlas",
   "extensions": {
     "colorMeta": {
@@ -1221,8 +1221,8 @@
       },
       {
         "name": "ease-out",
-        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
-        "purpose": "Default easing (the :root value that wins at runtime)."
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Shared Passport easing."
       },
       {
         "name": "ease-in-out",
@@ -1237,7 +1237,7 @@
       {
         "name": "stamp-in",
         "value": "atlas-stamp var(--dur-3) var(--ease-out) both; delay calc(120ms + var(--i,0) * 70ms)",
-        "purpose": "Stamp press from scale 1.25 and -14deg. Defined in globals.css; no component applies it yet."
+        "purpose": "Brief press on earned Overview stamps, disabled for reduced motion."
       },
       {
         "name": "stamp-hover",
@@ -1316,7 +1316,8 @@
       "apps/web/app/(learning)/overview.tsx",
       "apps/web/components/ai/report.tsx",
       "apps/web/components/resources/",
-      "apps/web/components/exam/"
+      "apps/web/components/exam/",
+      "apps/web/components/ink.tsx"
     ]
   },
   "components": [

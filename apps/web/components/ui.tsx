@@ -1,3 +1,4 @@
+import { ShelfMark } from "./ink";
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import { AlertTriangle, ChevronLeft, Info, RotateCw, SearchX, WifiOff } from "lucide-react";
@@ -47,7 +48,7 @@ export function LinkButton({
   return <Link className={cx(base, variants[variant], size === "sm" && small, className)} {...props} />;
 }
 
-/** Page title block. Titles use the reading face; the action sits on the same line on wide screens. */
+const marks = new Map([["Writing","W"],["Speaking","S"],["Reading","R"],["Listening","L"],["Vocabulary","V"],["Textbooks","TB"],["Courses","CRS"],["Workbook history","WB"],["Progress","PRO"],["Assessments","AI"]]);
 export function PageHeader({
   title,
   lede,
@@ -71,7 +72,10 @@ export function PageHeader({
             {back.label}
           </Link>
         ) : null}
-        <h1 className=" text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">{title}</h1>
+        <h1 className="flex flex-wrap items-center gap-3 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
+          {typeof title==="string" && marks.has(title) && <ShelfMark mark={marks.get(title) ?? ""} className="rounded-full"/>}
+          {title}
+        </h1>
         {lede ? <div className="mt-1.5 text-base text-ink-muted">{lede}</div> : null}
       </div>
       {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
