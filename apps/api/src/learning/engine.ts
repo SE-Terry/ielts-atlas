@@ -364,14 +364,18 @@ function writingTask(input: EngineInput, weak: Competency | undefined): number {
   return input.profile.objective === "general" ? 1 : 2;
 }
 
-function skillPractice(input: EngineInput, skill: ExamSkill, day: string, used: Set<string>, prios: Priority[], timed: boolean): PlanItem | null {
+/**
+ * `short`: prefer the shortest task of the skill (Writing Task 1, Speaking Part 1), used for
+ * foundation learners and when only a little time is left in the week.
+ */
+function skillPractice(input: EngineInput, skill: ExamSkill, day: string, used: Set<string>, prios: Priority[], timed: boolean, short = false): PlanItem | null {
   const weak = weakest(input.evidence, skill);
   const prio = prios.find((x) => x.skill === skill) as Priority;
   let prefer: QuestionType[] | undefined;
   let task: number | undefined;
   if (weak && TYPE_OF[weak.id]) prefer = TYPE_OF[weak.id];
-  if (skill === "writing") task = writingTask(input, weak);
-  if (skill === "speaking") task = weak?.id === "speaking.fluency" ? 2 : [1, 2, 3][hash(`${input.seed}:${day}:part`) % 3];
+  if (skill === "writing") task = short ? 1 : writingTask(input, weak);
+  if (skill === "speaking") task = short ? 1 : weak?.id === "speaking.fluency" ? 2 : [1, 2, 3][hash(`${input.seed}:${day}:part`) % 3];
   const c = choose(input, skill, used, day, prefer, task) ?? choose(input, skill, used, day);
   if (!c) return null;
   used.add(c.id);
@@ -395,6 +399,30 @@ function skillPractice(input: EngineInput, skill: ExamSkill, day: string, used: 
   return practiceItem(c, reason, evidence, input, timed);
 }
 
+/**
+ * Where a textbook study block opens, from verified data only: the learner's saved page, else the
+ * first verified unit start of the main document, else the reader's first page. Audio is mentioned
+ * only as available or not; nothing is claimed about exercises inside the pages.
+ */
+function textbookTarget(book: BookInfo): Pick<PlanItem, "ref" | "title" | "detail"> {
+  const units = book.units ?? [];
+  const unitAt = (page: number) => units.filter((u) => u.page <= page).at(-1);
+  const audio = book.audio === undefined ? "" : book.audio > 0 ? " · audio in the reader" : " · no audio available for this book here";
+  if (book.page && book.resource) {
+    const u = unitAt(book.page);
+    return { ref: { id: book.id }, title: `Study ${book.title}`, detail: `Continue at page ${book.page}${u ? ` (${u.label})` : ""}${audio}` };
+  }
+  if (book.started) return { ref: { id: book.id }, title: `Study ${book.title}`, detail: `Continue where you left off${audio}` };
+  const first = units[0];
+  if (first && book.resource)
+    return {
+      ref: { id: book.id, resource: book.resource, page: first.page },
+      title: `Study ${book.title}: ${first.label}`,
+      detail: `Opens at ${first.label}, page ${first.page}${audio}`,
+    };
+  return { ref: { id: book.id }, title: `Study ${book.title}`, detail: `Opens in the textbook reader${audio}` };
+}
+
 /* ---------------------------------------------------------------------- plan */
 
 export function plan(input: EngineInput): EngineOutput {
@@ -404,7 +432,10 @@ export function plan(input: EngineInput): EngineOutput {
   const { current, list } = stages(input, prios, programme);
   const constraints: string[] = [];
   const studyDays = Array.from({ length: input.horizon }, (_, i) => addDays(input.today, i)).filter((d) => isStudyDay(p, d));
-  const rot = rotation(prios, studyDays.length, p.objective !== "general");
+  // "Only my focus skills": practice in other skills is never required (it may appear as optional).
+  const exclusive = p.emphasis === "focus" && p.focus.length > 0;
+  const inScope = (s: LearningSkill | null) => !exclusive || s === null || s === "language" || p.focus.includes(s as ExamSkill);
+  const rot = rotation(exclusive ? prios.filter((x) => inScope(x.skill)) : prios, studyDays.length, p.objective !== "general" && !exclusive);
   const timed = current === "D" || current === "E";
   const used = new Set(input.locked.map((l) => l.ref.id).filter((x): x is string => Boolean(x)));
   const lockedKeys = new Set(input.locked.map((l) => `${l.day}|${l.key}`));
@@ -544,9 +575,7 @@ export function plan(input: EngineInput): EngineOutput {
             key: `book:${book.id}`,
             kind: "textbook_study",
             skill: null,
-            ref: { id: book.id },
-            title: `Study ${book.title}`,
-            detail: book.started ? "Continue where you left off" : "Guided reading in the textbook reader",
+            ...textbookTarget(book),
             minutes: Math.min(DEFAULT_MINUTES.textbook, p.sessionMinutes ?? DEFAULT_MINUTES.textbook),
             required: p.style === "textbook",
             mode: "guided",
@@ -574,7 +603,7 @@ export function plan(input: EngineInput): EngineOutput {
         push(chosen);
       }
       // 6. Targeted reinforcement in a second skill when there is clear evidence and time.
-      const weakSkill = prios.find((x) => x.reason.code === "evidence.needs_work" && x.skill !== skill && x.skill !== "language");
+      const weakSkill = prios.find((x) => x.reason.code === "evidence.needs_work" && x.skill !== skill && x.skill !== "language" && inScope(x.skill));
       if (weakSkill && i % 2 === 1) push(skillPractice(input, weakSkill.skill as ExamSkill, day, used, prios, timed));
       // 7. Read back AI feedback not yet reviewed (no new AI call; the report already exists).
       const unread = isToday ? input.reports.find((r) => !r.reviewed) : undefined;
@@ -596,7 +625,7 @@ export function plan(input: EngineInput): EngineOutput {
       // 7b. Use the rest of the learner's time: further skills in rotation order, each at most once a
       // day, only when the activity fits what is left. Nothing is added beyond the stated minutes.
       const lockedToday = input.locked.filter((l) => l.day === day && ["planned", "in_progress", "completed"].includes(l.status)).reduce((n, l) => n + l.minutes, 0);
-      const fillOrder = [...new Set([...rot.slice(rotIndex % Math.max(1, rot.length)), ...rot])];
+      const fillOrder = [...new Set([...rot.slice(rotIndex % Math.max(1, rot.length)), ...rot])].filter((x) => inScope(x));
       for (const extra of fillOrder) {
         const left = minutes - lockedToday - items.filter((x) => x.required).reduce((n, x) => n + x.minutes, 0);
         if (left < 10) break;
@@ -635,7 +664,107 @@ export function plan(input: EngineInput): EngineOutput {
     }
     days.push({ date: day, study, budget: study ? minutes : 0, items });
   }
+  weeklyCoverage(input, days, prios, timed, current === "A" || p.level === "starting", exclusive, used, constraints);
   return { stage: current, stages: list, priorities: prios, programme, constraints, days };
+}
+
+/**
+ * Product decision A (Phase 7.1): a general IELTS plan includes at least one Writing and one
+ * Speaking activity a week when the learner's time allows. In order of preference:
+ *   1. an existing optional activity of that skill becomes required, if it fits its day;
+ *   2. a new activity (the shortest task for foundation learners) is added where it fits;
+ *   3. an activity of a skill already required twice or more that week is made optional to
+ *      make room (it stays visible, nothing is deleted);
+ *   4. otherwise the activity is listed as optional and the plan says why. Skills not practised
+ *      for over a week gain priority, so coverage carries into the next week instead of
+ *      overloading this one.
+ * Skipped when the learner chose "Only my focus skills" without that skill.
+ */
+function weeklyCoverage(
+  input: EngineInput,
+  days: EngineDay[],
+  prios: Priority[],
+  timed: boolean,
+  foundation: boolean,
+  exclusive: boolean,
+  used: Set<string>,
+  constraints: string[],
+) {
+  const p = input.profile;
+  const lockedOn = (day: string) => input.locked.filter((l) => l.day === day && ["planned", "in_progress", "completed"].includes(l.status));
+  const room = (d: EngineDay) => d.budget - lockedOn(d.date).reduce((n, l) => n + l.minutes, 0) - d.items.filter((x) => x.required).reduce((n, x) => n + x.minutes, 0);
+  const study = days.filter((d) => d.study);
+  if (!study.length) return;
+  for (const skill of ["writing", "speaking"] as const) {
+    if (exclusive && !p.focus.includes(skill)) continue;
+    const kind = `${skill}_practice`;
+    const covered =
+      days.some((d) => d.items.some((x) => x.required && x.skill === skill && (x.kind === kind || x.kind === "resume_practice"))) ||
+      input.locked.some((l) => l.kind === kind && ["planned", "in_progress", "completed"].includes(l.status));
+    if (covered) continue;
+    const note = (item: PlanItem) => {
+      item.reason = {
+        ...item.reason,
+        code: item.reason.code.startsWith("remediate") ? item.reason.code : "coverage.weekly",
+        text: `${item.reason.text} A balanced IELTS week includes some ${NAME[skill].toLowerCase()}.`,
+      };
+      item.required = true;
+    };
+    // 1. Promote an optional activity that fits its day.
+    const optional = study.flatMap((d) => d.items.filter((x) => !x.required && x.kind === kind).map((x) => ({ d, x })));
+    const fit = optional.find(({ d, x }) => x.minutes <= room(d));
+    if (fit) {
+      note(fit.x);
+      continue;
+    }
+    // 2. Add a new activity where it fits, shortest task first for foundation learners.
+    let placed = false;
+    for (const short of foundation ? [true] : [false, true]) {
+      for (const d of study) {
+        const item = skillPractice(input, skill, d.date, new Set(used), prios, timed, short);
+        if (item && item.minutes <= room(d) && !d.items.some((x) => x.key === item.key)) {
+          if (item.ref.id) used.add(item.ref.id);
+          note(item);
+          d.items.push(item);
+          placed = true;
+          break;
+        }
+      }
+      if (placed) break;
+    }
+    if (placed) continue;
+    // 3. Make room by making a repeated activity optional (never the only one of its skill or kind).
+    const requiredCount = (k: string) => days.reduce((n, d) => n + d.items.filter((x) => x.required && `${x.kind}|${x.skill}` === k).length, 0);
+    for (const d of study) {
+      const item = skillPractice(input, skill, d.date, new Set(used), prios, timed, true);
+      if (!item || item.minutes > d.budget) continue;
+      const victim = [...d.items]
+        .reverse()
+        .find((x) => x.required && ["reading_practice", "listening_practice", "textbook_study", "course_lesson"].includes(x.kind) && requiredCount(`${x.kind}|${x.skill}`) >= 2 && room(d) + x.minutes >= item.minutes);
+      if (!victim) continue;
+      victim.required = false;
+      victim.reason = { ...victim.reason, text: `${victim.reason.text} Optional this time to leave room for ${NAME[skill].toLowerCase()}.` };
+      if (item.ref.id) used.add(item.ref.id);
+      note(item);
+      d.items.push(item);
+      placed = true;
+      break;
+    }
+    if (placed) continue;
+    // 4. Not enough time this week: list it as optional and say so.
+    const d = study[0];
+    const item = skillPractice(input, skill, d.date, new Set(used), prios, timed, true);
+    if (item && !d.items.some((x) => x.key === item.key)) {
+      if (item.ref.id) used.add(item.ref.id);
+      item.required = false;
+      d.items.push(item);
+    }
+    constraints.push(
+      item
+        ? `${NAME[skill]} did not fit into this week's study time, so it is listed as an optional extra. It gets priority next week; more time per day in Learning settings would let it in sooner.`
+        : `There is no ${NAME[skill].toLowerCase()} practice available to plan at the moment.`,
+    );
+  }
 }
 
 /** One activity of a kind for a day: used when the learner adds or replaces an activity. */

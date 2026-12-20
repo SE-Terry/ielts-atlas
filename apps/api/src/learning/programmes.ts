@@ -19,6 +19,13 @@ export type BookInfo = {
   /** Published resources the learner can open in the reader. */
   available: number;
   started: boolean;
+  /** The main published document (Student's Book first) and its verified unit starting pages. */
+  resource?: string | null;
+  units?: { page: number; label: string }[];
+  /** Published recordings for the book (0 when none are verified, e.g. withheld audio). */
+  audio?: number;
+  /** The learner's saved reader page in the main document, if any. */
+  page?: number | null;
 };
 export type CourseInfo = {
   id: string;
@@ -88,6 +95,8 @@ function bookOption(b: BookInfo, courses: CourseInfo[], reasons: string[]): Prog
     "A stated band range describes who the book is written for; finishing it does not guarantee that band.",
   ];
   if (/Academic/.test(b.description)) caveats.push("The publisher describes this book as Academic-focused.");
+  if (b.available > 0 && b.audio === 0) caveats.push("No audio for this book is available here, so its listening exercises cannot be played in the reader.");
+  if (b.available > 0 && b.units?.length) caveats.push(`Opens at the verified unit starts (${b.units.length} units); exercises inside the pages are not marked or checked here.`);
   return {
     kind: "book",
     id: b.id,

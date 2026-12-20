@@ -408,7 +408,7 @@ function Style({ d, set }: Part) {
     <div className="flex flex-col gap-7">
       <fieldset>
         <legend className="mb-1 text-sm font-bold text-ink">Skills you want to focus on</legend>
-        <p className="mb-3 text-sm text-ink-muted">Optional. All four skills stay in the plan; these get more time.</p>
+        <p className="mb-3 text-sm text-ink-muted">Optional. These get more time. All four skills stay in the plan unless you choose "Only my focus skills" below.</p>
         <div className="flex flex-wrap gap-2">
           {skills.map((s) => (
             <label
@@ -444,7 +444,7 @@ function Style({ d, set }: Part) {
         options={[
           { value: "balanced", label: "Keep it balanced" },
           { value: "vocabulary", label: "Vocabulary and grammar" },
-          { value: "focus", label: "My focus skills" },
+          { value: "focus", label: "Only my focus skills", detail: "Other skills become optional extras." },
         ]}
       />
       <Choice

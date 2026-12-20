@@ -126,6 +126,9 @@ export const activityRef = z.object({
   lesson: z.string().optional(),
   count: z.number().int().optional(),
   timed: z.boolean().optional(),
+  /** textbook study: the published document and page the reader opens at */
+  resource: z.string().regex(/^[a-f0-9]{64}$/).optional(),
+  page: z.number().int().positive().optional(),
 });
 export const reason = z.object({ code: z.string(), text: z.string(), personalized: z.boolean() });
 export const plannedActivity = z.object({

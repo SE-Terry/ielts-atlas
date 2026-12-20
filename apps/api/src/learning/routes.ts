@@ -133,6 +133,15 @@ route("POST", "learning/activities/:id", byUuid, L.activityAction, L.activityRes
           await db.execute(sql`update wb_sessions set current=${first.id}, updated=now() where id=${s.id} and owner=${owner}`);
         href = `/workbook/${s.id}`;
         if (a.status === "planned") await set("in_progress");
+      } else if (a.kind === "textbook_study" && a.ref.id && a.ref.resource && a.ref.page) {
+        // First visit only: open the reader at the verified unit start. An existing reading
+        // position is never replaced. The document must still be published in this book.
+        const [doc] = await rows(sql`select 1 from wb_resources r where r.book=${a.ref.id} and r.published and r.metadata->>'id'=${a.ref.resource}
+          and r.metadata->'pages' @> ${JSON.stringify([a.ref.page])}::jsonb`);
+        if (doc)
+          await db.execute(sql`insert into wb_positions(owner,book,position) values(${owner},${a.ref.id},${JSON.stringify({ resource: a.ref.resource, page: a.ref.page })})
+            on conflict (owner,book) do update set position=excluded.position where wb_positions.position='{}'::jsonb`);
+        if (a.status === "planned") await set("in_progress");
       } else if (a.status === "planned") await set("in_progress");
       break;
     }

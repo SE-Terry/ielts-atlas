@@ -366,4 +366,69 @@ describe.skipIf(!enabled)("Phase 7 learning API", () => {
     await call(`learning/activities/${flat(alicePlan)[0].id}`, { action: "start" }, "POST", 404, bob);
     await call("learning/profile", { owner: "x" }, "PUT", 400, bob);
   });
+
+  it("textbook study opens at a verified unit start once, never replacing a reading position", async () => {
+    const { rows: [doc] } = await store.pool.query("select metadata->>'id' id, metadata->'pages' pages from wb_resources where book='field-guide' and published and metadata->>'category'<>'audio' limit 1");
+    const page = Number(doc.pages[1] ?? doc.pages[0]);
+    const insert = async (session: string, ref: Record<string, unknown>) => {
+      const { rows: [a] } = await store.pool.query(
+        `insert into learning_activities(plan_id, owner, day, position, key, kind, skill, ref, title, minutes, required, mode, reason, version)
+         select id, owner, current_date, 99, $2, 'textbook_study', null, $3, 'Study the field guide', 25, false, 'guided', '{"code":"test","text":"t","personalized":false}', version
+         from learning_plans where owner=$1 returning id`,
+        [await ownerOf(session), `book:test:${randomUUID()}`, JSON.stringify(ref)],
+      );
+      return a.id as string;
+    };
+    const ownerOf = async (session: string) => {
+      const me = await call("me", undefined, "GET", 200, session);
+      return (await store.pool.query(`select id from "user" where email=$1`, [me.email])).rows[0].id as string;
+    };
+    const position = async (session: string) =>
+      (await store.pool.query("select position from wb_positions where owner=$1 and book='field-guide'", [await ownerOf(session)])).rows[0]?.position;
+    // New reader: the start action sets the first position to the verified page and opens the reader.
+    await store.pool.query("delete from wb_positions where book='field-guide'");
+    const first = await call(`learning/activities/${await insert(alice, { id: "field-guide", resource: doc.id, page })}`, { action: "start" });
+    expect(first.href).toBe("/textbooks/field-guide/reader");
+    expect(await position(alice)).toEqual({ resource: doc.id, page });
+    // An existing position is kept.
+    await call("textbooks/field-guide", { resource: doc.id, page: Number(doc.pages[0]) }, "PUT", 200, bob);
+    const kept = await position(bob);
+    await call(`learning/activities/${await insert(bob, { id: "field-guide", resource: doc.id, page })}`, { action: "start" }, "POST", 200, bob);
+    expect(await position(bob)).toEqual(kept);
+    // A page outside the published document, or another book's document, sets nothing.
+    await store.pool.query("delete from wb_positions where book='field-guide'");
+    await call(`learning/activities/${await insert(alice, { id: "field-guide", resource: doc.id, page: 9999 })}`, { action: "start" });
+    expect(await position(alice)).toBeUndefined();
+  });
+
+  it("suspension denies personalized learning at once; restoring keeps the learner's records", async () => {
+    const carol = await login(`carol-${randomUUID().slice(0, 8)}`);
+    await call("learning/profile", { minutes: 30, days: [1, 3, 5] }, "PUT", 200, carol);
+    const created = await call<LearningPlan>("learning/plan", {}, "POST", 200, carol);
+    const me = (await store.pool.query(`select id, email from "user" where email=$1`, [(await call("me", undefined, "GET", 200, carol)).email])).rows[0];
+    await store.pool.query(`update "user" set status='disabled' where id=$1`, [me.id]);
+    for (const path of ["learning/plan", "learning/profile", "learning/evidence", "learning/review", "learning/readiness", "learning/diagnostics"])
+      await call(path, undefined, "GET", 401, carol);
+    expect((await store.pool.query(`select count(*)::int n from session where "userId"=$1`, [me.id])).rows[0].n).toBe(0);
+    await store.pool.query(`update "user" set status='active' where id=$1`, [me.id]);
+    // The old session stays revoked; signing in again shows the same plan.
+    await call("learning/plan", undefined, "GET", 401, carol);
+    const again = String(
+      (await fetch(`${base}/api/auth/sign-in/email`, {
+        method: "POST",
+        headers: { origin, "content-type": "application/json", "x-atlas-client-ip": `192.0.2.${++clients}` },
+        body: JSON.stringify({ email: me.email, password }),
+      })).headers.get("set-cookie"),
+    ).split(";")[0];
+    const restored = await call<LearningPlan>("learning/plan", undefined, "GET", 200, again);
+    expect(restored.created).toBe(created.created);
+    expect(flat(restored).map((a) => a.id)).toEqual(flat(created).map((a) => a.id));
+  });
+
+  it("anonymous requests to every learning route are refused", async () => {
+    for (const [method, path] of [["GET", "learning/plan"], ["GET", "learning/profile"], ["PUT", "learning/profile"], ["POST", "learning/plan"], ["GET", "learning/evidence"], ["GET", "learning/review"], ["GET", "learning/readiness"], ["GET", "learning/diagnostics"], ["POST", "learning/activities"]]) {
+      const r = await fetch(`${base}/api/v1/${path}`, { method, headers: { origin, "content-type": "application/json" }, body: method === "GET" ? undefined : "{}" });
+      expect(r.status, `${method} ${path}`).toBe(401);
+    }
+  });
 });

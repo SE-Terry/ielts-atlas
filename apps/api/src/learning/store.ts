@@ -287,11 +287,31 @@ export async function loadCourses(owner: string): Promise<CourseState[]> {
 }
 
 export async function loadBooks(owner: string): Promise<BookInfo[]> {
-  const list = await rows<{ metadata: Record<string, string>; available: number; started: boolean }>(sql`
+  const list = await rows<{
+    metadata: Record<string, string>;
+    available: number;
+    started: boolean;
+    audio: number;
+    main: { id: string; pages: number[]; sections: Record<string, string> | null } | null;
+    position: { resource?: string; page?: number; documents?: Record<string, { page: number }> } | null;
+  }>(sql`
     select b.metadata, (select count(*)::int from wb_resources r where r.book=b.id and r.published and r.metadata->>'category'<>'audio') available,
-      exists(select from wb_positions p where p.book=b.id and p.owner=${owner} and p.position<>'{}') started
+      exists(select from wb_positions p where p.book=b.id and p.owner=${owner} and p.position<>'{}') started,
+      (select count(*)::int from wb_resources r where r.book=b.id and r.published and r.metadata->>'category'='audio') audio,
+      (select jsonb_build_object('id', r.metadata->>'id', 'pages', r.metadata->'pages', 'sections', r.metadata->'sections') from wb_resources r
+        where r.book=b.id and r.published and r.metadata->>'category'<>'audio'
+        order by (r.metadata->>'category'='student-book') desc, r.metadata->>'title' limit 1) main,
+      (select p.position from wb_positions p where p.book=b.id and p.owner=${owner}) position
     from wb_books b order by b.id`);
-  return list.map(({ metadata: m, available, started }) => ({
+  return list.map(({ metadata: m, available, started, audio, main, position }) => ({
+    resource: main?.id ?? null,
+    // Unit starting points come only from the verified sections map, and only pages that exist.
+    units: Object.entries(main?.sections ?? {})
+      .map(([page, label]) => ({ page: Number(page), label }))
+      .filter((u) => Number.isInteger(u.page) && main?.pages.includes(u.page))
+      .sort((a, b) => a.page - b.page),
+    audio,
+    page: main ? (position?.resource === main.id ? position.page : position?.documents?.[main.id]?.page) ?? null : null,
     id: m.id,
     series: m.series,
     title: m.title,

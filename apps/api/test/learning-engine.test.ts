@@ -161,6 +161,67 @@ describe("planner scenarios", () => {
       expect(new Set(skills).size).toBe(skills.length);
     }
   });
+  describe("published commercial textbooks (product decision C)", () => {
+    const doc = "a".repeat(64);
+    const lib = () =>
+      books(1).map((b) => ({ ...b, available: 1, resource: doc, units: [{ page: 9, label: "Unit 1" }, { page: 25, label: "Unit 2" }], audio: b.id === "complete-6" ? 0 : 20, page: null }));
+    it("opens a new book at its first verified unit start, with the document and page", () => {
+      const out = plan(input({ books: lib(), profile: { style: "textbook", level: "building" } }));
+      const t = out.days.flatMap((d) => d.items).find((x) => x.kind === "textbook_study");
+      expect(t?.ref).toMatchObject({ resource: doc, page: 9 });
+      expect(t?.detail).toContain("Opens at Unit 1, page 9");
+    });
+    it("continues at the learner's saved page and names its unit", () => {
+      const out = plan(input({ books: lib().map((b) => ({ ...b, started: true, page: 30 })), profile: { style: "textbook", level: "building" } }));
+      const t = out.days.flatMap((d) => d.items).find((x) => x.kind === "textbook_study");
+      expect(t?.detail).toContain("Continue at page 30 (Unit 2)");
+      expect(t?.ref.page).toBeUndefined();
+    });
+    it("states missing audio and unchecked exercises instead of implying them", () => {
+      const r = recommendProgramme(fields({ level: "advanced" }), 7.5, lib(), courses(), null);
+      const c6 = [r.primary, ...r.alternatives].find((o) => o.id === "complete-6");
+      expect(c6?.caveats.join(" ")).toMatch(/No audio for this book/);
+      expect(c6?.caveats.join(" ")).toMatch(/not marked or checked/);
+    });
+    it("never makes an unpublished book the primary suggestion", () => {
+      const r = recommendProgramme(fields({ level: "building" }), 6, lib().map((b) => ({ ...b, available: 0 })), courses(), null);
+      expect(r.primary.kind).not.toBe("book");
+    });
+  });
+  describe("weekly Writing and Speaking (product decision A)", () => {
+    const required = (out: ReturnType<typeof plan>, skill: string) =>
+      out.days.flatMap((d) => d.items).filter((x) => x.required && x.kind === `${skill}_practice`);
+    it("a textbook-guided balanced learner gets Writing and Speaking within the time", () => {
+      const out = plan(input({ profile: { style: "textbook", minutes: 45, days: [1, 3, 5] } }));
+      expect(required(out, "writing").length).toBeGreaterThanOrEqual(1);
+      expect(required(out, "speaking").length).toBeGreaterThanOrEqual(1);
+      for (const d of out.days) expect(minutes(d.items.filter((x) => x.required))).toBeLessThanOrEqual(d.budget);
+    });
+    it("a foundation learner gets the shorter tasks", () => {
+      const out = plan(input({ profile: { level: "starting", style: "textbook", minutes: 30, days: [2, 4] } }));
+      const w = required(out, "writing");
+      expect(w.length).toBeGreaterThanOrEqual(1);
+      for (const x of w) expect(x.detail).toContain("Task 1");
+    });
+    it("an 'only my focus skills' learner gets no required work in other skills", () => {
+      const out = plan(input({ profile: { focus: ["reading"], emphasis: "focus", minutes: 60 } }));
+      const req = out.days.flatMap((d) => d.items).filter((x) => x.required && x.kind.endsWith("_practice"));
+      expect(req.length).toBeGreaterThan(0);
+      for (const x of req) expect(x.skill).toBe("reading");
+    });
+    it("very limited time: does not overload; says Writing waits for next week", () => {
+      const out = plan(input({ profile: { days: [2, 6], minutes: 15 } }));
+      for (const d of out.days) expect(minutes(d.items.filter((x) => x.required))).toBeLessThanOrEqual(d.budget);
+      expect(required(out, "speaking").length).toBeGreaterThanOrEqual(1);
+      expect(out.constraints.join(" ")).toMatch(/Writing did not fit/);
+      expect(out.days.flatMap((d) => d.items).some((x) => !x.required && x.kind === "writing_practice")).toBe(true);
+    });
+    it("is deterministic", () => {
+      const a = plan(input({ profile: { style: "textbook", minutes: 45, days: [1, 3, 5] } }));
+      const b = plan(input({ profile: { style: "textbook", minutes: 45, days: [1, 3, 5] } }));
+      expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+    });
+  });
   it("rest days carry no required work and missed days carry no penalty", () => {
     const out = plan(input({ profile: { days: [1, 3] } }));
     const rest = out.days.filter((d) => !d.study);
