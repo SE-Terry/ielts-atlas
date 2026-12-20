@@ -5,7 +5,7 @@ import { SwaggerModule, type OpenAPIObject } from "@nestjs/swagger";
 import express, { type Request, type Response } from "express";
 import { toNodeHandler, fromNodeHeaders } from "better-auth/node";
 import { z } from "zod";
-import { auth, env, log, rows, sql } from "../../../packages/database";
+import { auth, learnerSession, env, log, rows, sql } from "../../../packages/database";
 import { error } from "../../../packages/contracts";
 import { routes, version, Problem } from "./routes";
 import "./catalog";
@@ -82,7 +82,7 @@ for (const r of routes) {
       try {
         if (!get && req.headers.origin && !env.ALLOWED_ORIGINS.includes(req.headers.origin))
           throw new Problem(403, "Origin not allowed");
-        const session = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
+        const session = await learnerSession(fromNodeHeaders(req.headers));
         if (!session) throw new Problem(401, "Authentication required");
         res.status(200);
         const output = await r.execute({ req, res, owner: session.user.id, v: await version() });

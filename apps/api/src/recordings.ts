@@ -6,7 +6,7 @@ import express, { type Express, type Request, type Response } from "express";
 import { aiAccess } from "../../../packages/ai";
 import { config as apiConfig } from "./assessments";
 import { detectAudio, probe, remuxWebm } from "../../../packages/ai/speech";
-import { auth, env, log, rows, sql } from "../../../packages/database";
+import { learnerSession, env, log, rows, sql } from "../../../packages/database";
 
 /**
  * Speaking recordings: upload (raw audio body, one recording per request), authenticated
@@ -22,7 +22,7 @@ async function owner(req: Request, res: Response): Promise<string | null> {
     res.status(403).json({ status: 403, error: "Origin not allowed" });
     return null;
   }
-  const session = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
+  const session = await learnerSession(fromNodeHeaders(req.headers));
   if (!session) {
     res.status(401).json({ status: 401, error: "Authentication required" });
     return null;

@@ -75,6 +75,16 @@ export async function refuseInactive(email: string) {
   if (u?.status && u.status !== "active")
     throw new APIError("FORBIDDEN", { message: "This account is not active. Ask the family administrator." });
 }
+/** Recheck the session and account together before every protected learner request. */
+export async function learnerSession(headers: Headers) {
+  const current = await auth.api.getSession({ headers });
+  if (!current) return null;
+  const [active] = await rows(sql`select 1 from session s join "user" u on u.id=s."userId"
+    where s.id=${current.session.id} and u.id=${current.user.id}
+      and u.status='active' and s."expiresAt">now()
+      and not exists(select 1 from admin_sessions a where a.session_id=s.id)`);
+  return active ? current : null;
+}
 export const auth = betterAuth({
   database: pool,
   secret: env.AUTH_SECRET,
