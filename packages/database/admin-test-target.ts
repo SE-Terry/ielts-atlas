@@ -1,10 +1,15 @@
-/**
- * Guard for every admin seed, reset and test helper: only the dedicated admin test container
- * (127.0.0.1:55481, user atlas_admin_test, databases atlas_admin_*) is accepted. The production
- * container (55437) and Codex's containers (55461, 55472) are refused by construction.
- */
+/** Only dedicated admin and unified test instances. Never the production listener. */
 export function adminTestTarget(value: string | undefined) {
   const url = new URL(String(value));
+  if (
+    url.protocol === "postgresql:" &&
+    url.host === "127.0.0.1:55472" &&
+    url.username === "atlas_test" &&
+    /^\/atlas_6e_(test|dev)$/.test(url.pathname) &&
+    !url.search &&
+    !url.hash
+  )
+    return url;
   if (
     !["postgresql:", "postgres:"].includes(url.protocol) ||
     url.host !== "127.0.0.1:55481" ||
@@ -13,6 +18,6 @@ export function adminTestTarget(value: string | undefined) {
     url.search ||
     url.hash
   )
-    throw new Error("Refusing: admin tests run only against the atlas-admin-test container");
+    throw new Error("Refusing: admin tests run only against dedicated test instances");
   return url;
 }

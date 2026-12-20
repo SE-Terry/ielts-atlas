@@ -101,7 +101,10 @@ await db.transaction(async (tx) => {
   ];
   for (const f of files) {
     const s = store(f.data, f.ext);
-    await tx.execute(sql`insert into assets(v,id,path,size,mime,duration,delivery,pages) values(${v},${s.id},${s.path},${s.size},${f.mime},${f.meta.duration},'download',${`{${f.meta.pages.join(",")}}`}::int[]) on conflict do nothing`);
+    await tx.execute(sql`insert into assets(v,id,path,size,mime,duration,delivery,pages) values(${v},${s.id},${s.path},${s.size},${f.mime},${f.meta.duration},${f.mime==='application/pdf'?'pages':'file'},${`{${f.meta.pages.join(",")}}`}::int[]) on conflict(v,id) do update set delivery=excluded.delivery`);
+    await tx.execute(sql`insert into sources(v,id,publisher,permission) values(${v},${f.book},'Atlas fixtures','Synthetic') on conflict do nothing`);
+    await tx.execute(sql`insert into documents(v,id,source,category,asset,filename,acquired_at)
+        values(${v},${s.id},${f.book},'learning',${s.id},${f.meta.title},now()) on conflict do nothing`);
     await tx.execute(sql`insert into wb_resources(v,asset,book,metadata,published) values(${v},${s.id},${f.book},${JSON.stringify({ id: s.id, mime: f.mime, ...f.meta })},${f.published})
       on conflict(v,asset) do update set metadata=excluded.metadata,published=excluded.published`);
     if (f.mime === "application/pdf")

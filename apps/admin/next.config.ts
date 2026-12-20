@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 
 // Private admin portal (Phase 6D). Never deployed to Vercel: the Vercel project builds apps/edge only.
 // The browser talks to this origin; /api/admin is forwarded to the loopback admin API.
-const api = process.env.ADMIN_API_INTERNAL_URL ?? "http://127.0.0.1:3201";
+const api = process.env.ADMIN_API_INTERNAL_URL ?? "http://127.0.0.1:3663";
 
 const config: NextConfig = {
   devIndicators: false,

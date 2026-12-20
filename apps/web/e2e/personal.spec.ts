@@ -11,7 +11,10 @@ test("vocabulary: add a word, review it with an FSRS grade", async ({ page }) =>
   await page.goto("/vocabulary/review");
   await expect(page.getByRole("button", { name: /Show meaning/ })).toBeVisible();
   await page.keyboard.press("Space");
+  // The previous card count remains visible until the grade commits.
+  const graded = page.waitForResponse(r => r.request().method() === "POST" && /\/api\/v1\/vocabulary\/[^/]+\/review$/.test(r.url()));
   await page.getByRole("button", { name: /Good/ }).click();
+  expect((await graded).status()).toBe(200);
   await expect(page.getByText(/Word \d+ of \d+|Review finished/).first()).toBeVisible();
   const history = await (await page.request.get("/api/v1/vocabulary/reviews/history?limit=1")).json();
   expect(history[0].algorithm).toContain("fsrs");

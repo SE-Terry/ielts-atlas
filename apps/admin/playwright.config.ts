@@ -6,9 +6,9 @@ import { defineConfig, devices } from "@playwright/test";
  * Start the admin API and web first (see docs/phase6d-admin-development.md). Never point
  * this at the production portal: the specs create and disable accounts.
  */
-const base = process.env.ADMIN_E2E_BASE_URL ?? "http://127.0.0.1:3200";
-const host = new URL(base).hostname;
-if (host !== "127.0.0.1" && host !== "localhost") throw new Error("Admin browser tests run against a loopback stack only");
+const base = process.env.ADMIN_E2E_BASE_URL;
+if (base !== "http://127.0.0.1:3662" || process.env.ADMIN_E2E_DB !== "atlas_6e_dev")
+  throw new Error("Use the dedicated synthetic admin stack on 3662. Port 3200 is live.");
 
 export default defineConfig({
   testDir: "./e2e",

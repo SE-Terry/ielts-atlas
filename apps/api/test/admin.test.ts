@@ -11,14 +11,14 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { adminTestTarget } from "../../../packages/database/admin-test-target";
 
-adminTestTarget(process.env.DATABASE_URL);
+const testDb = adminTestTarget(process.env.DATABASE_URL).pathname.slice(1);
 const { db, rows, sql, pool } = await import("../../../packages/database");
 const { adminApp } = await import("../src/admin/server");
 const { adminEnv } = await import("../src/admin/env");
 
 type Account = { email: string; password: string };
 const creds: Record<"owner" | "learner" | "second", Account> = JSON.parse(
-  readFileSync(join(homedir(), ".config/ielts-atlas-admin", "atlas_admin_test-credentials.json"), "utf8"),
+  readFileSync(join(homedir(), ".config/ielts-atlas-admin", `${testDb}-credentials.json`), "utf8"),
 );
 const ORIGIN = adminEnv.ADMIN_ORIGIN;
 let server: Server;
@@ -369,5 +369,74 @@ describe("audit and public boundary", () => {
     expect(learner).not.toMatch(/from ["'][^"']*admin/);
     const edge = JSON.stringify(JSON.parse(readFileSync("apps/edge/package.json", "utf8")));
     expect(edge).not.toMatch(/@atlas\/admin/);
+  });
+});
+
+describe("shared learner and administration identity", () => {
+  it("revokes live learner sessions, blocks new ones and retains private reading state", async () => {
+    const { application } = await import("../src/app");
+    const api = await application();
+    await api.listen(0,"127.0.0.1");
+    try {
+      const url = await api.getUrl();
+      const signIn = (body: Account) => fetch(url+"/api/auth/sign-in/email",{
+        method:"POST", headers:{"content-type":"application/json",origin:ORIGIN},body:JSON.stringify(body)
+      });
+      const getCookie = async (body: Account) => {
+        const response = await signIn(body);
+        expect(response.status).toBe(200);
+        return response.headers.getSetCookie().map(c=>c.split(";")[0]).join("; ");
+      };
+      const read = (cookie:string,path:string) => fetch(url+"/api/v1/"+path,{headers:{cookie,...(path.includes("/content")?{range:"bytes=0-15"}:{})}});
+      const account = {email:crypto.randomUUID()+"@atlas.test",password:crypto.randomUUID()};
+      const created = await owner.req("POST","/users",{...account,name:"Status fixture"});
+      expect(created.status).toBe(200);
+      const status = async (value:string) => {
+        expect((await owner.req("POST","/users/"+created.json.id+"/status",{status:value})).status).toBe(200);
+      };
+      const old = await getCookie(account);
+      const shelf = async (cookie:string) => {
+        const res = await read(cookie,"textbooks");
+        expect(res.status).toBe(200);
+        return (await res.json()).find((b:{id:string})=>b.id==="synthetic-course-book");
+      };
+      expect((await shelf(await getCookie(creds.owner))).resources.length).toBeGreaterThan(0);
+      const book = await shelf(old);
+      const pdf = book.resources.find((r:{pages:number[]})=>r.pages.length);
+      const audio = book.resources.find((r:{mime:string})=>r.mime.startsWith("audio/"));
+      const sound = "assets/"+audio.id+"/content";
+      expect((await read(old,sound)).status).toBe(206);
+      expect((await read("",sound)).status).toBe(401);
+      const saved = await fetch(url+"/api/v1/textbooks/"+book.id,{method:"PUT",headers:{cookie:old,origin:ORIGIN,"content-type":"application/json"},body:JSON.stringify({resource:pdf.id,page:2,marks:[2]})});
+      expect(saved.status).toBe(200);
+      await status("disabled");
+      expect((await signIn(account)).status).toBe(403);
+      expect((await new Client().req("POST", "/auth/sign-in/email", account, {"x-forwarded-for":"100.64.0.92"})).status).toBe(403);
+      for(const path of ["learn","textbooks","assessments",sound,"assets/"+pdf.id+"/content?page=2"])
+        expect((await read(old,path)).status,path).toBe(401);
+      await status("active");
+      expect((await read(old,"learn")).status).toBe(401);
+      const restored=await getCookie(account);
+      expect((await shelf(restored)).position).toMatchObject({page:2,marks:[2]});
+      const publication=async (published:boolean)=>{
+        for(const resource of [audio,pdf])
+          expect((await owner.req("POST","/textbook-resources/"+resource.id+"/publication",{published})).status).toBe(200);
+      };
+      try {
+        await publication(false);
+        expect(JSON.stringify(await shelf(restored))).not.toContain(pdf.id);
+        expect((await read(restored,sound)).status).toBe(404);
+        expect((await read(restored,"assets/"+pdf.id)).status).toBe(404);
+        const search=await read(restored,"textbooks/"+book.id+"/search?asset="+pdf.id+"&q=page");
+        expect(await search.json()).toEqual([]);
+      } finally {
+        await publication(true);
+      }
+      expect((await shelf(restored)).position.page).toBe(2);
+      expect((await read(restored,sound)).status).toBe(206);
+      expect((await fetch(url+"/api/admin/users",{headers:{cookie:restored}})).status).toBe(404);
+    } finally {
+      await api.close();
+    }
   });
 });

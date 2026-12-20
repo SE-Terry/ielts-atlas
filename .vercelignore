@@ -1,3 +1,6 @@
 CommercialResources
 CommercialResources/**
 reports/**
+apps/admin/**
+apps/api/src/admin/**
+apps/api/dist/admin.js
