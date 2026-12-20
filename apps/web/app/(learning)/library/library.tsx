@@ -22,7 +22,7 @@ export function Library() {
   return (
     <>
       <PageHeader title="Library" lede="Official assessment material, examiner-marked scripts, bilingual idea phrases and study guides." />
-      <div role="tablist" aria-label="Library sections" className="mb-6 flex gap-1 overflow-x-auto border-b border-rule">
+      <div role="tablist" aria-label="Library sections" className="mb-6 flex w-fit max-w-full gap-1 overflow-x-auto rounded-2xl border border-rule bg-surface-sunk p-1">
         {tabs.map((t) => (
           <button
             key={t.id}
@@ -31,8 +31,8 @@ export function Library() {
             aria-selected={tab === t.id}
             onClick={() => set({ tab: t.id === "assessment" ? null : t.id })}
             className={cx(
-              "-mb-px inline-flex min-h-11 shrink-0 items-center border-b-2 px-3 text-sm font-bold",
-              tab === t.id ? "border-primary text-ink" : "border-transparent text-ink-muted hover:text-ink",
+              "inline-flex min-h-10 shrink-0 items-center rounded-xl px-3.5 text-sm font-bold transition-colors duration-150",
+              tab === t.id ? "bg-surface-raised text-ink shadow-1" : "text-ink-muted hover:text-ink",
             )}
           >
             {t.label}
@@ -53,7 +53,7 @@ function Resources() {
   if (list.error) return <Failure message={messageOf(list.error)} retry={() => list.refetch()} />;
   if (!list.data.length) return <Empty title="No assessment resources in this import" />;
   return (
-    <ul className="divide-y divide-rule border-y border-rule">
+    <ul className="divide-y divide-rule rounded-2xl border border-rule bg-surface px-4 shadow-1 sm:px-5">
       {list.data.map((r) => (
         <FiledRow
           key={r.id}
@@ -78,7 +78,7 @@ function Scripts() {
       <p className="mb-3 max-w-prose text-sm text-ink-muted">
         Candidate answers with the examiner&apos;s band and comments, from the official sample materials.
       </p>
-      <ul className="divide-y divide-rule border-y border-rule">
+      <ul className="divide-y divide-rule rounded-2xl border border-rule bg-surface px-4 shadow-1 sm:px-5">
         {list.data.map((s, i) => (
           <FiledRow
             key={s.id}
@@ -110,7 +110,7 @@ function Phrases({ offset, onPage }: { offset: number; onPage: (o: number) => vo
       <div className="space-y-8">
         {[...groups].map(([topic, phrases]) => (
           <section key={topic} aria-label={topic}>
-            <h2 className="mb-2 border-b-[1.5px] border-shell pb-1.5 text-sm font-extrabold text-shell capitalize dark:border-rule-strong dark:text-ink">
+            <h2 className="mb-2 border-b border-rule pb-2 text-base font-extrabold tracking-tight text-ink capitalize">
               {topic.toLowerCase()}
             </h2>
             <ul className="divide-y divide-rule">
@@ -140,7 +140,7 @@ function Documents() {
   if (list.error) return <Failure message={messageOf(list.error)} retry={() => list.refetch()} />;
   if (!list.data.length) return <Empty title="No guides in this import" />;
   return (
-    <ul className="divide-y divide-rule border-y border-rule">
+    <ul className="divide-y divide-rule rounded-2xl border border-rule bg-surface px-4 shadow-1 sm:px-5">
       {list.data.map((d) => (
         <li key={d.id}>
           <Link href={`/library/documents/${d.id}`} className="group flex flex-col py-3.5">

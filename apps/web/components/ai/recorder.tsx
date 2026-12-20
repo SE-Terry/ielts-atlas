@@ -159,7 +159,7 @@ export function Recorder({
   };
 
   return (
-    <div className="rounded-md border border-rule bg-surface px-4 py-3">
+    <div className="rounded-xl border border-rule bg-surface px-4 py-3">
       {/* One status message per state change, instead of a live region around every control. */}
       <p role="status" aria-atomic="true" className="sr-only">
         {{
@@ -194,8 +194,8 @@ export function Recorder({
       {state.kind === "asking" ? <p className="text-sm">Waiting for microphone permission…</p> : null}
       {state.kind === "recording" ? (
         <div className="flex flex-wrap items-center gap-3">
-          <span className="inline-flex items-center gap-2 font-bold text-ochre-ink">
-            <span aria-hidden className="size-2.5 rounded-full bg-ochre-ink motion-safe:animate-pulse" />
+          <span className="inline-flex items-center gap-2 font-bold text-warn">
+            <span aria-hidden className="size-2.5 rounded-full bg-speaking-ink motion-safe:animate-pulse" />
             Recording
           </span>
           <span role="timer" className="tabular-nums">

@@ -53,7 +53,7 @@ export function SpeakingPrompt({ id }: { id: string }) {
         </div>
       ) : null}
       {part2 ? (
-        <section aria-label="Cue card" className="max-w-2xl rounded-md border-2 border-shell bg-surface p-6 dark:border-rule-strong">
+        <section aria-label="Cue card" className="max-w-2xl rounded-2xl border border-speaking-ink/40 bg-surface-raised p-6 shadow-2">
           <PromptText text={p.cue ?? ""} className="text-lg" />
           <p className="mt-4 border-t border-rule pt-3 text-sm text-ink-muted">One minute to prepare, then speak for up to two minutes.</p>
         </section>
@@ -62,10 +62,10 @@ export function SpeakingPrompt({ id }: { id: string }) {
           <SectionTitle id="qs" aside={`${p.questions.length} questions`}>
             Questions
           </SectionTitle>
-          <ol className="divide-y divide-rule border-y border-rule">
+          <ol className="divide-y divide-rule rounded-2xl border border-rule bg-surface px-4 shadow-1 sm:px-5">
             {p.questions.map((question, index) => (
               <li key={question} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
-                <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-sm border border-shell/70 text-sm font-bold tabular-nums dark:border-rule-strong">
+                <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-speaking-ink/50 text-speaking-ink text-sm font-bold tabular-nums dark:border-rule-strong">
                   {index + 1}
                 </span>
                 <span className="min-w-0 flex-1 font-serif text-[1.0625rem]">{cleanQuestion(question)}</span>

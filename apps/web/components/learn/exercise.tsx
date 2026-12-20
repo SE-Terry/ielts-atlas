@@ -1,3 +1,4 @@
+import { WorkbookExercise } from "../resources/workbook";
 import type { Activity, Workbook } from "@atlas/contracts";
 import { useEffect, useRef, useState } from "react";
 import { type SaveState, SaveStatus } from "@/components/practice/chrome";
@@ -161,9 +162,7 @@ export function Exercise({
     setStatus("dirty");
   }
   return (
-    <article className="min-w-0 rounded-md border border-rule bg-surface p-4 sm:p-6 [overflow-wrap:anywhere]">
-      <h2 className="font-serif text-xl font-semibold">{activity.title}</h2>
-      <p className="mt-3 leading-7">{activity.learn}</p>
+    <WorkbookExercise title={activity.title} instructions={activity.learn}>
       <p className="mt-3 rounded-sm bg-surface-sunk p-3">
         <strong>Example</strong> · {activity.example}
       </p>
@@ -253,6 +252,6 @@ export function Exercise({
           </Button>
         </div>
       ) : null}
-    </article>
+    </WorkbookExercise>
   );
 }

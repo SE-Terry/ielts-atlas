@@ -25,7 +25,7 @@ export function Detail({ id }: { id: string }) {
               type="button"
               aria-pressed={view === v}
               onClick={() => setView(v)}
-              className={cx("min-h-9 pointer-coarse:min-h-11 rounded-[5px] px-3 font-bold", view === v ? "bg-shell text-on-shell dark:bg-primary dark:text-on-primary" : "text-ink-muted")}
+              className={cx("min-h-9 pointer-coarse:min-h-11 rounded-[5px] px-3 font-bold", view === v ? "bg-primary text-on-primary" : "text-ink-muted")}
             >
               {v === "pages" ? "Original document" : "Extracted text"}
             </button>

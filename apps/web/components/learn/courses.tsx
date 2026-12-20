@@ -1,11 +1,12 @@
 "use client";
 import type { Course as CourseData, Workbook } from "@atlas/contracts";
-import { ArrowRight, CircleCheck, Pause } from "lucide-react";
+import { ArrowRight, Pause } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button, Empty, Failure, LinkButton, PageHeader, SectionTitle, Tag } from "@/components/ui";
 import { messageOf } from "@/lib/api";
 import { courseFor, coursePath, outline, sessionPath, useCourses, useWorkbookChange } from "@/lib/learn";
+import { CourseOutline } from "../resources/textbook";
 import { CourseStatus, WorkbookLinks } from "./shared";
 
 function Progress({ session, course }: { session?: Workbook; course: CourseData }) {
@@ -158,13 +159,7 @@ export function Course({ id }: { id: string }) {
       {change.error ? <Failure title="Could not update course" message={messageOf(change.error)} /> : null}
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div className="space-y-7">
-          {course.units.map((unit, i) => (
-            <section key={unit.id}>
-              <SectionTitle>
-                Unit {i + 1} · {unit.title}
-              </SectionTitle>
-              <ol className="divide-y divide-rule">
-                {unit.lessons.map((lesson, j) => {
+          <CourseOutline units={course.units.map(unit=>({id:unit.id,title:unit.title,lessons:unit.lessons.map(lesson=>{
                   const required = lesson.activities.filter((a) => !a.optional);
                   const done =
                     required.length > 0 && required.every((a) => session?.completed.includes(a.id));
@@ -173,37 +168,8 @@ export function Course({ id }: { id: string }) {
                     current ??
                     lesson.activities.find((a) => !session?.completed.includes(a.id)) ??
                     lesson.activities[0];
-                  return (
-                    <li key={lesson.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                      <div>
-                        <h3 className="font-serif font-semibold">
-                          {i + 1}.{j + 1} · {lesson.title}
-                        </h3>
-                        <p className="mt-1 text-sm text-ink-muted">
-                          {lesson.activities.length}{" "}
-                          {lesson.activities.length === 1 ? "activity" : "activities"}
-                          {done ? " · Complete" : current ? " · Current lesson" : ""}
-                        </p>
-                      </div>
-                      {session?.active && target ? (
-                        <Button
-                          size="sm"
-                          variant="quiet"
-                          disabled={change.isPending}
-                          onClick={() => open(target.id)}
-                          aria-label={`Open ${lesson.title}`}
-                        >
-                          {done ? <CircleCheck aria-hidden className="size-4" /> : null}
-                          {done ? "Review" : current ? "Continue" : "Open"}
-                          <ArrowRight aria-hidden className="size-4" />
-                        </Button>
-                      ) : null}
-                    </li>
-                  );
-                })}
-              </ol>
-            </section>
-          ))}
+                  return {id:lesson.id,title:lesson.title, status:done?"completed":current?"in_progress":"not_started",skill:target?.practice, busy:change.isPending,open:session?.active && target ? ()=>open(target.id):undefined}
+          })}))}/>
         </div>
         <aside className="space-y-4 rounded-md border border-rule bg-surface p-5">
           <div>

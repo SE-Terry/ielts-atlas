@@ -35,7 +35,7 @@ export function AssessmentList() {
           Submit a Writing practice, then choose “Get AI feedback” on its review page.
         </Empty>
       ) : (
-        <ul className="divide-y divide-rule border-y border-rule">
+        <ul className="divide-y divide-rule rounded-2xl border border-rule bg-surface px-4 shadow-1 sm:px-5">
           {list.data.map((a) => {
             const s = STATUS[a.status] ?? { label: a.status, tone: "plain" as const };
             return (
@@ -47,7 +47,7 @@ export function AssessmentList() {
                 detail={`${a.area} · ${new Date(a.created).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })} · ${a.mode === "dual" ? "two AI reviewers" : "local AI reviewer"}`}
                 state={
                   <span className="flex flex-wrap items-center justify-end gap-2">
-                    {a.estimatedTaskBand !== null ? <span className="font-serif text-lg font-semibold tabular-nums">{a.estimatedTaskBand.toFixed(1)}</span> : null}
+                    {a.estimatedTaskBand !== null ? <span className=" text-lg font-extrabold tracking-tight tabular-nums">{a.estimatedTaskBand.toFixed(1)}</span> : null}
                     <Tag tone={s.tone}>{isOpenAssessment(a.status) ? `${s.label}…` : s.label}</Tag>
                   </span>
                 }

@@ -12,7 +12,7 @@ const speeds = [0.75, 1, 1.25];
  * authenticated, same-origin asset route with byte ranges, so seeking works
  * on localhost and over the tailnet alike.
  */
-export function AudioPlayer({ asset, label, compact }: { asset: string; label: string; compact?: boolean }) {
+export function AudioPlayer({ asset, label, compact, volume = 1 }: { asset: string; label: string; compact?: boolean; volume?: number }) {
   const audio = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
@@ -47,6 +47,10 @@ export function AudioPlayer({ asset, label, compact }: { asset: string; label: s
       for (const off of offs) off();
     };
   }, []);
+
+  useEffect(() => {
+    if (audio.current) audio.current.volume = volume;
+  }, [volume]);
 
   const toggle = () => {
     const a = audio.current;
@@ -148,6 +152,82 @@ export function AudioPlayer({ asset, label, compact }: { asset: string; label: s
           : state === "loading"
             ? "Loading the recording…"
             : "Keyboard: K play or pause, J back 5 s, L forward 5 s. You can replay and seek freely."}
+      </p>
+    </section>
+  );
+}
+
+/**
+ * Test conditions: the recording plays once, straight through, with no pause or seeking, as in
+ * the Listening test. Browsers need one tap before audio may play, so the learner starts it.
+ * Progress is kept on this device: a reload resumes where it was and never offers a replay.
+ */
+export function OnceAudio({ session, asset, label, volume = 1 }: { session: string; asset: string; label: string; volume?: number }) {
+  const audio = useRef<HTMLAudioElement>(null);
+  const key = `atlas-heard:${session}:${asset}`;
+  const [state, setState] = useState<"idle" | "playing" | "ended" | "error">("idle");
+  const [time, setTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(key) ?? "null") as { at: number; ended: boolean } | null;
+      if (saved?.ended) setState("ended");
+      else if (saved?.at) setTime(saved.at);
+    } catch {}
+  }, [key]);
+  useEffect(() => {
+    if (audio.current) audio.current.volume = volume;
+  }, [volume]);
+  const save = (at: number, ended: boolean) => {
+    try {
+      localStorage.setItem(key, JSON.stringify({ at, ended }));
+    } catch {}
+  };
+  const start = () => {
+    const a = audio.current;
+    if (!a) return;
+    if (time) a.currentTime = time;
+    a.play()
+      .then(() => setState("playing"))
+      .catch(() => setState("error"));
+  };
+  return (
+    <section aria-label={`Audio: ${label}`} className="flex flex-wrap items-center gap-3">
+      {/* biome-ignore lint/a11y/useMediaCaption: the transcript is offered after submission */}
+      <audio
+        ref={audio}
+        src={assetUrl(asset)}
+        preload="metadata"
+        onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
+        onTimeUpdate={(e) => {
+          const t = e.currentTarget.currentTime;
+          setTime(t);
+          if (Math.round(t) % 3 === 0) save(t, false);
+        }}
+        onEnded={() => {
+          setState("ended");
+          save(0, true);
+        }}
+        onError={() => setState("error")}
+        onPause={(e) => {
+          // No pausing under test conditions: resume if the browser paused for any reason but the end.
+          if (state === "playing" && !e.currentTarget.ended) void e.currentTarget.play().catch(() => undefined);
+        }}
+      />
+      {state === "idle" ? (
+        <button type="button" onClick={start} className="inline-flex min-h-11 items-center gap-2 rounded-[3px] bg-exam-accent px-4 text-sm font-bold text-exam-on-accent">
+          <Play aria-hidden className="size-4" />
+          {time ? "Continue the recording" : "Play the recording"}
+        </button>
+      ) : null}
+      <p role="status" className={cx("text-sm", state === "error" ? "text-wrong" : "text-exam-ink")}>
+        {state === "idle"
+          ? "Under test conditions the recording plays once, without pausing or replaying."
+          : state === "playing"
+            ? `Playing ${label} · ${formatClock(time)}${duration ? ` of ${formatClock(duration)}` : ""}`
+            : state === "ended"
+              ? "The recording has finished. Under test conditions it plays once."
+              : "The recording could not be loaded. It may be missing from the server's storage."}
       </p>
     </section>
   );

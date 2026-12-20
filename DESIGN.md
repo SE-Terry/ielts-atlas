@@ -1,473 +1,422 @@
 ---
 name: IELTS Atlas
-description: A private IELTS study workspace laid out as a library card catalogue, where every count is live and every gap is labelled.
+description: A private IELTS study app shaped like a passport, where a midnight-green cover holds the learner's real data and every finished practice earns an inked stamp.
 colors:
-  paper: "#f6f3eb"
-  surface: "#fffdf8"
-  desk-card: "#fffdf8"
-  surface-sunk: "#eeeadf"
-  drawer: "#eae5d6"
-  ink: "#222c2b"
-  ink-muted: "#56635f"
-  rule: "#ddd9cb"
-  rule-strong: "#8e8a79"
-  shell: "#143c37"
-  shell-raised: "#1e4c46"
-  on-shell: "#e7eee6"
-  on-shell-muted: "#a9bba7"
-  primary: "#267a73"
-  primary-hover: "#1f6660"
-  primary-ink: "#1f6660"
+  paper: "#f4f2ea"
+  surface: "#fbfaf5"
+  surface-raised: "#ffffff"
+  surface-sunk: "#ebe8dd"
+  surface-hover: "#f0eee4"
+  ink: "#13221c"
+  ink-muted: "#4a5a53"
+  ink-faint: "#5f6e67"
+  rule: "#dcd8ca"
+  rule-strong: "#8a8a7b"
+  cover: "#0c1d18"
+  cover-raised: "#15302a"
+  cover-line: "rgb(255 255 255 / 0.09)"
+  on-cover: "#e8f0eb"
+  on-cover-muted: "#a3b9ae"
+  foil: "#2fcf9c"
+  primary: "#10805f"
+  primary-hover: "#0b6a4e"
+  primary-ink: "#0b6a4e"
   on-primary: "#ffffff"
-  primary-tint: "#dcebe6"
-  ochre: "#c39b59"
-  ochre-ink: "#8a5a12"
-  ochre-tint: "#f3e7cf"
-  label-edge: "#b58c48"
-  on-ochre: "#1d1a10"
-  correct: "#2b6e3f"
-  correct-tint: "#e1efe3"
+  primary-tint: "#dcefe6"
+  focus: "#0b6a4e"
+  correct: "#1f6f43"
+  correct-tint: "#dff0e4"
   wrong: "#a3241b"
-  wrong-tint: "#f7e3e0"
-  focus: "#1f6660"
-  chart-1: "#008a7e"
+  wrong-tint: "#f8e3df"
+  warn: "#8a5a12"
+  warn-tint: "#f6e9cf"
+  info: "#22629a"
+  info-tint: "#e0ecf7"
+  writing: "#e8a33f"
+  writing-ink: "#8f520b"
+  writing-tint: "#fbefd9"
+  speaking: "#ec7a6f"
+  speaking-ink: "#ad3c32"
+  speaking-tint: "#fbe4e0"
+  reading: "#1fae83"
+  reading-ink: "#0d6f51"
+  reading-tint: "#dcf1e8"
+  listening: "#4f95d4"
+  listening-ink: "#215f96"
+  listening-tint: "#e0ecf7"
+  vocabulary: "#a3c955"
+  vocabulary-ink: "#4f6a14"
+  vocabulary-tint: "#edf5d6"
+  textbook: "#d4a656"
+  textbook-ink: "#805310"
+  textbook-tint: "#f5ead2"
+  ai: "#6b70e8"
+  ai-ink: "#4a4dc4"
+  ai-tint: "#e7e8fd"
   chart-grid: "#e2ded1"
+  exam-bg: "#ffffff"
+  exam-bar: "#ececea"
+  exam-rule: "#d3d3d0"
+  exam-rule-strong: "#8f8f8b"
+  exam-ink: "#121212"
+  exam-muted: "#50504c"
+  exam-accent: "#1f4f8f"
+  exam-on-accent: "#ffffff"
+  exam-warn: "#6b4200"
+  exam-warn-bg: "#fbe7bd"
+  exam-mark: "#ffe680"
+  exam-note: "#cfe2ff"
 typography:
+  passport-name:
+    fontFamily: "Manrope, system-ui, Segoe UI, Roboto, sans-serif"
+    fontSize: "2.75rem"
+    fontWeight: 800
+    lineHeight: 1.1
+    letterSpacing: "-0.03em"
+  band-seal:
+    fontFamily: "Manrope, system-ui, Segoe UI, Roboto, sans-serif"
+    fontSize: "2.75rem"
+    fontWeight: 800
+    lineHeight: 1
+    letterSpacing: "-0.025em"
   page-title:
-    fontFamily: "Literata, Georgia, Cambria, serif"
+    fontFamily: "Manrope, system-ui, Segoe UI, Roboto, sans-serif"
     fontSize: "2.125rem"
-    fontWeight: 600
+    fontWeight: 800
     lineHeight: "2.6rem"
-    letterSpacing: "-0.01em"
-  desk-greeting:
-    fontFamily: "Literata, Georgia, Cambria, serif"
-    fontSize: "1.75rem"
-    fontWeight: 600
-    lineHeight: "2.25rem"
-  dialog-title:
-    fontFamily: "Literata, Georgia, Cambria, serif"
+    letterSpacing: "-0.025em"
+  figure:
+    fontFamily: "Manrope, system-ui, Segoe UI, Roboto, sans-serif"
+    fontSize: "2rem"
+    fontWeight: 800
+    lineHeight: 1
+    letterSpacing: "-0.025em"
+    fontFeature: "tnum"
+  heading:
+    fontFamily: "Manrope, system-ui, Segoe UI, Roboto, sans-serif"
     fontSize: "1.375rem"
-    fontWeight: 600
+    fontWeight: 800
     lineHeight: "1.9rem"
+    letterSpacing: "-0.025em"
+  section-title:
+    fontFamily: "Manrope, system-ui, Segoe UI, Roboto, sans-serif"
+    fontSize: "1.125rem"
+    fontWeight: 800
+    lineHeight: "1.75rem"
+    letterSpacing: "-0.025em"
+  body:
+    fontFamily: "Manrope, system-ui, Segoe UI, Roboto, sans-serif"
+    fontSize: "1rem"
+    fontWeight: 400
+    lineHeight: 1.6
   reading:
     fontFamily: "Literata, Georgia, Cambria, serif"
     fontSize: "1.0625rem"
     fontWeight: 400
     lineHeight: 1.7
-  body:
-    fontFamily: "Atkinson Hyperlegible Next, system-ui, Segoe UI, Roboto, sans-serif"
-    fontSize: "1rem"
-    fontWeight: 400
-    lineHeight: 1.6
-  body-sm:
-    fontFamily: "Atkinson Hyperlegible Next, system-ui, Segoe UI, Roboto, sans-serif"
-    fontSize: "0.875rem"
-    fontWeight: 400
-    lineHeight: "1.375rem"
-  source-text:
-    fontFamily: "Atkinson Hyperlegible Next, system-ui, Segoe UI, Roboto, sans-serif"
-    fontSize: "0.9375rem"
-    fontWeight: 400
-    lineHeight: 1.6
-  label:
-    fontFamily: "Atkinson Hyperlegible Next, system-ui, Segoe UI, Roboto, sans-serif"
+  control:
+    fontFamily: "Manrope, system-ui, Segoe UI, Roboto, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 700
     lineHeight: "1.375rem"
-  section-title:
-    fontFamily: "Atkinson Hyperlegible Next, system-ui, Segoe UI, Roboto, sans-serif"
-    fontSize: "0.875rem"
-    fontWeight: 800
-    lineHeight: "1.375rem"
-  figure:
-    fontFamily: "Atkinson Hyperlegible Next, system-ui, Segoe UI, Roboto, sans-serif"
-    fontSize: "1.375rem"
+  caption:
+    fontFamily: "Manrope, system-ui, Segoe UI, Roboto, sans-serif"
+    fontSize: "0.8125rem"
+    fontWeight: 400
+    lineHeight: "1.25rem"
+  cover-label:
+    fontFamily: "Manrope, system-ui, Segoe UI, Roboto, sans-serif"
+    fontSize: "0.6875rem"
+    fontWeight: 700
+    letterSpacing: "0.14em"
+  stamp-code:
+    fontFamily: "Manrope, system-ui, Segoe UI, Roboto, sans-serif"
+    fontSize: "0.6875rem"
     fontWeight: 800
     lineHeight: 1.25
-    fontFeature: "tnum"
-  caption:
-    fontFamily: "Atkinson Hyperlegible Next, system-ui, Segoe UI, Roboto, sans-serif"
+    letterSpacing: "0.08em"
+  seal-label:
+    fontFamily: "Manrope, system-ui, Segoe UI, Roboto, sans-serif"
+    fontSize: "0.625rem"
+    fontWeight: 800
+    letterSpacing: "0.14em"
+  stamp-date:
+    fontFamily: "Manrope, system-ui, Segoe UI, Roboto, sans-serif"
+    fontSize: "0.5625rem"
+    fontWeight: 800
+    letterSpacing: "0.06em"
+  machine-line:
+    fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
     fontSize: "0.8125rem"
     fontWeight: 400
-    lineHeight: "1.25rem"
-  shelf-mark:
-    fontFamily: "Atkinson Hyperlegible Next, system-ui, Segoe UI, Roboto, sans-serif"
-    fontSize: "0.8125rem"
-    fontWeight: 700
-    lineHeight: "1.25rem"
-    letterSpacing: "0.02em"
-    fontFeature: "tnum"
+    letterSpacing: "0.18em"
+  exam-text:
+    fontFamily: "Arial, Helvetica, Liberation Sans, Nimbus Sans, sans-serif"
+    fontSize: "1rem"
+    fontWeight: 400
+    lineHeight: 1.75
 rounded:
-  sm: "3px"
-  md: "6px"
-  lg: "10px"
+  sm: "6px"
+  md: "10px"
+  lg: "16px"
+  2xl: "16px"
+  xl: "22px"
   full: "9999px"
+  exam: "3px"
 spacing:
-  module: "4px"
-  xs: "8px"
-  sm: "12px"
-  md: "16px"
-  lg: "24px"
-  xl: "40px"
+  row: "14px"
+  card: "16px"
+  card-wide: "20px"
+  section: "48px"
+  page-x: "40px"
+  container: "90rem"
 components:
   button-primary:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.on-primary}"
-    typography: "{typography.label}"
-    rounded: "{rounded.md}"
+    typography: "{typography.control}"
+    rounded: "{rounded.xl}"
     padding: "0 16px"
     height: "44px"
   button-primary-hover:
     backgroundColor: "{colors.primary-hover}"
   button-secondary:
-    backgroundColor: "{colors.surface}"
+    backgroundColor: "{colors.surface-raised}"
     textColor: "{colors.primary-ink}"
-    typography: "{typography.label}"
-    rounded: "{rounded.md}"
+    typography: "{typography.control}"
+    rounded: "{rounded.xl}"
     padding: "0 16px"
     height: "44px"
   button-secondary-hover:
     backgroundColor: "{colors.primary-tint}"
   button-quiet:
     textColor: "{colors.primary-ink}"
-    typography: "{typography.label}"
-    rounded: "{rounded.md}"
+    typography: "{typography.control}"
+    rounded: "{rounded.xl}"
     padding: "0 16px"
     height: "44px"
   button-danger:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.wrong}"
-    typography: "{typography.label}"
-    rounded: "{rounded.md}"
+    typography: "{typography.control}"
+    rounded: "{rounded.xl}"
     padding: "0 16px"
     height: "44px"
-  button-sm:
-    padding: "0 12px"
-    height: "36px"
+  next-entry-button:
+    backgroundColor: "{colors.foil}"
+    textColor: "{colors.cover}"
+    rounded: "{rounded.xl}"
+    padding: "0 20px"
+    height: "48px"
   input:
-    backgroundColor: "{colors.surface}"
+    backgroundColor: "{colors.surface-raised}"
     textColor: "{colors.ink}"
     typography: "{typography.body}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.lg}"
     padding: "0 12px"
     height: "44px"
+  tag:
+    textColor: "{colors.ink-muted}"
+    rounded: "{rounded.md}"
+    padding: "1px 6px"
+  card:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.2xl}"
+    padding: "16px"
+  stamp:
+    textColor: "{colors.reading-ink}"
+    typography: "{typography.stamp-code}"
+    rounded: "{rounded.xl}"
+    size: "64px"
   shelf-mark:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.shell}"
-    typography: "{typography.shelf-mark}"
-    rounded: "{rounded.sm}"
+    backgroundColor: "{colors.reading-tint}"
+    textColor: "{colors.reading-ink}"
+    rounded: "{rounded.md}"
     padding: "0 6px"
-    height: "24px"
-    width: "44px"
-  drawer:
-    backgroundColor: "{colors.drawer}"
-    rounded: "{rounded.md}"
-    padding: "12px"
-  drawer-label:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.shell}"
-    rounded: "{rounded.sm}"
-    padding: "4px 8px"
-  desk-card:
-    backgroundColor: "{colors.desk-card}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.lg}"
-    padding: "14px 16px"
-  tag-warn:
-    backgroundColor: "{colors.ochre-tint}"
-    textColor: "{colors.ochre-ink}"
-    rounded: "{rounded.sm}"
-    padding: "1px 6px"
-  tag-ready:
-    backgroundColor: "{colors.primary-tint}"
-    textColor: "{colors.primary-ink}"
-    rounded: "{rounded.sm}"
-    padding: "1px 6px"
-  tag-correct:
-    backgroundColor: "{colors.correct-tint}"
-    textColor: "{colors.correct}"
-    rounded: "{rounded.sm}"
-    padding: "1px 6px"
-  tag-wrong:
-    backgroundColor: "{colors.wrong-tint}"
-    textColor: "{colors.wrong}"
-    rounded: "{rounded.sm}"
-    padding: "1px 6px"
-  nav-item:
-    textColor: "{colors.on-shell}"
-    rounded: "{rounded.md}"
-    padding: "8px 12px 8px 20px"
-    height: "40px"
-  nav-item-active:
-    backgroundColor: "{colors.paper}"
-    textColor: "{colors.ink}"
-  due-badge:
-    backgroundColor: "{colors.ochre}"
-    textColor: "{colors.on-ochre}"
+    height: "28px"
+  nav-link:
+    textColor: "{colors.on-cover-muted}"
     rounded: "{rounded.full}"
-    padding: "1px 8px"
+    padding: "0 12px"
+    height: "40px"
+  nav-link-active:
+    textColor: "{colors.on-cover}"
+  top-bar:
+    backgroundColor: "{colors.cover}"
+    textColor: "{colors.on-cover}"
+    height: "64px"
+  exam-button:
+    backgroundColor: "{colors.exam-accent}"
+    textColor: "{colors.exam-on-accent}"
+    typography: "{typography.exam-text}"
+    rounded: "{rounded.exam}"
 ---
 
 # Design System: IELTS Atlas
 
 ## Overview
 
-**Creative North Star: "The Card Catalogue"**
+**Creative North Star: "The Study Passport"**
 
-IELTS Atlas is a study room's card catalogue rendered as software. Every question, paper and word is a filed card with a drawer code (a shelf mark such as `AW2`, `R·AC`, `S2`, `V·B2`) in its corner; the catalogue drawers on the Overview show exactly how much of each is ready to practise; opening a drawer gives a dense, hairline-ruled filed list; starting a task moves into a quiet, focused workspace. The furniture is a forest-green shell and desk band, ivory card stock, ink lettering, brass label holders, and one saturated teal reserved for the next action.
+The learner's IELTS journey is a passport. A midnight-green cover carries the shell and the Overview's data page (name, module, target band, exam date, this week, words due), lit by emerald foil and fine guilloche line-work. The pages behind it are warm ivory security paper in light mode and midnight paper in dark mode. Every finished practice is an ink entry stamp in that skill's colour; a skill with no finished practice shows an empty dashed frame. Stamps record facts, never streaks or predictions.
 
-The system exists to make the learner trust it. Numbers are live from the import, rendered in tabular figures in fixed column positions so nothing jumps. Incomplete material is labelled, never disguised. Practice never scores Writing or Speaking by itself; a band appears only as an examiner's published band on a marked sample, or as an AI estimate the learner asked for, labelled as an estimate and shown with its evidence and limits. The interface face (Atkinson Hyperlegible Next) is chosen for legibility by non-native readers; the reading face (Literata) carries titles and long passages, and covers Vietnamese for the bilingual phrase list.
+The system refuses two things the owner rejected: the KPI-card SaaS dashboard, and the cream-paper serif card catalogue it replaces. Interface type is Manrope (extra-bold headings, tight tracking, tabular figures). Literata returns only for long reading. Depth comes from soft ambient shadows and the dark cover against light pages, not from heavy borders.
 
-It deliberately refuses the KPI-card SaaS dashboard (no hero metrics, no gradient tiles, no fabricated streaks, no unlabelled or unsupported band estimates) and the cream-paper serif reading-room default (the ground is ivory stock with a forest structure, and the serif is kept to titles and reading).
+Practice screens sit outside the passport on purpose. The exam frame copies the computer-delivered IELTS test (neutral palette, Arial/Helvetica test face, blue accent, the test's own text-size and colour options) so learners practise on the screen they will meet on test day.
 
 **Key Characteristics:**
-- Forest shell and desk band frame an ivory catalogue; teal appears only on actions and progress.
-- Brass (ochre) label holders carry drawer codes and due counts; ochre is a material, not a text colour.
-- Hairline-ruled rows and fixed columns; every count is tabular and every count opens its list.
-- Interface in Atkinson Hyperlegible Next; titles and long reading in Literata.
-- 4px module, 6px default radius, almost no shadow.
-- Light and dark themes share the same roles; every text pair passes WCAG 2.2 AA.
+- Midnight-green cover in both themes; ivory or midnight pages that switch with the theme.
+- Seven skill inks, each with a fill, a text-safe ink and a tint.
+- Rotated, double-ruled, dated stamps driven only by completed sessions.
+- Manrope for interface and figures, Literata for passages, a plain test face inside the exam frame.
+- Dense lists of filed rows with a shelf-mark stamp, title, detail, state and one action.
 
 ## Colors
 
-A muted forest-and-ivory library palette with one working accent (teal) and one material accent (brass ochre); status colours are reserved for scored answers.
-
-All values are CSS custom properties on `:root` (light) and `:root.dark` (dark) in `apps/web/app/globals.css`, mapped into Tailwind as `--color-*` by `@theme inline`. Components use role names (`bg-surface`, `text-ink-muted`, `border-label-edge`), never raw colours.
+A deep forest cover with one emerald foil highlight, quiet ink-on-paper neutrals, and seven saturated skill inks that only ever mark what they belong to. Light values are in the frontmatter; dark values are in `.impeccable/design.json` (`colorMeta.*.dark`) and in `apps/web/app/globals.css` under `:root.dark`.
 
 ### Primary
-- **Catalogue Teal** (`primary` #267a73, hover/ink #1f6660; dark #6fc0b5 / #8dd0c6): the only colour that means "act here". Primary buttons, readiness bars, active nav icon, selected segmented options, links (`primary-ink`), focus ring (`focus`). White on teal is 5.10:1; teal text on paper is 6.06:1.
-- **Teal Tint** (`primary-tint` #dcebe6; dark #1b3a35): hover fill for secondary and quiet buttons, `ready` tags, info notices, selected-option fill.
-
-### Secondary
-- **Brass Label** (`ochre` #c39b59 fill, `label-edge` #b58c48 border; dark #d9b477 / #9c7a40): label holders. The border of every shelf mark and drawer label, the fill of due-count badges (with `on-ochre` #1d1a10 text, 6.75:1), the saved-bookmark state.
-- **Ochre Ink** (`ochre-ink` #8a5a12; dark #d9b477): the only ochre allowed as text. "In progress", reference-only and warning tags, the over-time timer, drawer notes. 5.33:1 on paper.
-- **Ochre Tint** (`ochre-tint` #f3e7cf; dark #33291a): warn tag and warn notice fill, due-word chips, text selection.
+- **Forest Emerald** `primary` (#10805f; dark #22b98b): primary buttons, links and selected states on the pages. Text links and quiet buttons use **Deep Emerald** `primary-ink` (#0b6a4e; dark #4fd3a8), which is also the focus ring.
+- **Emerald Foil** `foil` (#2fcf9c in both themes): highlights on the cover only: the logo ring, the active nav pill (15% fill with a 45% inset line), and the next-entry button with its glow.
 
 ### Neutral
-- **Forest Shell** (`shell` #143c37; dark #0a1715): sidebar, mobile top bar, menu drawer; also the colour of section-title rules and shelf-mark lettering in light mode. `on-shell` #e7eee6 on it is 10.26:1.
-- **Forest Desk** (`shell-raised` #1e4c46; dark #15302b): the Overview desk band and nav hover. `on-shell-muted` #a9bba7 for secondary text on it.
-- **Ivory Stock** (`paper` #f6f3eb; dark #101e1c): page ground.
-- **Card Surface** (`surface` #fffdf8; dark #172a27): cards, inputs, panels, workspace bars, bottom tabs. `desk-card` is the same in light and lifts to #24463f in dark so the resume card still reads as a card on the dark desk band.
-- **Sunk** (`surface-sunk` #eeeadf; dark #0c1816): skeletons, quiet icon-button hover.
-- **Drawer Front** (`drawer` #eae5d6; dark #1c312d): catalogue drawer bodies only.
-- **Ink** (`ink` #222c2b; dark #e6ece4): body text, 12.94:1 on paper (dark 14.28:1).
-- **Muted Ink** (`ink-muted` #56635f; dark #a3b3a8): secondary text, units, dates, 5.66:1 (dark 7.82:1).
-- **Rules** (`rule` #ddd9cb hairlines; `rule-strong` #8e8a79 input borders and dashed empty-state outlines; dark #2a403c / #6d837c).
+- **Security Paper** `paper` (#f4f2ea; dark #0a1411): the page background, with the faint guilloche field on the Overview.
+- **Surfaces** `surface` (#fbfaf5), `surface-raised` (#ffffff), `surface-sunk` (#ebe8dd), `surface-hover` (#f0eee4); dark #0f1d19 / #142722 / #07100d / #17302a: cards; popovers and menus; wells and skeletons; row hover.
+- **Ink** `ink` (#13221c), `ink-muted` (#4a5a53), `ink-faint` (#5f6e67); dark #e6efe9 / #a7b8af / #85988e: text, secondary text, empty stamp frames and quiet labels.
+- **Rules** `rule` (#dcd8ca) and `rule-strong` (#8a8a7b); dark #1f342d / #52695f: hairlines between rows; field borders and hover borders.
+- **Midnight Cover** `cover` (#0c1d18), `cover-raised` (#15302a); dark #060e0b / #10221c: top bar, phone tab bar, drawer, sign-in panel, passport spread. Text on it is `on-cover` (#e8f0eb) and `on-cover-muted` (#a3b9ae); separators are `cover-line` (white at 9%, 7% in dark).
 
-### Status and data
-- **Correct** (#2b6e3f on #e1efe3; dark #7cc58f on #173423) and **Wrong** (#a3241b on #f7e3e0; dark #f08a80 on #3d1d1a): only for scored objective answers, save failures and errors.
-- **Chart** (`chart-1` #008a7e light / #22b3a4 dark, validated with the dataviz palette validator; `chart-grid` #e2ded1 / #2a403c): Progress bar charts. Single series only.
+### Skill inks
+Each skill has three roles: the bare name is a fill or chart colour, `-ink` is text-safe on the page, `-tint` is a background.
+- **Amber Writing** (#e8a33f / ink #8f520b / tint #fbefd9; dark #f1b85b / #f4c77a / #2e2412)
+- **Coral Speaking** (#ec7a6f / #ad3c32 / #fbe4e0; dark #f2867b / #f6a39a / #361b19)
+- **Emerald Reading** (#1fae83 / #0d6f51 / #dcf1e8; dark #1fb789 / #4fd3a8 / #0e2e24); also `chart-1`.
+- **Ocean Listening** (#4f95d4 / #215f96 / #e0ecf7; dark #6aa8e0 / #8cc0ee / #112638)
+- **Lime Vocabulary** (#a3c955 / #4f6a14 / #edf5d6; dark #b7d96b / #c9e48b / #222d10): words, due counts, the due badge on the cover.
+- **Ochre Textbook** (#d4a656 / #805310 / #f5ead2; dark #d9ad62 / #e2bf82 / #2f2413): textbooks, courses, Workbook, library items.
+- **Periwinkle AI** (#6b70e8 / #4a4dc4 / #e7e8fd; dark #818cf8 / #a5adff / #1c1f3d): AI estimates, seals and disclosures only.
 
-| Role | Light | Dark |
-|---|---|---|
-| paper | #f6f3eb | #101e1c |
-| surface | #fffdf8 | #172a27 |
-| desk-card | #fffdf8 | #24463f |
-| surface-sunk | #eeeadf | #0c1816 |
-| drawer | #eae5d6 | #1c312d |
-| ink | #222c2b | #e6ece4 |
-| ink-muted | #56635f | #a3b3a8 |
-| rule / rule-strong | #ddd9cb / #8e8a79 | #2a403c / #6d837c |
-| shell / shell-raised | #143c37 / #1e4c46 | #0a1715 / #15302b |
-| on-shell / on-shell-muted | #e7eee6 / #a9bba7 | #e6ece4 / #a9bba7 |
-| primary / hover / ink | #267a73 / #1f6660 / #1f6660 | #6fc0b5 / #8dd0c6 / #6fc0b5 |
-| on-primary / primary-tint | #ffffff / #dcebe6 | #0b1a18 / #1b3a35 |
-| ochre / ochre-ink / ochre-tint | #c39b59 / #8a5a12 / #f3e7cf | #d9b477 / #d9b477 / #33291a |
-| label-edge | #b58c48 | #9c7a40 |
-| correct / tint | #2b6e3f / #e1efe3 | #7cc58f / #173423 |
-| wrong / tint | #a3241b / #f7e3e0 | #f08a80 / #3d1d1a |
-| focus | #1f6660 | #8dd0c6 |
-| chart-1 / chart-grid | #008a7e / #e2ded1 | #22b3a4 / #2a403c |
-
-Dark mode is a class (`html.dark`), set before paint from the learner's choice (`atlas-theme`: system, light, dark) in `apps/web/app/layout.tsx`.
+States: `correct` (#1f6f43), `wrong` (#a3241b), `warn` (#8a5a12), `info` (#22629a), each with a `-tint`; dark values lighten for contrast (#7cc58f, #f08a80, #f1c27a, #8cc0ee).
 
 ### Named Rules
-**The One Teal Rule.** Teal means "the next action" or "how much is ready". Never use it for decoration, headings or categories. Each screen has at most one filled primary button.
+**The Ink Belongs Rule.** A skill ink appears only on things that belong to that skill: its stamp, its shelf mark, its visa, its chart. Periwinkle never marks anything that is not AI output.
 
-**The Brass Holder Rule.** Ochre is a material: label-holder borders, badge fills, tints. It is never text on paper; text in the ochre family is always `ochre-ink` (5.33:1) or `on-ochre` on an ochre fill.
+**The Cover Is Always Night Rule.** The cover stays midnight in both themes, so anything drawn on it uses the dark-theme ink values (for example Writing #f4c77a, AI #a5adff) whatever the page theme. Fills such as `ai` on the cover are for marks only, not text.
 
-**The Colour-Plus-Word Rule.** Correct and wrong always ship with an icon and a word ("Correct", "Incorrect"); timer and save states always carry an icon and a sentence. Colour alone never carries meaning.
-
-**The Plate Rule.** Colour from source material (Task 1 charts, PDF pages) lives only inside a bordered Plate on a white mat. The interface palette never borrows from it.
+**The Legacy Alias Rule.** `shell`, `shell-raised`, `on-shell`, `on-shell-muted`, `ochre`, `ochre-ink`, `ochre-tint`, `drawer`, `label-edge`, `desk-card`, `on-ochre` and `shadow` exist in `globals.css` only so unmigrated code still renders. They map onto `cover`, `writing` / `warn`, `surface-sunk`, `textbook`, `surface-raised` and `shadow-1`. No new code uses them.
 
 ## Typography
 
-**Interface and figures:** Atkinson Hyperlegible Next (variable 200–800, self-hosted woff2 in `apps/web/app/fonts/`, Latin and Latin Extended), fallback `system-ui, "Segoe UI", Roboto, sans-serif`. Chosen for disambiguated letterforms for non-native readers. All numbers use tabular figures (`tabular-nums`, `[data-num]`, `.num`).
+**Interface and display: Manrope** (variable 400–800, self-hosted with latin, latin-ext and Vietnamese subsets, `font-display: swap`), fallback system-ui, Segoe UI, Roboto. A geometric grotesque that keeps Vietnamese diacritics intact and reads like an official document.
+**Long reading: Literata** (variable 400–900, normal and italic, same three subsets), fallback Georgia, Cambria. Used for passages, prompts, sample answers, the annotated essay, dictionary definitions and Vietnamese glosses.
+**Machine line: ui-monospace**, used once, for the passport's machine-readable line.
+**Exam frame: Arial, Helvetica, Liberation Sans, Nimbus Sans**, only inside `.exam`.
 
-**Titles and long reading:** Literata (variable 400–900, self-hosted, Latin, Latin Extended and Vietnamese subsets), fallback `Georgia, Cambria, serif`. Used for the wordmark, page titles, the desk greeting, dialog titles, passages, prompts, essays and Vietnamese phrase translations (rendered with `lang="vi"`).
-
-**Mono:** `ui-monospace` stack exists as `--font-mono` but has no durable use.
-
-The type scale is fixed rem (no fluid type), ratio about 1.2: 0.8125 / 0.875 / 1 / 1.125 / 1.375 / 1.75 / 2.125rem, each with its own line height in `@theme`.
+The scale is fixed rem with a ratio of about 1.2 (xs 0.8125, sm 0.875, base 1, lg 1.125, xl 1.375, 2xl 1.75, 3xl 2.125rem). Operate surfaces do not use fluid type. Numbers use `tabular-nums` (`data-num`, `.num`).
 
 ### Hierarchy
-- **Page title** (Literata 600, 1.75rem on phones, 2.125rem from `sm`, -0.01em, balanced wrap): `PageHeader` h1, one per page.
-- **Desk greeting** (Literata 600, 1.75rem at every width, white on the desk band): Overview only.
-- **Dialog title** (Literata 600, 1.375rem): confirmation dialogs.
-- **Reading** (Literata 400, `var(--reading-size)` default 1.0625rem, line-height 1.7, max 68ch, 0.9em between paragraphs): `.prose-reading` for passages, prompts and sample essays. Learners choose Small 1rem, Default 1.0625rem, Large 1.1875rem or Extra large 1.3125rem in Settings; stored as `atlas-reading-size` and applied before paint.
-- **Source text** (Atkinson 400, 0.9375rem, 1.6, `white-space: pre-wrap`): `.source-text` for question groups and transcripts that keep the PDF layout.
-- **Body** (Atkinson 400, 1rem, 1.6): default text, inputs (1rem, so iOS never zooms).
-- **Body small** (Atkinson 400, 0.875rem): details, ledes in rows, notices, status lines.
-- **Label** (Atkinson 700, 0.875rem): buttons, form labels, row titles at 1rem bold.
-- **Section title** (Atkinson 700–800, 0.875–1rem, ink or shell, sitting on a 1–1.5px shell rule): `SectionTitle` and the Overview panel titles. Sentence case, never uppercase.
-- **Figure** (Atkinson 800, 1.375–1.75rem, tabular): drawer counts, desk facts, due count, review score.
-- **Caption** (Atkinson 400–700, 0.8125rem): units, dates, tags, figure captions, nav group labels.
+- **Passport name** (800, 2rem, 2.5rem at sm, 2.75rem at lg; line-height 1.1; -0.03em): the learner's name on the data page only.
+- **Band seal** (800, 2.75rem, line-height 1, tight): the AI estimate inside its seal.
+- **Page title** (800, 1.75rem rising to 2.125rem at sm, tight, balanced wrap): `PageHeader` h1.
+- **Figure** (800, 2rem, or 1.625rem on stamp cards; line-height 1; tabular): live counts.
+- **Heading** (800, 1.375rem, tight): Overview section headings such as "Visa pages". Visa titles use 700 at 1.375rem.
+- **Section title** (800, 1.125rem, tight, over a hairline rule): `SectionTitle`.
+- **Body** (400, 1rem, line-height 1.6): default text. Row titles use 700.
+- **Reading** (Literata 400, 1.0625rem by default via `--reading-size`, line-height 1.7, max 68ch, 0.9em between paragraphs): `.prose-reading`.
+- **Control** (700, 0.875rem): buttons and field labels. Top-bar links use 600.
+- **Caption** (400, 0.8125rem / 1.25rem): details, units, stamp-card notes. Tags use 700.
+- **Cover label** (700, 0.6875rem, 0.14em, uppercase, `on-cover-muted`): the passport's field labels (Target, Exam date, This week, Words due) and the Learner and Next entry headers. The due badge uses the same 0.6875rem at 800.
+- **Stamp code** (800, 0.6875rem, 0.08em): WRITE, SPEAK, READ, LISTEN, WORDS inside stamps; 0.625rem in the smaller Progress stamps.
+- **Seal label** (800, 0.625rem, 0.14em): "AI ESTIMATE" under the band, and the series line on a typographic textbook cover.
+- **Stamp date** (800, 0.5625rem, 0.06em): the date inside a stamp. The "FEEDBACK IN REVIEW" stamp uses 0.5625rem at 0.1em.
+- **Machine line** (mono, 0.8125rem, 0.18em, aria-hidden): built from real data.
+- **Exam text** (Arial, 1rem, line-height 1.75, max 75ch): `.exam-passage`. The exam header context line is 0.875rem bold.
 
 ### Named Rules
-**The Two Faces Rule.** Literata for things you read (titles, passages, prompts); Atkinson for things you operate and count. Never set buttons, labels or figures in Literata, and never set long passages in Atkinson.
-
-**The Tabular Rule.** Every number that can change (counts, timers, scores, dates in lists, question numbers) uses tabular figures so columns never move.
+**The Two Faces Rule.** Manrope runs the interface; Literata appears only where the learner reads for longer than a line. Headings are never set in Literata.
 
 ## Layout
 
-- **Module:** 4px. Observed steps: 4, 6, 8, 10, 12, 14, 16, 24, 40px. Rows use 14px vertical padding (`py-3.5`), drawers 12px, cards 16px, column gaps 40px.
-- **App frame (≥1024px, `lg`):** a sticky full-height forest sidebar of 15.5rem (248px) plus a fluid content column. Standard pages sit in `max-w-6xl` (72rem) with gutters 16 / 24 / 40px (`px-4 sm:px-6 lg:px-10`) and 24px / 40px top padding.
-- **Overview:** draws its own full-bleed desk band (`shell-raised` with a faint 28px index-card ruling, `.desk-band`) holding greeting, a facts line (`dl` of tabular figures that each link to their list) and the one next-action desk card. Below, `max-w-7xl`, a two-column grid `minmax(0,1.6fr) / minmax(18rem,1fr)`: catalogue drawers left (2 columns, 3 from `sm`), Due for review and Recently right.
-- **Filed lists:** `FiledRow` grid of shelf mark, title and detail, state, action (`auto / 1fr / auto / auto`); on phones state and action drop under the title in column 2.
-- **Practice workspaces:** full-screen, no app shell. Sticky `WorkspaceBar` (min 56px), content in `max-w-[1600px]`. Two panes from `lg` (Reading/Listening 1:1, Writing 5:6), each pane scrolling independently; below `lg` the panes become a tablist (Passage / Questions, Task / Answer). Objective workspaces end in a sticky footer with question-number buttons and the submit action.
-- **Phones (<1024px):** a 56px forest top bar with wordmark and a menu button opening the full nav in a right-hand modal `<dialog>` (min(20rem, 88vw)); fixed bottom tabs (Overview, Writing, Reading, Vocabulary, 56px tall, safe-area padded); content gets 96px bottom padding to clear them. Secondary filters fold behind one "Filters (n)" button (`MoreFilters`) below `sm`.
-- **Breakpoints:** Tailwind defaults; `sm` 640px (grid widening, title size), `md` 768px (workspace footer row), `lg` 1024px (sidebar, split panes).
-- **Scroll padding:** `scroll-padding-top: 4.5rem` and `scroll-padding-bottom: 7rem` keep focused elements clear of sticky bars (WCAG 2.2 focus not obscured).
+- Container: `max-w-[90rem]`, centred, horizontal padding 12 / 24 / 40px (px-3, sm:px-6, lg:px-10).
+- Overview: the passport spread is a two-column grid at lg (data page, next-entry page) and one column below. Stamps sit in two columns on phones and five at lg. Below them a 1.55fr / 1fr split puts the question bank beside the due panel and recent entries, with 48px between blocks.
+- Lists: filed rows in a grid of mark, title and detail, state, action; 14px vertical padding; hairline dividers.
+- Report: from xl the annotated essay (max 65ch) and its notes rail sit side by side (`minmax(0,65ch) minmax(18rem,1fr)`), so the evidence hangs beside the essay.
+- Shell: sticky cover top bar, 56px, 64px at lg. The full desktop nav appears only when the header container is at least 66rem wide (a container query in rem, so 200% text falls back to the drawer). Phones get a five-tab cover bar at the bottom with safe-area padding. Scroll padding keeps focus clear of the bars (4.5rem top, 7rem bottom).
+- Touch targets: 44px minimum (`min-h-11`). Small buttons are 36px but grow to 44px on coarse pointers.
 
 ## Elevation & Depth
 
-The system is flat and tonal: depth comes from the forest shell against ivory stock, drawers (`drawer`) against paper, and cards (`surface`) against both. Hairline rules separate; shadows are rare and soft.
+Layered and ambient. Cards rest on a soft two-part shadow; the passport spread floats on a long, deep drop. Depth also comes from the dark cover against light pages and from the guilloche texture.
 
 **Shadow Vocabulary**
-- **Raised** (`--shadow-raised`: `0 1px 2px rgb(20 60 55 / 0.06), 0 4px 12px rgb(20 60 55 / 0.05)`; dark `0 1px 2px rgb(0 0 0 / 0.3), 0 6px 16px rgb(0 0 0 / 0.25)`): modal dialogs only.
-- **Desk lift** (`0 2px 8px rgb(0 0 0 / 0.12)`): the desk card on the forest band, so the one next action reads as a card laid on the desk.
-- **Flashcard** (`0 2px 6px rgb(0 0 0 / 0.06)`): the vocabulary review card.
-- **Workspace bar:** `surface` at 85–95% opacity with `backdrop-blur-sm` while content scrolls under it.
+- `shadow-1` (`0 1px 2px rgb(12 29 24 / 0.06), 0 2px 6px rgb(12 29 24 / 0.05)`): resting cards, stamp cards, seals, row containers.
+- `shadow-2` (`0 1px 2px rgb(12 29 24 / 0.06), 0 14px 30px -14px rgb(12 29 24 / 0.28)`): card hover, popovers.
+- `shadow-3` (`0 30px 60px -28px rgb(6 18 14 / 0.55)`): the passport spread, top-bar menus.
+- Primary button: an inset top highlight plus an emerald under-glow (`0 1px 0 rgb(255 255 255/0.18) inset, 0 6px 16px -8px rgb(16 128 95/0.7)`).
+- Foil glow on the cover: next-entry button `0 0 28px rgb(47 207 156/0.4)` (0.55 at 36px on hover); logo ring `0 0 16px rgb(47 207 156/0.55)`.
+The dark theme deepens all three shadows to black at 0.25–0.8.
+
+**Guilloche:** a fine repeating radial ring (`--guilloche`, a 1px line every 9px, emerald at 7% in light and 6% in dark) on the Overview pages and the passport pages. `.cover` adds an emerald foil glow at the top right and a faint periwinkle glow at the bottom left.
+
+**Motion:** `--dur-1` 150ms (hover, press), `--dur-2` 220ms (small reveals), `--dur-3` 420ms (entrance), easing `--ease-out` cubic-bezier(0.22, 1, 0.36, 1). The passport spread and stamp cards rise in once (`.rise`: 10px up and fade, staggered 60ms by `--i`). Stamp cards lift 2px on hover and their stamp turns from −8° to −4°. Under `prefers-reduced-motion: reduce` every animation and transition drops to 0.01ms.
 
 ### Named Rules
-**The Flat Catalogue Rule.** Lists, drawers, rows, panels and tags carry no shadow. A shadow means "this sits on top of something": a dialog, the desk card, the flashcard.
+**The Quiet Texture Rule.** Guilloche is decoration at single-digit opacity and never sits behind long reading.
 
 ## Shapes
 
-- **Radii:** 3px (`sm`) for shelf marks, drawer labels, tags and chips; 6px (`md`, the default) for buttons, inputs, drawers, notices, plates, panels; 10px (`lg`) for the desk card, due panel, flashcard and dialogs; full for the due badge, the play button and readiness bars.
-- **Borders:** 1px hairlines everywhere (`rule` between rows, `rule-strong` around inputs); brass `label-edge` at 1px on shelf marks and 1.5px on drawer labels; shell-coloured 1–1.5px rule under section titles; dashed `rule-strong` around empty states.
-- **Readiness bar:** 5px tall, `rule` track, `primary` fill, fully rounded, with an `aria-label` percentage.
-- **Nav active state:** a paper tab that runs off the sidebar's left edge (`rounded-r-md`, `mr-3`), so the current page reads as a card pulled from the drawer.
+- Radii: 6px (`sm`); 10px (`md`: tags, shelf marks, skeletons); 16px (`lg` and `2xl`: cards, fields, panels, empty and failure states); 22px (`xl`: buttons, menus, notices, stamps, the next-entry button; `rounded-[1.375rem]` on the passport spread); full (nav pills, icon buttons, badges, seals).
+- Borders: a hairline `rule` between rows and around cards; `rule-strong` on fields. Empty states use a dashed `rule-strong` border at 60%.
+- Stamps: skill stamps rotate −8° (−4° on hover), the review stamp −12°; borders are 2.5px solid or 3px double in the skill ink at 55–80%. An unstamped skill is a dashed, unrotated frame in `ink-faint`.
+- Seals: circular, with a 3px double border in `ai-ink` and a larger faint ring bleeding off the panel corner.
+- The exam frame keeps square-ish 2–5px corners, like the test.
 
 ## Components
 
-### Buttons (`Button`, `LinkButton`, `apps/web/components/ui.tsx`)
-Bold, compact, rectangular with a 6px radius; 44px tall, 16px side padding, 0.875rem bold label, optional 16px icon at an 8px gap.
-- **primary:** teal fill, white label, hover `primary-hover`. The one next action: Resume, Start review, Submit answers, Begin.
-- **secondary (default):** surface fill, teal 1px border and label, hover teal tint. Everything else a learner may do.
-- **quiet:** no border or fill, teal label, tint on hover. Tertiary and toolbar actions (zoom controls recolour it to `on-shell`).
-- **danger:** surface fill, `wrong` label with 60% `wrong` border, hover wrong tint. Withdraw or destructive choices.
-- **size sm:** 36px tall, 12px padding; grows to 44px on coarse pointers.
-- **States:** focus 2px `focus` outline at 2px offset; disabled 50% opacity, not-allowed cursor; `busy` prepends a spinning icon and sets `aria-busy`.
+**Buttons** (`components/ui.tsx`): solid, rounded, confident. 44px high, 16px side padding, 22px radius, 0.875rem bold. Variants: primary (emerald fill, white text, inset highlight and emerald glow; hover deepens to `primary-hover`), secondary (raised surface, `primary-ink` text, emerald border at 70%; hover tints), quiet (text only; hover tints), danger (surface, `wrong` text, `wrong` border at 60%; hover `wrong-tint`). Disabled is 50% opacity; busy shows a spinning icon and sets `aria-busy`. Background, border and shadow transition over 150ms.
 
-### Page structure (`PageHeader`, `SectionTitle`)
-`PageHeader`: optional back link (teal, chevron), Literata page title, muted lede, actions aligned right on wide screens. `SectionTitle`: bold h2 on a shell-coloured rule with a muted aside (counts, word totals).
+**Next-entry button** (Overview): the one primary action on the cover. Foil fill, cover-coloured text, 48px high, 20px padding, a foil glow that brightens on hover.
 
-### Shelf mark and filed row (`ShelfMark`, `FiledRow`, `apps/web/components/shelf.tsx`)
-The signature component. A 24px × min 44px brass-edged surface label with the drawer code (`markFor()` maps areas to `AW1`, `GW2`, `S1–3`, `R·AC`, `R·GT`, `L`, `V·B2`, `LIB`, `PHR`, `S·T`) in bold shell-coloured tabular caps; `aria-hidden` because the row says the same in words. `FiledRow` puts it in front of a title (1rem bold, teal on hover), a muted detail, a right-aligned state and one action. Use it for any mixed list where each row is a destination: Overview Recently, History, Saved, question banks, papers.
+**Tags**: small factual labels, used sparingly. 10px radius, 1px border, 0.8125rem bold. Tones: plain, ready (emerald), warn, accent (textbook ochre), correct, wrong.
 
-### Catalogue drawer (Overview)
-`drawer`-coloured body, 6px radius, 12px padding, hairline border that turns brass on hover; a brass-edged surface label (1.5px) with the drawer name; the live count as a figure with a muted unit ("ready of 935", "full papers · 277 positions"); a readiness bar when a ready/total split exists. Every drawer links to its filtered list.
+**Fields**: 44px high, 16px radius, `rule-strong` border on `surface-raised`, 1rem text. Focus turns the border emerald and draws the 2px focus outline. Labels are 0.875rem bold with an optional muted hint.
 
-### Desk card (Overview)
-The one next action on the forest band: 10px radius, brass 60% border, desk lift shadow, shelf mark, bold title, muted detail, ochre-ink state ("In progress") and a primary button. Order of choice: open session, then due words, then least recent skill.
+**Cards and stamp cards**: `surface`, hairline border, 16px radius, `shadow-1`. Stamp cards (at least 11.5rem high) carry a 64px stamp, a live figure at the top right, the skill name and its unit. On hover they lift 2px with `shadow-2` and a stronger border.
 
-### Tags (`Tag`)
-1px border, 3px radius, 0.8125rem bold, 1px × 6px padding. Use sparingly, only where the distinction matters.
-- **warn:** "Reference only", "Not offered", "In progress". Ochre-ink on ochre tint.
-- **ready:** teal ink on teal tint.
-- **accent:** brass border on surface, ink text; examiner band of a marked sample.
-- **correct / wrong:** always with a check or cross icon and the word.
-- **plain:** muted ink with a faint border ("Unbanded").
+**Shelf mark**: a 28px inked stamp code (AW1, S2, R·AC, L, V, LIB…) in its skill's ink, tint and 55% border, with a 1.5px border, 0.8125rem extra-bold, 0.04em tracking. `inkFor(mark)` picks the ink. It leads every filed row.
 
-### Notices and states (`Notice`, `Failure`, `Empty`, `Skeleton`, `RowsSkeleton`)
-- **Notice info:** teal tint, 30% teal border, info icon; **Notice warn:** ochre tint, ochre-ink icon. Used for "Not assessed", expired or withdrawn sessions.
-- **Failure:** `role="alert"`, wrong tint, alert icon (wifi-off when offline), bold title, plain message, a small "Try again" button.
-- **Empty:** dashed border, icon, bold title, a sentence that teaches the next step, optional action. Never just "Nothing here".
-- **Skeleton:** `surface-sunk` pulse in the shape of the content (rows, drawers, cards); `RowsSkeleton` has `role="status"` and a label.
+**Filed row**: shelf mark, title (bold, `primary-ink` on hover) and detail, state, one action. This is the dense list unit for Overview, History, Saved and the question banks.
 
-### Inputs (`Input`, `Select`, `Label`, `MoreFilters`)
-44px, surface, 1px `rule-strong` border, 6px radius, 1rem text, teal caret; focus turns the border teal and adds the focus outline; disabled 60%. `Label` is 0.875rem bold with an optional muted hint. Segmented choices (passage view, reading size) are radio groups styled as bordered labels with teal tint for the selected option.
+**Passport spread** (signature): the data page (cover gradient, guilloche, cover-label fields, passport name, machine line) beside the next-entry page (a visa in the suggested skill's cover-side ink with the next-entry button, plus the "FEEDBACK IN REVIEW" stamp while AI feedback is pending). 22px radius, `shadow-3`, a white ring at 7%.
 
-### Navigation (`apps/web/components/shell.tsx`)
-- **Sidebar:** forest shell, Literata wordmark, grouped links (Practice, Language, Your work) with muted caption-sized group labels, 40px items with 18px icons; active item is a paper tab with ink label and teal icon (`aria-current="page"`); hover `shell-raised`. Account name and Sign out at the foot.
-- **Due badge:** ochre pill with `on-ochre` tabular count and a screen-reader "words due".
-- **Mobile:** top bar, modal drawer `<dialog>` that returns focus to the menu button, bottom tabs with teal active state.
-- **Skip link:** "Skip to content" appears on focus.
+**AI band seal and report** (`components/ai/report.tsx`): a periwinkle panel (`ai-tint` at 60%, `ai-ink` border at 25%) holding a 112px double-ruled seal with the band and "AI ESTIMATE". `BandScale` is a thin track filled in `ai`, with each reviewer's band marked as a dot, so both reviewers' scores and their agreement tag show side by side. `AIDisclosure` is an `ai-tint` aside with a 4px `ai-ink` left rule.
 
-### Practice chrome (`apps/web/components/practice/*`)
-- **WorkspaceBar:** sticky translucent surface bar with a 40px close ("Leave practice (your draft is kept)"), truncated title and detail, timer and extra controls.
-- **StudyTimer:** `role="timer"`, tabular clock with timer icon; counts down from a suggested length, then keeps counting as "+mm:ss" on ochre tint with "over suggested time". Never red, never stops the learner.
-- **SaveStatus:** `role="status"` polite live region; idle/dirty/saving muted, saved teal with a check, error `wrong` with alert icon and "Kept on this device; retrying", offline ochre-ink with cloud-off icon.
-- **ConfirmDialog:** native modal dialog, 10px radius, raised shadow, `shell/50` backdrop, Literata title, "Keep working" secondary plus primary confirm.
-- **AudioPlayer:** 44px round teal play/pause, 40px rewind/forward icon buttons, native range with teal accent, tabular time, speed button; status line goes `wrong` on error.
-- **Question-number strip:** small bordered buttons in the sticky footer; unanswered ones carry a faint underline; "n of N answered" in tabular figures.
-- **Review:** objective results show correct/incorrect tags with icons, counts as figures; Writing and Speaking open with a "Not assessed" notice and link examiner-marked samples and band descriptors. For AI-beta learners the Writing review then offers an AI assessment (see Estimated AI bands).
+**Notices, empty and failure states**: Notice is info in emerald tint or warn in warn tint, with a 22px radius. Empty teaches the next step with an icon or a decorative illustration (`passport-desk`, `book-stack`, `alt=""`). Failure uses `wrong-tint` with a retry button and says plainly when the learner is offline.
 
-### Estimated AI bands (`apps/web/components/ai/report.tsx`, `/assessments/methodology`)
-Added for Phase 5 (owner decision, 2026-12-19). An AI assessment may show estimated bands only under these rules.
+**Navigation** (`components/shell.tsx`): a cover top bar with the foil-ring logo, Overview and Study links as 40px pills (`on-cover-muted`, white at 6% on hover), Resources and You disclosure menus (`surface-raised`, 22px radius, `shadow-3`), notifications and the account menu. Active link: foil at 15% with a 45% foil inset line. The vocabulary due count is a lime badge. Narrow widths open a cover drawer; phones get the bottom tab bar.
 
-**Allowed**
-- Estimated band for one Writing task, and estimated bands per criterion.
-- Estimated Speaking practice band, only when every criterion could be assessed from the evidence (otherwise "—" with the reason).
-- A complete Writing or Speaking component estimate only when the evidence covers the whole component (both Writing tasks; all three Speaking parts), and labelled as such.
-- Official examiner bands, only from published marked samples, labelled "Examiner band".
+**Resources** (`components/resources/*`): a textbook without a real cover image gets a plain typographic cover in the textbook ink, never invented art. Shelf, reader, course outline and Workbook use the same cards, rows and tokens.
 
-**Required presentation**
-- Every AI report opens with the disclosure "This assessment is an AI-generated learning estimate, not an official IELTS examiner score." (ochre-edged aside, ink text), the known scoring tendency, and a link to the methodology page.
-- Labels keep the sources apart: "Consolidated estimated task band", "Google Gemini: independent estimate", "Local Qwen: independent estimate", "Examiner band". Never mix an AI estimate with an examiner band in one figure.
-- A band is always shown with its criterion rationale, quoted evidence and limitations; the methodology page carries the calibration figures (sample size and signed bias by band range and task).
-- The band figure uses the Figure style (Literata 600, tabular); no colour coding by band, no gauges, no confidence percentages.
-
-**Not allowed**
-- AI estimates presented as, or next to wording that implies, an official IELTS result.
-- Invented scores, fabricated history or trend lines, or progress figures not computed from real assessments.
-- Pronunciation bands from text alone (the transcript-only reviewer must return "not assessed").
-- A full component band from one task or one answer without an explicit qualification.
-- Confidence meters, "accuracy" claims, or treating agreement between AI reviewers as proof.
-- A band without its supporting feedback.
-
-### Plate (`apps/web/components/plate.tsx`)
-A bordered figure (`rule-strong` 60%, surface, 8px padding, 6px radius) for any foreign visual. The image sits on a white mat, max 70vh, with an "Enlarge" chip (shell 85%) on hover or focus that opens a full-screen forest zoom dialog (50–400%). Unavailable visuals show an icon and an honest sentence instead of a broken image. Rendered PDF pages (`pages-viewer.tsx`) use the same plate.
-
-### Save toggle (`SaveButton`, `apps/web/components/bookmark.tsx`)
-40px bordered toggle with `aria-pressed`; unsaved muted with teal hover, saved brass-edged ochre tint with a filled bookmark and "Saved".
+**Exam frame** (`components/exam/*`): `.exam` scopes its own palette: white background, #ececea bar, #d3d3d0 rules, #121212 ink, #1f4f8f accent, and #ffe680 highlight and #cfe2ff note marks drawn with the CSS Custom Highlight API. The dark theme switches to neutral greys with a #8fb6ec accent. Learner settings mirror the test: text size standard, large (zoom 1.15) and extra large (1.3); contrast black on white, white on black and yellow on black (#ffeb3b). The header is 56px with context, a centred clock, Leave, Settings, Help and Volume.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** use role tokens (`bg-surface`, `text-ink-muted`, `border-label-edge`) and keep light and dark values paired in `globals.css`.
-- **Do** keep one filled primary (#267a73) button per screen, on the next action.
-- **Do** put a shelf mark in front of any row that represents a filed item, and use `markFor()` for the code.
-- **Do** label reference-only material with a warn tag ("Reference only", "Not offered") and give it no practice action.
-- **Do** show "Not assessed" on Writing and Speaking practice results and point to examiner-marked samples and official descriptors; an AI estimate appears only in an AI assessment, under the Estimated AI bands rules.
-- **Do** render every changing number with tabular figures and make every count a link to its list.
-- **Do** ship correct, wrong, timer and save states with an icon and words.
-- **Do** keep interactive targets 44px (`min-h-11`); `size="sm"` controls (36px) must grow with `pointer-coarse:min-h-11`.
-- **Do** put long reading in `.prose-reading` so it follows the learner's reading size and stays within 68ch.
-- **Do** mark Vietnamese text with `lang="vi"` so Literata's Vietnamese subset is used.
-- **Do** show foreign visuals only inside a `Plate`.
-- **Do** verify new routes with axe in light and dark (current baseline: 13 routes light, 6 dark, 0 violations).
+- **Do** use the semantic roles in `globals.css` (`ink`, `surface`, `primary`, `writing-ink`…), never raw colours.
+- **Do** stamp a skill only when the learner has completed practice in it, and date the stamp from the session.
+- **Do** show only real data: live catalogue counts, the learner's own sessions, the vocabulary schedule and assessment records. Missing data gets a teaching empty state or a set-it-up link ("Set a target", "Add your date").
+- **Do** label every AI band "AI ESTIMATE" in periwinkle, and keep the calibration notice and "Estimated assessment time: 5–15 minutes." exactly.
+- **Do** put practice inside the exam frame, which mirrors the computer-delivered IELTS test, including its text sizes and colour options.
+- **Do** check every text pair at WCAG AA 4.5:1 in both themes and keep targets at 44px.
+- **Do** respect `prefers-reduced-motion`: every animation and transition drops to 0.01ms.
 
 ### Don't:
-- **Don't** show a Writing or Speaking band that is neither an examiner's published band nor a labelled AI estimate with its evidence (see Estimated AI bands); never show streaks or any progress number that is not computed from real sessions.
-- **Don't** set ochre (#c39b59) or label-edge (#b58c48) as text on paper; use `ochre-ink` (#8a5a12).
-- **Don't** use teal for headings, categories or decoration.
-- **Don't** use red or alarming colour for the timer; time over is ochre and informational.
-- **Don't** add KPI tiles, gradient cards, hero metrics or decorative illustrations.
-- **Don't** add uppercase kickers or eyebrows above titles; section titles are sentence case on a rule.
-- **Don't** put shadows on rows, drawers, tags or panels.
-- **Don't** set passages in the interface face or controls in Literata.
-- **Don't** add motion beyond 150ms colour and opacity transitions, spinners and skeleton pulses; all of it collapses under `prefers-reduced-motion`.
-- **Don't** hard-code counts; every number comes from the live catalogue or the learner's sessions.
-
-## Accessibility
-
-Verified on the shipped build: WCAG 2.2 AA via axe on 13 routes in light and 6 in dark, 0 violations.
-
-- **Contrast (light):** ink/paper 12.94, ink-muted/paper 5.66, primary-ink #1f6660/paper 6.06, white on #267a73 5.10, on-shell/shell 10.26, ochre-ink/paper 5.33, on-ochre/ochre 6.75. **Dark:** ink 14.28, ink-muted 7.82. Chart-1 (#008a7e light, #22b3a4 dark) validated with the dataviz palette validator.
-- **Focus:** global `:focus-visible` 2px `focus` outline, 2px offset; radio groups styled as labels show the ring with `has-[:focus-visible]`. Scroll padding keeps focus clear of sticky bars.
-- **Targets:** 44px by default; compact controls grow to 44px on coarse pointers.
-- **Motion:** `prefers-reduced-motion: reduce` collapses all animation and transition durations to 0.01ms and disables smooth scrolling.
-- **Semantics:** skip link; `aria-current` on nav; native `<dialog>` for menu, zoom and confirmation, with focus returned; `role="timer"`, `role="status"` live save state, `role="alert"` failures; readiness bars are `role="img"` with a percentage label; decorative icons and shelf marks are `aria-hidden`.
-- **Reading:** learner-selectable reading size up to 1.3125rem, applied before paint; inputs at 1rem.
+- **Don't** show AI estimates on the Progress page; it is built only from the learner's own sessions and reviews.
+- **Don't** invent progress, bands, streaks, predictions, stamps or cover art.
+- **Don't** use the legacy aliases (`shell`, `ochre`, `drawer`, `label-edge`, `desk-card`) in new code.
+- **Don't** bring the passport palette, Manrope or the skill inks into the exam frame, or the test face out of it.
+- **Don't** use a skill ink for anything outside its skill, or periwinkle for anything that is not AI.
+- **Don't** set guilloche behind long reading or raise its opacity above single digits.
+- **Don't** put small uppercase kicker lines above titles; uppercase tracked labels are reserved for passport fields, stamps and seals.
+- **Don't** use motion to convey information.

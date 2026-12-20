@@ -44,7 +44,7 @@ export function History() {
         </Empty>
       ) : (
         <>
-          <ul className="divide-y divide-rule border-y border-rule">
+          <ul className="divide-y divide-rule rounded-2xl border border-rule bg-surface px-4 shadow-1 sm:px-5">
             {list.data.map((s) => (
               <Row key={s.id} session={s} />
             ))}

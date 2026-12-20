@@ -149,7 +149,7 @@ function Display() {
             ["light", "Light"],
             ["dark", "Dark"],
           ].map(([v, l]) => (
-            <label key={v} className={cx("inline-flex min-h-10 cursor-pointer items-center rounded-[5px] px-3 text-sm font-bold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus", theme === v ? "bg-shell text-on-shell dark:bg-primary dark:text-on-primary" : "text-ink-muted")}>
+            <label key={v} className={cx("inline-flex min-h-10 cursor-pointer items-center rounded-[5px] px-3 text-sm font-bold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus", theme === v ? "bg-primary text-on-primary" : "text-ink-muted")}>
               <input
                 type="radio"
                 name="theme"

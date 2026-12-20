@@ -55,7 +55,7 @@ export function Review() {
           </Empty>
         ) : (
           <section aria-labelledby="done" className="mx-auto max-w-xl rounded-lg border border-rule bg-surface p-6">
-            <h2 id="done" className="font-serif text-2xl font-semibold">
+            <h2 id="done" className=" text-2xl font-extrabold tracking-tight">
               Review finished
             </h2>
             <p className="mt-1 text-ink-muted tabular-nums">
@@ -152,7 +152,7 @@ function Flashcard({ card, onDone }: { card: Card; onDone: (grade: number | null
         <div className="flex min-h-44 flex-col items-center justify-center gap-1 border-b border-dashed border-rule px-6 py-8 text-center">
           {entry.data ? (
             <>
-              <p className="font-serif text-4xl font-semibold">{entry.data.word}</p>
+              <p className=" text-4xl font-extrabold tracking-tight">{entry.data.word}</p>
               <p className="text-ink-muted">
                 {[entry.data.part_of_speech, entry.data.guideword?.toLowerCase(), entry.data.level].filter(Boolean).join(" · ")}
               </p>

@@ -80,7 +80,7 @@ export function AssessmentReport({ assessment }: { assessment: AssessmentDetail 
   return (
     <div className="space-y-8">
       <AIDisclosure skill={assessment.skill} />
-      <div role="tablist" aria-label="Assessment views" className="flex flex-wrap gap-1 border-b border-rule">
+      <div role="tablist" aria-label="Assessment views" className="inline-flex max-w-full flex-wrap gap-1 rounded-2xl border border-rule bg-surface-sunk p-1">
         {tabs.map((t) => (
           <button
             key={t.key}
@@ -91,8 +91,8 @@ export function AssessmentReport({ assessment }: { assessment: AssessmentDetail 
             aria-controls={`${id}-panel`}
             onClick={() => setView(t.key)}
             className={cx(
-              "-mb-px min-h-11 border-b-2 px-3 text-sm font-bold",
-              view === t.key ? "border-primary text-ink" : "border-transparent text-ink-muted hover:text-ink",
+              "min-h-10 rounded-xl px-3.5 text-sm font-bold transition-colors duration-150",
+              view === t.key ? "bg-surface-raised text-ink shadow-1" : "text-ink-muted hover:text-ink",
             )}
           >
             {t.label}
@@ -128,18 +128,40 @@ export function AssessmentReport({ assessment }: { assessment: AssessmentDetail 
 
 type CrossReview = { criteria: { criterion: string; band: number; changed: boolean; justification: string }[]; rejectedAnnotations: { quote: string; reason: string }[] };
 
+/** A 0–9 scale with the band marked, so a number always has its place on the IELTS scale. */
+function BandScale({ band, marks, label }: { band: number | null; marks?: { name: string; band: number }[]; label: string }) {
+  return (
+    <span role="img" aria-label={label} className="relative mt-1.5 block h-2 w-full max-w-56 rounded-full bg-surface-sunk">
+      {band !== null ? <span className="absolute inset-y-0 left-0 rounded-full bg-ai" style={{ width: `${(band / 9) * 100}%` }} /> : null}
+      {marks?.map((m) => (
+        <span
+          key={m.name}
+          title={`${m.name} ${m.band.toFixed(1)}`}
+          className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface bg-ai-ink"
+          style={{ left: `${(m.band / 9) * 100}%` }}
+        />
+      ))}
+    </span>
+  );
+}
+
 function BandHeader({ band, average, task, note, label = "Estimated task band" }: { band: number; average: number; task: Report["task"]; note: string; label?: string }) {
   return (
-    <div className="flex flex-wrap items-end gap-x-8 gap-y-3 border-y border-shell/70 py-5 dark:border-rule-strong">
-      <div>
-        <p className="text-sm font-bold text-ink-muted">{label}</p>
-        <p className="font-serif text-5xl font-semibold tabular-nums text-ink">{band.toFixed(1)}</p>
-      </div>
-      <div className="max-w-md text-sm text-ink-muted">
-        <p>
-          {task.module} Writing Task {task.task}. Average of the four criteria: <span className="tabular-nums text-ink">{average.toFixed(2)}</span>.
-        </p>
-        <p className="mt-1">{note}</p>
+    <div className="relative overflow-hidden rounded-2xl border border-ai-ink/25 bg-ai-tint/60 p-5 sm:p-6">
+      <div className="relative flex flex-wrap items-center gap-x-8 gap-y-4">
+        <div className="grid size-28 shrink-0 place-items-center rounded-full border-[3px] border-double border-ai-ink/60 bg-surface-raised text-center shadow-1">
+          <span>
+            <span className="block text-[2.75rem] leading-none font-extrabold tracking-tight tabular-nums text-ink">{band.toFixed(1)}</span>
+            <span className="mt-1 block text-[0.625rem] font-extrabold tracking-[0.14em] text-ai-ink">AI ESTIMATE</span>
+          </span>
+        </div>
+        <div className="min-w-0 max-w-md text-sm text-ink-muted">
+          <p className="text-sm font-bold text-ink">{label}</p>
+          <p className="mt-1">
+            {task.module} Writing Task {task.task}. Average of the four criteria: <span className="tabular-nums text-ink">{average.toFixed(2)}</span>.
+          </p>
+          <p className="mt-1">{note}</p>
+        </div>
       </div>
     </div>
   );
@@ -175,11 +197,11 @@ function ReportBody({ report, response }: { report: Report; response: string }) 
       <section aria-labelledby="criteria">
         <SectionTitle id="criteria">By criterion</SectionTitle>
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-sm sm:min-w-[36rem]">
+          <table className="w-full border-collapse text-sm sm:min-w-[40rem]">
             <thead>
               <tr className="border-b border-rule-strong/60 text-left text-xs text-ink-muted">
                 <th scope="col" className="py-2 pr-3 font-bold">Criterion</th>
-                <th scope="col" className="py-2 pr-3 text-right font-bold">Estimate</th>
+                <th scope="col" className="w-40 py-2 pr-3 text-right font-bold">Estimate</th>
                 <th scope="col" className="hidden py-2 pr-3 font-bold sm:table-cell">Reviewers</th>
                 <th scope="col" className="hidden py-2 pr-3 font-bold sm:table-cell">Why</th>
               </tr>
@@ -195,7 +217,14 @@ function ReportBody({ report, response }: { report: Report; response: string }) 
                       <p className="text-ink">{c.basis}</p>
                     </div>
                   </th>
-                  <td className="py-3 pr-3 text-right font-serif text-xl font-semibold tabular-nums">{c.band.toFixed(1)}</td>
+                  <td className="py-3 pr-3 text-right align-top">
+                    <span className="text-xl font-extrabold tracking-tight tabular-nums">{c.band.toFixed(1)}</span>
+                    <BandScale
+                      band={c.band}
+                      marks={Object.entries(c.providerBands ?? {}).map(([p, b]) => ({ name: PROVIDER[p as keyof typeof PROVIDER] ?? p, band: b }))}
+                      label={`${c.band.toFixed(1)} on the 0 to 9 scale`}
+                    />
+                  </td>
                   <td className="hidden py-3 pr-3 sm:table-cell">
                     <WritingReviewers c={c} />
                   </td>
@@ -287,7 +316,7 @@ function Annotated({ response, annotations }: { response: string; annotations: A
                 type="button"
                 aria-pressed={on}
                 onClick={() => setHidden((h) => (on ? [...h, c] : h.filter((x) => x !== c)))}
-                className={cx("min-h-10 rounded-md border px-3 text-sm font-bold", on ? "border-primary bg-primary-tint text-ink" : "border-rule-strong/60 bg-surface text-ink-muted")}
+                className={cx("min-h-10 rounded-full border px-3.5 text-sm font-bold", on ? "border-primary bg-primary-tint text-ink" : "border-rule-strong/60 bg-surface text-ink-muted")}
               >
                 {CATEGORY_LABEL[c] ?? c} ({annotations.filter((a) => a.category === c).length})
               </button>
@@ -297,13 +326,14 @@ function Annotated({ response, annotations }: { response: string; annotations: A
       ) : (
         <p className="mb-3 text-sm text-ink-muted">No sentence-level corrections were confirmed for this response.</p>
       )}
-      <div className="prose-reading max-w-prose whitespace-pre-wrap rounded-md border border-rule bg-surface px-5 py-4" aria-describedby="annotation-list">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,65ch)_minmax(18rem,1fr)] xl:items-start">
+      <div className="prose-reading whitespace-pre-wrap rounded-2xl border border-rule bg-surface-raised px-5 py-5 shadow-1 sm:px-7 sm:py-6" aria-describedby="annotation-list">
         {segments.map((s, i) =>
           s.note ? (
             // biome-ignore lint/suspicious/noArrayIndexKey: segments are positional
-            <mark key={i} className={cx("rounded-sm px-0.5 text-ink", s.note.severity === "major" ? "bg-wrong-tint underline decoration-wrong decoration-2" : "bg-ochre-tint")}>
+            <mark key={i} className={cx("rounded-sm px-0.5 text-ink", s.note.severity === "major" ? "bg-wrong-tint underline decoration-wrong decoration-2" : "bg-writing-tint")}>
               {s.text}
-              <sup className="ml-0.5 text-xs font-bold text-ochre-ink">{s.n}</sup>
+              <sup className="ml-0.5 text-xs font-bold text-writing-ink">{s.n}</sup>
             </mark>
           ) : (
             // biome-ignore lint/suspicious/noArrayIndexKey: segments are positional
@@ -312,11 +342,11 @@ function Annotated({ response, annotations }: { response: string; annotations: A
         )}
       </div>
       {shown.length ? (
-        <ol id="annotation-list" className="mt-4 max-w-prose space-y-3">
+        <ol id="annotation-list" aria-label="Notes in the margin" className="space-y-3 xl:max-h-[80dvh] xl:overflow-y-auto xl:pr-1">
           {shown.map((a, i) => (
-            <li key={`${a.start}-${a.quote}`} className="rounded-md border border-rule bg-surface px-4 py-3 text-sm">
+            <li key={`${a.start}-${a.quote}`} className={cx("rounded-xl border px-4 py-3 text-sm", a.severity === "major" ? "border-wrong/45 bg-wrong-tint/50" : "border-writing-ink/35 bg-writing-tint/50")}>
               <p className="font-bold">
-                <span className="tabular-nums text-ochre-ink">{i + 1}.</span> {CATEGORY_LABEL[a.category] ?? a.category}
+                <span className="tabular-nums text-writing-ink">{i + 1}.</span> {CATEGORY_LABEL[a.category] ?? a.category}
                 {a.severity === "major" ? <span className="ml-2 text-wrong">major</span> : null}
               </p>
               <p className="mt-1">
@@ -331,6 +361,7 @@ function Annotated({ response, annotations }: { response: string; annotations: A
           ))}
         </ol>
       ) : null}
+      </div>
     </section>
   );
 }
@@ -362,10 +393,10 @@ function ProviderReview({
           {review.criteria.map((c) => {
             const second = cross?.criteria.find((x) => x.criterion === c.criterion);
             return (
-              <li key={c.criterion} className="rounded-md border border-rule bg-surface px-4 py-3">
+              <li key={c.criterion} className="rounded-xl border border-rule bg-surface px-4 py-3">
                 <p className="flex flex-wrap items-baseline justify-between gap-2 font-bold">
                   {NAMES[c.criterion] ?? c.criterion}
-                  <span className="font-serif text-xl tabular-nums">{c.band.toFixed(1)}</span>
+                  <span className="text-xl font-extrabold tabular-nums">{c.band.toFixed(1)}</span>
                 </p>
                 <p className="mt-1 text-sm">{c.rationale}</p>
                 {c.strengths?.length ? <p className="mt-2 text-sm"><span className="font-bold">Strengths: </span>{c.strengths.join("; ")}</p> : null}
@@ -435,14 +466,19 @@ const SCOPE: Record<string, string> = { single_answer: "a single answer", part_p
 
 function SpeakingBand({ band, scope, note, label = "Estimated practice band" }: { band: number | null; scope: string; note: string; label?: string }) {
   return (
-    <div className="flex flex-wrap items-end gap-x-8 gap-y-3 border-y border-shell/70 py-5 dark:border-rule-strong">
-      <div>
-        <p className="text-sm font-bold text-ink-muted">{label}</p>
-        <p className="font-serif text-5xl font-semibold tabular-nums text-ink">{band === null ? "—" : band.toFixed(1)}</p>
-      </div>
-      <div className="max-w-md text-sm text-ink-muted">
-        <p>Based on {SCOPE[scope] ?? scope}.{band === null ? " Not every criterion could be assessed, so no band is given." : ""}</p>
-        <p className="mt-1">{note}</p>
+    <div className="relative overflow-hidden rounded-2xl border border-ai-ink/25 bg-ai-tint/60 p-5 sm:p-6">
+      <div className="relative flex flex-wrap items-center gap-x-8 gap-y-4">
+        <div className="grid size-28 shrink-0 place-items-center rounded-full border-[3px] border-double border-ai-ink/60 bg-surface-raised text-center shadow-1">
+          <span>
+            <span className="block text-[2.75rem] leading-none font-extrabold tracking-tight tabular-nums text-ink">{band === null ? "—" : band.toFixed(1)}</span>
+            <span className="mt-1 block text-[0.625rem] font-extrabold tracking-[0.14em] text-ai-ink">AI ESTIMATE</span>
+          </span>
+        </div>
+        <div className="min-w-0 max-w-md text-sm text-ink-muted">
+          <p className="text-sm font-bold text-ink">{label}</p>
+          <p className="mt-1">Based on {SCOPE[scope] ?? scope}.{band === null ? " Not every criterion could be assessed, so no band is given." : ""}</p>
+          <p className="mt-1">{note}</p>
+        </div>
       </div>
     </div>
   );
@@ -490,11 +526,11 @@ function SpeakingBody({ report, audio }: { report: SpeakingReport; audio: string
       <section aria-labelledby="sp-criteria">
         <SectionTitle id="sp-criteria">By criterion</SectionTitle>
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-sm sm:min-w-[36rem]">
+          <table className="w-full border-collapse text-sm sm:min-w-[40rem]">
             <thead>
               <tr className="border-b border-rule-strong/60 text-left text-xs text-ink-muted">
                 <th scope="col" className="py-2 pr-3 font-bold">Criterion</th>
-                <th scope="col" className="py-2 pr-3 text-right font-bold">Estimate</th>
+                <th scope="col" className="w-40 py-2 pr-3 text-right font-bold">Estimate</th>
                 <th scope="col" className="hidden py-2 pr-3 font-bold sm:table-cell">Reviewers</th>
                 <th scope="col" className="hidden py-2 pr-3 font-bold sm:table-cell">Why</th>
               </tr>
@@ -509,7 +545,10 @@ function SpeakingBody({ report, audio }: { report: SpeakingReport; audio: string
                       <p>{c.basis}</p>
                     </div>
                   </th>
-                  <td className="py-3 pr-3 text-right font-serif text-xl font-semibold tabular-nums">{c.band === null ? "Not assessed" : c.band.toFixed(1)}</td>
+                  <td className="py-3 pr-3 text-right align-top">
+                    <span className="text-xl font-extrabold tracking-tight tabular-nums">{c.band === null ? "Not assessed" : c.band.toFixed(1)}</span>
+                    {c.band !== null ? <BandScale band={c.band} label={`${c.band.toFixed(1)} on the 0 to 9 scale`} /> : null}
+                  </td>
                   <td className="hidden py-3 pr-3 text-xs text-ink-muted tabular-nums sm:table-cell">{speakingReviewers(c.providerBands)}</td>
                   <td className="hidden max-w-md py-3 pr-3 sm:table-cell">{c.basis}</td>
                 </tr>
@@ -523,7 +562,7 @@ function SpeakingBody({ report, audio }: { report: SpeakingReport; audio: string
           <SectionTitle id="sp-improve">Better ways to say it</SectionTitle>
           <ul className="max-w-prose space-y-3">
             {report.improvements.map((x) => (
-              <li key={`${x.said}-${x.better}`} className="rounded-md border border-rule bg-surface px-4 py-3 text-sm">
+              <li key={`${x.said}-${x.better}`} className="rounded-xl border border-rule bg-surface px-4 py-3 text-sm">
                 <p className="mb-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
                   {x.source ? <span>{x.source === "both" ? "Suggested by both reviewers" : `Suggested by ${PROVIDER[x.source]}`}</span> : null}
                   {typeof x.at === "number" && canSeek ? (
@@ -550,7 +589,7 @@ function SpeakingBody({ report, audio }: { report: SpeakingReport; audio: string
             hesitations and repetitions are kept, nothing is corrected. It can mishear words; those are not your mistakes.
           </p>
           {report.segments?.length ? (
-            <ol className="max-w-prose space-y-1 rounded-md border border-rule bg-surface px-3 py-3" aria-label="Transcript with times">
+            <ol className="max-w-prose space-y-1 rounded-xl border border-rule bg-surface px-3 py-3" aria-label="Transcript with times">
               {report.segments.filter((g) => /[\p{L}\p{N}]/u.test(g.text)).map((g) => (
                 <li key={`${g.start}-${g.text}`} className="flex gap-3">
                   {canSeek ? (
@@ -570,7 +609,7 @@ function SpeakingBody({ report, audio }: { report: SpeakingReport; audio: string
               ))}
             </ol>
           ) : (
-            <p className="prose-reading max-w-prose whitespace-pre-wrap rounded-md border border-rule bg-surface px-5 py-4">{report.transcript}</p>
+            <p className="prose-reading max-w-prose whitespace-pre-wrap rounded-xl border border-rule bg-surface px-5 py-4">{report.transcript}</p>
           )}
         </section>
       ) : null}
@@ -613,10 +652,10 @@ function SpeakingProviderReview({ review, provider }: { review: SpeakingProvider
       />
       <ul className="space-y-4">
         {review.criteria.map((c) => (
-          <li key={c.criterion} className="rounded-md border border-rule bg-surface px-4 py-3">
+          <li key={c.criterion} className="rounded-xl border border-rule bg-surface px-4 py-3">
             <p className="flex justify-between gap-2 font-bold">
               {SPEAKING_NAMES[c.criterion] ?? c.criterion}
-              <span className="font-serif tabular-nums">{c.band === null ? "Not assessed" : c.band.toFixed(1)}</span>
+              <span className="font-extrabold tabular-nums">{c.band === null ? "Not assessed" : c.band.toFixed(1)}</span>
             </p>
             <p className="mt-1 text-sm">{c.rationale}</p>
             {c.strengths?.length || c.weaknesses?.length ? (
@@ -642,7 +681,7 @@ function SpeakingProviderReview({ review, provider }: { review: SpeakingProvider
       {review.improvements?.length ? (
         <ul className="max-w-prose space-y-3">
           {review.improvements.map((x) => (
-            <li key={`${x.said}-${x.better}`} className="rounded-md border border-rule bg-surface px-4 py-3 text-sm">
+            <li key={`${x.said}-${x.better}`} className="rounded-xl border border-rule bg-surface px-4 py-3 text-sm">
               <p>&ldquo;{x.said}&rdquo; → &ldquo;{x.better}&rdquo;</p>
               <p className="mt-1 text-ink-muted">{x.why}</p>
             </li>
@@ -660,7 +699,7 @@ function SpeakingProviderReview({ review, provider }: { review: SpeakingProvider
  */
 function AIDisclosure({ skill }: { skill: string }) {
   return (
-    <aside aria-label="About AI estimates" className="max-w-prose space-y-1.5 border-l-4 border-ochre pl-4 text-sm text-ink">
+    <aside aria-label="About AI estimates" className="max-w-prose space-y-1.5 rounded-xl border border-ai-ink/40 bg-ai-tint/60 px-4 py-3 text-sm text-ink">
       <p className="font-bold">This assessment is an AI-generated learning estimate, not an official IELTS examiner score.</p>
       <p className="text-ink-muted">
         {skill === "speaking"

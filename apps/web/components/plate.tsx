@@ -64,7 +64,7 @@ export function Plate({
                 onError={() => setFailed(true)}
                 className={cx("mx-auto h-auto max-h-[70vh] w-auto max-w-full bg-white", !loaded && "min-h-48 opacity-0")}
               />
-              <span className="absolute right-2 bottom-2 inline-flex items-center gap-1 rounded-sm bg-shell/85 px-2 py-1 text-xs font-bold text-on-shell opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+              <span className="absolute right-2 bottom-2 inline-flex items-center gap-1 rounded-sm bg-cover/85 px-2 py-1 text-xs font-bold text-on-cover opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
                 <Expand aria-hidden className="size-3.5" /> Enlarge
               </span>
             </button>
@@ -90,20 +90,20 @@ function Zoom({ src, alt, onClose }: { src: string; alt: string; onClose: () => 
       ref={ref}
       onClose={onClose}
       aria-label={alt}
-      className="m-0 h-dvh max-h-none w-screen max-w-none bg-shell/95 p-0 text-on-shell backdrop:bg-black/60"
+      className="m-0 h-dvh max-h-none w-screen max-w-none bg-cover/95 p-0 text-on-cover backdrop:bg-black/60"
     >
       <div className="flex h-full flex-col">
         <div className="flex items-center justify-between gap-2 px-3 py-2">
           <p className="truncate text-sm">{alt}</p>
           <div className="flex items-center gap-1">
-            <Button size="sm" variant="quiet" className="text-on-shell hover:bg-shell-raised" aria-label="Zoom out" onClick={() => setScale((s) => Math.max(0.5, s - 0.25))}>
+            <Button size="sm" variant="quiet" className="text-on-cover hover:bg-cover-raised" aria-label="Zoom out" onClick={() => setScale((s) => Math.max(0.5, s - 0.25))}>
               <Minus aria-hidden className="size-4" />
             </Button>
             <span className="w-14 text-center text-sm tabular-nums">{Math.round(scale * 100)}%</span>
-            <Button size="sm" variant="quiet" className="text-on-shell hover:bg-shell-raised" aria-label="Zoom in" onClick={() => setScale((s) => Math.min(4, s + 0.25))}>
+            <Button size="sm" variant="quiet" className="text-on-cover hover:bg-cover-raised" aria-label="Zoom in" onClick={() => setScale((s) => Math.min(4, s + 0.25))}>
               <Plus aria-hidden className="size-4" />
             </Button>
-            <Button size="sm" variant="quiet" className="text-on-shell hover:bg-shell-raised" aria-label="Close" onClick={() => ref.current?.close()} autoFocus>
+            <Button size="sm" variant="quiet" className="text-on-cover hover:bg-cover-raised" aria-label="Close" onClick={() => ref.current?.close()} autoFocus>
               <X aria-hidden className="size-5" />
             </Button>
           </div>

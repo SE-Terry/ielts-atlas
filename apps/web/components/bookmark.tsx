@@ -26,7 +26,7 @@ export function SaveButton({ id, label, compact, saved: known }: { id: string; l
         "inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-md border text-sm font-bold transition-colors duration-150 disabled:opacity-60",
         compact ? "size-10" : "px-3",
         saved
-          ? "border-label-edge bg-ochre-tint text-ochre-ink"
+          ? "border-writing-ink/50 bg-writing-tint text-writing-ink"
           : "border-rule-strong/60 bg-surface text-ink-muted hover:border-primary hover:text-primary-ink",
       )}
     >

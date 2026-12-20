@@ -24,7 +24,7 @@ export function NotificationList() {
       ) : list.data.length === 0 ? (
         <Empty title="No notifications" icon="info">You will be told here when an assessment is ready.</Empty>
       ) : (
-        <ul className="divide-y divide-rule border-y border-rule">
+        <ul className="divide-y divide-rule rounded-2xl border border-rule bg-surface px-4 shadow-1 sm:px-5">
           {list.data.map((n) => (
             <li key={n.id} className={cx("py-3", !n.read && "font-bold")}>
               <Link href={n.link ?? "/assessments"} className="block hover:text-primary-ink">

@@ -14,9 +14,15 @@ const external = process.env.ATLAS_E2E_BASE_URL;
 const stackFile = new URL("./e2e/.auth/stack.json", import.meta.url);
 const stack = existsSync(stackFile) ? JSON.parse(readFileSync(stackFile, "utf8")) : null;
 if (!external && !stack) throw new Error("Run scripts/e2e-db.sh first (pnpm test:e2e does this).");
+if (!external) {
+  const url = new URL(stack.databaseUrl);
+  if (url.host !== "127.0.0.1:55472" || url.username !== "atlas_test" || url.pathname !== "/atlas_e2e_integration" || url.search || url.hash) throw new Error("Expected the dedicated browser database");
+}
 
-const WEB = "http://127.0.0.1:3010";
-const API_PORT = "3110";
+// Another checkout can run its own stack side by side: ATLAS_E2E_WEB_PORT / ATLAS_E2E_API_PORT.
+const WEB_PORT = process.env.ATLAS_E2E_WEB_PORT ?? "3010";
+const WEB = `http://127.0.0.1:${WEB_PORT}`;
+const API_PORT = process.env.ATLAS_E2E_API_PORT ?? "3110";
 
 export default defineConfig({
   testDir: "./e2e",
@@ -63,7 +69,7 @@ export default defineConfig({
         },
         {
           name: "test web",
-          command: "node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3010",
+          command: `node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port ${WEB_PORT}`,
           url: `${WEB}/login`,
           reuseExistingServer: false,
           timeout: 60_000,

@@ -5,81 +5,209 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * IELTS Atlas semantic tokens. Components use these roles, never raw colours.
- * Light: ivory stock, forest shell, ink text, teal for action, ochre for labels and "now".
- * Every text pair is checked at WCAG AA (see DESIGN.md for ratios).
+ * IELTS Atlas — Immersive Learning ("Passport") semantic tokens. Components use these roles,
+ * never raw colours. The cover (shell, hero data page) is midnight forest in both themes; the
+ * pages are warm ivory security paper in light mode and midnight paper in dark mode. Each
+ * skill has an ink: `-ink` is text-safe on the page, `-tint` a background, the bare name a
+ * fill or chart colour. Every text pair is checked at WCAG AA (docs/phase4.2-design-system.md).
+ * Old role names (shell, ochre, drawer…) remain as aliases while screens migrate.
  */
 :root {
   color-scheme: light;
-  --paper: #f6f3eb;
-  --surface: #fffdf8;
-  --on-ochre: #1d1a10;
-  --desk-card: #fffdf8;
-  --surface-sunk: #eeeadf;
-  --drawer: #eae5d6;
-  --ink: #222c2b;
-  --ink-muted: #56635f;
-  --rule: #ddd9cb;
-  --rule-strong: #8e8a79;
-  --shell: #143c37;
-  --shell-raised: #1e4c46;
-  --on-shell: #e7eee6;
-  --on-shell-muted: #a9bba7;
-  --primary: #267a73;
-  --primary-hover: #1f6660;
-  --primary-ink: #1f6660;
+  /* pages */
+  --paper: #f4f2ea;
+  --surface: #fbfaf5;
+  --surface-raised: #ffffff;
+  --surface-sunk: #ebe8dd;
+  --surface-hover: #f0eee4;
+  --ink: #13221c;
+  --ink-muted: #4a5a53;
+  --ink-faint: #5f6e67;
+  --rule: #dcd8ca;
+  --rule-strong: #8a8a7b;
+  /* cover */
+  --cover: #0c1d18;
+  --cover-raised: #15302a;
+  --cover-line: rgb(255 255 255 / 0.09);
+  --on-cover: #e8f0eb;
+  --on-cover-muted: #a3b9ae;
+  --foil: #2fcf9c;
+  /* action */
+  --primary: #10805f;
+  --primary-hover: #0b6a4e;
+  --primary-ink: #0b6a4e;
   --on-primary: #ffffff;
-  --primary-tint: #dcebe6;
-  --ochre: #c39b59;
-  --ochre-ink: #8a5a12;
-  --ochre-tint: #f3e7cf;
-  --label-edge: #b58c48;
-  --correct: #2b6e3f;
-  --correct-tint: #e1efe3;
+  --primary-tint: #dcefe6;
+  --focus: #0b6a4e;
+  /* states */
+  --correct: #1f6f43;
+  --correct-tint: #dff0e4;
   --wrong: #a3241b;
-  --wrong-tint: #f7e3e0;
-  --focus: #1f6660;
-  --chart-1: #008a7e;
+  --wrong-tint: #f8e3df;
+  --warn: #8a5a12;
+  --warn-tint: #f6e9cf;
+  --info: #22629a;
+  --info-tint: #e0ecf7;
+  /* skill inks */
+  --writing: #e8a33f;
+  --writing-ink: #8f520b;
+  --writing-tint: #fbefd9;
+  --speaking: #ec7a6f;
+  --speaking-ink: #ad3c32;
+  --speaking-tint: #fbe4e0;
+  --reading: #1fae83;
+  --reading-ink: #0d6f51;
+  --reading-tint: #dcf1e8;
+  --listening: #4f95d4;
+  --listening-ink: #215f96;
+  --listening-tint: #e0ecf7;
+  --vocabulary: #a3c955;
+  --vocabulary-ink: #4f6a14;
+  --vocabulary-tint: #edf5d6;
+  --textbook: #d4a656;
+  --textbook-ink: #805310;
+  --textbook-tint: #f5ead2;
+  --ai: #6b70e8;
+  --ai-ink: #4a4dc4;
+  --ai-tint: #e7e8fd;
+  /* charts */
   --chart-grid: #e2ded1;
-  --shadow: 0 1px 2px rgb(20 60 55 / 0.06), 0 4px 12px rgb(20 60 55 / 0.05);
+  --chart-1: var(--reading);
+  /* depth */
+  --shadow-1: 0 1px 2px rgb(12 29 24 / 0.06), 0 2px 6px rgb(12 29 24 / 0.05);
+  --shadow-2: 0 1px 2px rgb(12 29 24 / 0.06), 0 14px 30px -14px rgb(12 29 24 / 0.28);
+  --shadow-3: 0 30px 60px -28px rgb(6 18 14 / 0.55);
+  --guilloche: repeating-radial-gradient(circle at 18% 115%, rgb(16 128 95 / 0.07) 0 1px, transparent 1px 9px);
+  /* aliases for screens not yet migrated */
+  --shell: var(--cover);
+  --shell-raised: var(--cover-raised);
+  --on-shell: var(--on-cover);
+  --on-shell-muted: var(--on-cover-muted);
+  --desk-card: var(--surface-raised);
+  --drawer: var(--surface-sunk);
+  --ochre: var(--writing);
+  --ochre-ink: var(--warn);
+  --ochre-tint: var(--warn-tint);
+  --label-edge: var(--textbook);
+  --on-ochre: #1d1a10;
+  --shadow: var(--shadow-1);
 }
 
 :root.dark {
   color-scheme: dark;
-  --paper: #101e1c;
-  --surface: #172a27;
-  --desk-card: #24463f;
-  --surface-sunk: #0c1816;
-  --drawer: #1c312d;
-  --ink: #e6ece4;
-  --ink-muted: #a3b3a8;
-  --rule: #2a403c;
-  --rule-strong: #6d837c;
-  --shell: #0a1715;
-  --shell-raised: #15302b;
-  --on-shell: #e6ece4;
-  --on-shell-muted: #a9bba7;
-  --primary: #6fc0b5;
-  --primary-hover: #8dd0c6;
-  --primary-ink: #6fc0b5;
-  --on-primary: #0b1a18;
-  --primary-tint: #1b3a35;
-  --ochre: #d9b477;
-  --ochre-ink: #d9b477;
-  --ochre-tint: #33291a;
-  --label-edge: #9c7a40;
+  --paper: #0a1411;
+  --surface: #0f1d19;
+  --surface-raised: #142722;
+  --surface-sunk: #07100d;
+  --surface-hover: #17302a;
+  --ink: #e6efe9;
+  --ink-muted: #a7b8af;
+  --ink-faint: #85988e;
+  --rule: #1f342d;
+  --rule-strong: #52695f;
+  --cover: #060e0b;
+  --cover-raised: #10221c;
+  --cover-line: rgb(255 255 255 / 0.07);
+  --on-cover: #e6efe9;
+  --on-cover-muted: #9fb3a9;
+  --foil: #2fcf9c;
+  --primary: #22b98b;
+  --primary-hover: #45d0a5;
+  --primary-ink: #4fd3a8;
+  --on-primary: #03130d;
+  --primary-tint: #0f2e25;
+  --focus: #4fd3a8;
   --correct: #7cc58f;
-  --correct-tint: #173423;
+  --correct-tint: #143322;
   --wrong: #f08a80;
-  --wrong-tint: #3d1d1a;
-  --focus: #8dd0c6;
-  --chart-1: #22b3a4;
-  --chart-grid: #2a403c;
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 6px 16px rgb(0 0 0 / 0.25);
+  --wrong-tint: #3a1b18;
+  --warn: #f1c27a;
+  --warn-tint: #33280f;
+  --info: #8cc0ee;
+  --info-tint: #112638;
+  --writing: #f1b85b;
+  --writing-ink: #f4c77a;
+  --writing-tint: #2e2412;
+  --speaking: #f2867b;
+  --speaking-ink: #f6a39a;
+  --speaking-tint: #361b19;
+  --reading: #1fb789;
+  --reading-ink: #4fd3a8;
+  --reading-tint: #0e2e24;
+  --listening: #6aa8e0;
+  --listening-ink: #8cc0ee;
+  --listening-tint: #112638;
+  --vocabulary: #b7d96b;
+  --vocabulary-ink: #c9e48b;
+  --vocabulary-tint: #222d10;
+  --textbook: #d9ad62;
+  --textbook-ink: #e2bf82;
+  --textbook-tint: #2f2413;
+  --ai: #818cf8;
+  --ai-ink: #a5adff;
+  --ai-tint: #1c1f3d;
+  --chart-grid: #1f342d;
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.35), 0 2px 8px rgb(0 0 0 / 0.25);
+  --shadow-2: 0 1px 2px rgb(0 0 0 / 0.4), 0 18px 36px -16px rgb(0 0 0 / 0.6);
+  --shadow-3: 0 40px 80px -30px rgb(0 0 0 / 0.8);
+  --guilloche: repeating-radial-gradient(circle at 18% 115%, rgb(47 207 156 / 0.06) 0 1px, transparent 1px 9px);
+  --on-ochre: #1d1a10;
 }
 
 @theme inline {
+  --color-passport-data-start: #13261f;
+  --color-passport-data-end: #0d1b16;
+  --color-passport-entry-start: #15281f;
+  --color-passport-entry-end: #0e1c17;
+  --color-passport-machine: #91ae9f;
+  --color-passport-review: #a5adff;
+  --color-passport-hover: #4fe0b2;
+  --color-passport-writing: #f1b85b;
+  --color-passport-writing-label: #f4c77a;
+  --color-passport-speaking: #f2867b;
+  --color-passport-speaking-label: #f6a39a;
+  --color-passport-reading: #1fb789;
+  --color-passport-reading-label: #4fd3a8;
+  --color-passport-listening: #6aa8e0;
+  --color-passport-listening-label: #8cc0ee;
+  --color-passport-vocabulary: #b7d96b;
+  --color-passport-vocabulary-label: #c9e48b;
+
   --color-paper: var(--paper);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-hover: var(--surface-hover);
+  --color-ink-faint: var(--ink-faint);
+  --color-cover: var(--cover);
+  --color-cover-raised: var(--cover-raised);
+  --color-cover-line: var(--cover-line);
+  --color-on-cover: var(--on-cover);
+  --color-on-cover-muted: var(--on-cover-muted);
+  --color-foil: var(--foil);
+  --color-warn: var(--warn);
+  --color-warn-tint: var(--warn-tint);
+  --color-info: var(--info);
+  --color-info-tint: var(--info-tint);
+  --color-writing: var(--writing);
+  --color-writing-ink: var(--writing-ink);
+  --color-writing-tint: var(--writing-tint);
+  --color-speaking: var(--speaking);
+  --color-speaking-ink: var(--speaking-ink);
+  --color-speaking-tint: var(--speaking-tint);
+  --color-reading: var(--reading);
+  --color-reading-ink: var(--reading-ink);
+  --color-reading-tint: var(--reading-tint);
+  --color-listening: var(--listening);
+  --color-listening-ink: var(--listening-ink);
+  --color-listening-tint: var(--listening-tint);
+  --color-vocabulary: var(--vocabulary);
+  --color-vocabulary-ink: var(--vocabulary-ink);
+  --color-vocabulary-tint: var(--vocabulary-tint);
+  --color-textbook: var(--textbook);
+  --color-textbook-ink: var(--textbook-ink);
+  --color-textbook-tint: var(--textbook-tint);
+  --color-ai: var(--ai);
+  --color-ai-ink: var(--ai-ink);
+  --color-ai-tint: var(--ai-tint);
   --color-surface: var(--surface);
   --color-surface-sunk: var(--surface-sunk);
   --color-drawer: var(--drawer);
@@ -107,7 +235,18 @@
   --color-wrong: var(--wrong);
   --color-wrong-tint: var(--wrong-tint);
   --color-focus: var(--focus);
-  --font-sans: "Atkinson Hyperlegible Next", system-ui, "Segoe UI", Roboto, sans-serif;
+  --color-exam-bg: var(--exam-bg);
+  --color-exam-surface: var(--exam-surface);
+  --color-exam-bar: var(--exam-bar);
+  --color-exam-rule: var(--exam-rule);
+  --color-exam-rule-strong: var(--exam-rule-strong);
+  --color-exam-ink: var(--exam-ink);
+  --color-exam-muted: var(--exam-muted);
+  --color-exam-accent: var(--exam-accent);
+  --color-exam-on-accent: var(--exam-on-accent);
+  --color-exam-warn: var(--exam-warn);
+  --color-exam-warn-bg: var(--exam-warn-bg);
+  --font-sans: "Manrope", system-ui, "Segoe UI", Roboto, sans-serif;
   --font-serif: "Literata", Georgia, Cambria, serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   /* Fixed rem type scale, ratio ~1.2 (Operate surfaces do not use fluid type). */
@@ -125,10 +264,14 @@
   --text-2xl--line-height: 2.25rem;
   --text-3xl: 2.125rem;
   --text-3xl--line-height: 2.6rem;
-  --radius-sm: 3px;
-  --radius-md: 6px;
-  --radius-lg: 10px;
-  --shadow-raised: var(--shadow);
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  --shadow-raised: var(--shadow-2);
+  --shadow-1: var(--shadow-1);
+  --shadow-2: var(--shadow-2);
+  --shadow-3: var(--shadow-3);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -146,7 +289,7 @@
     min-height: 100dvh;
   }
   ::selection {
-    background: var(--ochre-tint);
+    background: var(--primary-tint);
     color: var(--ink);
   }
   :focus-visible {
@@ -174,6 +317,39 @@
   * {
     scrollbar-color: var(--rule-strong) transparent;
   }
+}
+
+/* Motion. Short, purposeful, and off under reduced motion (rule below).
+   --dur-1 hover and press, --dur-2 small reveals, --dur-3 page entrance. */
+:root {
+
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-1: 150ms;
+  --dur-2: 220ms;
+  --dur-3: 420ms;
+}
+@keyframes atlas-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes atlas-stamp {
+  0% {
+    opacity: 0;
+    transform: scale(1.25) rotate(-14deg);
+  }
+  60% {
+    opacity: 1;
+  }
+}
+.rise {
+  animation: atlas-rise var(--dur-3) var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+.stamp-in {
+  animation: atlas-stamp var(--dur-3) var(--ease-out) both;
+  animation-delay: calc(120ms + var(--i, 0) * 70ms);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -207,14 +383,121 @@
   margin-top: 0.9em;
 }
 
-/* Overview desk band: forest stock with faint index-card ruling. */
-.desk-band {
-  background-image: linear-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1px);
-  background-size: 100% 28px;
+/* Passport cover: midnight forest lit by emerald foil, with guilloche line-work. */
+.cover {
+  background:
+    radial-gradient(60% 90% at 85% 0%, rgb(47 207 156 / 0.22), transparent 65%),
+    radial-gradient(50% 70% at 0% 100%, rgb(129 140 248 / 0.12), transparent 70%),
+    var(--cover);
+  color: var(--on-cover);
+}
+.guilloche {
+  background-image: var(--guilloche);
 }
 
 /* Keep keyboard focus clear of the sticky top bar and the practice footer (WCAG 2.2 focus not obscured). */
 html {
   scroll-padding-top: 4.5rem;
   scroll-padding-bottom: 7rem;
+}
+
+/*
+ * Test frame (components/exam). Practice screens copy the computer-delivered IELTS test:
+ * plain exam neutrals in a sans-serif test face, the test's three colour options and text
+ * sizes. The Immersive Learning palette stays outside this frame on purpose.
+ */
+.exam {
+  --exam-bg: #ffffff;
+  --exam-surface: #ffffff;
+  --exam-bar: #ececea;
+  --exam-rule: #d3d3d0;
+  --exam-rule-strong: #8f8f8b;
+  --exam-ink: #121212;
+  --exam-muted: #50504c;
+  --exam-accent: #1f4f8f;
+  --exam-on-accent: #ffffff;
+  --exam-warn: #6b4200;
+  --exam-warn-bg: #fbe7bd;
+  --exam-mark: #ffe680;
+  --exam-note: #cfe2ff;
+  background: var(--exam-bg);
+  color: var(--exam-ink);
+  font-family: Arial, Helvetica, "Liberation Sans", "Nimbus Sans", sans-serif;
+  caret-color: var(--exam-ink);
+}
+:root.dark .exam[data-contrast="standard"] {
+  --exam-bg: #151716;
+  --exam-surface: #1b1e1c;
+  --exam-bar: #262a28;
+  --exam-rule: #363b38;
+  --exam-rule-strong: #6f7672;
+  --exam-ink: #eceeed;
+  --exam-muted: #b3b9b5;
+  --exam-accent: #8fb6ec;
+  --exam-on-accent: #0c1626;
+  --exam-warn: #f3cf8a;
+  --exam-warn-bg: #3b2e14;
+  --exam-mark: #6b5a12;
+  --exam-note: #1f3a63;
+}
+.exam[data-contrast="white-on-black"],
+.exam[data-contrast="yellow-on-black"] {
+  --exam-bg: #000000;
+  --exam-surface: #000000;
+  --exam-bar: #1c1c1c;
+  --exam-rule: #5c5c5c;
+  --exam-rule-strong: #a8a8a8;
+  --exam-ink: #ffffff;
+  --exam-muted: #d6d6d6;
+  --exam-accent: #ffffff;
+  --exam-on-accent: #000000;
+  --exam-warn: #000000;
+  --exam-warn-bg: #ffd75e;
+  --exam-mark: #5e4b00;
+  --exam-note: #12345e;
+}
+.exam[data-contrast="yellow-on-black"] {
+  --exam-ink: #ffeb3b;
+  --exam-muted: #f2e27a;
+  --exam-accent: #ffeb3b;
+}
+.exam[data-size="large"] .exam-content {
+  zoom: 1.15;
+}
+.exam[data-size="xlarge"] .exam-content {
+  zoom: 1.3;
+}
+.exam :focus-visible {
+  outline-color: var(--exam-accent);
+}
+.exam ::selection {
+  background: var(--exam-note);
+  color: var(--exam-ink);
+}
+.exam input,
+.exam textarea,
+.exam select {
+  font-family: inherit;
+}
+.exam-pop {
+  position: fixed;
+  inset: 3.75rem 0.75rem auto auto;
+}
+::highlight(exam-mark) {
+  background-color: var(--exam-mark, #ffe680);
+  color: inherit;
+}
+::highlight(exam-note) {
+  background-color: var(--exam-note, #cfe2ff);
+  color: inherit;
+  text-decoration: underline dotted 2px;
+}
+/* Passages inside (and outside) the test frame: plain test face, comfortable measure. */
+.exam-passage {
+  font-size: 1rem;
+  line-height: 1.75;
+  max-width: 75ch;
+}
+.exam-passage p + p {
+  margin-top: 0.9em;
 }

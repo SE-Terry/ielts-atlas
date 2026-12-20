@@ -48,7 +48,7 @@ def run():
             "tsx",
             "--eval",
             """const url=new URL(process.env.DATABASE_URL);
-            if(url.host!=='127.0.0.1:55461'||!['/atlas_workbook_e2e','/atlas_integration_e2e'].includes(url.pathname)) throw Error('Wrong database');
+            if(url.host!=='127.0.0.1:55472'||!['/atlas_workbook_e2e','/atlas_integration_e2e'].includes(url.pathname)) throw Error('Wrong database');
             process.argv.push('--dry-run','--publish-reviewed');
             import('./scripts/workbook-import.ts')""",
         ]

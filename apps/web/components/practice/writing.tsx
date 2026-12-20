@@ -2,13 +2,14 @@
 import type { PracticeDetail, Productive } from "@atlas/contracts";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { api, messageOf } from "@/lib/api";
 import { countWords, suggestedMinutes } from "@/lib/practice";
 import { useDraft } from "@/lib/use-draft";
 import { Plate } from "@/components/plate";
-import { Button, Notice, cx } from "@/components/ui";
-import { ConfirmDialog, SaveStatus, StudyTimer, WorkspaceBar } from "./chrome";
+import { Notice, cx } from "@/components/ui";
+import { Divider, ExamClock, type ExamMode, ExamHeader, ExamScreen, FinishButton, PartBanner } from "@/components/exam/frame";
+import { ConfirmDialog, SaveStatus } from "./chrome";
 
 const minimum = (area: string) => (/Task 1/.test(area) ? 150 : 250);
 
@@ -72,7 +73,9 @@ export function WritingWorkspace({ session }: { session: PracticeDetail }) {
     toSubmission: (text) => ({ kind: "written", responses: [text] }),
     enabled: true,
   });
+  const mode: ExamMode = session.seconds ? "test" : "practice";
   const [tab, setTab] = useState<"task" | "essay">("essay");
+  const [split, setSplit] = useState(45);
   const [confirming, setConfirming] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -80,6 +83,8 @@ export function WritingWorkspace({ session }: { session: PracticeDetail }) {
   const words = countWords(draft.value);
   const target = minimum(prompt.area);
   const backHref = `/writing/${session.selection[0].id}`;
+  const minutes = suggestedMinutes(prompt.area);
+  const task = /Task 1/.test(prompt.area) ? 1 : 2;
 
   async function submit() {
     setSubmitting(true);
@@ -102,54 +107,51 @@ export function WritingWorkspace({ session }: { session: PracticeDetail }) {
       setSubmitting(false);
     }
   }
+  // Test conditions: the answer is handed in when the time ends, as in the test.
+  const expire = useRef<() => void>(() => {});
+  expire.current = () => {
+    if (draft.value.trim()) void submit();
+    else client.invalidateQueries({ queryKey: ["session", session.id] });
+  };
 
   return (
-    <div className="flex min-h-dvh flex-col bg-paper">
-      <WorkspaceBar
-        title={prompt.area}
-        detail="Practice · saved to your history, not scored"
+    <ExamScreen label="Writing test screen">
+      <ExamHeader
+        context={prompt.area}
+        detail="saved to your history"
+        mode={mode}
         exitHref={backHref}
-        timer={<StudyTimer started={session.started} minutes={suggestedMinutes(prompt.area)} />}
+        clock={<ExamClock started={session.started} seconds={session.seconds ?? (minutes ? minutes * 60 : null)} mode={mode} onExpire={() => expire.current()} />}
       />
-      <div className="border-b border-rule bg-surface lg:hidden">
-        <div role="tablist" aria-label="Writing workspace" className="mx-auto flex max-w-3xl">
-          {(["task", "essay"] as const).map((t) => (
-            <button
-              key={t}
-              role="tab"
-              type="button"
-              aria-selected={tab === t}
-              aria-controls={`pane-${t}`}
-              onClick={() => setTab(t)}
-              className={cx(
-                "min-h-11 flex-1 border-b-2 text-sm font-bold",
-                tab === t ? "border-primary text-ink" : "border-transparent text-ink-muted",
-              )}
-            >
-              {t === "task" ? "Task" : `Your answer · ${words} words`}
-            </button>
-          ))}
-        </div>
+      <PartBanner part={`Part ${task}`}>
+        You should spend about {minutes ?? (task === 1 ? 20 : 40)} minutes on this task. Write at least {target} words.
+      </PartBanner>
+      <div role="tablist" aria-label="Writing workspace" className="flex shrink-0 border-b border-exam-rule bg-exam-surface lg:hidden">
+        {(["task", "essay"] as const).map((t) => (
+          <button
+            key={t}
+            role="tab"
+            type="button"
+            aria-selected={tab === t}
+            aria-controls={`pane-${t}`}
+            onClick={() => setTab(t)}
+            className={cx("min-h-11 flex-1 border-b-2 text-sm font-bold", tab === t ? "border-exam-accent text-exam-ink" : "border-transparent text-exam-muted")}
+          >
+            {t === "task" ? "Task" : `Your answer · ${words} words`}
+          </button>
+        ))}
       </div>
-      <div className="mx-auto grid w-full max-w-[1600px] flex-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+      <div className="exam-content flex min-h-0 flex-1" style={{ "--split": `${split}%` } as React.CSSProperties}>
         <section
           id="pane-task"
           aria-label="Task"
-          className={cx(
-            "border-rule px-4 py-6 sm:px-6 lg:block lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-y-auto lg:border-r lg:px-8",
-            tab === "task" ? "block" : "hidden",
-          )}
+          className={cx("min-h-0 w-full overflow-y-auto px-4 py-5 sm:px-6 lg:block lg:w-[var(--split)] lg:shrink-0 lg:px-8", tab === "task" ? "block" : "hidden")}
         >
-          <TaskPrompt body={prompt.body} asset={prompt.asset} page={prompt.page} label={prompt.area} priority className="max-w-[62ch]" />
-          <p className="mt-6 text-sm text-ink-muted">
-            Write at least {target} words. Timing is a suggestion: you can keep writing after it passes.
-          </p>
+          <TaskPrompt body={prompt.body} asset={prompt.asset} page={prompt.page} label={prompt.area} priority className="max-w-[70ch]" />
+          {mode === "practice" ? <p className="mt-6 text-sm text-exam-muted">Practice mode: you can keep writing after the time passes.</p> : null}
         </section>
-        <section
-          id="pane-essay"
-          aria-label="Your answer"
-          className={cx("flex flex-col px-4 py-4 sm:px-6 lg:flex lg:px-8 lg:py-6", tab === "essay" ? "flex" : "hidden")}
-        >
+        <Divider value={split} onChange={setSplit} />
+        <section id="pane-essay" aria-label="Your answer" className={cx("min-h-0 w-full flex-col px-4 py-4 sm:px-6 lg:flex lg:flex-1 lg:px-8 lg:py-5", tab === "essay" ? "flex" : "hidden")}>
           {draft.recovered ? (
             <div className="mb-3">
               <Notice tone="warn" title="Recovered unsaved writing">
@@ -167,33 +169,38 @@ export function WritingWorkspace({ session }: { session: PracticeDetail }) {
             spellCheck={false}
             autoCorrect="off"
             autoCapitalize="sentences"
-            placeholder="Start writing your answer here."
-            className="min-h-[50dvh] w-full flex-1 resize-none rounded-md border border-rule-strong/70 bg-surface px-4 py-4 font-sans text-[1.0625rem] leading-[1.75] text-ink outline-none transition-colors focus-visible:border-primary lg:min-h-0"
+            className="min-h-[50dvh] w-full flex-1 resize-none border border-exam-rule-strong bg-exam-surface px-3 py-3 text-[1rem] leading-[1.7] text-exam-ink outline-none focus-visible:border-exam-accent lg:min-h-0"
           />
-          <p className="mt-2 text-xs text-ink-muted">Spell checking is off, as in the computer-delivered test.</p>
+          <p className="mt-2 text-sm tabular-nums text-exam-ink" aria-live="polite">
+            Word count: <strong>{words}</strong>
+            <span className="text-exam-muted">{words < target ? ` · ${target - words} below the ${target} minimum` : ` · minimum of ${target} reached`}</span>
+          </p>
+          <p className="mt-1 text-xs text-exam-muted">Spell checking is off, as in the computer-delivered test.</p>
         </section>
       </div>
-      <footer className="sticky bottom-0 z-10 border-t border-rule bg-surface pb-[env(safe-area-inset-bottom)]">
-        <div className="mx-auto flex min-h-16 max-w-[1600px] flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2 sm:px-6">
-          <p className="text-sm tabular-nums" aria-live="polite">
-            <span className="font-bold text-ink">{words}</span>{" "}
-            <span className="text-ink-muted">
-              words{words < target ? ` · ${target - words} below the ${target} minimum` : ` · minimum of ${target} reached`}
-            </span>
-          </p>
+      <footer className="z-20 shrink-0 border-t border-exam-rule-strong bg-exam-bar pb-[env(safe-area-inset-bottom)]">
+        <div className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 px-3 py-1.5">
+          <span className="rounded-[3px] bg-exam-surface px-3 py-2 text-[0.8125rem] font-bold text-exam-ink shadow-[inset_0_0_0_1px_var(--exam-rule)]">
+            Part {task} <span className="font-normal tabular-nums text-exam-muted">· {words} words</span>
+          </span>
           <SaveStatus state={draft.state} savedAt={draft.savedAt} />
-          <div className="ml-auto flex gap-2">
+          <div className="ml-auto flex items-center gap-2">
             {error ? (
-              <p role="alert" className="self-center text-sm text-wrong">
+              <p role="alert" className="text-sm text-wrong">
                 {error}
               </p>
             ) : null}
-            <Button onClick={() => draft.flush()} disabled={draft.state === "saving"} className="hidden sm:inline-flex">
+            <button
+              type="button"
+              onClick={() => draft.flush()}
+              disabled={draft.state === "saving"}
+              className="hidden min-h-11 items-center rounded-[3px] border border-exam-rule-strong bg-exam-surface px-3 text-[0.875rem] font-bold text-exam-ink sm:inline-flex"
+            >
               Save draft
-            </Button>
-            <Button variant="primary" onClick={() => setConfirming(true)} disabled={!draft.value.trim()}>
+            </button>
+            <FinishButton onClick={() => setConfirming(true)} disabled={!draft.value.trim()}>
               Submit
-            </Button>
+            </FinishButton>
           </div>
         </div>
       </footer>
@@ -206,10 +213,10 @@ export function WritingWorkspace({ session }: { session: PracticeDetail }) {
         onClose={() => setConfirming(false)}
       >
         <p>
-          You have written <strong className="text-ink">{words} words</strong>. After submitting you can no longer edit
-          this answer. It will be saved to your history; IELTS Atlas does not score Writing.
+          You have written <strong className="text-ink">{words} words</strong>. After submitting you can no longer edit this answer. It will be
+          saved to your history; IELTS Atlas does not score Writing.
         </p>
       </ConfirmDialog>
-    </div>
+    </ExamScreen>
   );
 }

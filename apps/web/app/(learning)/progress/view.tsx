@@ -5,10 +5,18 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { api, messageOf, qs } from "@/lib/api";
 import { formatDuration } from "@/lib/practice";
 import { useSkillProgress, useVocabularyProgress } from "@/lib/queries";
+import { cx } from "@/components/ui";
 import { CourseProgress } from "@/components/learn/courses";
 import { Empty, Failure, LinkButton, PageHeader, SectionTitle, Skeleton } from "@/components/ui";
 
 const skillName = { writing: "Writing", speaking: "Speaking", reading: "Reading", listening: "Listening" } as const;
+const skillInk = {
+  writing: { ring: "border-writing-ink/55 text-writing-ink", bar: "bg-writing" },
+  speaking: { ring: "border-speaking-ink/55 text-speaking-ink", bar: "bg-speaking" },
+  reading: { ring: "border-reading-ink/55 text-reading-ink", bar: "bg-reading" },
+  listening: { ring: "border-listening-ink/55 text-listening-ink", bar: "bg-listening" },
+} as const;
+const code = { writing: "WRITE", speaking: "SPEAK", reading: "READ", listening: "LISTEN" } as const;
 const DAY = 86_400_000;
 
 async function all<T>(path: string, schema: { parse: (x: unknown) => T[] } & object, cap = 1000) {
@@ -60,14 +68,41 @@ export function Progress() {
       ) : !skills.data || !vocab.data ? (
         <Skeleton className="h-64" />
       ) : nothing ? (
-        <Empty title="No exam practice or vocabulary reviews yet" icon="info" action={<LinkButton href="/">Choose something to practise</LinkButton>}>
+        <Empty title="No progress to show yet" icon="info" illustration="passport-desk" action={<LinkButton href="/">Choose something to practise</LinkButton>}>
           Complete a practice session or review some words, and your totals and charts appear here.
         </Empty>
       ) : (
         <div className="space-y-12">
           <section aria-labelledby="skills">
             <SectionTitle id="skills">By skill</SectionTitle>
-            <div className="overflow-x-auto">
+            <ul aria-hidden className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+              {skills.data.map((s) => (
+                <li key={s.skill} className="rounded-2xl border border-rule bg-surface p-4 shadow-1 sm:p-5">
+                  <div className="flex items-start justify-between gap-3">
+                    <span
+                      className={cx(
+                        "grid size-12 place-items-center rounded-lg border-2 text-[0.625rem] font-extrabold tracking-[0.08em]",
+                        s.completed ? cx(skillInk[s.skill].ring, "-rotate-[8deg]") : "border-dashed border-rule-strong text-ink-faint",
+                      )}
+                    >
+                      {code[s.skill]}
+                    </span>
+                    <span className="text-right">
+                      <span className="block text-[1.75rem] leading-none font-extrabold tracking-tight tabular-nums">{s.completed}</span>
+                      <span className="text-xs text-ink-muted">completed</span>
+                    </span>
+                  </div>
+                  <p className="mt-4 font-bold">{skillName[s.skill]}</p>
+                  <p className="text-[0.8125rem] text-ink-muted">{s.seconds ? formatDuration(s.seconds) : "No time recorded"}</p>
+                  {s.maximum > 0 ? (
+                    <span className="mt-3 block h-1.5 overflow-hidden rounded-full bg-surface-sunk">
+                      <span className={cx("block h-full rounded-full", skillInk[s.skill].bar)} style={{ width: `${(s.correct / s.maximum) * 100}%` }} />
+                    </span>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+            <div className="overflow-x-auto rounded-2xl border border-rule bg-surface px-4 shadow-1 sm:px-5">
               <table className="w-full min-w-[36rem] border-collapse text-sm">
                 <thead>
                   <tr className="border-b border-rule-strong/60 text-left text-xs text-ink-muted">
@@ -109,7 +144,10 @@ export function Progress() {
               Practice time per week
             </SectionTitle>
             {sessions.isPending ? <Skeleton className="h-64" /> : sessions.error ? <Failure message={messageOf(sessions.error)} /> : (
-              <Chart data={weekly} dataKey="minutes" unit="min" name="Minutes practised" category="Week of" />
+              <>
+                <Chart data={weekly} dataKey="minutes" unit="min" name="Minutes practised" category="Week of" axis="Minutes" />
+                <p className="mt-2 text-xs text-ink-muted">Time runs from start to submission and is rounded to whole minutes, so sessions shorter than a minute count as 0.</p>
+              </>
             )}
           </section>
           <section aria-labelledby="vocab">
@@ -130,7 +168,7 @@ export function Progress() {
             {reviews.isPending ? <Skeleton className="h-64" /> : reviews.error ? <Failure message={messageOf(reviews.error)} /> : (
               <>
                 <h3 className="mb-2 text-sm font-bold text-ink-muted">Reviews per day, last 30 days</h3>
-                <Chart data={daily} dataKey="reviews" unit="" name="Reviews" category="Day" />
+                <Chart data={daily} dataKey="reviews" unit="" name="Reviews" category="Day" fill="var(--vocabulary)" />
               </>
             )}
           </section>
@@ -140,24 +178,24 @@ export function Progress() {
   );
 }
 
-function Chart({ data, dataKey, unit, name, category }: { data: { label: string }[]; dataKey: string; unit: string; name: string; category: string }) {
+function Chart({ data, dataKey, unit, name, category, fill = "var(--chart-1)", axis }: { data: { label: string }[]; dataKey: string; unit: string; name: string; category: string; fill?: string; axis?: string }) {
   const total = data.reduce((n, d) => n + Number((d as Record<string, unknown>)[dataKey] ?? 0), 0);
   return (
-    <figure>
+    <figure className="rounded-2xl border border-rule bg-surface p-4 shadow-1 sm:p-5">
       <div className="h-64 w-full" role="img" aria-label={`${name}: bar chart, ${total} in total. A table version follows.`}>
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -12 }} barCategoryGap={2}>
             <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
             <XAxis dataKey="label" tickLine={false} axisLine={{ stroke: "var(--rule-strong)" }} tick={{ fill: "var(--ink-muted)", fontSize: 12 }} interval="preserveStartEnd" minTickGap={16} />
-            <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fill: "var(--ink-muted)", fontSize: 12 }} width={44} />
+            <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fill: "var(--ink-muted)", fontSize: 12 }} width={44} label={axis ? { value: axis, angle: -90, position: "insideLeft", fill: "var(--ink-muted)", fontSize: 12 } : undefined} />
             <Tooltip
               cursor={{ fill: "var(--primary-tint)", opacity: 0.6 }}
-              contentStyle={{ background: "var(--surface)", border: "1px solid var(--rule-strong)", borderRadius: 6, color: "var(--ink)", fontSize: 13 }}
+              contentStyle={{ background: "var(--surface-raised)", border: "1px solid var(--rule-strong)", borderRadius: 10, color: "var(--ink)", fontSize: 13 }}
               labelStyle={{ color: "var(--ink-muted)" }}
               formatter={(v) => [`${v}${unit ? ` ${unit}` : ""}`, name]}
               labelFormatter={(l) => `${category} ${l}`}
             />
-            <Bar dataKey={dataKey} fill="var(--chart-1)" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+            <Bar dataKey={dataKey} fill={fill} radius={[4, 4, 0, 0]} isAnimationActive={false} />
           </BarChart>
         </ResponsiveContainer>
       </div>
@@ -183,3 +221,4 @@ function Chart({ data, dataKey, unit, name, category }: { data: { label: string 
     </figure>
   );
 }
+

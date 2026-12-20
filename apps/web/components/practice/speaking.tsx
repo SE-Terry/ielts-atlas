@@ -10,10 +10,18 @@ import { useDraft } from "@/lib/use-draft";
 import { useAIPreferences, useRecordings } from "@/lib/queries";
 import { Recorder } from "@/components/ai/recorder";
 import { Button, Notice, Tag, cx } from "@/components/ui";
-import { ConfirmDialog, SaveStatus, StudyTimer, WorkspaceBar } from "./chrome";
+import { ExamClock, ExamHeader, ExamScreen, PartBanner } from "@/components/exam/frame";
+import { ConfirmDialog, SaveStatus } from "./chrome";
 import { tidy } from "./writing";
 
 const partOf = (area: string) => Number(/Part (\d)/.exec(area)?.[1] ?? 0);
+
+/** What happens in each part of the Speaking test, as the banner states it. */
+const PART_BRIEF: Record<number, string> = {
+  1: "The examiner asks you about yourself and familiar topics. Answer each question in a few sentences.",
+  2: "You have one minute to prepare and may make notes. Then talk about the topic for one to two minutes.",
+  3: "The examiner asks further, more abstract questions connected to the Part 2 topic.",
+};
 
 /** Strip source numbering such as "1 ", "2) " from a listed question, for display next to our own counter. */
 export const cleanQuestion = (q: string) => q.replace(/^\s*\d+[).:]?\s+/, "");
@@ -65,13 +73,16 @@ export function SpeakingWorkspace({ session }: { session: PracticeDetail }) {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-paper">
-      <WorkspaceBar
-        title={prompts.length > 1 ? `Speaking practice · ${prompts.length} prompts` : prompt.area}
-        detail={audio ? "Record your answers or write notes. Recordings stay private to your account." : "Text practice: write notes or what you would say. Nothing is recorded."}
+    <ExamScreen label="Speaking practice screen">
+      <ExamHeader
+        context={prompts.length > 1 ? `Speaking · ${prompts.length} prompts` : prompt.area}
+        detail={audio ? "recordings stay private to your account" : "text practice, nothing is recorded"}
+        mode="practice"
         exitHref="/speaking"
-        timer={<StudyTimer started={session.started} minutes={null} />}
+        clock={<ExamClock started={session.started} seconds={null} mode="practice" />}
       />
+      <PartBanner part={`Part ${partOf(prompt.area)}`}>{PART_BRIEF[partOf(prompt.area)] ?? "Answer the questions as fully as you can."}</PartBanner>
+      <div className="exam-content flex min-h-0 flex-1 flex-col overflow-y-auto">
       {prompts.length > 1 ? (
         <nav aria-label="Prompts in this session" className="border-b border-rule bg-surface">
           <div className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-3 sm:px-5">
@@ -123,7 +134,8 @@ export function SpeakingWorkspace({ session }: { session: PracticeDetail }) {
           }
         />
       </main>
-      <footer className="sticky bottom-0 z-10 border-t border-rule bg-surface pb-[env(safe-area-inset-bottom)]">
+      </div>
+      <footer className="z-20 shrink-0 border-t border-exam-rule-strong bg-exam-bar pb-[env(safe-area-inset-bottom)]">
         <div className="mx-auto flex min-h-16 max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 sm:px-6">
           {prompts.length > 1 ? (
             <div className="flex gap-1">
@@ -162,7 +174,7 @@ export function SpeakingWorkspace({ session }: { session: PracticeDetail }) {
       >
         <p>Your notes will be saved to your history and can no longer be edited. Speaking is not scored.</p>
       </ConfirmDialog>
-    </div>
+    </ExamScreen>
   );
 }
 
@@ -194,7 +206,7 @@ function SpeakingPrompt({
         </div>
         {part === 2 && prompt.cue ? (
           <>
-            <div className="rounded-md border-2 border-shell bg-surface p-5 dark:border-rule-strong">
+            <div className="rounded-2xl border border-speaking-ink/40 bg-surface-raised p-5 shadow-1">
               <div className="whitespace-pre-line font-serif text-lg leading-relaxed text-ink">{tidy(prompt.cue)}</div>
             </div>
             <PartTwoTimers />
@@ -282,7 +294,7 @@ function Countdown({ label, seconds }: { label: string; seconds: number }) {
     <div className="flex items-center gap-3 rounded-md border border-rule bg-surface px-3 py-2">
       <div className="min-w-0 flex-1">
         <p className="text-xs text-ink-muted">{label}</p>
-        <p role="timer" aria-live={done ? "assertive" : "off"} className={cx("text-xl font-bold tabular-nums", done && "text-ochre-ink")}>
+        <p role="timer" aria-live={done ? "assertive" : "off"} className={cx("text-xl font-bold tabular-nums", done && "text-warn")}>
           {done ? "Time is up" : formatClock(left)}
         </p>
       </div>

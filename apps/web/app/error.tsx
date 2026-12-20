@@ -7,7 +7,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
   }, [error]);
   return (
     <main className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center px-6">
-      <h1 className="font-serif text-3xl font-semibold">Something went wrong on this page</h1>
+      <h1 className=" text-3xl font-extrabold tracking-tight">Something went wrong on this page</h1>
       <p className="mt-2 text-ink-muted">
         Your saved work is not affected. Try again; if it keeps happening, check that the study server is running.
       </p>

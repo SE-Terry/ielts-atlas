@@ -26,7 +26,14 @@
 3. Submit asks for confirmation, then `POST /practice/:id/submit`. Reading and Listening come back scored by the server against the published keys (raw score only, never a band); Writing and Speaking are saved and marked "Not assessed".
 4. The same URL then shows the review: every answer position with the accepted answer and explanation, and the transcript for Listening; or the learner's text beside the task, linked samples and the band descriptors.
 
-Timers are informational: suggested times count down, then show time over. Nothing locks. Listening allows replay and seeking.
+Every workspace uses the **exam frame** (`components/exam`), which copies the computer-delivered IELTS test: a header with time left (hide, help, text size and contrast settings, volume, notes), grey part banners, the passage and questions side by side with a draggable divider, a bottom question navigator (answered numbers underlined, a Review flag that turns a number into a circle, previous and next), right-click or select-to-highlight and notes, and "Word count" under the essay.
+
+Two modes, chosen on the detail page:
+
+- **Practice mode** (default): the timer counts down and then shows time over; nothing locks. Listening allows pausing, replay and seeking.
+- **Test conditions** ("Start under test conditions"): the session starts with `seconds` (Writing Task 1 20 min, Task 2 40, a Reading passage 20, a full paper 60, Listening 40). The answers are handed in about four seconds before the server's expiry; Listening audio plays once with no pause or seek. The server already rejects late drafts and submissions, so no backend change was needed.
+
+Highlights, notes, flags and play-once progress are stored per session in `localStorage` (`atlas-marks:`, `atlas-flags:`, `atlas-heard:`); exam display settings in `atlas-exam-settings`.
 
 Answer controls: label choices (TRUE/FALSE/NOT GIVEN, YES/NO/NOT GIVEN) appear only when the source instructions name them; every other type is a typed answer, because option lists and question boundaries are not invented. The source text and the approved page images stay one click away.
 
@@ -40,7 +47,9 @@ TanStack Query caches server data (30-second default freshness; catalogue lists 
 
 ## Design
 
-See [DESIGN.md](../DESIGN.md). The tokens are in `app/globals.css`. The fonts (Atkinson Hyperlegible Next, Literata) are self-hosted in `app/fonts`.
+Passport system since Phase 4.2: see [DESIGN.md](../DESIGN.md) and [phase4.2-design-system.md](phase4.2-design-system.md). Tokens are in `app/globals.css`. Fonts (Manrope with a Vietnamese subset, Literata) are self-hosted in `app/fonts`. Illustrations and their provenance are in `design/illustrations/`. Presentational textbook, reader, course and Workbook components are in `components/resources/`, previewed with fixtures at `/design-preview` only when `ATLAS_DESIGN_PREVIEW=1` (see [phase4.2-design-integration-contract.md](phase4.2-design-integration-contract.md)).
+
+Local design preview against the synthetic test learner: run `scripts/e2e-db.sh` with `ATLAS_E2E_DB=atlas_e2e_redesign`, then `scripts/preview-stack.sh` (web 3720, API 3820, scripted AI only).
 
 ## Speaking AI (Phase 5.2)
 

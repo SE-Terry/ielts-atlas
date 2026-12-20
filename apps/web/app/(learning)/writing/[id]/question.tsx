@@ -46,7 +46,7 @@ export function WritingQuestion({ id }: { id: string }) {
         actions={
           <>
             <SaveButton id={p.id} label="this question" />
-            {p.ready ? <StartButton body={{ skill: "writing", selection: [{ id: p.id }] }} /> : null}
+            {p.ready ? <StartButton body={{ skill: "writing", selection: [{ id: p.id }] }} testMinutes={/Task 1/.test(p.area) ? 20 : 40} /> : null}
           </>
         }
       />

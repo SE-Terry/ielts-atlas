@@ -8,11 +8,12 @@ import { api, messageOf } from "@/lib/api";
 import { coursePath, sessionPath, useCourses } from "@/lib/learn";
 import { NoteEditor } from "./learn/notes";
 import { PagePractice } from "./learn/practice";
+import { TextbookShelf, ReaderFrame } from "./resources/textbook";
 import { Plate } from "./plate";
 import { AudioPlayer } from "./practice/audio";
 import {
   Button,
-  cx,
+
   Failure,
   Input,
   Label,
@@ -24,7 +25,7 @@ import {
 } from "./ui";
 
 const key = ["textbooks"];
-function useShelf() {
+export function useShelf() {
   return useQuery({
     queryKey: key,
     queryFn: ({ signal }) => api<Book[]>("textbooks", { signal, schema: bookshelf }),
@@ -131,34 +132,15 @@ export function Textbooks({ id, reader }: { id?: string; reader?: boolean }) {
       )}
       {!books.length && <p>No titles are available yet.</p>}
       {Array.from(new Set(books.filter((b) => b !== guide).map((b) => b.series))).map((series) => (
-        <section key={series} className="mt-8">
-          <h2 className="mb-4 font-serif text-2xl font-semibold">{series}</h2>
-          <ul className="grid grid-cols-2 gap-x-4 gap-y-5 lg:grid-cols-4">
-            {books
-              .filter((b) => b.series === series)
-              .map((b) => (
-                <li key={b.id}>
-                  <Link className="group block" href={path(b)}>
-                    <span
-                      className={cx(
-                        "flex min-h-40 flex-col justify-between gap-5 rounded-md border border-rule-strong px-3 py-4 sm:px-5",
-                        series === "Complete IELTS" ? "bg-primary-tint text-ink" : "bg-shell text-on-shell",
-                      )}
-                    >
-                      <span className="text-sm font-bold">{b.series}</span>
-                      <span className="border-t border-current pt-2 font-serif text-xl font-semibold group-hover:underline sm:text-2xl">
-                        {b.level}
-                      </span>
-                    </span>
-                    <span className="mt-2 block text-sm text-ink-muted">{status(b)}</span>
-                    {b.position.review && (
-                      <span className="text-sm text-ochre-ink">Review {b.position.review}</span>
-                    )}
-                  </Link>
-                </li>
-              ))}
-          </ul>
-        </section>
+        <div key={series} className="mt-8">
+          <TextbookShelf title={series} hrefFor={book=>"/textbooks/"+book.id} books={books.filter(b=>b.series===series).map(b=>{
+            const doc=b.resources.find(r=>r.category==="student-book")
+            const tracks=b.resources.filter(r=>r.mime.startsWith("audio/")).length
+            return {id:b.id,series,title:b.title,level:b.level,units:Object.keys(doc?.sections??{}).length,
+              detail:[status(b),tracks ? tracks+" tracks":"",doc?.editionIsbn && "ISBN "+doc.editionIsbn,b.position.review && "Review "+b.position.review].filter(Boolean).join(" · "),
+              resume:!!b.position.page && b.resources.some(r=>r.id===b.position.resource && r.pages.includes(b.position.page!))}
+          })}/>
+        </div>
       ))}
     </>
   );
@@ -454,7 +436,7 @@ function Reader({ book: b, file }: { book: Book; file: Book["resources"][number]
     save.mutate({ resource: file.id, page: n, marks: bookmarks });
   }
   return (
-    <>
+    <ReaderFrame title={file.title} page={page}>
       {file.sections && Object.keys(file.sections).length > 0 && (
         <div>
           <Label htmlFor="unit-jump">Go to unit or lesson</Label>
@@ -577,6 +559,6 @@ function Reader({ book: b, file }: { book: Book; file: Book["resources"][number]
           caption={`Page ${page} · ${pages.length} available`}
         />
       )}
-    </>
+    </ReaderFrame>
   );
 }
