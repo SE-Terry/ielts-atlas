@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { rows, sql } from "../../../packages/database";
 import * as c from "../../../packages/contracts";
-import { route, one, Problem } from "./routes";
+import { db, rows, sql } from "../../../packages/database";
+import { one, Problem, route } from "./routes";
 
 route("GET", "textbooks", c.empty, c.empty, c.bookshelf, async ({ owner }) => {
   const list = await rows<{
@@ -16,7 +16,7 @@ route("GET", "textbooks", c.empty, c.empty, c.bookshelf, async ({ owner }) => {
  b.metadata->>'level'`);
   return list.map((b) => ({ ...b.metadata, resources: b.resources, position: b.position }));
 });
-route("PUT", "textbooks/:id", c.byId, c.readingPosition, c.readingPosition, async ({ owner, p, q }) => {
+route("PUT", "textbooks/:id", c.byId, c.positionChange, c.readingPosition, async ({ owner, p, q }) => {
   await one(sql`select id from wb_books where id=${p.id}`);
   if (q.resource) {
     const { metadata } = await one<{ metadata: z.infer<typeof c.bookResource> }>(
@@ -26,11 +26,28 @@ route("PUT", "textbooks/:id", c.byId, c.readingPosition, c.readingPosition, asyn
       throw new Problem(400, "Page unavailable");
   } else if (q.marks || q.page) throw new Problem(400, "Select a resource first");
   // Manual page numbers belong to the learner's copy. A reader uses an approved page reference.
-  const { position } =
-    await one(sql`insert into wb_positions(owner,book,position) values(${owner},${p.id},${JSON.stringify(q)})
- on conflict(owner,book) do update set position=(case when excluded.position ? 'resource' and wb_positions.position->>'resource' is distinct from excluded.position->>'resource'
- then wb_positions.position-'marks' else wb_positions.position end) || excluded.position returning position`);
-  return position;
+  return db.transaction(async (tx) => {
+    await tx.execute(
+      sql`insert into wb_positions(owner,book,position) values(${owner},${p.id},'{}') on conflict do nothing`,
+    );
+    const { position } = await one<{ position: c.ReadingPosition }>(
+      sql`select position from wb_positions where owner=${owner} and book=${p.id} for update`,
+      tx,
+    );
+    const next = { ...position, ...q };
+    if (q.resource && q.page) {
+      const documents = { ...position.documents };
+      if (position.resource && position.page)
+        documents[position.resource] = { page: position.page, marks: position.marks ?? [] };
+      next.marks = q.marks ?? documents[q.resource]?.marks ?? [];
+      documents[q.resource] = { page: q.page, marks: next.marks };
+      next.documents = documents;
+    }
+    await tx.execute(
+      sql`update wb_positions set position=${JSON.stringify(next)} where owner=${owner} and book=${p.id}`,
+    );
+    return next;
+  });
 });
 route(
   "GET",

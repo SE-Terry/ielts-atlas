@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { db, sql, rows, type Connection } from "../../../packages/database";
 import * as c from "../../../packages/contracts";
+import { type Connection, db, rows, sql } from "../../../packages/database";
 import { activities, grade, type Package } from "./course-package";
 import { one, Problem, route } from "./routes";
 
@@ -16,6 +16,11 @@ type Session = {
   body: Package;
 };
 const select = sql`select s.*,c.body from wb_sessions s join wb_courses c on c.id=s.course and c.version=s.version where c.published`;
+function latestAssessment(owner: string) {
+  return sql` left join lateral (select a.id,a.status from submission_revisions r join assessment_jobs a on a.revision_id=r.id
+ where r.session_id=p.id and r.owner=${owner} and a.owner=${owner} order by a.created desc limit 1) j on true
+`;
+}
 async function present(s: Session, owner: string, tx: Connection) {
   const items = activities(s.body);
   const index = new Map(items.map((a) => [a.id, a]));
@@ -31,8 +36,7 @@ async function present(s: Session, owner: string, tx: Connection) {
   const links = await rows(
     sql`select l.activity,p.id "practiceId",p.skill,j.id "assessmentId",coalesce(j.status,p.status) status
  from wb_links l join practices p on p.id=l.practice_id
- left join lateral (select a.id,a.status from submission_revisions r join assessment_jobs a on a.revision_id=r.id
- where r.session_id=p.id and r.owner=${owner} and a.owner=${owner} order by a.created desc limit 1) j on true
+ ${latestAssessment(owner)}
  where l.session_id=${s.id} and p.owner=${owner}`,
     tx,
   );
@@ -173,3 +177,49 @@ route("PUT", "learn/note", c.empty, c.learnNote, c.learnNote, async ({ owner, q 
     );
   return q;
 });
+
+// Reuse the same owner-scoped practice and assessment rows as the Workbook.
+const pageReference = z.strictObject({
+  asset: z.string().regex(/^[a-f0-9]{64}$/),
+  page: z.coerce.number().int().positive(),
+});
+for (const method of ["GET", "PUT", "DELETE"] as const) {
+  route(
+    method,
+    "textbooks/:id/practices",
+    c.byId,
+    method === "GET" ? pageReference : pageReference.extend({ practiceId: z.uuid() }),
+    z.array(c.practiceReference),
+    ({ owner, p, q }) =>
+      db.transaction(async (tx) => {
+        const { v } = await one<{ v: string }>(
+          sql`select r.v from wb_resources r join wb_pages pg using(v,asset)
+        join assets a on a.v=r.v and a.id=r.asset
+        where r.published and r.book=${p.id} and r.asset=${q.asset} and pg.page=${q.page} and pg.page=any(a.pages)
+        for share of r,pg`,
+          tx,
+        );
+        if ("practiceId" in q) {
+          await one(
+            sql`select id from practices where owner=${owner} and id=${q.practiceId} and status<>'abandoned'`,
+            tx,
+          );
+          if (method === "PUT")
+            await tx.execute(
+              sql`insert into wb_page_practices values(${v},${q.asset},${q.page},${q.practiceId}) on conflict do nothing`,
+            );
+          else
+            await tx.execute(
+              sql`delete from wb_page_practices where v=${v} and asset=${q.asset} and page=${q.page} and practice_id=${q.practiceId}`,
+            );
+        }
+        return rows(
+          sql`select p.id "practiceId",p.skill,j.id "assessmentId",coalesce(j.status,p.status) status
+        from wb_page_practices l join practices p on p.id=l.practice_id
+        ${latestAssessment(owner)}
+        where l.v=${v} and l.asset=${q.asset} and l.page=${q.page} and p.owner=${owner} and p.status<>'abandoned' order by p.started desc`,
+          tx,
+        );
+      }),
+  );
+}

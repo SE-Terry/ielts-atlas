@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 const db = new URL(process.env.DATABASE_URL);
 assert.equal(db.host, "127.0.0.1:55461");
-assert.equal(db.pathname, "/atlas_workbook_e2e");
-const base = "http://127.0.0.1:3613";
-const origin = "http://127.0.0.1:3612";
+assert.ok(["/atlas_integration_e2e", "/atlas_workbook_e2e"].includes(db.pathname));
+const base = new URL(process.env.DATABASE_URL).pathname === "/atlas_integration_e2e" ? "http://127.0.0.1:3633" : "http://127.0.0.1:3613";
+const origin = new URL(process.env.DATABASE_URL).pathname === "/atlas_integration_e2e" ? "http://127.0.0.1:3632" : "http://127.0.0.1:3612";
 assert.equal(process.env.API_INTERNAL_URL, base);
 assert.equal(process.env.AUTH_BASE_URL, origin);
 assert.equal(process.env.AI_ENABLED, "false");
@@ -76,6 +76,40 @@ for (const account of [b, late]) {
   );
 }
 await req(content(pdf) + "?page=1", null, "GET", 401, "");
+// Exercise every reviewed book when the operator has staged real resources.
+// Private content and asset identifiers never go to the test log.
+let documents=0,recordings=0,links=0;
+for (const book of books.filter(x=>x.id!=="field-guide")) {
+  const tracks=book.resources.filter(x=>x.mime.startsWith("audio/"));
+  for (const file of book.resources.filter(x=>x.pages.length)) {
+    documents++;
+    for (const cookie of [a,b,late]) {
+      const image=await req(content(file.id)+"?page="+file.pages[0],null,"GET",200,cookie);
+      assert.equal(image.subarray(1,4).toString(),"PNG");
+    }
+    await req(content(file.id),null,"GET",404);
+    await req(content(file.id)+"?page="+file.pages[0],null,"GET",401,"");
+    const blocked=Math.max(...file.pages)+1;
+    await req(content(file.id)+"?page="+blocked,null,"GET",404);
+    await req("textbooks/"+book.id+"/page?asset="+file.id+"&page="+blocked,null,"GET",404);
+    for(const [page,ids] of Object.entries(file.linkedAudio??{})){
+      assert.ok(file.pages.includes(Number(page)));
+      for(const id of ids) {
+        assert.ok(tracks.some(t=>t.id===id));
+        assert.equal((await req(content(id),null,"GET",206,a,undefined,{Range:"bytes=0-127"})).length,128);
+        links++;
+      }
+    }
+  }
+  if(tracks.length){
+    for(const cookie of [a,b,late]){
+      assert.equal((await req(content(tracks[0].id),null,"GET",206,cookie,undefined,{Range:"bytes=0-63"})).length,64);
+    }
+    await req(content(tracks[0].id),null,"GET",401,"",undefined,{Range:"bytes=0-63"});
+    recordings+=tracks.length;
+  }
+}
+console.log("Shared documents, catalogue tracks and page links checked",documents,recordings,links);
 // Only in the disposable workbook database. Restore the exact set even on assertion failure.
 const withdrawn = await pool.query(
   "update wb_resources set published=false where v='atlas-learning-v1' and book='field-guide' and published returning asset",
@@ -111,6 +145,7 @@ await req(`textbooks/mindset-1/page?asset=${pdf}&page=1`, null, "GET", 404);
 assert.match((await req(`textbooks/field-guide/page?asset=${pdf}&page=2`)).body, /bookshop/);
 await req(content(pdf) + "?page=4", null, "GET", 404);
 await req(content(audio), null, "GET", 401, "");
+await req(content(audio), null, "GET", 401, "", undefined, {Range:"bytes=0-63"});
 assert.equal(
   (await req(content(pdf) + "?page=2", null, "GET", 200, a, "pdf")).subarray(1, 4).toString(),
   "PNG",
@@ -179,6 +214,16 @@ for (const { id, version } of initial.courses) {
       await req("practice/" + practice.id, null, "GET", 404, b);
       const link = { activity: items.find((x) => x.practice === skill).id, practiceId: practice.id };
       await req("learn/sessions/" + other.id, link, "PUT", 404, b);
+      const pagePath="textbooks/field-guide/practices";
+      const pageLink={practiceId:practice.id,page:2,asset:pdf};
+      await req(pagePath,pageLink,"PUT",404,b);
+      await req(pagePath,{...pageLink,page:99},"PUT",404,a);
+      await req(pagePath,pageLink,"PUT",200,a);
+      const twice=await req(pagePath,pageLink,"PUT",200,a);
+      assert.equal(twice.filter(x=>x.practiceId===practice.id).length,1);
+      assert.deepEqual(await req(pagePath+"?page=2&asset="+pdf,null,"GET",200,b),[]);
+      await req(pagePath,pageLink,"DELETE",404,b);
+      assert.deepEqual(await req(pagePath,pageLink,"DELETE",200,a),[]);
       const result = await req(path, link, "PUT");
       assert.ok(
         result.links.some((l) => l.practiceId === practice.id && l.skill === skill && !l.assessmentId),

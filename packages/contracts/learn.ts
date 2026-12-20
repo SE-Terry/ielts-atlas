@@ -62,6 +62,13 @@ export const learnAttempt = z.object({
   explanation: str,
   created: str,
 });
+export const practiceReference = z.object({
+  practiceId: z.uuid(),
+  skill: str,
+  assessmentId: z.uuid().nullable(),
+  status: str,
+});
+export type PracticeReference = z.infer<typeof practiceReference>;
 export const workbook = z.object({
   id: z.uuid(),
   course: learnId,
@@ -75,15 +82,7 @@ export const workbook = z.object({
   updated: str,
   started: str,
   finished: z.boolean(),
-  links: z.array(
-    z.object({
-      activity: learnId,
-      practiceId: z.uuid(),
-      skill: str,
-      assessmentId: z.uuid().nullable(),
-      status: str,
-    }),
-  ),
+  links: z.array(practiceReference.extend({ activity: learnId })),
 });
 export const learnNote = z.object({
   scope: z.string().regex(/^[a-z0-9][-a-z0-9:.]{0,319}$/),
@@ -132,13 +131,19 @@ export const bookResource = z.object({
   category: str,
   mime: str,
   pages: z.array(z.number().int().positive()),
+  editionIsbn: z
+    .string()
+    .regex(/^\d{13}$/)
+    .optional(),
+  sections: z.record(z.string(), str).optional(),
+  linkedAudio: z.record(z.string(), z.array(z.string().regex(/^[a-f0-9]{64}$/))).optional(),
   duration: z.number().nullable(),
   track: str.optional(),
   unit: str.optional(),
   transcript: str.optional(),
 });
 const pageNo = z.number().int().min(1).max(10000);
-export const readingPosition = z.strictObject({
+export const positionChange = z.strictObject({
   resource: z
     .string()
     .regex(/^[a-f0-9]{64}$/)
@@ -152,6 +157,11 @@ export const readingPosition = z.strictObject({
   marks: z.array(pageNo).max(1000).optional(),
   words: z.string().max(2000).optional(),
   edition: z.string().max(160).optional(),
+});
+export const readingPosition = positionChange.extend({
+  documents: z
+    .record(z.string().regex(/^[a-f0-9]{64}$/), z.object({ page: pageNo, marks: z.array(pageNo) }))
+    .optional(),
 });
 export const bookshelf = z.array(
   book.extend({ resources: z.array(bookResource), position: readingPosition }),
