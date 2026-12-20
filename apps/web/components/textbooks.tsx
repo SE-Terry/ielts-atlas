@@ -1,26 +1,27 @@
 "use client";
-import { type Book, type ReadingPosition, bookshelf, readingPosition } from "@atlas/contracts";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { type Book, bookshelf, type ReadingPosition, readingPosition } from "@atlas/contracts";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowRight, Bookmark } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { Bookmark, ArrowRight } from "lucide-react";
 import { api, messageOf } from "@/lib/api";
-import { useCourses, coursePath, sessionPath } from "@/lib/learn";
+import { coursePath, sessionPath, useCourses } from "@/lib/learn";
+import { NoteEditor } from "./learn/notes";
+import { PagePractice } from "./learn/practice";
+import { Plate } from "./plate";
+import { AudioPlayer } from "./practice/audio";
 import {
   Button,
-  LinkButton,
-  PageHeader,
+  cx,
   Failure,
   Input,
   Label,
-  Select,
+  LinkButton,
+  PageHeader,
   RowsSkeleton,
   SectionTitle,
-  cx,
+  Select,
 } from "./ui";
-import { AudioPlayer } from "./practice/audio";
-import { Plate } from "./plate";
-import { NoteEditor } from "./learn/notes";
 
 const key = ["textbooks"];
 function useShelf() {
@@ -43,7 +44,9 @@ function usePosition(id: string) {
 }
 const path = (b: Book) => `/textbooks/${b.id}`;
 function status(b: Book) {
-  const docs = b.resources.filter((r) => r.pages.length);
+  const docs = b.resources
+    .filter((r) => r.pages.length)
+    .sort((a, b) => Number(b.category === "student-book") - Number(a.category === "student-book"));
   return [
     docs.length
       ? docs.some((r) => r.category === "student-book")
@@ -57,6 +60,31 @@ function status(b: Book) {
     .filter(Boolean)
     .join(" · ");
 }
+export function ResumeReading() {
+  const books = useShelf().data?.filter(
+    (book) =>
+      book.position.page &&
+      book.resources.some(
+        (r) => r.id === book.position.resource && r.pages.includes(book.position.page ?? 0),
+      ),
+  );
+  if (!books?.length) return null;
+  return (
+    <section>
+      <SectionTitle>Continue reading</SectionTitle>
+      {books.map((b) => (
+        <Link
+          key={b.id}
+          href={path(b) + "/reader"}
+          className="block py-2 font-bold text-primary-ink underline"
+        >
+          {b.title} · Page {b.position.page}
+        </Link>
+      ))}
+    </section>
+  );
+}
+
 export function BookReviews() {
   const today = new Date();
   const local = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -86,7 +114,7 @@ export function Textbooks({ id, reader }: { id?: string; reader?: boolean }) {
     <>
       <PageHeader
         title="Textbooks"
-        lede="Follow along with your own copy, record exercises and plan a review."
+        lede="Open shared study pages, listen to recordings or keep a log for your own copy."
       />
       {guide && (
         <div className="flex flex-wrap items-center justify-between gap-4 border-y border-rule-strong bg-ochre-tint px-5 py-4">
@@ -140,13 +168,39 @@ function Study({ book: b, reader }: { book: Book; reader?: boolean }) {
   const state = useCourses();
   const course = state.data?.courses.find((c) => c.id === b.programme);
   const session = state.data?.sessions.find((s) => s.course === course?.id && s.active);
-  const docs = b.resources.filter((r) => r.pages.length);
+  const docs = b.resources
+    .filter((r) => r.pages.length)
+    .sort((a, b) => Number(b.category === "student-book") - Number(a.category === "student-book"));
   const audio = b.resources.filter((r) => r.mime.startsWith("audio/"));
   const [track, setTrack] = useState("");
-  const activeTrack = audio.find((r) => r.id === track) ?? audio[0];
+
   const [doc, setDoc] = useState(b.position.resource);
   const selected = docs.find((r) => r.id === doc) ?? docs[0];
   const reading = reader && selected;
+  const page =
+    selected?.id === b.position.resource && selected?.pages.includes(b.position.page ?? 0)
+      ? b.position.page
+      : ((selected && b.position.documents?.[selected.id]?.page) ?? selected?.pages[0]);
+  const recordings = selected?.linkedAudio?.[String(page)] ?? [];
+  const context = selected?.id + "-" + page;
+  const activeTrack =
+    audio.find((r) => context + ":" + r.id === track) ??
+    audio.find((r) => recordings.includes(r.id)) ??
+    audio[0];
+  const mapped = reading && activeTrack && recordings.includes(activeTrack.id);
+  const practice = (
+    <nav className="flex flex-wrap gap-3 text-sm" aria-label="Related practice">
+      {["Reading", "Listening", "Writing", "Speaking"].map((skill) => (
+        <Link
+          key={skill}
+          className="py-2 font-bold text-primary-ink underline"
+          href={"/" + skill.toLowerCase()}
+        >
+          {skill}
+        </Link>
+      ))}
+    </nav>
+  );
   return (
     <>
       <PageHeader
@@ -174,24 +228,29 @@ function Study({ book: b, reader }: { book: Book; reader?: boolean }) {
                   ))}
                 </Select>
               )}
+              {selected.editionIsbn && (
+                <p className="text-sm text-ink-muted">
+                  ISBN {selected.editionIsbn} · PDF page numbers · Student study pages only
+                </p>
+              )}
               <Reader key={selected.id} book={b} file={selected} />
             </>
           ) : (
             <>
               <div className="space-y-2 border-y border-rule py-4 text-sm">
                 <p className="font-bold">
-                  {b.publisher} · {b.edition}
+                  {b.publisher} · {selected?.editionIsbn ? "Library ISBN " + selected.editionIsbn : b.edition}
                 </p>
                 {b.authorScope !== "series" && b.authors && <p>{b.authors.join(", ")}</p>}
                 {b.url && (
-                  <a className="text-primary-ink underline" href={b.url}>
-                    Publisher record · ISBN {b.isbn}
+                  <a className="inline-flex min-h-10 items-center text-primary-ink underline" href={b.url}>
+                    Publisher reference · ISBN {b.isbn}
                   </a>
                 )}
                 {b.preview && (
                   <div>
                     <a
-                      className="font-bold text-primary-ink underline"
+                      className="inline-flex min-h-10 items-center font-bold text-primary-ink underline"
                       href={b.preview}
                       target="_blank"
                       rel="noopener noreferrer"
@@ -213,16 +272,28 @@ function Study({ book: b, reader }: { book: Book; reader?: boolean }) {
             </>
           )}
         </div>
-        <aside className="min-w-0 space-y-6">
+        <aside className="min-w-0 space-y-6 [overflow-wrap:anywhere]">
+          {reading && audio.length > 0 && (
+            <p className="text-sm text-ink-muted" role="status">
+              {mapped ? "Recording for page " + page : "Book audio · Choose a recording"}
+            </p>
+          )}
           {audio.length > 1 && (
             <div>
               <Label htmlFor="audio-track">Choose a recording</Label>
-              <Select id="audio-track" value={activeTrack.id} onChange={(e) => setTrack(e.target.value)}>
-                {audio.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {[r.unit, r.track, r.title].filter(Boolean).join(" · ")}
-                  </option>
-                ))}
+              <Select
+                id="audio-track"
+                value={activeTrack.id}
+                onChange={(e) => setTrack(context + ":" + e.target.value)}
+              >
+                {[...audio]
+                  .sort((a, b) => Number(recordings.includes(b.id)) - Number(recordings.includes(a.id)))
+                  .map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {recordings.includes(r.id) ? "Page " + page + " · " : ""}
+                      {[r.unit, r.track, r.title].filter(Boolean).join(" · ")}
+                    </option>
+                  ))}
               </Select>
             </div>
           )}
@@ -250,12 +321,28 @@ function Study({ book: b, reader }: { book: Book; reader?: boolean }) {
             </section>
           )}
           {state.data ? (
-            <NoteEditor notes={state.data.notes} choices={[{ scope: `book:${b.id}`, label: b.title }]} />
+            <NoteEditor
+              key={context}
+              notes={state.data.notes}
+              choices={[
+                ...(reading && page
+                  ? [
+                      {
+                        scope: "book:" + b.id + ":" + selected.id + ":" + page,
+                        label: "Responses and notes · Page " + page,
+                      },
+                    ]
+                  : []),
+                { scope: `book:${b.id}`, label: b.title },
+              ]}
+            />
           ) : state.error ? (
             <Failure title="Notes unavailable" retry={() => state.refetch()} />
           ) : (
             <RowsSkeleton rows={2} />
           )}
+          {reading && page && <PagePractice key={context} book={b.id} asset={selected.id} page={page} />}
+          {practice}
           <Link className="block font-bold text-primary-ink underline" href="/vocabulary">
             Vocabulary review
           </Link>
@@ -303,7 +390,12 @@ function Companion({ book: b }: { book: Book }) {
               id={name}
               name={name}
               maxLength={max}
-              defaultValue={p[name] ?? (name === "edition" ? b.edition : "")}
+              defaultValue={
+                p[name] ??
+                (name === "edition"
+                  ? (b.resources.find((r) => r.category === "student-book")?.editionIsbn ?? b.edition)
+                  : "")
+              }
             />
           )}
         </div>
@@ -335,7 +427,7 @@ function Companion({ book: b }: { book: Book }) {
 }
 function Reader({ book: b, file }: { book: Book; file: Book["resources"][number] }) {
   const save = usePosition(b.id);
-  const saved = b.position.resource === file.id ? b.position : {};
+  const saved = b.position.resource === file.id ? b.position : (b.position.documents?.[file.id] ?? {});
   const pages = file.pages;
   const page = saved.page && pages.includes(saved.page) ? saved.page : pages[0];
   const index = pages.indexOf(page);
@@ -363,6 +455,30 @@ function Reader({ book: b, file }: { book: Book; file: Book["resources"][number]
   }
   return (
     <>
+      {file.sections && Object.keys(file.sections).length > 0 && (
+        <div>
+          <Label htmlFor="unit-jump">Go to unit or lesson</Label>
+          <Select
+            id="unit-jump"
+            value={
+              Object.keys(file.sections)
+                .filter((n) => Number(n) <= page)
+                .at(-1) ?? ""
+            }
+            disabled={save.isPending}
+            onChange={(e) => go(Number(e.target.value))}
+          >
+            <option disabled value="">
+              Choose a section
+            </option>
+            {Object.entries(file.sections).map(([n, label]) => (
+              <option key={n} value={n}>
+                {label} · p. {n}
+              </option>
+            ))}
+          </Select>
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <Button disabled={save.isPending || index === 0} onClick={() => go(pages[index - 1])}>
           Previous
@@ -445,7 +561,11 @@ function Reader({ book: b, file }: { book: Book; file: Book["resources"][number]
       </Button>
       {textMode ? (
         <div className="max-w-prose whitespace-pre-wrap font-serif text-lg leading-8 [overflow-wrap:anywhere]">
-          {text.error ? "Text unavailable" : (text.data?.body ?? "Loading text…")}
+          {text.error
+            ? "Text unavailable"
+            : text.data
+              ? text.data.body || "This page is image-only. Choose Show printed page."
+              : "Loading text…"}
         </div>
       ) : (
         <Plate

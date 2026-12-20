@@ -145,6 +145,10 @@ importers:
         specifier: 4.1.12
         version: 4.1.12(@types/node@24.19.5)(vite@8.4.4(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
 
+  apps/worker: {}
+
+  packages/ai: {}
+
   packages/contracts: {}
 
   packages/database: {}
