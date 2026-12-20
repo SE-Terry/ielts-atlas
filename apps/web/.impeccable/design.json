@@ -1,287 +1,328 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-17T09:14:53.942139+00:00",
+  "generatedAt": "2026-12-20T07:59:31.427538+00:00",
   "title": "Design System: IELTS Atlas",
   "extensions": {
     "colorMeta": {
       "paper": {
         "role": "neutral",
-        "displayName": "Ivory Stock",
-        "canonical": "#f6f3eb",
-        "dark": "#101e1c",
+        "displayName": "Security Paper",
+        "canonical": "#f4f2ea",
         "cssVar": "--paper",
+        "dark": "#0a1411",
         "tonalRamp": [
-          "#0c0b08",
+          "#0c0b09",
           "#262521",
-          "#44423d",
+          "#43423d",
           "#63615b",
-          "#85827b",
+          "#84827b",
           "#a7a59f",
-          "#cbc9c4",
+          "#cac9c3",
           "#f0eeea"
         ]
       },
       "surface": {
         "role": "neutral",
-        "displayName": "Card Surface",
-        "canonical": "#fffdf8",
-        "dark": "#172a27",
+        "displayName": "Page Surface",
+        "canonical": "#fbfaf5",
         "cssVar": "--surface",
+        "dark": "#0f1d19",
         "tonalRamp": [
-          "#0c0b09",
-          "#262522",
+          "#0b0b0a",
+          "#252523",
           "#43423f",
-          "#63615d",
-          "#84827e",
+          "#62615e",
+          "#83827e",
           "#a6a5a1",
           "#cac9c6",
           "#efeeeb"
         ]
       },
-      "desk-card": {
+      "surface-raised": {
         "role": "neutral",
-        "displayName": "Desk Card",
-        "canonical": "#fffdf8",
-        "dark": "#24463f",
-        "cssVar": "--desk-card",
+        "displayName": "Raised Surface",
+        "canonical": "#ffffff",
+        "cssVar": "--surface-raised",
+        "dark": "#142722",
         "tonalRamp": [
-          "#0c0b09",
-          "#262522",
-          "#43423f",
-          "#63615d",
-          "#84827e",
-          "#a6a5a1",
-          "#cac9c6",
-          "#efeeeb"
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
         ]
       },
       "surface-sunk": {
         "role": "neutral",
-        "displayName": "Sunk",
-        "canonical": "#eeeadf",
-        "dark": "#0c1816",
+        "displayName": "Sunk Well",
+        "canonical": "#ebe8dd",
         "cssVar": "--surface-sunk",
+        "dark": "#07100d",
         "tonalRamp": [
-          "#0d0b07",
-          "#27251f",
+          "#0c0b08",
+          "#262520",
           "#44423b",
-          "#646158",
-          "#858279",
-          "#a8a59c",
-          "#ccc9c2",
-          "#f1eee8"
+          "#636159",
+          "#858278",
+          "#a7a59c",
+          "#cbc9c1",
+          "#f0eee8"
         ]
       },
-      "drawer": {
+      "surface-hover": {
         "role": "neutral",
-        "displayName": "Drawer Front",
-        "canonical": "#eae5d6",
-        "dark": "#1c312d",
-        "cssVar": "--drawer",
+        "displayName": "Row Hover",
+        "canonical": "#f0eee4",
+        "cssVar": "--surface-hover",
+        "dark": "#17302a",
         "tonalRamp": [
-          "#0d0b06",
-          "#28251d",
-          "#454238",
-          "#656155",
-          "#868275",
-          "#a9a599",
-          "#ccc9bf",
-          "#f1eee6"
+          "#0c0b08",
+          "#262521",
+          "#43423c",
+          "#63615a",
+          "#84827a",
+          "#a7a59d",
+          "#cbc9c2",
+          "#f0efe9"
         ]
       },
       "ink": {
         "role": "neutral",
         "displayName": "Ink",
-        "canonical": "#222c2b",
-        "dark": "#e6ece4",
+        "canonical": "#13221c",
         "cssVar": "--ink",
+        "dark": "#e6efe9",
         "tonalRamp": [
-          "#080c0c",
-          "#202726",
-          "#3b4443",
-          "#596463",
-          "#7a8584",
-          "#9da7a6",
-          "#c3cbca",
-          "#e9f0ef"
+          "#070d0a",
+          "#1e2724",
+          "#394540",
+          "#56655f",
+          "#75877f",
+          "#9aa9a2",
+          "#bfcdc7",
+          "#e6f2ec"
         ]
       },
       "ink-muted": {
         "role": "neutral",
         "displayName": "Muted Ink",
-        "canonical": "#56635f",
-        "dark": "#a3b3a8",
+        "canonical": "#4a5a53",
         "cssVar": "--ink-muted",
+        "dark": "#a7b8af",
         "tonalRamp": [
-          "#070d0b",
-          "#1f2725",
-          "#3b4541",
-          "#586461",
-          "#798682",
-          "#9da8a4",
-          "#c2ccc9",
-          "#e8f1ee"
+          "#070d0a",
+          "#1f2724",
+          "#3a4540",
+          "#57655f",
+          "#76877f",
+          "#9aa9a2",
+          "#c0cdc7",
+          "#e6f2ec"
+        ]
+      },
+      "ink-faint": {
+        "role": "neutral",
+        "displayName": "Faint Ink",
+        "canonical": "#5f6e67",
+        "cssVar": "--ink-faint",
+        "dark": "#85988e",
+        "tonalRamp": [
+          "#070d0a",
+          "#1f2724",
+          "#3a4540",
+          "#58655f",
+          "#77877f",
+          "#9ba9a2",
+          "#c0ccc7",
+          "#e7f1ec"
         ]
       },
       "rule": {
         "role": "neutral",
         "displayName": "Hairline Rule",
-        "canonical": "#ddd9cb",
-        "dark": "#2a403c",
+        "canonical": "#dcd8ca",
         "cssVar": "--rule",
+        "dark": "#1f342d",
         "tonalRamp": [
-          "#0d0b06",
-          "#27251e",
-          "#454239",
-          "#646156",
+          "#0c0b07",
+          "#27251f",
+          "#444239",
+          "#646157",
           "#868276",
           "#a8a59a",
-          "#ccc9c0",
+          "#ccc9bf",
           "#f1eee6"
         ]
       },
       "rule-strong": {
         "role": "neutral",
         "displayName": "Strong Rule",
-        "canonical": "#8e8a79",
-        "dark": "#6d837c",
+        "canonical": "#8a8a7b",
         "cssVar": "--rule-strong",
+        "dark": "#52695f",
         "tonalRamp": [
-          "#0d0b05",
-          "#27251c",
-          "#454236",
-          "#656152",
-          "#868373",
-          "#a9a597",
-          "#ccc9bd",
-          "#f1efe4"
+          "#0c0b07",
+          "#26261e",
+          "#434339",
+          "#626256",
+          "#838375",
+          "#a6a699",
+          "#cacabe",
+          "#efefe5"
         ]
       },
-      "shell": {
+      "cover": {
         "role": "neutral",
-        "displayName": "Forest Shell",
-        "canonical": "#143c37",
-        "dark": "#0a1715",
-        "cssVar": "--shell",
+        "displayName": "Midnight Cover",
+        "canonical": "#0c1d18",
+        "cssVar": "--cover",
+        "dark": "#060e0b",
         "tonalRamp": [
-          "#000f0c",
-          "#122a27",
-          "#2a4944",
-          "#456964",
-          "#668b85",
-          "#8cada8",
-          "#b4d0cb",
-          "#ddf4f0"
+          "#060d0b",
+          "#1e2824",
+          "#384541",
+          "#556660",
+          "#748781",
+          "#98aaa4",
+          "#becdc8",
+          "#e5f2ed"
         ]
       },
-      "shell-raised": {
+      "cover-raised": {
         "role": "neutral",
-        "displayName": "Forest Desk",
-        "canonical": "#1e4c46",
-        "dark": "#15302b",
-        "cssVar": "--shell-raised",
+        "displayName": "Raised Cover",
+        "canonical": "#15302a",
+        "cssVar": "--cover-raised",
+        "dark": "#10221c",
         "tonalRamp": [
-          "#000f0c",
-          "#0e2b27",
-          "#264944",
-          "#406a64",
-          "#618c85",
-          "#88aea8",
-          "#b1d1cc",
-          "#daf5f0"
+          "#040d0b",
+          "#1a2925",
+          "#334742",
+          "#4f6761",
+          "#6d8a82",
+          "#92aca5",
+          "#b9cfc9",
+          "#e1f3ee"
         ]
       },
-      "on-shell": {
+      "cover-line": {
         "role": "neutral",
-        "displayName": "On Shell",
-        "canonical": "#e7eee6",
-        "dark": "#e6ece4",
-        "cssVar": "--on-shell",
+        "displayName": "Cover Line",
+        "canonical": "rgb(255 255 255 / 0.09)",
+        "cssVar": "--cover-line",
+        "dark": "rgb(255 255 255 / 0.07)"
+      },
+      "on-cover": {
+        "role": "neutral",
+        "displayName": "On Cover",
+        "canonical": "#e8f0eb",
+        "cssVar": "--on-cover",
+        "dark": "#e6efe9",
         "tonalRamp": [
-          "#090c09",
-          "#232622",
-          "#3f433e",
-          "#5d635d",
-          "#7e847e",
-          "#a1a7a1",
-          "#c6cbc5",
-          "#ecf0eb"
+          "#090c0a",
+          "#222624",
+          "#3f4340",
+          "#5d635f",
+          "#7d8480",
+          "#a0a7a3",
+          "#c5cbc7",
+          "#ebf0ed"
         ]
       },
-      "on-shell-muted": {
+      "on-cover-muted": {
         "role": "neutral",
-        "displayName": "On Shell Muted",
-        "canonical": "#a9bba7",
-        "dark": "#a9bba7",
-        "cssVar": "--on-shell-muted",
+        "displayName": "On Cover Muted",
+        "canonical": "#a3b9ae",
+        "cssVar": "--on-cover-muted",
+        "dark": "#9fb3a9",
         "tonalRamp": [
-          "#070d06",
-          "#1e281e",
-          "#3a4638",
-          "#576655",
-          "#788876",
-          "#9baa9a",
-          "#c1cdbf",
-          "#e7f2e6"
+          "#060d0a",
+          "#1d2823",
+          "#38463f",
+          "#55665d",
+          "#73887e",
+          "#98aaa1",
+          "#becec5",
+          "#e5f2eb"
+        ]
+      },
+      "foil": {
+        "role": "primary",
+        "displayName": "Emerald Foil",
+        "canonical": "#2fcf9c",
+        "cssVar": "--foil",
+        "dark": "#2fcf9c",
+        "tonalRamp": [
+          "#001305",
+          "#00311a",
+          "#005334",
+          "#007750",
+          "#009d6e",
+          "#42be93",
+          "#80e0b9",
+          "#b6ffe1"
         ]
       },
       "primary": {
         "role": "primary",
-        "displayName": "Catalogue Teal",
-        "canonical": "#267a73",
-        "dark": "#6fc0b5",
+        "displayName": "Forest Emerald",
+        "canonical": "#10805f",
         "cssVar": "--primary",
+        "dark": "#22b98b",
         "tonalRamp": [
-          "#00110e",
-          "#002d2a",
-          "#044d48",
-          "#216f68",
-          "#47918a",
-          "#75b3ac",
-          "#a1d5cf",
-          "#cef9f3"
+          "#001107",
+          "#002e1e",
+          "#004f38",
+          "#197255",
+          "#349674",
+          "#69b898",
+          "#98dabe",
+          "#c7fde5"
         ]
       },
       "primary-hover": {
         "role": "primary",
-        "displayName": "Teal Hover",
-        "canonical": "#1f6660",
-        "dark": "#8dd0c6",
+        "displayName": "Forest Emerald Hover",
+        "canonical": "#0b6a4e",
         "cssVar": "--primary-hover",
+        "dark": "#45d0a5",
         "tonalRamp": [
-          "#00100e",
-          "#002c29",
-          "#154c47",
-          "#2e6d67",
-          "#518f89",
-          "#7cb1ab",
-          "#a7d4ce",
-          "#d2f8f3"
+          "#001107",
+          "#002d1f",
+          "#124d3a",
+          "#2a7057",
+          "#439476",
+          "#72b59a",
+          "#9fd8bf",
+          "#cdfbe6"
         ]
       },
       "primary-ink": {
         "role": "primary",
-        "displayName": "Teal Ink",
-        "canonical": "#1f6660",
-        "dark": "#6fc0b5",
+        "displayName": "Deep Emerald",
+        "canonical": "#0b6a4e",
         "cssVar": "--primary-ink",
+        "dark": "#4fd3a8",
         "tonalRamp": [
-          "#00100e",
-          "#002c29",
-          "#154c47",
-          "#2e6d67",
-          "#518f89",
-          "#7cb1ab",
-          "#a7d4ce",
-          "#d2f8f3"
+          "#001107",
+          "#002d1f",
+          "#124d3a",
+          "#2a7057",
+          "#439476",
+          "#72b59a",
+          "#9fd8bf",
+          "#cdfbe6"
         ]
       },
       "on-primary": {
         "role": "primary",
-        "displayName": "On Teal",
+        "displayName": "On Primary",
         "canonical": "#ffffff",
-        "dark": "#0b1a18",
         "cssVar": "--on-primary",
+        "dark": "#03130d",
         "tonalRamp": [
           "#0b0b0b",
           "#252525",
@@ -295,547 +336,1126 @@
       },
       "primary-tint": {
         "role": "primary",
-        "displayName": "Teal Tint",
-        "canonical": "#dcebe6",
-        "dark": "#1b3a35",
+        "displayName": "Emerald Tint",
+        "canonical": "#dcefe6",
         "cssVar": "--primary-tint",
+        "dark": "#0f2e25",
         "tonalRamp": [
-          "#070d0b",
-          "#1f2725",
-          "#3b4541",
-          "#586460",
-          "#798681",
-          "#9da8a4",
-          "#c2ccc8",
-          "#e8f1ee"
-        ]
-      },
-      "ochre": {
-        "role": "secondary",
-        "displayName": "Brass Label",
-        "canonical": "#c39b59",
-        "dark": "#d9b477",
-        "cssVar": "--ochre",
-        "tonalRamp": [
-          "#170700",
-          "#362000",
-          "#583c00",
-          "#7d5a19",
-          "#a07c3f",
-          "#c0a06c",
-          "#e1c598",
-          "#ffebc6"
-        ]
-      },
-      "ochre-ink": {
-        "role": "secondary",
-        "displayName": "Ochre Ink",
-        "canonical": "#8a5a12",
-        "dark": "#d9b477",
-        "cssVar": "--ochre-ink",
-        "tonalRamp": [
-          "#190500",
-          "#3a1d00",
-          "#5d3900",
-          "#835716",
-          "#a7783c",
-          "#c69c6a",
-          "#e7c297",
-          "#ffe9c5"
-        ]
-      },
-      "ochre-tint": {
-        "role": "secondary",
-        "displayName": "Ochre Tint",
-        "canonical": "#f3e7cf",
-        "dark": "#33291a",
-        "cssVar": "--ochre-tint",
-        "tonalRamp": [
-          "#0f0a03",
-          "#2a2418",
-          "#494131",
-          "#6a604d",
-          "#8b816d",
-          "#ada492",
-          "#d0c8b8",
-          "#f5eee0"
-        ]
-      },
-      "label-edge": {
-        "role": "secondary",
-        "displayName": "Brass Edge",
-        "canonical": "#b58c48",
-        "dark": "#9c7a40",
-        "cssVar": "--label-edge",
-        "tonalRamp": [
-          "#170700",
-          "#372000",
-          "#593c00",
-          "#7e5a16",
-          "#a17b3c",
-          "#c19f6a",
-          "#e2c497",
-          "#ffebc5"
-        ]
-      },
-      "on-ochre": {
-        "role": "secondary",
-        "displayName": "On Brass",
-        "canonical": "#1d1a10",
-        "dark": "#1d1a10",
-        "cssVar": null,
-        "tonalRamp": [
-          "#0d0b06",
-          "#27251e",
-          "#454239",
-          "#646156",
-          "#868277",
-          "#a8a59a",
-          "#ccc9c0",
-          "#f1eee7"
-        ],
-        "note": "Hard-coded as text-[#1d1a10] in shell.tsx and vocab-nav.tsx; no CSS custom property yet."
-      },
-      "correct": {
-        "role": "status",
-        "displayName": "Correct",
-        "canonical": "#2b6e3f",
-        "dark": "#7cc58f",
-        "cssVar": "--correct",
-        "tonalRamp": [
-          "#001101",
-          "#022e12",
-          "#1a4e2a",
-          "#337044",
-          "#559264",
-          "#7fb48a",
-          "#a9d7b2",
-          "#d4fadb"
-        ]
-      },
-      "correct-tint": {
-        "role": "status",
-        "displayName": "Correct Tint",
-        "canonical": "#e1efe3",
-        "dark": "#173423",
-        "cssVar": "--correct-tint",
-        "tonalRamp": [
-          "#080d08",
-          "#202721",
-          "#3c453d",
-          "#59655b",
-          "#7a867c",
-          "#9ea89f",
-          "#c3ccc4",
-          "#e9f1ea"
-        ]
-      },
-      "wrong": {
-        "role": "status",
-        "displayName": "Wrong",
-        "canonical": "#a3241b",
-        "dark": "#f08a80",
-        "cssVar": "--wrong",
-        "tonalRamp": [
-          "#270000",
-          "#4f0000",
-          "#7a1711",
-          "#a73328",
-          "#ce5749",
-          "#ed8273",
-          "#ffad9e",
-          "#ffd8cb"
-        ]
-      },
-      "wrong-tint": {
-        "role": "status",
-        "displayName": "Wrong Tint",
-        "canonical": "#f7e3e0",
-        "dark": "#3d1d1a",
-        "cssVar": "--wrong-tint",
-        "tonalRamp": [
-          "#100908",
-          "#2c2221",
-          "#4b3f3d",
-          "#6d5d5b",
-          "#8f7e7b",
-          "#b0a19f",
-          "#d3c6c4",
-          "#f7ebea"
+          "#070d0a",
+          "#1f2723",
+          "#3a4540",
+          "#57655e",
+          "#76877f",
+          "#9aa9a2",
+          "#bfcdc6",
+          "#e6f2ec"
         ]
       },
       "focus": {
         "role": "primary",
         "displayName": "Focus Ring",
-        "canonical": "#1f6660",
-        "dark": "#8dd0c6",
+        "canonical": "#0b6a4e",
         "cssVar": "--focus",
+        "dark": "#4fd3a8",
         "tonalRamp": [
-          "#00100e",
-          "#002c29",
-          "#154c47",
-          "#2e6d67",
-          "#518f89",
-          "#7cb1ab",
-          "#a7d4ce",
-          "#d2f8f3"
+          "#001107",
+          "#002d1f",
+          "#124d3a",
+          "#2a7057",
+          "#439476",
+          "#72b59a",
+          "#9fd8bf",
+          "#cdfbe6"
         ]
       },
-      "chart-1": {
-        "role": "primary",
-        "displayName": "Chart Series",
-        "canonical": "#008a7e",
-        "dark": "#22b3a4",
-        "cssVar": "--chart-1",
+      "correct": {
+        "role": "state",
+        "displayName": "Correct",
+        "canonical": "#1f6f43",
+        "cssVar": "--correct",
+        "dark": "#7cc58f",
         "tonalRamp": [
-          "#00120e",
-          "#002f29",
-          "#004f47",
-          "#007267",
-          "#2c9589",
-          "#65b6ab",
-          "#95d8ce",
-          "#c5fcf3"
+          "#001103",
+          "#022e17",
+          "#184e2f",
+          "#30704a",
+          "#499466",
+          "#76b68c",
+          "#a2d8b4",
+          "#cffbdd"
+        ]
+      },
+      "correct-tint": {
+        "role": "state",
+        "displayName": "Correct Tint",
+        "canonical": "#dff0e4",
+        "cssVar": "--correct-tint",
+        "dark": "#143322",
+        "tonalRamp": [
+          "#080d09",
+          "#202722",
+          "#3b453e",
+          "#58655c",
+          "#78877c",
+          "#9ba99f",
+          "#c1cdc4",
+          "#e7f1ea"
+        ]
+      },
+      "wrong": {
+        "role": "state",
+        "displayName": "Wrong",
+        "canonical": "#a3241b",
+        "cssVar": "--wrong",
+        "dark": "#f08a80",
+        "tonalRamp": [
+          "#230000",
+          "#4b0503",
+          "#751f17",
+          "#a3382d",
+          "#d25345",
+          "#f08070",
+          "#ffab9c",
+          "#ffd6c9"
+        ]
+      },
+      "wrong-tint": {
+        "role": "state",
+        "displayName": "Wrong Tint",
+        "canonical": "#f8e3df",
+        "cssVar": "--wrong-tint",
+        "dark": "#3a1b18",
+        "tonalRamp": [
+          "#100908",
+          "#2c2321",
+          "#4b3f3c",
+          "#6d5d5a",
+          "#907d7a",
+          "#b2a19d",
+          "#d4c5c2",
+          "#f8ebe9"
+        ]
+      },
+      "warn": {
+        "role": "state",
+        "displayName": "Warn",
+        "canonical": "#8a5a12",
+        "cssVar": "--warn",
+        "dark": "#f1c27a",
+        "tonalRamp": [
+          "#170600",
+          "#381f00",
+          "#5b3a09",
+          "#81571f",
+          "#a97737",
+          "#c89c66",
+          "#e8c294",
+          "#ffe8c3"
+        ]
+      },
+      "warn-tint": {
+        "role": "state",
+        "displayName": "Warn Tint",
+        "canonical": "#f6e9cf",
+        "cssVar": "--warn-tint",
+        "dark": "#33280f",
+        "tonalRamp": [
+          "#0f0b04",
+          "#2a2418",
+          "#494131",
+          "#6a604c",
+          "#8d816a",
+          "#aea48f",
+          "#d1c8b6",
+          "#f5eede"
+        ]
+      },
+      "info": {
+        "role": "state",
+        "displayName": "Info",
+        "canonical": "#22629a",
+        "cssVar": "--info",
+        "dark": "#8cc0ee",
+        "tonalRamp": [
+          "#000b20",
+          "#042644",
+          "#19446b",
+          "#306596",
+          "#4987c1",
+          "#75aade",
+          "#a1cefc",
+          "#cdf3ff"
+        ]
+      },
+      "info-tint": {
+        "role": "state",
+        "displayName": "Info Tint",
+        "canonical": "#e0ecf7",
+        "cssVar": "--info-tint",
+        "dark": "#112638",
+        "tonalRamp": [
+          "#080c0f",
+          "#20262b",
+          "#3c4349",
+          "#59626b",
+          "#79848e",
+          "#9da6af",
+          "#c2cad2",
+          "#e8eff6"
+        ]
+      },
+      "writing": {
+        "role": "skill",
+        "displayName": "Amber Writing",
+        "canonical": "#e8a33f",
+        "cssVar": "--writing",
+        "dark": "#f1b85b",
+        "tonalRamp": [
+          "#1b0400",
+          "#3d1b00",
+          "#623600",
+          "#8a5300",
+          "#b37200",
+          "#d29848",
+          "#f2bf7e",
+          "#ffe7b2"
+        ]
+      },
+      "writing-ink": {
+        "role": "skill",
+        "displayName": "Writing Ink",
+        "canonical": "#8f520b",
+        "cssVar": "--writing-ink",
+        "dark": "#f4c77a",
+        "tonalRamp": [
+          "#1a0500",
+          "#3b1c00",
+          "#603607",
+          "#88531e",
+          "#b17235",
+          "#d09765",
+          "#f0be93",
+          "#ffe5c2"
+        ]
+      },
+      "writing-tint": {
+        "role": "skill",
+        "displayName": "Writing Tint",
+        "canonical": "#fbefd9",
+        "cssVar": "--writing-tint",
+        "dark": "#2e2412",
+        "tonalRamp": [
+          "#0e0b05",
+          "#2a241a",
+          "#484134",
+          "#696050",
+          "#8c816d",
+          "#ada492",
+          "#d1c8b9",
+          "#f5eee1"
+        ]
+      },
+      "speaking": {
+        "role": "skill",
+        "displayName": "Coral Speaking",
+        "canonical": "#ec7a6f",
+        "cssVar": "--speaking",
+        "dark": "#f2867b",
+        "tonalRamp": [
+          "#210000",
+          "#460d0b",
+          "#702621",
+          "#9c4039",
+          "#c95c52",
+          "#e8857b",
+          "#ffafa5",
+          "#ffdad0"
+        ]
+      },
+      "speaking-ink": {
+        "role": "skill",
+        "displayName": "Speaking Ink",
+        "canonical": "#ad3c32",
+        "cssVar": "--speaking-ink",
+        "dark": "#f6a39a",
+        "tonalRamp": [
+          "#210000",
+          "#480b08",
+          "#72241d",
+          "#9e3d34",
+          "#cc594d",
+          "#eb8476",
+          "#ffaea1",
+          "#ffd9cd"
+        ]
+      },
+      "speaking-tint": {
+        "role": "skill",
+        "displayName": "Speaking Tint",
+        "canonical": "#fbe4e0",
+        "cssVar": "--speaking-tint",
+        "dark": "#361b19",
+        "tonalRamp": [
+          "#100908",
+          "#2c2221",
+          "#4c3e3c",
+          "#6e5d5a",
+          "#917d79",
+          "#b3a09d",
+          "#d5c5c2",
+          "#f9ebe9"
+        ]
+      },
+      "reading": {
+        "role": "skill",
+        "displayName": "Emerald Reading",
+        "canonical": "#1fae83",
+        "cssVar": "--reading",
+        "dark": "#1fb789",
+        "tonalRamp": [
+          "#001206",
+          "#00301c",
+          "#005136",
+          "#007553",
+          "#009a71",
+          "#53bb95",
+          "#8addbc",
+          "#bdffe3"
+        ]
+      },
+      "reading-ink": {
+        "role": "skill",
+        "displayName": "Reading Ink",
+        "canonical": "#0d6f51",
+        "cssVar": "--reading-ink",
+        "dark": "#4fd3a8",
+        "tonalRamp": [
+          "#001107",
+          "#002e1e",
+          "#0f4e39",
+          "#277056",
+          "#419575",
+          "#70b699",
+          "#9ed8be",
+          "#cbfbe5"
+        ]
+      },
+      "reading-tint": {
+        "role": "skill",
+        "displayName": "Reading Tint",
+        "canonical": "#dcf1e8",
+        "cssVar": "--reading-tint",
+        "dark": "#0e2e24",
+        "tonalRamp": [
+          "#070d0a",
+          "#1e2824",
+          "#394540",
+          "#56655f",
+          "#75877f",
+          "#99aaa2",
+          "#becdc7",
+          "#e6f2ec"
+        ]
+      },
+      "listening": {
+        "role": "skill",
+        "displayName": "Ocean Listening",
+        "canonical": "#4f95d4",
+        "cssVar": "--listening",
+        "dark": "#6aa8e0",
+        "tonalRamp": [
+          "#000b21",
+          "#002746",
+          "#12456e",
+          "#296599",
+          "#4287c5",
+          "#70abe2",
+          "#9dcfff",
+          "#caf4ff"
+        ]
+      },
+      "listening-ink": {
+        "role": "skill",
+        "displayName": "Listening Ink",
+        "canonical": "#215f96",
+        "cssVar": "--listening-ink",
+        "dark": "#8cc0ee",
+        "tonalRamp": [
+          "#000b20",
+          "#052643",
+          "#1a446b",
+          "#316595",
+          "#4b87c0",
+          "#76aadd",
+          "#a2cefb",
+          "#cef3ff"
+        ]
+      },
+      "listening-tint": {
+        "role": "skill",
+        "displayName": "Listening Tint",
+        "canonical": "#e0ecf7",
+        "cssVar": "--listening-tint",
+        "dark": "#112638",
+        "tonalRamp": [
+          "#080c0f",
+          "#20262b",
+          "#3c4349",
+          "#59626b",
+          "#79848e",
+          "#9da6af",
+          "#c2cad2",
+          "#e8eff6"
+        ]
+      },
+      "vocabulary": {
+        "role": "skill",
+        "displayName": "Lime Vocabulary",
+        "canonical": "#a3c955",
+        "cssVar": "--vocabulary",
+        "dark": "#b7d96b",
+        "tonalRamp": [
+          "#050f00",
+          "#1b2b00",
+          "#354b00",
+          "#506d00",
+          "#6e910d",
+          "#93b353",
+          "#b9d686",
+          "#e1fab8"
+        ]
+      },
+      "vocabulary-ink": {
+        "role": "skill",
+        "displayName": "Vocabulary Ink",
+        "canonical": "#4f6a14",
+        "cssVar": "--vocabulary-ink",
+        "dark": "#c9e48b",
+        "tonalRamp": [
+          "#060f00",
+          "#1d2b00",
+          "#374a10",
+          "#536b26",
+          "#718e3e",
+          "#96b06c",
+          "#bcd399",
+          "#e3f7c7"
+        ]
+      },
+      "vocabulary-tint": {
+        "role": "skill",
+        "displayName": "Vocabulary Tint",
+        "canonical": "#edf5d6",
+        "cssVar": "--vocabulary-tint",
+        "dark": "#222d10",
+        "tonalRamp": [
+          "#0a0c04",
+          "#242719",
+          "#404432",
+          "#5f644d",
+          "#7f866a",
+          "#a2a990",
+          "#c7ccb7",
+          "#ecf1df"
+        ]
+      },
+      "textbook": {
+        "role": "skill",
+        "displayName": "Ochre Textbook",
+        "canonical": "#d4a656",
+        "cssVar": "--textbook",
+        "dark": "#d9ad62",
+        "tonalRamp": [
+          "#160700",
+          "#362000",
+          "#593c00",
+          "#7e5a0c",
+          "#a57a26",
+          "#c59e5c",
+          "#e6c48d",
+          "#ffeabd"
+        ]
+      },
+      "textbook-ink": {
+        "role": "skill",
+        "displayName": "Textbook Ink",
+        "canonical": "#805310",
+        "cssVar": "--textbook-ink",
+        "dark": "#e2bf82",
+        "tonalRamp": [
+          "#170700",
+          "#371f00",
+          "#5a3a0f",
+          "#805825",
+          "#a7783c",
+          "#c79c6a",
+          "#e7c297",
+          "#ffe9c5"
+        ]
+      },
+      "textbook-tint": {
+        "role": "skill",
+        "displayName": "Textbook Tint",
+        "canonical": "#f5ead2",
+        "cssVar": "--textbook-tint",
+        "dark": "#2f2413",
+        "tonalRamp": [
+          "#0e0b04",
+          "#29241a",
+          "#484133",
+          "#69604e",
+          "#8b816c",
+          "#ada491",
+          "#d0c8b8",
+          "#f4eee0"
+        ]
+      },
+      "ai": {
+        "role": "skill",
+        "displayName": "Periwinkle AI",
+        "canonical": "#6b70e8",
+        "cssVar": "--ai",
+        "dark": "#818cf8",
+        "tonalRamp": [
+          "#07022d",
+          "#1c1958",
+          "#353586",
+          "#4f52b7",
+          "#6c72e9",
+          "#8f99ff",
+          "#b5c1ff",
+          "#dde8ff"
+        ]
+      },
+      "ai-ink": {
+        "role": "skill",
+        "displayName": "Ai Ink",
+        "canonical": "#4a4dc4",
+        "cssVar": "--ai-ink",
+        "dark": "#a5adff",
+        "tonalRamp": [
+          "#06022e",
+          "#1a1959",
+          "#323587",
+          "#4c53b9",
+          "#6972eb",
+          "#8c9aff",
+          "#b2c1ff",
+          "#dbe9ff"
+        ]
+      },
+      "ai-tint": {
+        "role": "skill",
+        "displayName": "Ai Tint",
+        "canonical": "#e7e8fd",
+        "cssVar": "--ai-tint",
+        "dark": "#1c1f3d",
+        "tonalRamp": [
+          "#0a0a11",
+          "#24242d",
+          "#40414d",
+          "#5f606f",
+          "#808093",
+          "#a3a3b4",
+          "#c7c8d6",
+          "#ededfa"
         ]
       },
       "chart-grid": {
-        "role": "primary",
+        "role": "neutral",
         "displayName": "Chart Grid",
         "canonical": "#e2ded1",
-        "dark": "#2a403c",
         "cssVar": "--chart-grid",
+        "dark": "#1f342d",
         "tonalRamp": [
-          "#0d0b07",
-          "#27251e",
-          "#454239",
+          "#0c0b07",
+          "#27251f",
+          "#44423a",
           "#646157",
           "#868277",
-          "#a8a59b",
+          "#a8a59a",
           "#ccc9c0",
           "#f1eee7"
+        ],
+        "note": "chart-1 aliases reading."
+      },
+      "exam-bg": {
+        "role": "exam",
+        "displayName": "Exam Bg",
+        "canonical": "#ffffff",
+        "cssVar": "--exam-bg",
+        "dark": "#151716",
+        "note": "Scoped to .exam; dark value applies under :root.dark .exam[data-contrast=standard]. White-on-black and yellow-on-black contrast settings override.",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "exam-bar": {
+        "role": "exam",
+        "displayName": "Exam Bar",
+        "canonical": "#ececea",
+        "cssVar": "--exam-bar",
+        "dark": "#262a28",
+        "note": "Scoped to .exam; dark value applies under :root.dark .exam[data-contrast=standard]. White-on-black and yellow-on-black contrast settings override.",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252524",
+          "#424241",
+          "#616160",
+          "#828281",
+          "#a5a5a3",
+          "#c9c9c8",
+          "#eeeeed"
+        ]
+      },
+      "exam-rule": {
+        "role": "exam",
+        "displayName": "Exam Rule",
+        "canonical": "#d3d3d0",
+        "cssVar": "--exam-rule",
+        "dark": "#363b38",
+        "note": "Scoped to .exam; dark value applies under :root.dark .exam[data-contrast=standard]. White-on-black and yellow-on-black contrast settings override.",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#252524",
+          "#424240",
+          "#61615f",
+          "#828280",
+          "#a5a5a3",
+          "#c9c9c7",
+          "#eeeeed"
+        ]
+      },
+      "exam-rule-strong": {
+        "role": "exam",
+        "displayName": "Exam Rule Strong",
+        "canonical": "#8f8f8b",
+        "cssVar": "--exam-rule-strong",
+        "dark": "#6f7672",
+        "note": "Scoped to .exam; dark value applies under :root.dark .exam[data-contrast=standard]. White-on-black and yellow-on-black contrast settings override.",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#252523",
+          "#424240",
+          "#61615e",
+          "#83837f",
+          "#a5a5a2",
+          "#c9c9c6",
+          "#efefec"
+        ]
+      },
+      "exam-ink": {
+        "role": "exam",
+        "displayName": "Exam Ink",
+        "canonical": "#121212",
+        "cssVar": "--exam-ink",
+        "dark": "#eceeed",
+        "note": "Scoped to .exam; dark value applies under :root.dark .exam[data-contrast=standard]. White-on-black and yellow-on-black contrast settings override.",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "exam-muted": {
+        "role": "exam",
+        "displayName": "Exam Muted",
+        "canonical": "#50504c",
+        "cssVar": "--exam-muted",
+        "dark": "#b3b9b5",
+        "note": "Scoped to .exam; dark value applies under :root.dark .exam[data-contrast=standard]. White-on-black and yellow-on-black contrast settings override.",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#252523",
+          "#42423f",
+          "#61615e",
+          "#83837e",
+          "#a5a5a1",
+          "#c9c9c6",
+          "#efefec"
+        ]
+      },
+      "exam-accent": {
+        "role": "exam",
+        "displayName": "Exam Accent",
+        "canonical": "#1f4f8f",
+        "cssVar": "--exam-accent",
+        "dark": "#8fb6ec",
+        "note": "Scoped to .exam; dark value applies under :root.dark .exam[data-contrast=standard]. White-on-black and yellow-on-black contrast settings override.",
+        "tonalRamp": [
+          "#000a22",
+          "#0b2547",
+          "#214270",
+          "#38629b",
+          "#5283c7",
+          "#7ca7e4",
+          "#a6ccff",
+          "#d1f1ff"
+        ]
+      },
+      "exam-on-accent": {
+        "role": "exam",
+        "displayName": "Exam On Accent",
+        "canonical": "#ffffff",
+        "cssVar": "--exam-on-accent",
+        "dark": "#0c1626",
+        "note": "Scoped to .exam; dark value applies under :root.dark .exam[data-contrast=standard]. White-on-black and yellow-on-black contrast settings override.",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "exam-warn": {
+        "role": "exam",
+        "displayName": "Exam Warn",
+        "canonical": "#6b4200",
+        "cssVar": "--exam-warn",
+        "dark": "#f3cf8a",
+        "note": "Scoped to .exam; dark value applies under :root.dark .exam[data-contrast=standard]. White-on-black and yellow-on-black contrast settings override.",
+        "tonalRamp": [
+          "#160700",
+          "#362002",
+          "#593b15",
+          "#7e592b",
+          "#a57943",
+          "#c59d6f",
+          "#e5c29b",
+          "#ffe9c8"
+        ]
+      },
+      "exam-warn-bg": {
+        "role": "exam",
+        "displayName": "Exam Warn Bg",
+        "canonical": "#fbe7bd",
+        "cssVar": "--exam-warn-bg",
+        "dark": "#3b2e14",
+        "note": "Scoped to .exam; dark value applies under :root.dark .exam[data-contrast=standard]. White-on-black and yellow-on-black contrast settings override.",
+        "tonalRamp": [
+          "#100a01",
+          "#2d2410",
+          "#4c4026",
+          "#6e5f3f",
+          "#92805a",
+          "#b3a381",
+          "#d6c8aa",
+          "#f9edd5"
+        ]
+      },
+      "exam-mark": {
+        "role": "exam",
+        "displayName": "Exam Mark",
+        "canonical": "#ffe680",
+        "cssVar": "--exam-mark",
+        "dark": "#6b5a12",
+        "note": "Scoped to .exam; dark value applies under :root.dark .exam[data-contrast=standard]. White-on-black and yellow-on-black contrast settings override.",
+        "tonalRamp": [
+          "#130a00",
+          "#302400",
+          "#514100",
+          "#746000",
+          "#998102",
+          "#b9a550",
+          "#dbc984",
+          "#fdefb6"
+        ]
+      },
+      "exam-note": {
+        "role": "exam",
+        "displayName": "Exam Note",
+        "canonical": "#cfe2ff",
+        "cssVar": "--exam-note",
+        "dark": "#1f3a63",
+        "note": "Scoped to .exam; dark value applies under :root.dark .exam[data-contrast=standard]. White-on-black and yellow-on-black contrast settings override.",
+        "tonalRamp": [
+          "#060b14",
+          "#1d2532",
+          "#374354",
+          "#546278",
+          "#72839d",
+          "#97a6be",
+          "#bdcadf",
+          "#e4efff"
         ]
       }
     },
     "typographyMeta": {
+      "passport-name": {
+        "displayName": "Passport Name",
+        "purpose": "The learner's name on the passport data page only (2rem, 2.5rem at sm, 2.75rem at lg)."
+      },
+      "band-seal": {
+        "displayName": "Band Seal",
+        "purpose": "The AI band estimate inside its seal."
+      },
       "page-title": {
         "displayName": "Page Title",
         "purpose": "PageHeader h1; 1.75rem below sm."
       },
-      "desk-greeting": {
-        "displayName": "Desk Greeting",
-        "purpose": "Overview desk band greeting only."
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "Live counts; 1.625rem on stamp cards."
       },
-      "dialog-title": {
-        "displayName": "Dialog Title",
-        "purpose": "ConfirmDialog titles."
-      },
-      "reading": {
-        "displayName": "Reading",
-        "purpose": "`.prose-reading`: passages, prompts, essays; size follows --reading-size (1 / 1.0625 / 1.1875 / 1.3125rem)."
-      },
-      "body": {
-        "displayName": "Body",
-        "purpose": "Default text and inputs."
-      },
-      "body-sm": {
-        "displayName": "Body Sm",
-        "purpose": "Details, ledes, notices, status lines."
-      },
-      "source-text": {
-        "displayName": "Source Text",
-        "purpose": "`.source-text`: PDF-layout question groups and transcripts."
-      },
-      "label": {
-        "displayName": "Label",
-        "purpose": "Buttons, form labels."
+      "heading": {
+        "displayName": "Heading",
+        "purpose": "Overview section headings; visa titles at weight 700."
       },
       "section-title": {
         "displayName": "Section Title",
-        "purpose": "SectionTitle (1rem 700) and Overview panel titles (0.875rem 800) on a shell rule."
+        "purpose": "SectionTitle over a hairline rule."
       },
-      "figure": {
-        "displayName": "Figure",
-        "purpose": "Drawer counts, desk facts, due count, scores; tabular."
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default interface text."
+      },
+      "reading": {
+        "displayName": "Reading",
+        "purpose": "Long reading: passages, prompts, sample answers, annotated essay (.prose-reading, max 68ch)."
+      },
+      "control": {
+        "displayName": "Control",
+        "purpose": "Buttons and field labels; top-bar links at weight 600."
       },
       "caption": {
         "displayName": "Caption",
-        "purpose": "Units, dates, tags, captions, nav group labels."
+        "purpose": "Details, units, tags."
       },
-      "shelf-mark": {
-        "displayName": "Shelf Mark",
-        "purpose": "Drawer codes in ShelfMark."
+      "cover-label": {
+        "displayName": "Cover Label",
+        "purpose": "Uppercase passport field labels and data-page headers on the cover; due badge at 800."
+      },
+      "stamp-code": {
+        "displayName": "Stamp Code",
+        "purpose": "Skill codes inside stamps; 0.625rem in Progress stamps."
+      },
+      "seal-label": {
+        "displayName": "Seal Label",
+        "purpose": "AI ESTIMATE under the band; textbook cover series line."
+      },
+      "stamp-date": {
+        "displayName": "Stamp Date",
+        "purpose": "Date inside a stamp; FEEDBACK IN REVIEW stamp at 0.1em."
+      },
+      "machine-line": {
+        "displayName": "Machine Line",
+        "purpose": "The passport's aria-hidden machine-readable line, built from real data."
+      },
+      "exam-text": {
+        "displayName": "Exam Text",
+        "purpose": "Inside the exam frame only (.exam-passage, max 75ch)."
       }
     },
-    "fonts": [
-      {
-        "family": "Atkinson Hyperlegible Next",
-        "weights": "200 800",
-        "subsets": [
-          "latin",
-          "latin-ext"
-        ],
-        "source": "apps/web/app/font-faces.css (self-hosted woff2, font-display: swap)"
-      },
-      {
-        "family": "Literata",
-        "weights": "400 900",
-        "subsets": [
-          "latin",
-          "latin-ext",
-          "vietnamese"
-        ],
-        "source": "apps/web/app/font-faces.css (self-hosted woff2, font-display: swap)"
-      }
-    ],
-    "readingSizes": [
-      {
-        "name": "Small",
-        "value": "1rem"
-      },
-      {
-        "name": "Default",
-        "value": "1.0625rem"
-      },
-      {
-        "name": "Large",
-        "value": "1.1875rem"
-      },
-      {
-        "name": "Extra large",
-        "value": "1.3125rem"
-      }
-    ],
     "shadows": [
       {
-        "name": "raised",
-        "value": "0 1px 2px rgb(20 60 55 / 0.06), 0 4px 12px rgb(20 60 55 / 0.05)",
-        "dark": "0 1px 2px rgb(0 0 0 / 0.3), 0 6px 16px rgb(0 0 0 / 0.25)",
-        "purpose": "Modal dialogs (--shadow-raised)."
+        "name": "shadow-1",
+        "value": "0 1px 2px rgb(12 29 24 / 0.06), 0 2px 6px rgb(12 29 24 / 0.05)",
+        "dark": "0 1px 2px rgb(0 0 0 / 0.35), 0 2px 8px rgb(0 0 0 / 0.25)",
+        "purpose": "Resting cards, stamp cards, seals, row containers."
       },
       {
-        "name": "desk-lift",
-        "value": "0 2px 8px rgb(0 0 0 / 0.12)",
-        "purpose": "Desk card on the forest band (literal in overview.tsx)."
+        "name": "shadow-2",
+        "value": "0 1px 2px rgb(12 29 24 / 0.06), 0 14px 30px -14px rgb(12 29 24 / 0.28)",
+        "dark": "0 1px 2px rgb(0 0 0 / 0.4), 0 18px 36px -16px rgb(0 0 0 / 0.6)",
+        "purpose": "Card hover, popovers."
       },
       {
-        "name": "flashcard",
-        "value": "0 2px 6px rgb(0 0 0 / 0.06)",
-        "purpose": "Vocabulary review card (literal in review.tsx)."
+        "name": "shadow-3",
+        "value": "0 30px 60px -28px rgb(6 18 14 / 0.55)",
+        "dark": "0 40px 80px -30px rgb(0 0 0 / 0.8)",
+        "purpose": "The passport spread and top-bar menus."
+      },
+      {
+        "name": "button-primary-glow",
+        "value": "0 1px 0 rgb(255 255 255/0.18) inset, 0 6px 16px -8px rgb(16 128 95/0.7)",
+        "purpose": "Primary button highlight and emerald under-glow."
+      },
+      {
+        "name": "foil-glow",
+        "value": "0 0 28px rgb(47 207 156/0.4)",
+        "hover": "0 0 36px rgb(47 207 156/0.55)",
+        "purpose": "Next-entry button on the cover."
+      },
+      {
+        "name": "foil-ring",
+        "value": "0 0 16px rgb(47 207 156/0.55)",
+        "purpose": "Logo ring on the cover."
+      },
+      {
+        "name": "nav-active",
+        "value": "inset 0 0 0 1px rgb(47 207 156/0.45)",
+        "purpose": "Active top-bar link (with foil at 15% fill)."
       }
     ],
     "motion": [
       {
-        "name": "ease-out",
-        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
-        "purpose": "Defined in @theme; no durable use yet."
+        "name": "dur-1",
+        "value": "150ms",
+        "purpose": "Hover and press."
       },
       {
-        "name": "colour-transition",
-        "value": "150ms",
-        "purpose": "Hover colour and border changes on buttons, drawers, nav."
+        "name": "dur-2",
+        "value": "220ms",
+        "purpose": "Small reveals."
+      },
+      {
+        "name": "dur-3",
+        "value": "420ms",
+        "purpose": "Page entrance (.rise)."
+      },
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Default easing (the :root value that wins at runtime)."
+      },
+      {
+        "name": "ease-in-out",
+        "value": "cubic-bezier(0.65, 0, 0.35, 1)",
+        "purpose": "Two-way transitions."
+      },
+      {
+        "name": "rise",
+        "value": "atlas-rise var(--dur-3) var(--ease-out) both; delay calc(var(--i,0) * 60ms)",
+        "purpose": "Passport spread and stamp cards rise 10px and fade in once, staggered."
+      },
+      {
+        "name": "stamp-in",
+        "value": "atlas-stamp var(--dur-3) var(--ease-out) both; delay calc(120ms + var(--i,0) * 70ms)",
+        "purpose": "Stamp press from scale 1.25 and -14deg. Defined in globals.css; no component applies it yet."
+      },
+      {
+        "name": "stamp-hover",
+        "value": "rotate -8deg to -4deg over 300ms; card translateY(-2px) over 200ms",
+        "purpose": "Stamp card hover."
       },
       {
         "name": "reduced-motion",
-        "value": "0.01ms",
-        "purpose": "prefers-reduced-motion collapses every animation and transition."
+        "value": "all animation and transition durations 0.01ms",
+        "purpose": "prefers-reduced-motion: reduce."
       }
     ],
     "breakpoints": [
       {
         "name": "sm",
-        "value": "640px"
+        "value": "40rem"
       },
       {
         "name": "md",
-        "value": "768px"
+        "value": "48rem"
       },
       {
         "name": "lg",
-        "value": "1024px"
+        "value": "64rem"
+      },
+      {
+        "name": "xl",
+        "value": "80rem"
+      },
+      {
+        "name": "header-full-nav",
+        "value": "@container min 66rem",
+        "note": "Desktop nav in the top bar; narrower opens the drawer."
+      },
+      {
+        "name": "container",
+        "value": "90rem"
       }
     ],
-    "layout": {
-      "sidebar": "15.5rem",
-      "pageMax": "72rem",
-      "overviewMax": "80rem",
-      "workspaceMax": "1600px",
-      "readingMeasure": "68ch",
-      "scrollPaddingTop": "4.5rem",
-      "scrollPaddingBottom": "7rem",
-      "deskRuling": "28px"
-    },
-    "accessibility": {
-      "standard": "WCAG 2.2 AA",
-      "axe": "13 routes light + 6 routes dark, 0 violations",
-      "contrast": {
-        "ink/paper": 12.94,
-        "ink-muted/paper": 5.66,
-        "primary-ink/paper": 6.06,
-        "on-primary/primary": 5.1,
-        "on-shell/shell": 10.26,
-        "ochre-ink/paper": 5.33,
-        "on-ochre/ochre": 6.75,
-        "dark ink/paper": 14.28,
-        "dark ink-muted/paper": 7.82
+    "textures": [
+      {
+        "name": "guilloche",
+        "value": "repeating-radial-gradient(circle at 18% 115%, rgb(16 128 95 / 0.07) 0 1px, transparent 1px 9px)",
+        "dark": "repeating-radial-gradient(circle at 18% 115%, rgb(47 207 156 / 0.06) 0 1px, transparent 1px 9px)",
+        "purpose": "Overview pages and passport pages; never behind long reading."
       },
-      "targets": "44px; compact controls grow to 44px on pointer: coarse"
-    }
+      {
+        "name": "cover",
+        "value": "radial-gradient(60% 90% at 85% 0%, rgb(47 207 156 / 0.22), transparent 65%), radial-gradient(50% 70% at 0% 100%, rgb(129 140 248 / 0.12), transparent 70%), var(--cover)",
+        "purpose": "Top bar, drawer, phone tab bar, sign-in panel, Overview hero."
+      }
+    ],
+    "legacyAliases": {
+      "note": "Compatibility only; no new code uses them.",
+      "map": {
+        "shell": "cover",
+        "shell-raised": "cover-raised",
+        "on-shell": "on-cover",
+        "on-shell-muted": "on-cover-muted",
+        "desk-card": "surface-raised",
+        "drawer": "surface-sunk",
+        "ochre": "writing",
+        "ochre-ink": "warn",
+        "ochre-tint": "warn-tint",
+        "label-edge": "textbook",
+        "on-ochre": "#1d1a10",
+        "shadow": "shadow-1"
+      }
+    },
+    "sources": [
+      "apps/web/app/globals.css",
+      "apps/web/app/font-faces.css",
+      "apps/web/components/ui.tsx",
+      "apps/web/components/shell.tsx",
+      "apps/web/components/shelf.tsx",
+      "apps/web/app/(learning)/overview.tsx",
+      "apps/web/components/ai/report.tsx",
+      "apps/web/components/resources/",
+      "apps/web/components/exam/"
+    ]
   },
   "components": [
     {
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "The one next action on a screen: Resume, Start review, Submit answers.",
-      "html": "<button class=\"ds-btn ds-btn-primary\">Resume</button>",
-      "css": ".ds-btn{font-family:\"Atkinson Hyperlegible Next\",system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:6px;font-size:.875rem;font-weight:700;line-height:1.375rem;cursor:pointer;white-space:nowrap;transition:background-color .15s,color .15s,border-color .15s;}.ds-btn:focus-visible{outline:2px solid var(--focus,#1f6660);outline-offset:2px;}.ds-btn:disabled{opacity:.5;cursor:not-allowed;}.ds-btn-primary{background:var(--primary,#267a73);color:var(--on-primary,#fff);border:1px solid transparent;}.ds-btn-primary:hover{background:var(--primary-hover,#1f6660);}.ds-btn-primary:active{background:var(--primary-hover,#1f6660);}"
+      "description": "The main action on a page.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Start practice</button>",
+      "css": ":root{--paper:#f4f2ea;--surface:#fbfaf5;--surface-raised:#fff;--surface-sunk:#ebe8dd;--ink:#13221c;--ink-muted:#4a5a53;--ink-faint:#5f6e67;--rule:#dcd8ca;--rule-strong:#8a8a7b;--cover:#0c1d18;--on-cover:#e8f0eb;--on-cover-muted:#a3b9ae;--foil:#2fcf9c;--primary:#10805f;--primary-hover:#0b6a4e;--primary-ink:#0b6a4e;--primary-tint:#dcefe6;--focus:#0b6a4e;--wrong:#a3241b;--wrong-tint:#f8e3df;--reading-ink:#0d6f51;--reading-tint:#dcf1e8;--writing-ink:#8f520b;--writing-tint:#fbefd9;--ai:#6b70e8;--ai-ink:#4a4dc4;--ai-tint:#e7e8fd;} .ds-btn{font-family:Manrope,system-ui,'Segoe UI',Roboto,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:22px;font-size:.875rem;font-weight:700;cursor:pointer;transition:background-color 150ms,border-color 150ms,box-shadow 150ms;} .ds-btn-primary{background:var(--primary,#10805f);color:#fff;border:1px solid transparent;box-shadow:0 1px 0 rgb(255 255 255/.18) inset,0 6px 16px -8px rgb(16 128 95/.7);} .ds-btn-primary:hover{background:var(--primary-hover,#0b6a4e);} .ds-btn-primary:focus-visible{outline:2px solid var(--focus,#0b6a4e);outline-offset:2px;} .ds-btn-primary:active{background:var(--primary-hover,#0b6a4e);} .ds-btn-primary:disabled{opacity:.5;cursor:not-allowed;}"
     },
     {
       "name": "Secondary Button",
       "kind": "button",
       "refersTo": "button-secondary",
-      "description": "Default button for every other action.",
-      "html": "<button class=\"ds-btn ds-btn-secondary\">Find more words</button>",
-      "css": ".ds-btn{font-family:\"Atkinson Hyperlegible Next\",system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:6px;font-size:.875rem;font-weight:700;line-height:1.375rem;cursor:pointer;white-space:nowrap;transition:background-color .15s,color .15s,border-color .15s;}.ds-btn:focus-visible{outline:2px solid var(--focus,#1f6660);outline-offset:2px;}.ds-btn:disabled{opacity:.5;cursor:not-allowed;}.ds-btn-secondary{background:var(--surface,#fffdf8);color:var(--primary-ink,#1f6660);border:1px solid var(--primary,#267a73);}.ds-btn-secondary:hover,.ds-btn-secondary:active{background:var(--primary-tint,#dcebe6);}"
-    },
-    {
-      "name": "Quiet Button",
-      "kind": "button",
-      "refersTo": "button-quiet",
-      "description": "Tertiary and toolbar actions.",
-      "html": "<button class=\"ds-btn ds-btn-quiet\">Show instructions</button>",
-      "css": ".ds-btn{font-family:\"Atkinson Hyperlegible Next\",system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:6px;font-size:.875rem;font-weight:700;line-height:1.375rem;cursor:pointer;white-space:nowrap;transition:background-color .15s,color .15s,border-color .15s;}.ds-btn:focus-visible{outline:2px solid var(--focus,#1f6660);outline-offset:2px;}.ds-btn:disabled{opacity:.5;cursor:not-allowed;}.ds-btn-quiet{background:transparent;color:var(--primary-ink,#1f6660);border:1px solid transparent;}.ds-btn-quiet:hover,.ds-btn-quiet:active{background:var(--primary-tint,#dcebe6);}"
+      "description": "The default button.",
+      "html": "<button class=\"ds-btn ds-btn-secondary\">Open list</button>",
+      "css": ":root{--paper:#f4f2ea;--surface:#fbfaf5;--surface-raised:#fff;--surface-sunk:#ebe8dd;--ink:#13221c;--ink-muted:#4a5a53;--ink-faint:#5f6e67;--rule:#dcd8ca;--rule-strong:#8a8a7b;--cover:#0c1d18;--on-cover:#e8f0eb;--on-cover-muted:#a3b9ae;--foil:#2fcf9c;--primary:#10805f;--primary-hover:#0b6a4e;--primary-ink:#0b6a4e;--primary-tint:#dcefe6;--focus:#0b6a4e;--wrong:#a3241b;--wrong-tint:#f8e3df;--reading-ink:#0d6f51;--reading-tint:#dcf1e8;--writing-ink:#8f520b;--writing-tint:#fbefd9;--ai:#6b70e8;--ai-ink:#4a4dc4;--ai-tint:#e7e8fd;} .ds-btn{font-family:Manrope,system-ui,'Segoe UI',Roboto,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:22px;font-size:.875rem;font-weight:700;cursor:pointer;transition:background-color 150ms,border-color 150ms,box-shadow 150ms;} .ds-btn-secondary{background:var(--surface-raised,#fff);color:var(--primary-ink,#0b6a4e);border:1px solid rgb(16 128 95/.7);} .ds-btn-secondary:hover{background:var(--primary-tint,#dcefe6);border-color:var(--primary,#10805f);} .ds-btn-secondary:focus-visible{outline:2px solid var(--focus,#0b6a4e);outline-offset:2px;} .ds-btn-secondary:active{background:var(--primary-tint,#dcefe6);}"
     },
     {
       "name": "Danger Button",
       "kind": "button",
       "refersTo": "button-danger",
-      "description": "Withdraw or destructive choices.",
-      "html": "<button class=\"ds-btn ds-btn-danger\">Withdraw session</button>",
-      "css": ".ds-btn{font-family:\"Atkinson Hyperlegible Next\",system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:6px;font-size:.875rem;font-weight:700;line-height:1.375rem;cursor:pointer;white-space:nowrap;transition:background-color .15s,color .15s,border-color .15s;}.ds-btn:focus-visible{outline:2px solid var(--focus,#1f6660);outline-offset:2px;}.ds-btn:disabled{opacity:.5;cursor:not-allowed;}.ds-btn-danger{background:var(--surface,#fffdf8);color:var(--wrong,#a3241b);border:1px solid color-mix(in srgb,var(--wrong,#a3241b) 60%,transparent);}.ds-btn-danger:hover,.ds-btn-danger:active{background:var(--wrong-tint,#f7e3e0);}"
+      "description": "Destructive actions, kept apart from other actions.",
+      "html": "<button class=\"ds-btn ds-btn-danger\">Delete</button>",
+      "css": ":root{--paper:#f4f2ea;--surface:#fbfaf5;--surface-raised:#fff;--surface-sunk:#ebe8dd;--ink:#13221c;--ink-muted:#4a5a53;--ink-faint:#5f6e67;--rule:#dcd8ca;--rule-strong:#8a8a7b;--cover:#0c1d18;--on-cover:#e8f0eb;--on-cover-muted:#a3b9ae;--foil:#2fcf9c;--primary:#10805f;--primary-hover:#0b6a4e;--primary-ink:#0b6a4e;--primary-tint:#dcefe6;--focus:#0b6a4e;--wrong:#a3241b;--wrong-tint:#f8e3df;--reading-ink:#0d6f51;--reading-tint:#dcf1e8;--writing-ink:#8f520b;--writing-tint:#fbefd9;--ai:#6b70e8;--ai-ink:#4a4dc4;--ai-tint:#e7e8fd;} .ds-btn{font-family:Manrope,system-ui,'Segoe UI',Roboto,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:22px;font-size:.875rem;font-weight:700;cursor:pointer;transition:background-color 150ms,border-color 150ms,box-shadow 150ms;} .ds-btn-danger{background:var(--surface,#fbfaf5);color:var(--wrong,#a3241b);border:1px solid rgb(163 36 27/.6);} .ds-btn-danger:hover{background:var(--wrong-tint,#f8e3df);} .ds-btn-danger:focus-visible{outline:2px solid var(--focus,#0b6a4e);outline-offset:2px;} .ds-btn-danger:active{background:var(--wrong-tint,#f8e3df);}"
+    },
+    {
+      "name": "Next-entry Button",
+      "kind": "button",
+      "refersTo": "next-entry-button",
+      "description": "The single primary action on the passport cover.",
+      "html": "<div class=\"ds-cover\"><a class=\"ds-next\" href=\"#\">Resume <svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M5 12h14M12 5l7 7-7 7\"/></svg></a></div>",
+      "css": ":root{--paper:#f4f2ea;--surface:#fbfaf5;--surface-raised:#fff;--surface-sunk:#ebe8dd;--ink:#13221c;--ink-muted:#4a5a53;--ink-faint:#5f6e67;--rule:#dcd8ca;--rule-strong:#8a8a7b;--cover:#0c1d18;--on-cover:#e8f0eb;--on-cover-muted:#a3b9ae;--foil:#2fcf9c;--primary:#10805f;--primary-hover:#0b6a4e;--primary-ink:#0b6a4e;--primary-tint:#dcefe6;--focus:#0b6a4e;--wrong:#a3241b;--wrong-tint:#f8e3df;--reading-ink:#0d6f51;--reading-tint:#dcf1e8;--writing-ink:#8f520b;--writing-tint:#fbefd9;--ai:#6b70e8;--ai-ink:#4a4dc4;--ai-tint:#e7e8fd;} .ds-cover{background:#0c1d18;padding:24px;} .ds-next{font-family:Manrope,system-ui,'Segoe UI',Roboto,sans-serif;display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 20px;border-radius:22px;background:#2fcf9c;color:#0c1d18;font-weight:800;text-decoration:none;box-shadow:0 0 28px rgb(47 207 156/.4);transition:background-color 200ms,box-shadow 200ms;} .ds-next:hover{background:#4fe0b2;box-shadow:0 0 36px rgb(47 207 156/.55);} .ds-next:focus-visible{outline:2px solid #4fd3a8;outline-offset:2px;} .ds-next:active{background:#2fcf9c;}"
     },
     {
       "name": "Input",
       "kind": "input",
       "refersTo": "input",
-      "description": "Text field and select; 44px, 1rem text.",
-      "html": "<label class=\"ds-label\" for=\"ds-q\">Search<span class=\"ds-hint\">word or phrase</span></label><input id=\"ds-q\" class=\"ds-input\" placeholder=\"e.g. mitigate\">",
-      "css": ".ds-label{font-family:\"Atkinson Hyperlegible Next\",system-ui,sans-serif;display:block;margin-bottom:4px;font-size:.875rem;font-weight:700;color:var(--ink,#222c2b);}.ds-hint{margin-left:4px;font-weight:400;color:var(--ink-muted,#56635f);}.ds-input{font-family:\"Atkinson Hyperlegible Next\",system-ui,sans-serif;box-sizing:border-box;width:100%;min-height:44px;padding:0 12px;border:1px solid var(--rule-strong,#8e8a79);border-radius:6px;background:var(--surface,#fffdf8);color:var(--ink,#222c2b);font-size:1rem;caret-color:var(--primary,#267a73);transition:border-color .15s;}.ds-input::placeholder{color:var(--ink-muted,#56635f);}.ds-input:hover{border-color:var(--ink-muted,#56635f);}.ds-input:focus-visible{border-color:var(--primary,#267a73);outline:2px solid var(--focus,#1f6660);outline-offset:2px;}"
+      "description": "Text field with label.",
+      "html": "<label class=\"ds-label\" for=\"ds-i\">Target band</label><input id=\"ds-i\" class=\"ds-input\" placeholder=\"7.0\">",
+      "css": ":root{--paper:#f4f2ea;--surface:#fbfaf5;--surface-raised:#fff;--surface-sunk:#ebe8dd;--ink:#13221c;--ink-muted:#4a5a53;--ink-faint:#5f6e67;--rule:#dcd8ca;--rule-strong:#8a8a7b;--cover:#0c1d18;--on-cover:#e8f0eb;--on-cover-muted:#a3b9ae;--foil:#2fcf9c;--primary:#10805f;--primary-hover:#0b6a4e;--primary-ink:#0b6a4e;--primary-tint:#dcefe6;--focus:#0b6a4e;--wrong:#a3241b;--wrong-tint:#f8e3df;--reading-ink:#0d6f51;--reading-tint:#dcf1e8;--writing-ink:#8f520b;--writing-tint:#fbefd9;--ai:#6b70e8;--ai-ink:#4a4dc4;--ai-tint:#e7e8fd;} .ds-label{font-family:Manrope,system-ui,'Segoe UI',Roboto,sans-serif;display:block;margin-bottom:4px;font-size:.875rem;font-weight:700;color:#13221c;} .ds-input{font-family:Manrope,system-ui,'Segoe UI',Roboto,sans-serif;box-sizing:border-box;min-height:44px;width:100%;border-radius:16px;border:1px solid #8a8a7b;background:#fff;padding:0 12px;font-size:1rem;color:#13221c;transition:border-color 150ms;} .ds-input:hover{border-color:#4a5a53;} .ds-input:focus-visible{border-color:#10805f;outline:2px solid #0b6a4e;outline-offset:2px;} .ds-input:active{border-color:#10805f;}"
     },
     {
-      "name": "Filed Row with Shelf Mark",
+      "name": "Shelf Mark and Filed Row",
       "kind": "custom",
       "refersTo": "shelf-mark",
-      "description": "Signature: a filed item with its drawer code, title, detail, state and one action.",
-      "html": "<ul class=\"ds-list\"><li class=\"ds-row\"><span class=\"ds-mark\" aria-hidden=\"true\">AW2</span><a class=\"ds-row-link\" href=\"#\"><span class=\"ds-row-title\">Some people think that universities should provide graduates with knowledge</span><span class=\"ds-row-detail\">Academic Writing Task 2 · Education</span></a><span class=\"ds-tag ds-tag-warn\">Reference only</span></li><li class=\"ds-row\"><span class=\"ds-mark\" aria-hidden=\"true\">R·AC</span><a class=\"ds-row-link\" href=\"#\"><span class=\"ds-row-title\">Academic Reading passage · questions 1–13</span><span class=\"ds-row-detail\">Completed</span></a><span class=\"ds-state\">Thu, Dec 17</span></li></ul>",
-      "css": ".ds-list{list-style:none;margin:0;padding:0;font-family:\"Atkinson Hyperlegible Next\",system-ui,sans-serif;}.ds-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px 16px;padding:14px 0;border-bottom:1px solid var(--rule,#ddd9cb);}.ds-mark{display:inline-flex;align-items:center;justify-content:center;height:24px;min-width:44px;padding:0 6px;box-sizing:border-box;border:1px solid var(--label-edge,#b58c48);border-radius:3px;background:var(--surface,#fffdf8);color:var(--shell,#143c37);font-size:.8125rem;font-weight:700;letter-spacing:.02em;font-variant-numeric:tabular-nums;}.ds-row-link{min-width:0;text-decoration:none;border-radius:3px;}.ds-row-link:focus-visible{outline:2px solid var(--focus,#1f6660);outline-offset:2px;}.ds-row-title{display:block;font-size:1rem;font-weight:700;color:var(--ink,#222c2b);}.ds-row-link:hover .ds-row-title{color:var(--primary-ink,#1f6660);}.ds-row-link:active .ds-row-title{color:var(--primary-hover,#1f6660);}.ds-row-detail{display:block;margin-top:2px;font-size:.875rem;color:var(--ink-muted,#56635f);}.ds-state{font-size:.875rem;color:var(--ink-muted,#56635f);font-variant-numeric:tabular-nums;}.ds-tag{display:inline-flex;align-items:center;gap:4px;padding:1px 6px;border:1px solid;border-radius:3px;font-size:.8125rem;font-weight:700;line-height:1.25rem;white-space:nowrap;}.ds-tag-warn{color:var(--ochre-ink,#8a5a12);background:var(--ochre-tint,#f3e7cf);border-color:color-mix(in srgb,var(--ochre-ink,#8a5a12) 40%,transparent);}"
+      "description": "Dense list row led by an inked stamp code in its skill's colour.",
+      "html": "<ul class=\"ds-rows\"><li class=\"ds-row\"><span class=\"ds-mark\">R·AC</span><a class=\"ds-title\" href=\"#\">Cambridge 18 Test 2<span class=\"ds-detail\">Academic Reading · 40 questions</span></a><span class=\"ds-state\">Ready</span></li></ul>",
+      "css": ":root{--paper:#f4f2ea;--surface:#fbfaf5;--surface-raised:#fff;--surface-sunk:#ebe8dd;--ink:#13221c;--ink-muted:#4a5a53;--ink-faint:#5f6e67;--rule:#dcd8ca;--rule-strong:#8a8a7b;--cover:#0c1d18;--on-cover:#e8f0eb;--on-cover-muted:#a3b9ae;--foil:#2fcf9c;--primary:#10805f;--primary-hover:#0b6a4e;--primary-ink:#0b6a4e;--primary-tint:#dcefe6;--focus:#0b6a4e;--wrong:#a3241b;--wrong-tint:#f8e3df;--reading-ink:#0d6f51;--reading-tint:#dcf1e8;--writing-ink:#8f520b;--writing-tint:#fbefd9;--ai:#6b70e8;--ai-ink:#4a4dc4;--ai-tint:#e7e8fd;} .ds-rows{font-family:Manrope,system-ui,'Segoe UI',Roboto,sans-serif;list-style:none;margin:0;padding:0 20px;background:#fbfaf5;border:1px solid #dcd8ca;border-radius:16px;} .ds-row{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:16px;padding:14px 0;} .ds-mark{display:inline-flex;height:28px;min-width:48px;align-items:center;justify-content:center;border-radius:10px;border:1.5px solid rgb(13 111 81/.55);background:#dcf1e8;color:#0d6f51;padding:0 6px;font-size:.8125rem;font-weight:800;letter-spacing:.04em;} .ds-title{font-weight:700;color:#13221c;text-decoration:none;border-radius:6px;} .ds-title:hover{color:#0b6a4e;} .ds-title:focus-visible{outline:2px solid #0b6a4e;outline-offset:2px;} .ds-title:active{color:#0b6a4e;} .ds-detail{display:block;margin-top:2px;font-size:.875rem;font-weight:400;color:#4a5a53;} .ds-state{font-size:.875rem;color:#4a5a53;}"
     },
     {
-      "name": "Catalogue Drawer",
+      "name": "Stamp Card",
       "kind": "card",
-      "refersTo": "drawer",
-      "description": "Overview drawer: brass label holder, live count, readiness bar; opens its filtered list.",
-      "html": "<a class=\"ds-drawer\" href=\"#\"><span class=\"ds-drawer-label\">Academic Writing 2</span><span class=\"ds-drawer-count\">892<span class=\"ds-drawer-unit\">ready of 935</span></span><span class=\"ds-bar\" role=\"img\" aria-label=\"95% ready\"><span style=\"width:95%\"></span></span></a>",
-      "css": ".ds-drawer{font-family:\"Atkinson Hyperlegible Next\",system-ui,sans-serif;display:flex;flex-direction:column;width:200px;padding:12px;border:1px solid var(--rule,#ddd9cb);border-radius:6px;background:var(--drawer,#eae5d6);text-decoration:none;transition:border-color .15s;}.ds-drawer:hover,.ds-drawer:active{border-color:var(--label-edge,#b58c48);}.ds-drawer:focus-visible{outline:2px solid var(--focus,#1f6660);outline-offset:2px;}.ds-drawer-label{padding:4px 8px;border:1.5px solid var(--label-edge,#b58c48);border-radius:3px;background:var(--surface,#fffdf8);color:var(--shell,#143c37);font-size:.8125rem;font-weight:700;}.ds-drawer:hover .ds-drawer-label{color:var(--primary-ink,#1f6660);}.ds-drawer-count{margin-top:10px;font-size:1.375rem;font-weight:800;line-height:1.25;color:var(--shell,#143c37);font-variant-numeric:tabular-nums;}.ds-drawer-unit{margin-left:6px;font-size:.8125rem;font-weight:400;color:var(--ink-muted,#56635f);}.ds-bar{display:block;margin-top:8px;height:5px;border-radius:9999px;background:var(--rule,#ddd9cb);overflow:hidden;}.ds-bar span{display:block;height:100%;border-radius:9999px;background:var(--primary,#267a73);}"
+      "refersTo": "stamp",
+      "description": "Visa-page card: a rotated skill stamp, live count and unit; dashed frame when unstamped.",
+      "html": "<a class=\"ds-stamp-card\" href=\"#\"><span class=\"ds-stamp\">WRITE<span class=\"ds-stamp-date\">12 DEC</span></span><span class=\"ds-count\">184</span><span class=\"ds-skill\">Writing</span><span class=\"ds-unit\">Task 1 and Task 2 prompts ready</span></a>",
+      "css": ":root{--paper:#f4f2ea;--surface:#fbfaf5;--surface-raised:#fff;--surface-sunk:#ebe8dd;--ink:#13221c;--ink-muted:#4a5a53;--ink-faint:#5f6e67;--rule:#dcd8ca;--rule-strong:#8a8a7b;--cover:#0c1d18;--on-cover:#e8f0eb;--on-cover-muted:#a3b9ae;--foil:#2fcf9c;--primary:#10805f;--primary-hover:#0b6a4e;--primary-ink:#0b6a4e;--primary-tint:#dcefe6;--focus:#0b6a4e;--wrong:#a3241b;--wrong-tint:#f8e3df;--reading-ink:#0d6f51;--reading-tint:#dcf1e8;--writing-ink:#8f520b;--writing-tint:#fbefd9;--ai:#6b70e8;--ai-ink:#4a4dc4;--ai-tint:#e7e8fd;} .ds-stamp-card{font-family:Manrope,system-ui,'Segoe UI',Roboto,sans-serif;position:relative;display:flex;flex-direction:column;min-height:11.5rem;width:13rem;box-sizing:border-box;padding:20px;border-radius:16px;border:1px solid #dcd8ca;background:#fbfaf5;box-shadow:0 1px 2px rgb(12 29 24/.06),0 2px 6px rgb(12 29 24/.05);text-decoration:none;transition:transform 200ms,box-shadow 200ms,border-color 200ms;} .ds-stamp-card:hover{transform:translateY(-2px);border-color:#8a8a7b;box-shadow:0 1px 2px rgb(12 29 24/.06),0 14px 30px -14px rgb(12 29 24/.28);} .ds-stamp-card:focus-visible{outline:2px solid #0b6a4e;outline-offset:2px;} .ds-stamp-card:active{transform:none;} .ds-stamp{display:grid;place-items:center;width:64px;height:64px;border-radius:22px;border:2.5px solid rgb(143 82 11/.55);color:#8f520b;background:#fbefd9;font-size:.6875rem;font-weight:800;letter-spacing:.08em;line-height:1.25;text-align:center;transform:rotate(-8deg);transition:transform 300ms;} .ds-stamp-card:hover .ds-stamp{transform:rotate(-4deg);} .ds-stamp-date{display:block;margin-top:2px;font-size:.5625rem;letter-spacing:.06em;} .ds-count{position:absolute;top:20px;right:20px;font-size:1.625rem;font-weight:800;line-height:1;color:#13221c;font-variant-numeric:tabular-nums;} .ds-skill{margin-top:16px;font-weight:700;color:#13221c;} .ds-unit{margin-top:2px;font-size:.8125rem;color:#4a5a53;}"
     },
     {
-      "name": "Desk Card",
-      "kind": "card",
-      "refersTo": "desk-card",
-      "description": "The one next action on the forest desk band.",
-      "html": "<div class=\"ds-band\"><div class=\"ds-desk\"><span class=\"ds-mark\" aria-hidden=\"true\">L</span><div class=\"ds-desk-text\"><p class=\"ds-desk-title\">Resume: Listening · Short-answer Questions</p><p class=\"ds-desk-detail\">6 answer positions · started Thu, Dec 17</p></div><span class=\"ds-desk-state\">In progress</span><a class=\"ds-btn ds-btn-primary\" href=\"#\">Resume</a></div></div>",
-      "css": ".ds-btn{font-family:\"Atkinson Hyperlegible Next\",system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:6px;font-size:.875rem;font-weight:700;line-height:1.375rem;cursor:pointer;white-space:nowrap;transition:background-color .15s,color .15s,border-color .15s;}.ds-btn:focus-visible{outline:2px solid var(--focus,#1f6660);outline-offset:2px;}.ds-btn:disabled{opacity:.5;cursor:not-allowed;}.ds-btn-primary{background:var(--primary,#267a73);color:var(--on-primary,#fff);border:1px solid transparent;text-decoration:none;}.ds-btn-primary:hover,.ds-btn-primary:active{background:var(--primary-hover,#1f6660);}.ds-band{padding:24px;background-color:var(--shell-raised,#1e4c46);background-image:linear-gradient(rgb(255 255 255 / .035) 1px,transparent 1px);background-size:100% 28px;}.ds-desk{font-family:\"Atkinson Hyperlegible Next\",system-ui,sans-serif;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:12px 16px;padding:14px 16px;border:1px solid color-mix(in srgb,var(--label-edge,#b58c48) 60%,transparent);border-radius:10px;background:var(--desk-card,#fffdf8);color:var(--ink,#222c2b);box-shadow:0 2px 8px rgb(0 0 0 / .12);}.ds-mark{display:inline-flex;align-items:center;justify-content:center;height:24px;min-width:44px;box-sizing:border-box;border:1px solid var(--label-edge,#b58c48);border-radius:3px;background:var(--surface,#fffdf8);color:var(--shell,#143c37);font-size:.8125rem;font-weight:700;}.ds-desk-title{margin:0;font-weight:700;}.ds-desk-detail{margin:2px 0 0;font-size:.875rem;color:var(--ink-muted,#56635f);}.ds-desk-state{font-size:.875rem;font-weight:700;color:var(--ochre-ink,#8a5a12);}"
+      "name": "AI Band Seal",
+      "kind": "custom",
+      "refersTo": "band-seal",
+      "description": "AI estimate seal, always labelled; never on the Progress page.",
+      "html": "<div class=\"ds-seal-panel\"><div class=\"ds-seal\"><span class=\"ds-band\">6.5</span><span class=\"ds-seal-label\">AI ESTIMATE</span></div><p class=\"ds-seal-text\"><strong>Estimated task band</strong>Average of the four criteria.</p></div>",
+      "css": ":root{--paper:#f4f2ea;--surface:#fbfaf5;--surface-raised:#fff;--surface-sunk:#ebe8dd;--ink:#13221c;--ink-muted:#4a5a53;--ink-faint:#5f6e67;--rule:#dcd8ca;--rule-strong:#8a8a7b;--cover:#0c1d18;--on-cover:#e8f0eb;--on-cover-muted:#a3b9ae;--foil:#2fcf9c;--primary:#10805f;--primary-hover:#0b6a4e;--primary-ink:#0b6a4e;--primary-tint:#dcefe6;--focus:#0b6a4e;--wrong:#a3241b;--wrong-tint:#f8e3df;--reading-ink:#0d6f51;--reading-tint:#dcf1e8;--writing-ink:#8f520b;--writing-tint:#fbefd9;--ai:#6b70e8;--ai-ink:#4a4dc4;--ai-tint:#e7e8fd;} .ds-seal-panel{font-family:Manrope,system-ui,'Segoe UI',Roboto,sans-serif;display:flex;align-items:center;gap:32px;padding:24px;border-radius:16px;border:1px solid rgb(74 77 196/.25);background:rgb(231 232 253/.6);} .ds-seal{display:grid;place-items:center;align-content:center;width:112px;height:112px;border-radius:9999px;border:3px double rgb(74 77 196/.6);background:#fff;box-shadow:0 1px 2px rgb(12 29 24/.06),0 2px 6px rgb(12 29 24/.05);text-align:center;} .ds-band{font-size:2.75rem;font-weight:800;line-height:1;letter-spacing:-.025em;color:#13221c;font-variant-numeric:tabular-nums;} .ds-seal-label{margin-top:4px;font-size:.625rem;font-weight:800;letter-spacing:.14em;color:#4a4dc4;} .ds-seal-text{margin:0;font-size:.875rem;color:#4a5a53;} .ds-seal-text strong{display:block;color:#13221c;}"
     },
     {
-      "name": "Result Tags",
-      "kind": "chip",
-      "refersTo": "tag-correct",
-      "description": "Scored-answer status: always icon plus word.",
-      "html": "<span class=\"ds-tag ds-tag-correct\"><svg aria-hidden=\"true\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 6 9 17l-5-5\"/></svg> Correct</span> <span class=\"ds-tag ds-tag-wrong\"><svg aria-hidden=\"true\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M18 6 6 18M6 6l12 12\"/></svg> Incorrect</span> <span class=\"ds-tag ds-tag-ready\">Ready</span>",
-      "css": ".ds-tag{font-family:\"Atkinson Hyperlegible Next\",system-ui,sans-serif;display:inline-flex;align-items:center;gap:4px;padding:1px 6px;border:1px solid;border-radius:3px;font-size:.8125rem;font-weight:700;line-height:1.25rem;white-space:nowrap;}.ds-tag-correct{color:var(--correct,#2b6e3f);background:var(--correct-tint,#e1efe3);border-color:color-mix(in srgb,var(--correct,#2b6e3f) 40%,transparent);}.ds-tag-wrong{color:var(--wrong,#a3241b);background:var(--wrong-tint,#f7e3e0);border-color:color-mix(in srgb,var(--wrong,#a3241b) 40%,transparent);}.ds-tag-ready{color:var(--primary-ink,#1f6660);background:color-mix(in srgb,var(--primary-tint,#dcebe6) 60%,transparent);border-color:color-mix(in srgb,var(--primary,#267a73) 50%,transparent);}"
-    },
-    {
-      "name": "Sidebar Navigation",
+      "name": "Cover Top Bar",
       "kind": "nav",
-      "refersTo": "nav-item-active",
-      "description": "Forest sidebar: active item is a paper tab; due badge is a brass pill.",
-      "html": "<nav class=\"ds-side\" aria-label=\"Main\"><p class=\"ds-brand\">IELTS Atlas</p><a class=\"ds-nav ds-nav-active\" href=\"#\" aria-current=\"page\">Overview</a><p class=\"ds-group\">Language</p><a class=\"ds-nav\" href=\"#\">Vocabulary<span class=\"ds-badge\">12<span class=\"ds-sr\"> words due</span></span></a><a class=\"ds-nav\" href=\"#\">Library</a></nav>",
-      "css": ".ds-side{font-family:\"Atkinson Hyperlegible Next\",system-ui,sans-serif;width:248px;padding:24px 0;background:var(--shell,#143c37);color:var(--on-shell,#e7eee6);}.ds-brand{margin:0 20px 24px;font-family:Literata,Georgia,serif;font-size:1.375rem;font-weight:600;color:#fff;}.ds-group{margin:16px 20px 4px;font-size:.8125rem;font-weight:700;color:var(--on-shell-muted,#a9bba7);}.ds-nav{display:flex;align-items:center;gap:12px;min-height:40px;margin-right:12px;padding:8px 12px 8px 20px;border-radius:0 6px 6px 0;font-size:.9375rem;color:var(--on-shell,#e7eee6);text-decoration:none;transition:background-color .15s;}.ds-nav:hover,.ds-nav:focus-visible{background:var(--shell-raised,#1e4c46);}.ds-nav:focus-visible{outline:2px solid var(--focus,#1f6660);outline-offset:2px;}.ds-nav:active{background:var(--shell-raised,#1e4c46);}.ds-nav-active,.ds-nav-active:hover{background:var(--paper,#f6f3eb);color:var(--ink,#222c2b);font-weight:700;}.ds-badge{margin-left:auto;padding:1px 8px;border-radius:9999px;background:var(--ochre,#c39b59);color:#1d1a10;font-size:.8125rem;font-weight:700;font-variant-numeric:tabular-nums;}.ds-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);}"
+      "refersTo": "top-bar",
+      "description": "Midnight cover navigation with foil logo ring and active pill.",
+      "html": "<nav class=\"ds-bar\"><span class=\"ds-logo\"><span class=\"ds-ring\"></span>IELTS Atlas</span><a class=\"ds-link ds-active\" href=\"#\" aria-current=\"page\">Overview</a><a class=\"ds-link\" href=\"#\">Writing</a><a class=\"ds-link\" href=\"#\">Vocabulary<span class=\"ds-badge\">12</span></a></nav>",
+      "css": ":root{--paper:#f4f2ea;--surface:#fbfaf5;--surface-raised:#fff;--surface-sunk:#ebe8dd;--ink:#13221c;--ink-muted:#4a5a53;--ink-faint:#5f6e67;--rule:#dcd8ca;--rule-strong:#8a8a7b;--cover:#0c1d18;--on-cover:#e8f0eb;--on-cover-muted:#a3b9ae;--foil:#2fcf9c;--primary:#10805f;--primary-hover:#0b6a4e;--primary-ink:#0b6a4e;--primary-tint:#dcefe6;--focus:#0b6a4e;--wrong:#a3241b;--wrong-tint:#f8e3df;--reading-ink:#0d6f51;--reading-tint:#dcf1e8;--writing-ink:#8f520b;--writing-tint:#fbefd9;--ai:#6b70e8;--ai-ink:#4a4dc4;--ai-tint:#e7e8fd;} .ds-bar{font-family:Manrope,system-ui,'Segoe UI',Roboto,sans-serif;display:flex;align-items:center;gap:8px;height:64px;padding:0 24px;background:radial-gradient(60% 90% at 85% 0%,rgb(47 207 156/.22),transparent 65%),#0c1d18;color:#e8f0eb;} .ds-logo{display:flex;align-items:center;gap:10px;margin-right:12px;font-size:1.0625rem;font-weight:800;letter-spacing:-.025em;} .ds-ring{width:24px;height:24px;box-sizing:border-box;border-radius:9999px;border:2px solid #2fcf9c;box-shadow:0 0 16px rgb(47 207 156/.55);} .ds-link{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border-radius:9999px;font-size:.875rem;font-weight:600;color:#a3b9ae;text-decoration:none;transition:background-color 150ms,color 150ms;} .ds-link:hover{background:rgb(255 255 255/.06);color:#e8f0eb;} .ds-link:focus-visible{outline:2px solid #4fd3a8;outline-offset:2px;} .ds-link:active{background:rgb(255 255 255/.1);} .ds-active{background:rgb(47 207 156/.15);color:#e8f0eb;box-shadow:inset 0 0 0 1px rgb(47 207 156/.45);} .ds-badge{margin-left:6px;min-width:20px;padding:0 6px;border-radius:9999px;background:#a3c955;color:#0c1d18;font-size:.6875rem;font-weight:800;line-height:20px;text-align:center;}"
+    },
+    {
+      "name": "Exam Frame Header",
+      "kind": "custom",
+      "refersTo": "exam-button",
+      "description": "Practice screens mirror the computer-delivered IELTS test: neutral palette, Arial test face, blue accent.",
+      "html": "<div class=\"ds-exam\"><header class=\"ds-exam-head\"><span><b>Academic Reading</b><small>Passage 1 · Questions 1–13</small></span><span class=\"ds-clock\">58 minutes left</span><button class=\"ds-exam-btn\">Settings</button></header><p class=\"ds-exam-p\">You should spend about 20 minutes on Questions 1–13.</p></div>",
+      "css": ":root{--paper:#f4f2ea;--surface:#fbfaf5;--surface-raised:#fff;--surface-sunk:#ebe8dd;--ink:#13221c;--ink-muted:#4a5a53;--ink-faint:#5f6e67;--rule:#dcd8ca;--rule-strong:#8a8a7b;--cover:#0c1d18;--on-cover:#e8f0eb;--on-cover-muted:#a3b9ae;--foil:#2fcf9c;--primary:#10805f;--primary-hover:#0b6a4e;--primary-ink:#0b6a4e;--primary-tint:#dcefe6;--focus:#0b6a4e;--wrong:#a3241b;--wrong-tint:#f8e3df;--reading-ink:#0d6f51;--reading-tint:#dcf1e8;--writing-ink:#8f520b;--writing-tint:#fbefd9;--ai:#6b70e8;--ai-ink:#4a4dc4;--ai-tint:#e7e8fd;} .ds-exam{font-family:Arial,Helvetica,'Liberation Sans','Nimbus Sans',sans-serif;background:#fff;color:#121212;border:1px solid #d3d3d0;} .ds-exam-head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:6px 16px;border-bottom:1px solid #d3d3d0;} .ds-exam-head b{display:block;font-size:.875rem;} .ds-exam-head small{font-size:.8125rem;color:#50504c;} .ds-clock{font-weight:700;} .ds-exam-btn{font-family:inherit;min-height:36px;padding:0 12px;border-radius:3px;border:1px solid #1f4f8f;background:#1f4f8f;color:#fff;cursor:pointer;} .ds-exam-btn:hover{background:#173c6e;} .ds-exam-btn:focus-visible{outline:2px solid #1f4f8f;outline-offset:2px;} .ds-exam-btn:active{background:#122f57;} .ds-exam-p{margin:0;padding:10px 20px;background:#ececea;font-size:.9375rem;}"
     }
   ],
   "narrative": {
-    "northStar": "The Card Catalogue",
-    "overview": "IELTS Atlas is a study room's card catalogue rendered as software. Every question, paper and word is a filed card with a drawer code (a shelf mark such as `AW2`, `R·AC`, `S2`, `V·B2`) in its corner; the catalogue drawers on the Overview show exactly how much of each is ready to practise; opening a drawer gives a dense, hairline-ruled filed list; starting a task moves into a quiet, focused workspace. The furniture is a forest-green shell and desk band, ivory card stock, ink lettering, brass label holders, and one saturated teal reserved for the next action.\n\nThe system exists to make the learner trust it. Numbers are live from the import, rendered in tabular figures in fixed column positions so nothing jumps. Incomplete material is labelled, never disguised. Practice never scores Writing or Speaking by itself; a band appears only as an examiner's published band on a marked sample, or as an AI estimate the learner asked for, labelled as an estimate and shown with its evidence and limits. The interface face (Atkinson Hyperlegible Next) is chosen for legibility by non-native readers; the reading face (Literata) carries titles and long passages, and covers Vietnamese for the bilingual phrase list.\n\nIt deliberately refuses the KPI-card SaaS dashboard (no hero metrics, no gradient tiles, no fabricated streaks, no unlabelled or unsupported band estimates) and the cream-paper serif reading-room default (the ground is ivory stock with a forest structure, and the serif is kept to titles and reading).",
+    "northStar": "The Study Passport",
+    "overview": "The learner's IELTS journey is a passport. A midnight-green cover carries the shell and the Overview's data page (name, module, target band, exam date, this week, words due), lit by emerald foil and fine guilloche line-work. The pages behind it are warm ivory security paper in light mode and midnight paper in dark mode. Every finished practice is an ink entry stamp in that skill's colour; a skill with no finished practice shows an empty dashed frame. Stamps record facts, never streaks or predictions.\n\nThe system refuses two things the owner rejected: the KPI-card SaaS dashboard, and the cream-paper serif card catalogue it replaces. Interface type is Manrope (extra-bold headings, tight tracking, tabular figures). Literata returns only for long reading. Depth comes from soft ambient shadows and the dark cover against light pages, not from heavy borders.\n\nPractice screens sit outside the passport on purpose. The exam frame copies the computer-delivered IELTS test (neutral palette, Arial/Helvetica test face, blue accent, the test's own text-size and colour options) so learners practise on the screen they will meet on test day.",
     "keyCharacteristics": [
-      "Forest shell and desk band frame an ivory catalogue; teal appears only on actions and progress.",
-      "Brass (ochre) label holders carry drawer codes and due counts; ochre is a material, not a text colour.",
-      "Hairline-ruled rows and fixed columns; every count is tabular and every count opens its list.",
-      "Interface in Atkinson Hyperlegible Next; titles and long reading in Literata.",
-      "4px module, 6px default radius, almost no shadow.",
-      "Light and dark themes share the same roles; every text pair passes WCAG 2.2 AA."
+      "Midnight-green cover in both themes; ivory or midnight pages that switch with the theme.",
+      "Seven skill inks, each with a fill, a text-safe ink and a tint.",
+      "Rotated, double-ruled, dated stamps driven only by completed sessions.",
+      "Manrope for interface and figures, Literata for passages, a plain test face inside the exam frame.",
+      "Dense lists of filed rows with a shelf-mark stamp, title, detail, state and one action."
     ],
     "rules": [
       {
-        "name": "The One Teal Rule",
-        "body": "Teal means \"the next action\" or \"how much is ready\". Never use it for decoration, headings or categories. Each screen has at most one filled primary button.",
+        "name": "The Ink Belongs Rule",
+        "body": "A skill ink appears only on things that belong to that skill: its stamp, its shelf mark, its visa, its chart. Periwinkle never marks anything that is not AI output.",
         "section": "colors"
       },
       {
-        "name": "The Brass Holder Rule",
-        "body": "Ochre is a material: label-holder borders, badge fills, tints. It is never text on paper; text in the ochre family is always `ochre-ink` (5.33:1) or `on-ochre` on an ochre fill.",
+        "name": "The Cover Is Always Night Rule",
+        "body": "The cover stays midnight in both themes, so anything drawn on it uses the dark-theme ink values (for example Writing #f4c77a, AI #a5adff) whatever the page theme. Fills such as `ai` on the cover are for marks only, not text.",
         "section": "colors"
       },
       {
-        "name": "The Colour-Plus-Word Rule",
-        "body": "Correct and wrong always ship with an icon and a word (\"Correct\", \"Incorrect\"); timer and save states always carry an icon and a sentence. Colour alone never carries meaning.",
-        "section": "colors"
-      },
-      {
-        "name": "The Plate Rule",
-        "body": "Colour from source material (Task 1 charts, PDF pages) lives only inside a bordered Plate on a white mat. The interface palette never borrows from it.",
+        "name": "The Legacy Alias Rule",
+        "body": "`shell`, `shell-raised`, `on-shell`, `on-shell-muted`, `ochre`, `ochre-ink`, `ochre-tint`, `drawer`, `label-edge`, `desk-card`, `on-ochre` and `shadow` exist in `globals.css` only so unmigrated code still renders. They map onto `cover`, `writing` / `warn`, `surface-sunk`, `textbook`, `surface-raised` and `shadow-1`. No new code uses them.",
         "section": "colors"
       },
       {
         "name": "The Two Faces Rule",
-        "body": "Literata for things you read (titles, passages, prompts); Atkinson for things you operate and count. Never set buttons, labels or figures in Literata, and never set long passages in Atkinson.",
+        "body": "Manrope runs the interface; Literata appears only where the learner reads for longer than a line. Headings are never set in Literata.",
         "section": "typography"
       },
       {
-        "name": "The Tabular Rule",
-        "body": "Every number that can change (counts, timers, scores, dates in lists, question numbers) uses tabular figures so columns never move.",
-        "section": "typography"
-      },
-      {
-        "name": "The Flat Catalogue Rule",
-        "body": "Lists, drawers, rows, panels and tags carry no shadow. A shadow means \"this sits on top of something\": a dialog, the desk card, the flashcard.",
+        "name": "The Quiet Texture Rule",
+        "body": "Guilloche is decoration at single-digit opacity and never sits behind long reading.",
         "section": "elevation"
       }
     ],
     "dos": [
-      "**Do** use role tokens (`bg-surface`, `text-ink-muted`, `border-label-edge`) and keep light and dark values paired in `globals.css`.",
-      "**Do** keep one filled primary (#267a73) button per screen, on the next action.",
-      "**Do** put a shelf mark in front of any row that represents a filed item, and use `markFor()` for the code.",
-      "**Do** label reference-only material with a warn tag (\"Reference only\", \"Not offered\") and give it no practice action.",
-      "**Do** show \"Not assessed\" on Writing and Speaking results and point to examiner-marked samples and official descriptors instead.",
-      "**Do** render every changing number with tabular figures and make every count a link to its list.",
-      "**Do** ship correct, wrong, timer and save states with an icon and words.",
-      "**Do** keep interactive targets 44px (`min-h-11`); `size=\"sm\"` controls (36px) must grow with `pointer-coarse:min-h-11`.",
-      "**Do** put long reading in `.prose-reading` so it follows the learner's reading size and stays within 68ch.",
-      "**Do** mark Vietnamese text with `lang=\"vi\"` so Literata's Vietnamese subset is used.",
-      "**Do** show foreign visuals only inside a `Plate`.",
-      "**Do** verify new routes with axe in light and dark (current baseline: 13 routes light, 6 dark, 0 violations)."
+      "**Do** use the semantic roles in `globals.css` (`ink`, `surface`, `primary`, `writing-ink`…), never raw colours.",
+      "**Do** stamp a skill only when the learner has completed practice in it, and date the stamp from the session.",
+      "**Do** show only real data: live catalogue counts, the learner's own sessions, the vocabulary schedule and assessment records. Missing data gets a teaching empty state or a set-it-up link (\"Set a target\", \"Add your date\").",
+      "**Do** label every AI band \"AI ESTIMATE\" in periwinkle, and keep the calibration notice and \"Estimated assessment time: 5–15 minutes.\" exactly.",
+      "**Do** put practice inside the exam frame, which mirrors the computer-delivered IELTS test, including its text sizes and colour options.",
+      "**Do** check every text pair at WCAG AA 4.5:1 in both themes and keep targets at 44px.",
+      "**Do** respect `prefers-reduced-motion`: every animation and transition drops to 0.01ms."
     ],
     "donts": [
-      "**Don't** show band estimates, scores for Writing or Speaking, streaks, or any progress number that is not computed from real sessions.",
-      "**Don't** set ochre (#c39b59) or label-edge (#b58c48) as text on paper; use `ochre-ink` (#8a5a12).",
-      "**Don't** use teal for headings, categories or decoration.",
-      "**Don't** use red or alarming colour for the timer; time over is ochre and informational.",
-      "**Don't** add KPI tiles, gradient cards, hero metrics or decorative illustrations.",
-      "**Don't** add uppercase kickers or eyebrows above titles; section titles are sentence case on a rule.",
-      "**Don't** put shadows on rows, drawers, tags or panels.",
-      "**Don't** set passages in the interface face or controls in Literata.",
-      "**Don't** add motion beyond 150ms colour and opacity transitions, spinners and skeleton pulses; all of it collapses under `prefers-reduced-motion`.",
-      "**Don't** hard-code counts; every number comes from the live catalogue or the learner's sessions."
+      "**Don't** show AI estimates on the Progress page; it is built only from the learner's own sessions and reviews.",
+      "**Don't** invent progress, bands, streaks, predictions, stamps or cover art.",
+      "**Don't** use the legacy aliases (`shell`, `ochre`, `drawer`, `label-edge`, `desk-card`) in new code.",
+      "**Don't** bring the passport palette, Manrope or the skill inks into the exam frame, or the test face out of it.",
+      "**Don't** use a skill ink for anything outside its skill, or periwinkle for anything that is not AI.",
+      "**Don't** set guilloche behind long reading or raise its opacity above single digits.",
+      "**Don't** put small uppercase kicker lines above titles; uppercase tracked labels are reserved for passport fields, stamps and seals.",
+      "**Don't** use motion to convey information."
     ]
   }
 }
