@@ -1,0 +1,7 @@
+/* Passport tokens, fonts and base styles come from the learner app: one colour system. */
+@import "../../web/app/globals.css";
+@source "../app";
+@source "../components";
+
+/* Admin density: tables and forms are compact, never below 14px text or 36px targets. */
+.admin-table th { font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; }
