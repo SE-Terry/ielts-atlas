@@ -30,6 +30,8 @@ type Detail = {
   edits: Edit[];
 };
 
+const clip = (t: string, n: number) => (t.length > n ? `${t.slice(0, t.lastIndexOf(" ", n) > n * 0.6 ? t.lastIndexOf(" ", n) : n)}…` : t);
+
 export default function QuestionsPage() {
   const { kind } = useParams<{ kind: string }>();
   const [q, setQ] = useState("");
@@ -102,9 +104,9 @@ export default function QuestionsPage() {
                 <tr key={r.id} className="hover:bg-surface-hover">
                   <td className={td}>
                     <button type="button" onClick={() => setOpen(r.id)} className="text-left font-semibold text-primary-ink hover:underline">
-                      {kind === "vocabulary" ? String(r.word) : (r.excerpt || r.id).slice(0, 140)}
+                      {kind === "vocabulary" ? String(r.word) : clip(String(r.excerpt || r.id), 140)}
                     </button>
-                    <span className="block font-mono text-xs text-ink-muted">{r.id}</span>
+                    <span className="block font-mono text-xs text-ink-muted" title={r.id}>{r.id.length > 24 ? r.id.slice(0, 12) : r.id}</span>
                   </td>
                   <td className={td}>{kind === "vocabulary" ? `${r.level ?? "—"} · ${r.part_of_speech ?? "—"}` : String(r.area ?? "")}</td>
                   <td className={td}>
