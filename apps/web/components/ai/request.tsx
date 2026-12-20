@@ -53,13 +53,14 @@ export function AssessmentRequest({ session, ordinal = 0 }: { session: string; o
         An estimated band for each criterion, corrections and next steps, checked against the official IELTS criteria. It takes about{" "}
         {p.expectedMinutes[0]}–{p.expectedMinutes[1]} minutes and runs in the background. Estimates are for practice, not official scores.
       </p>
+      {p.cloudConsent && p.mode !== "local" && p.providers.gemini && <div className="mt-4"><CloudDisclosure /></div>}
       {p.cloudConsent || !both ? (
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <Button variant="primary" busy={start.isPending} onClick={go}>
-            {p.cloudConsent && both ? "Get feedback from two reviewers" : "Get feedback"}
+            {p.cloudConsent && p.mode === "dual" && both ? "Get feedback from two reviewers" : "Get feedback"}
           </Button>
           <span className="text-sm text-ink-muted">
-            {p.cloudConsent && both ? "Local AI and Google Gemini review independently." : "Reviewed by the local AI model only."}{" "}
+            {p.cloudConsent && p.mode === "dual" && both ? "Local AI and Google Gemini review independently." : p.cloudConsent && p.mode === "cloud" ? "Google Gemini reviews this answer." : "Reviewed by the local AI model only."}{" "}
             <Link href="/settings#ai" className="text-primary-ink underline underline-offset-4">
               Change
             </Link>
@@ -145,6 +146,7 @@ export function SpeakingAssessmentRequest({ session, ordinal = 0 }: { session: s
         A machine transcript, feedback on fluency, vocabulary and grammar, and an experimental band estimate where the evidence allows. It takes
         about {expectedMinutes[0]}–{expectedMinutes[1]} minutes and runs in the background.
       </p>
+      {cloudAudio && p.audioConsent && <div className="mt-4"><AudioDisclosure /></div>}
       {cloudAudio && p.audioConsent ? (
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <Button variant="primary" busy={busy} onClick={() => go(false)}>

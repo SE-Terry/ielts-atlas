@@ -20,9 +20,15 @@ test("vocabulary: add a word, review it with an FSRS grade", async ({ page }) =>
 test("bookmarks: save from the bank, find it in Saved, remove it", async ({ page }) => {
   await page.goto("/writing");
   const save = page.locator("main li").first().getByRole("button", { name: /Save this question|Remove this question/ });
-  if ((await save.getAttribute("aria-pressed")) === "true") await save.click();
+  await expect(save).toBeEnabled();
+  if ((await save.getAttribute("aria-pressed")) === "true") {
+    await save.click();
+    await expect(save).toHaveAttribute("aria-pressed","false");
+    await expect(save).toBeEnabled();
+  }
   await save.click();
   await expect(save).toHaveAttribute("aria-pressed", "true");
+  await expect(save).toBeEnabled();
   await page.goto("/saved");
   const removal = page.getByRole("button", { name: /^Remove / }).first();
   await expect(removal).toBeVisible();

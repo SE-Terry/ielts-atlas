@@ -1,4 +1,6 @@
 "use client";
+import { useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { ApiError, messageOf } from "@/lib/api";
 import { isOpenAssessment, useAssessment, useAssessmentAction } from "@/lib/queries";
 import { AssessmentProgress } from "@/components/ai/progress";
@@ -12,6 +14,11 @@ export function AssessmentView({ id }: { id: string }) {
   const ok = valid.test(id);
   const a = useAssessment(ok ? id : "00000000-0000-0000-0000-000000000000");
   const action = useAssessmentAction();
+  const client = useQueryClient();
+  const status = a.data?.status;
+  useEffect(() => {
+    if (status && !isOpenAssessment(status)) void client.invalidateQueries({queryKey:["notifications"]});
+  }, [client, status]);
   if (!ok || (a.error instanceof ApiError && a.error.status === 404))
     return <Empty title="Assessment not found" action={<LinkButton href="/assessments">All assessments</LinkButton>} />;
   if (a.isPending) return <Skeleton className="h-80" />;

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button, Label, LinkButton, Select } from "@/components/ui";
 import { api, messageOf } from "@/lib/api";
+import { isOpenAssessment } from "@/lib/queries";
 import { useWorkbookChange } from "@/lib/learn";
 
 type PracticeChoice = { practiceId: string; skill: string; started: string; status: string };
@@ -87,12 +88,12 @@ function PracticeList({
           <LinkButton size="sm" href={`/practice/${link.practiceId}`}>
             Open {link.skill} · {link.status}
           </LinkButton>
-          {link.assessmentId && ["queued", "processing", "running"].includes(link.status) && (
+          {link.assessmentId && isOpenAssessment(link.status) && (
             <p role="status">Estimated assessment time: 5–15 minutes.</p>
           )}
           {link.assessmentId ? (
             <LinkButton size="sm" href={`/assessments/${link.assessmentId}`}>
-              {["queued", "processing", "running"].includes(link.status)
+              {isOpenAssessment(link.status)
                 ? "Track assessment"
                 : "View assessment"}
             </LinkButton>

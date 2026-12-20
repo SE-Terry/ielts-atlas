@@ -10,6 +10,8 @@ const essay =
 
 test("writing: request AI feedback, follow progress, read the dual review", async ({ page }) => {
   test.setTimeout(120_000);
+  // This scenario exercises first consent, even when the same synthetic learner has opted in before.
+  expect((await page.request.put("/api/v1/me/ai", {data:{mode:"local",cloudConsent:false}})).ok()).toBe(true);
   const prompt = await first<Prompt>(page, "writing/questions?module=Academic&task=2&ready=true&limit=1&offset=30");
   await startFrom(page, `/writing/${prompt.id}`);
   await page.getByRole("textbox").fill(essay);
@@ -113,6 +115,7 @@ test("speaking: record an answer, save it privately, and get a dual review with 
   // Recording-specific consent: agreeing for Writing answers never covers recordings.
   const consent = request.getByLabel("I agree to send my Speaking recordings to Google Gemini for review.");
   await expect(request.getByRole("button", { name: /Local reviewer only|Keep this recording local/ })).toBeVisible();
+  await expect(request).toContainText("A voice recording can identify you");
   if (await consent.isVisible()) {
     await expect(request.getByText("A voice recording can identify you", { exact: false })).toBeVisible();
     await consent.check();

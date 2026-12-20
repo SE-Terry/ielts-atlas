@@ -138,7 +138,7 @@ export function Textbooks({ id, reader }: { id?: string; reader?: boolean }) {
             const tracks=b.resources.filter(r=>r.mime.startsWith("audio/")).length
             return {id:b.id,series,title:b.title,level:b.level,units:Object.keys(doc?.sections??{}).length,
               detail:[status(b),tracks ? tracks+" tracks":"",doc?.editionIsbn && "ISBN "+doc.editionIsbn,b.position.review && "Review "+b.position.review].filter(Boolean).join(" · "),
-              resume:!!b.position.page && b.resources.some(r=>r.id===b.position.resource && r.pages.includes(b.position.page!))}
+              resume:!!b.position.page && b.resources.some(r=>r.id===b.position.resource && r.pages.includes(b.position.page ?? 0))}
           })}/>
         </div>
       ))}
@@ -304,7 +304,7 @@ function Study({ book: b, reader }: { book: Book; reader?: boolean }) {
           )}
           {state.data ? (
             <NoteEditor
-              key={context}
+              key={"notes-"+context}
               notes={state.data.notes}
               choices={[
                 ...(reading && page
@@ -323,7 +323,7 @@ function Study({ book: b, reader }: { book: Book; reader?: boolean }) {
           ) : (
             <RowsSkeleton rows={2} />
           )}
-          {reading && page && <PagePractice key={context} book={b.id} asset={selected.id} page={page} />}
+          {reading && page && <PagePractice key={"practice-"+context} book={b.id} asset={selected.id} page={page} />}
           {practice}
           <Link className="block font-bold text-primary-ink underline" href="/vocabulary">
             Vocabulary review

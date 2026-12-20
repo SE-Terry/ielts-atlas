@@ -17,10 +17,11 @@ export function SaveButton({ id, label, compact, saved: known }: { id: string; l
   return (
     <button
       type="button"
-      aria-pressed={saved}
-      aria-label={compact ? `${saved ? "Remove" : "Save"} ${label}` : undefined}
+      aria-busy={all.isPending || toggle.isPending}
+      aria-pressed={all.isPending ? undefined : saved}
+      aria-label={all.isPending ? "Loading saved status" : compact ? `${saved ? "Remove" : "Save"} ${label}` : undefined}
       title={compact ? (saved ? "Saved. Click to remove" : "Save for later") : undefined}
-      disabled={toggle.isPending || all.isPending}
+      disabled={toggle.isPending || !all.data}
       onClick={() => toggle.mutate({ id, saved })}
       className={cx(
         "inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-md border text-sm font-bold transition-colors duration-150 disabled:opacity-60",
