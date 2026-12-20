@@ -21,7 +21,8 @@ export default defineConfig({
   use: { baseURL: BASE, trace: "retain-on-failure", screenshot: "only-on-failure" },
   webServer: {
     name: "sign-up API",
-    command: "node --env-file=.env.phase7-dev --import tsx apps/api/src/main.ts",
+    // ATLAS_P7_ENV selects the preview environment (.env.phase7-dev by default, .env.phase7-rc for the release candidate).
+    command: `node --env-file=${process.env.ATLAS_P7_ENV ?? ".env.phase7-dev"} --import tsx apps/api/src/main.ts`,
     cwd: "../..",
     url: "http://127.0.0.1:3702/api/v1/health",
     reuseExistingServer: false,
