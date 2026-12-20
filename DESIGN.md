@@ -279,7 +279,7 @@ All values are CSS custom properties on `:root` (light) and `:root.dark` (dark) 
 | focus | #1f6660 | #8dd0c6 |
 | chart-1 / chart-grid | #008a7e / #e2ded1 | #22b3a4 / #2a403c |
 
-Dark mode is a class (`html.dark`), set before paint from the learner's choice (`atlas-theme`: system, light, dark) in `app/layout.tsx`.
+Dark mode is a class (`html.dark`), set before paint from the learner's choice (`atlas-theme`: system, light, dark) in `apps/web/app/layout.tsx`.
 
 ### Named Rules
 **The One Teal Rule.** Teal means "the next action" or "how much is ready". Never use it for decoration, headings or categories. Each screen has at most one filled primary button.
@@ -292,7 +292,7 @@ Dark mode is a class (`html.dark`), set before paint from the learner's choice (
 
 ## Typography
 
-**Interface and figures:** Atkinson Hyperlegible Next (variable 200–800, self-hosted woff2 in `app/fonts/`, Latin and Latin Extended), fallback `system-ui, "Segoe UI", Roboto, sans-serif`. Chosen for disambiguated letterforms for non-native readers. All numbers use tabular figures (`tabular-nums`, `[data-num]`, `.num`).
+**Interface and figures:** Atkinson Hyperlegible Next (variable 200–800, self-hosted woff2 in `apps/web/app/fonts/`, Latin and Latin Extended), fallback `system-ui, "Segoe UI", Roboto, sans-serif`. Chosen for disambiguated letterforms for non-native readers. All numbers use tabular figures (`tabular-nums`, `[data-num]`, `.num`).
 
 **Titles and long reading:** Literata (variable 400–900, self-hosted, Latin, Latin Extended and Vietnamese subsets), fallback `Georgia, Cambria, serif`. Used for the wordmark, page titles, the desk greeting, dialog titles, passages, prompts, essays and Vietnamese phrase translations (rendered with `lang="vi"`).
 
@@ -351,7 +351,7 @@ The system is flat and tonal: depth comes from the forest shell against ivory st
 
 ## Components
 
-### Buttons (`Button`, `LinkButton`, `components/ui.tsx`)
+### Buttons (`Button`, `LinkButton`, `apps/web/components/ui.tsx`)
 Bold, compact, rectangular with a 6px radius; 44px tall, 16px side padding, 0.875rem bold label, optional 16px icon at an 8px gap.
 - **primary:** teal fill, white label, hover `primary-hover`. The one next action: Resume, Start review, Submit answers, Begin.
 - **secondary (default):** surface fill, teal 1px border and label, hover teal tint. Everything else a learner may do.
@@ -363,7 +363,7 @@ Bold, compact, rectangular with a 6px radius; 44px tall, 16px side padding, 0.87
 ### Page structure (`PageHeader`, `SectionTitle`)
 `PageHeader`: optional back link (teal, chevron), Literata page title, muted lede, actions aligned right on wide screens. `SectionTitle`: bold h2 on a shell-coloured rule with a muted aside (counts, word totals).
 
-### Shelf mark and filed row (`ShelfMark`, `FiledRow`, `components/shelf.tsx`)
+### Shelf mark and filed row (`ShelfMark`, `FiledRow`, `apps/web/components/shelf.tsx`)
 The signature component. A 24px × min 44px brass-edged surface label with the drawer code (`markFor()` maps areas to `AW1`, `GW2`, `S1–3`, `R·AC`, `R·GT`, `L`, `V·B2`, `LIB`, `PHR`, `S·T`) in bold shell-coloured tabular caps; `aria-hidden` because the row says the same in words. `FiledRow` puts it in front of a title (1rem bold, teal on hover), a muted detail, a right-aligned state and one action. Use it for any mixed list where each row is a destination: Overview Recently, History, Saved, question banks, papers.
 
 ### Catalogue drawer (Overview)
@@ -389,13 +389,13 @@ The one next action on the forest band: 10px radius, brass 60% border, desk lift
 ### Inputs (`Input`, `Select`, `Label`, `MoreFilters`)
 44px, surface, 1px `rule-strong` border, 6px radius, 1rem text, teal caret; focus turns the border teal and adds the focus outline; disabled 60%. `Label` is 0.875rem bold with an optional muted hint. Segmented choices (passage view, reading size) are radio groups styled as bordered labels with teal tint for the selected option.
 
-### Navigation (`components/shell.tsx`)
+### Navigation (`apps/web/components/shell.tsx`)
 - **Sidebar:** forest shell, Literata wordmark, grouped links (Practice, Language, Your work) with muted caption-sized group labels, 40px items with 18px icons; active item is a paper tab with ink label and teal icon (`aria-current="page"`); hover `shell-raised`. Account name and Sign out at the foot.
 - **Due badge:** ochre pill with `on-ochre` tabular count and a screen-reader "words due".
 - **Mobile:** top bar, modal drawer `<dialog>` that returns focus to the menu button, bottom tabs with teal active state.
 - **Skip link:** "Skip to content" appears on focus.
 
-### Practice chrome (`components/practice/*`)
+### Practice chrome (`apps/web/components/practice/*`)
 - **WorkspaceBar:** sticky translucent surface bar with a 40px close ("Leave practice (your draft is kept)"), truncated title and detail, timer and extra controls.
 - **StudyTimer:** `role="timer"`, tabular clock with timer icon; counts down from a suggested length, then keeps counting as "+mm:ss" on ochre tint with "over suggested time". Never red, never stops the learner.
 - **SaveStatus:** `role="status"` polite live region; idle/dirty/saving muted, saved teal with a check, error `wrong` with alert icon and "Kept on this device; retrying", offline ochre-ink with cloud-off icon.
@@ -404,7 +404,7 @@ The one next action on the forest band: 10px radius, brass 60% border, desk lift
 - **Question-number strip:** small bordered buttons in the sticky footer; unanswered ones carry a faint underline; "n of N answered" in tabular figures.
 - **Review:** objective results show correct/incorrect tags with icons, counts as figures; Writing and Speaking open with a "Not assessed" notice and link examiner-marked samples and band descriptors. For AI-beta learners the Writing review then offers an AI assessment (see Estimated AI bands).
 
-### Estimated AI bands (`components/ai/report.tsx`, `/assessments/methodology`)
+### Estimated AI bands (`apps/web/components/ai/report.tsx`, `/assessments/methodology`)
 Added for Phase 5 (owner decision, 2026-12-19). An AI assessment may show estimated bands only under these rules.
 
 **Allowed**
@@ -427,10 +427,10 @@ Added for Phase 5 (owner decision, 2026-12-19). An AI assessment may show estima
 - Confidence meters, "accuracy" claims, or treating agreement between AI reviewers as proof.
 - A band without its supporting feedback.
 
-### Plate (`components/plate.tsx`)
+### Plate (`apps/web/components/plate.tsx`)
 A bordered figure (`rule-strong` 60%, surface, 8px padding, 6px radius) for any foreign visual. The image sits on a white mat, max 70vh, with an "Enlarge" chip (shell 85%) on hover or focus that opens a full-screen forest zoom dialog (50–400%). Unavailable visuals show an icon and an honest sentence instead of a broken image. Rendered PDF pages (`pages-viewer.tsx`) use the same plate.
 
-### Save toggle (`SaveButton`, `components/bookmark.tsx`)
+### Save toggle (`SaveButton`, `apps/web/components/bookmark.tsx`)
 40px bordered toggle with `aria-pressed`; unsaved muted with teal hover, saved brass-edged ochre tint with a filled bookmark and "Saved".
 
 ## Do's and Don'ts

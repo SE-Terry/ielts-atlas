@@ -10,6 +10,8 @@ import { error } from "../../../packages/contracts";
 import { routes, version, Problem } from "./routes";
 import "./catalog";
 import "./materials";
+import "./workbooks";
+import "./textbooks";
 import "./practice";
 import "./personal";
 import "./assessments";

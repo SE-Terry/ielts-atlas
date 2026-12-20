@@ -1,6 +1,9 @@
 "use client";
 import {
   Bell,
+  GraduationCap,
+  BookCopy,
+  NotebookTabs,
   ClipboardCheck,
   MessagesSquare,
   BarChart3,
@@ -29,6 +32,14 @@ import { cx } from "./ui";
 type Item = { href: string; label: string; icon: typeof Home; badge?: "due" };
 const groups: { label?: string; items: Item[] }[] = [
   { items: [{ href: "/", label: "Overview", icon: Home }] },
+  {
+    label: "Learn",
+    items: [
+      { href: "/courses", label: "Courses", icon: GraduationCap },
+      { href: "/textbooks", label: "Textbooks", icon: BookCopy },
+      { href: "/workbook/history", label: "Workbook", icon: NotebookTabs },
+    ],
+  },
   {
     label: "Practice",
     items: [
@@ -61,6 +72,7 @@ const groups: { label?: string; items: Item[] }[] = [
 const mobileTabs = ["/", "/writing", "/reading", "/vocabulary"];
 
 function isActive(path: string, href: string) {
+  if (href === "/workbook/history") return path.startsWith("/workbook/");
   if (href === "/") return path === "/";
   if (href === "/vocabulary") return path.startsWith("/vocabulary") || path.startsWith("/dictionary") || path.startsWith("/review");
   return path === href || path.startsWith(`${href}/`);

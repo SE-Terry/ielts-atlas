@@ -6,13 +6,14 @@ import typer
 from rich import print
 
 from ielts_kb import storage, validation
-from ielts_kb.acquisition import resources
+from ielts_kb.acquisition import resources, textbooks
 from ielts_kb.acquisition.archives import ingest
 from ielts_kb.acquisition.browser import collect
 from ielts_kb.normalization import catalog, lexicon
 from ielts_kb.validation import expansion
 
 app = typer.Typer(pretty_exceptions_show_locals=False)
+app.add_typer(textbooks.app, name="textbooks")
 
 
 @app.command()

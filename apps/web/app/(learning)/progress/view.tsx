@@ -5,6 +5,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { api, messageOf, qs } from "@/lib/api";
 import { formatDuration } from "@/lib/practice";
 import { useSkillProgress, useVocabularyProgress } from "@/lib/queries";
+import { CourseProgress } from "@/components/learn/courses";
 import { Empty, Failure, LinkButton, PageHeader, SectionTitle, Skeleton } from "@/components/ui";
 
 const skillName = { writing: "Writing", speaking: "Speaking", reading: "Reading", listening: "Listening" } as const;
@@ -52,13 +53,14 @@ export function Progress() {
 
   return (
     <>
-      <PageHeader title="Progress" lede="Built only from your own sessions and reviews. Writing and Speaking are saved, not scored, so they count time and tasks only." />
+      <PageHeader title="Progress" actions={<LinkButton href="/workbook/history">Workbook history</LinkButton>} lede="Built only from your own sessions and reviews. Writing and Speaking are saved, not scored, so they count time and tasks only." />
+      <CourseProgress />
       {skills.error || vocab.error ? (
         <Failure message={messageOf(skills.error ?? vocab.error)} retry={() => { skills.refetch(); vocab.refetch(); }} />
       ) : !skills.data || !vocab.data ? (
         <Skeleton className="h-64" />
       ) : nothing ? (
-        <Empty title="No progress to show yet" icon="info" action={<LinkButton href="/">Choose something to practise</LinkButton>}>
+        <Empty title="No exam practice or vocabulary reviews yet" icon="info" action={<LinkButton href="/">Choose something to practise</LinkButton>}>
           Complete a practice session or review some words, and your totals and charts appear here.
         </Empty>
       ) : (
