@@ -79,3 +79,7 @@ node --env-file=.env.e2e --import tsx scripts/workbook-import.ts --dry-run --pub
 For local files omit --online. Inspect failures.json after errors. Valid downloads remain cached if another fails. Resolve or remove a failed entry from the active manifest before final validation. Publication is a full reconciliation and withdrawing absent entries is intentional. After approval only, repeat the final command without --dry-run in the isolated environment. Reload the catalogue. Never publish just because local validation succeeded. The current commercial manifest is empty.
 
 Inventory uses ignored reports/phase6a.1-discovery.json for the dated, sanitized article probes and the optional preview-check file for new results. A fresh checkout without that evidence does not assert technical accessibility. No signed SharePoint parameters are stored. Review original network evidence separately if updating the source findings.
+
+## Phase 6A.2 browser follow-up
+
+The five links previously blocked on HEAD opened as folder listings with a Download control in anonymous Chromium. Ordinary GET returned 302 followed by 200 HTML. This supersedes any inference of expiry or mandatory authentication from HEAD. File acquisition rights remain unverified. See the [edition guide and single publisher enquiry](textbook-editions.md) before purchasing or importing. The 6A.1 inventory command retains its historical probe evidence. The separate 6A.2 reports contain the browser observations.

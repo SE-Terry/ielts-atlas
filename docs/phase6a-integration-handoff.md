@@ -164,3 +164,15 @@ src/ielts_kb/acquisition/textbook_media.py
 src/ielts_kb/acquisition/textbooks.py
 tests/test_textbooks.py
 ```
+
+## Phase 6A.2 · 20 December 2026
+
+Continuation of d36a131 on the same isolated branch. Commit 257f255 adds the read-only audit and its regression test. The documentation commit adds the [edition and audio guide](textbook-editions.md), this handoff, the acquisition cross-reference and the progress entry. Resolve the final hash with `git rev-parse feat/phase6a-textbook-workbooks` or inspect the local validation report. No new dependencies, resource grants, migrations, API, UI or AI changes. Keep the existing 060 and 061 migration review with Claude.
+
+The five earlier HEAD results describe that method only. HTTP GET and fresh anonymous Chromium contexts followed 302 to 200 HTML on all five links. Each showed a folder listing with a Download control. The file listings include 234 Mindset MP3 names and five Complete audio ZIP names. No purchase, sign-in, file download or publication occurred. No server acquisition grant was established. The folder labelled 5–6 is an uncertain match for Bands 5–6.5. Do not infer edition or recording alignment from a name. All seven remain in companion mode with external excerpts.
+
+The read-only local audit found 61 distinct hashes among 74 paths. Eight unique prior Atlas files matched all 16 paths in textbook storage. Eleven additional audio hashes belong to existing IELTS sample tasks. No target volume was identified. The audit relies on pdftotext, FFprobe and FFmpeg. It reads local media metadata and opening pages without copying books or producing searchable text. The ignored reports/phase6a.2-* files record the listing evidence, private paths, manual steps and validation results. Keep those files local.
+
+Once approved files arrive under /mnt/data/ielts-atlas/textbooks/import/, use [existing intake and reconciliation](textbook-acquisition.md#phase-6a1-owner-intake). Validate the matching edition, allowed family audience and track references. Maintain local-only status for personal grants. Never publish the review draft directly. Existing reader, search, audio and workbook paths remain unchanged. No production operation is needed for this audit.
+
+Local checks passed with 47 Python tests and one skipped licensed fixture, 106 backend and AI tests, 17 frontend tests, lint, typechecks including the importer and three production build tasks (two cached). Staging revocation, three-account ownership and withdrawal, anonymous page and audio denial, version preservation, two-account browser playback and 34 axe states passed against isolated fixtures. Commercial file playback and completeness remain untested.

@@ -39,3 +39,9 @@ I. Final isolated verification passed 123 JavaScript tests and 38 Python tests. 
 - D–F. Reused book ids, media routes and workbook APIs. Verified eight hard-linked original assets, separate family logs and authenticated withdrawal. All four courses and 51 activities remain.
 - G. 46 Python tests passed, one licensed rubric test skipped. 106 API and AI tests and 17 web tests passed. Typechecks, lint, build, 34 browser states and two separate playback checks passed.
 - H. Stored the private acquisition manifest, source observations, file checks, audio inventory, missing-resource list and family-access evidence in reports/. Updated the handoff. No commercial file, production change, push, merge or migration.
+
+## Phase 6A.2 · 20 December 2026
+
+- Rechecked the five links via GET and Chromium. Folder listings visible, 234 MP3 names and five ZIP references. No authorized binaries established.
+- Audited the four specified local roots. No matching volume identified among 61 unique hashes. Recorded publisher components, edition conflicts and one consolidated request in the edition guide.
+- Verified the original library, family isolation, anonymous denial and browser regressions. Generated four private reports and updated the handoff. No runtime or production changes.
