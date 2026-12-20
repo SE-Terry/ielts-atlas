@@ -6,6 +6,8 @@ const api = process.env.ADMIN_API_INTERNAL_URL ?? "http://127.0.0.1:3201";
 
 const config: NextConfig = {
   devIndicators: false,
+  // Upload chunks are 16 MB; Next buffers request bodies whenever proxy.ts exists (default cap 10 MB).
+  experimental: { proxyClientMaxBodySize: "32mb" },
   poweredByHeader: false,
   reactStrictMode: true,
   async rewrites() {

@@ -20,4 +20,6 @@ export function proxy(request: NextRequest) {
   return NextResponse.next();
 }
 
-export const config = { matcher: ["/((?!_next/static|icon.svg).*)"] };
+// /api/admin is excluded: the admin API applies the same address rule itself, and running this hook
+// would make Next buffer (and cap at 10 MB) the streamed upload chunks.
+export const config = { matcher: ["/((?!_next/static|icon.svg|api/admin).*)"] };
