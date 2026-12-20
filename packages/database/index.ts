@@ -61,6 +61,20 @@ export const lockout = (() => {
     },
   };
 })();
+/**
+ * Accounts disabled or archived in the admin portal cannot sign in (Phase 6D). Their study
+ * history stays; their sessions are revoked when the status changes.
+ */
+export async function refuseInactive(email: string) {
+  const [u] = (
+    // to_jsonb keeps sign-in working on a database that has not yet run migration 070.
+    await db.execute<{ status: string | null }>(
+      sql`select to_jsonb(u)->>'status' status from "user" u where lower(email)=lower(${email.trim()}) limit 1`,
+    )
+  ).rows;
+  if (u?.status && u.status !== "active")
+    throw new APIError("FORBIDDEN", { message: "This account is not active. Ask the family administrator." });
+}
 export const auth = betterAuth({
   database: pool,
   secret: env.AUTH_SECRET,
@@ -77,6 +91,7 @@ export const auth = betterAuth({
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
       if (ctx.path !== "/sign-in/email") return;
+      await refuseInactive(String(ctx.body?.email ?? ""));
       const wait = lockout.remaining(String(ctx.body?.email ?? ""));
       if (wait)
         throw new APIError("TOO_MANY_REQUESTS", {

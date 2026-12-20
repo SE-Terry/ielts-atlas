@@ -24,7 +24,10 @@
     "test:e2e": "./scripts/e2e-db.sh && pnpm --filter @atlas/web test:e2e",
     "test:smoke": "pnpm --filter @atlas/web exec playwright test --project=smoke",
     "start:worker": "node --env-file=.env --env-file-if-exists=.env.ai apps/worker/dist/main.js",
-    "dev:worker": "pnpm --filter @atlas/worker dev"
+    "dev:worker": "pnpm --filter @atlas/worker dev",
+    "dev:admin-api": "node --env-file=.env.admin-dev --import tsx apps/api/src/admin/main.ts",
+    "start:admin-api": "node --env-file=.env --env-file-if-exists=.env.ai --env-file=.env.admin apps/api/dist/admin.js",
+    "admin:owner": "node --env-file=.env --env-file-if-exists=.env.admin --import tsx scripts/admin-owner.ts"
   },
   "dependencies": {
     "@nestjs/common": "12.7.2",

@@ -1,0 +1,80 @@
+import express, { Router } from "express";
+import { toNodeHandler } from "better-auth/node";
+import { rows, sql } from "../../../../packages/database";
+import { ai } from "./ai";
+import { adminAuth } from "./auth";
+import { catalog } from "./catalog";
+import { courses } from "./courses";
+import { adminEnv } from "./env";
+import { handle, none } from "./http";
+import { imports, resumeImports } from "./imports";
+import { auditLog, overview } from "./overview";
+import { system } from "./system";
+import { textbooks } from "./textbooks";
+import { users } from "./users";
+
+const me = Router();
+handle(me, "get", "/me", none, none, async ({ owner }) => {
+  const sessions = await rows(sql`select s.id,s."createdAt" created,s."expiresAt" expires,s."userAgent" agent,s.id=${owner.session} current
+    from session s join admin_sessions a on a.session_id=s.id where s."userId"=${owner.id} and s."expiresAt">now() order by s."createdAt" desc`);
+  return { id: owner.id, name: owner.name, email: owner.email, sessions, learnerUrl: process.env.ADMIN_LEARNER_LINK ?? null };
+});
+handle(me, "post", "/me/sessions/revoke-others", none, none, async ({ owner, audit }) => {
+  const r = await rows(sql`delete from session where "userId"=${owner.id} and id<>${owner.session}
+    and id in (select session_id from admin_sessions) returning id`);
+  await audit({ action: "admin.sessions_revoke", type: "session", target: owner.id, summary: { revoked: r.length } });
+  return { revoked: r.length };
+});
+
+/**
+ * The private admin API. Listens on loopback only; reached from the tailnet through Tailscale Serve
+ * and the admin web app. Nothing here is imported by the learner API (apps/api/src/app.ts).
+ */
+export function adminApp() {
+  const app = express();
+  app.disable("x-powered-by");
+  app.set("trust proxy", false);
+  app.use((req, res, next) => {
+    res.set({
+      "X-Content-Type-Options": "nosniff",
+      "X-Frame-Options": "DENY",
+      "Referrer-Policy": "no-referrer",
+      "X-Robots-Tag": "noindex, nofollow",
+    });
+    // Only loopback (the admin web server or Tailscale Serve on this host) may name the client.
+    const socket = req.socket.remoteAddress ?? "";
+    const loopback = ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(socket);
+    const claimed = req.headers["x-forwarded-for"];
+    req.headers["x-atlas-client-ip"] = loopback && typeof claimed === "string" ? claimed.split(",")[0].trim() : socket;
+    next();
+  });
+  app.get("/api/admin/health", (_req, res) => res.json({ ok: true }));
+  app.all("/api/admin/auth/*splat", (req, res, next) => {
+    // Sign-in and sign-out change state: same origin rule as every other write.
+    if (req.method !== "GET" && req.headers.origin !== adminEnv.ADMIN_ORIGIN) {
+      res.status(403).json({ status: 403, error: "Origin not allowed" });
+      return;
+    }
+    next();
+  }, toNodeHandler(adminAuth));
+  const api = Router();
+  // Uploads stream raw bodies; register them before the JSON parser.
+  api.use(imports);
+  api.use(express.json({ limit: "2mb" }));
+  for (const r of [me, overview, users, textbooks, catalog, courses, ai, system, auditLog]) api.use(r);
+  app.use("/api/admin", api);
+  app.use("/api/admin", (_req, res) => {
+    res.status(404).json({ status: 404, error: "Not found" });
+  });
+  app.use(((err, _req, res, _next) => {
+    const status = err.status === 413 ? 413 : 400;
+    res.status(status).json({ status, error: status === 413 ? "Request too large" : "Invalid request" });
+  }) as express.ErrorRequestHandler);
+  return app;
+}
+
+export async function startAdmin() {
+  const app = adminApp();
+  await resumeImports();
+  return app.listen(adminEnv.ADMIN_API_PORT, "127.0.0.1");
+}
