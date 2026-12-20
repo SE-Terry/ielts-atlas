@@ -30,7 +30,7 @@ def audio(path: Path):
             "-format_whitelist",
             ",".join(AUDIO),
             "-show_entries",
-            "format=duration,format_name:stream=codec_type,codec_name,sample_rate,channels",
+            "format=duration,format_name:stream=codec_type,codec_name,sample_rate,channels:stream_disposition=attached_pic",
             "-of",
             "json",
             str(path),
@@ -38,7 +38,15 @@ def audio(path: Path):
         timeout=60,
     )
     data = json.loads(raw)
-    (stream,) = data["streams"]
+    # An ID3 album picture is auxiliary metadata. Reject actual video or multiple audio streams.
+    (stream,) = [
+        s
+        for s in data["streams"]
+        if not (
+            s["codec_type"] == "video"
+            and s.get("disposition", {}).get("attached_pic") == 1
+        )
+    ]
     duration = float(data["format"]["duration"])
     if (
         stream["codec_type"] != "audio"

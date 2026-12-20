@@ -25,3 +25,5 @@ backups/
 pgdata/
 *.log
 *.dump
+
+/CommercialResources

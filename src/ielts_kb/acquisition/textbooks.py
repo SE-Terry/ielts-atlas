@@ -461,9 +461,30 @@ def rebuild(root: Path = ROOT, online: bool = False):
 
 
 @app.command("import")
-def import_files(root: Path = ROOT, book: str | None = None):
+def import_files(
+    root: Path = ROOT,
+    book: str | None = None,
+    source: Path | None = None,
+    dry_run: bool = False,
+):
     """Inspect authorized owner files in import/ without publishing anything."""
+    from .textbook_folder import scan_folder
     from .textbook_import import scan
+
+    if source or dry_run:
+        rows = scan_folder(root, source or root / "import", catalog(), dry_run)
+        typer.echo(
+            json.dumps(
+                rows
+                if dry_run
+                else {
+                    "records": len(rows),
+                    "validated": sum(r["validated"] for r in rows),
+                    "manifest": "manifests/folder-intake.json",
+                }
+            )
+        )
+        return
 
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
     if root.stat().st_mode & 0o077:
