@@ -191,9 +191,12 @@ function Study({ book: b, reader }: { book: Book; reader?: boolean }) {
         lede={reading ? (selected.title === b.title ? b.edition : selected.title) : b.description}
         actions={
           !reading && selected ? (
-            <LinkButton variant="primary" href={`${path(b)}/reader`}>
-              {b.position.page ? "Continue reading" : "Open reader"}
-            </LinkButton>
+            <>
+              <LinkButton variant="primary" href={`${path(b)}/reader`}>
+                {b.position.page ? "Continue reading" : "Open reader"}
+              </LinkButton>
+              <LinkButton href="/learning/roadmap">Plan with this book</LinkButton>
+            </>
           ) : null
         }
       />

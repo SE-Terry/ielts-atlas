@@ -68,7 +68,7 @@ export function Courses() {
       <PageHeader
         title="Courses"
         lede="Choose a level and work through the lessons at your own pace."
-        actions={<WorkbookLinks />}
+        actions={<><WorkbookLinks /><LinkButton href="/learning/roadmap">Study plan</LinkButton></>}
       />
       <SectionTitle>Course catalogue</SectionTitle>
       {!state.courses.length ? (

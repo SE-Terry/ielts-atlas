@@ -4,7 +4,7 @@ import { useEffect, useId, useState } from "react";
 import { messageOf } from "@/lib/api";
 import { useAIPreferences, useMe, useSaveAIPreferences, useSaveAudioConsent, useSavePreferences } from "@/lib/queries";
 import { AudioDisclosure, CloudDisclosure } from "@/components/ai/request";
-import { Button, Failure, Input, Label, PageHeader, SectionTitle, Select, Skeleton, cx } from "@/components/ui";
+import { Button, Failure, Input, Label, LinkButton, PageHeader, SectionTitle, Select, Skeleton, cx } from "@/components/ui";
 
 const skillList = ["writing", "speaking", "reading", "listening"] as const;
 const sizes = [
@@ -18,7 +18,7 @@ export function Settings() {
   const me = useMe();
   return (
     <>
-      <PageHeader title="Settings" lede="Your study preferences are saved to your account. Display settings apply to this device." />
+      <PageHeader title="Settings" lede="Your study preferences are saved to your account. Display settings apply to this device." actions={<LinkButton href="/learning/settings">Study plan settings</LinkButton>} />
       <div className="grid max-w-5xl gap-12 lg:grid-cols-2">
         {me.isPending ? <Skeleton className="h-96" /> : me.error ? <Failure message={messageOf(me.error)} retry={() => me.refetch()} /> : <StudyForm initial={me.data.preferences} name={me.data.name} email={me.data.email} />}
         <Display />

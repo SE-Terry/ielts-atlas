@@ -61,7 +61,7 @@ export function Progress() {
 
   return (
     <>
-      <PageHeader title="Progress" actions={<LinkButton href="/workbook/history">Workbook history</LinkButton>} lede="Built only from your own sessions and reviews. Writing and Speaking are saved, not scored, so they count time and tasks only." />
+      <PageHeader title="Progress" actions={<><LinkButton href="/learning/review">Weekly review</LinkButton><LinkButton href="/workbook/history">Workbook history</LinkButton></>} lede="Built only from your own sessions and reviews. Writing and Speaking are saved, not scored, so they count time and tasks only." />
       <CourseProgress />
       {skills.error || vocab.error ? (
         <Failure message={messageOf(skills.error ?? vocab.error)} retry={() => { skills.refetch(); vocab.refetch(); }} />
