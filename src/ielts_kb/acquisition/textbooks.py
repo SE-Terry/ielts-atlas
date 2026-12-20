@@ -32,7 +32,11 @@ class Entry(BaseModel):
     )
     id: str = Field(pattern=r"^[a-z0-9][a-z0-9_-]{0,95}$")
     bookId: str
-    isbn: str
+    isbn: str | None
+    sections: dict[str, str] = {}
+    linkedAudio: dict[str, list[str]] = {}
+    ocrHash: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+    reviewedScans: list[int] = []
     title: str
     category: Literal[
         "student-book", "workbook", "audio", "transcript", "supplementary"
@@ -52,6 +56,7 @@ class Entry(BaseModel):
     unit: str | None = None
     track: str | None = None
     volumeAudio: bool = False
+    intakeAudio: bool = False
     transcript: str | None = None
     transcriptApproved: bool = False
 
@@ -69,13 +74,18 @@ def manifest(root: Path):
         else []
     )
     books = catalog()
+    editions = json.loads(Path("config/textbook-editions.json").read_text())
     seen = set()
     mappings = set()
     for r in rows:
         if (
             r.id in seen
             or r.bookId not in books
-            or books[r.bookId]["isbn"] != r.isbn
+            or not (
+                (r.category == "audio" and r.volumeAudio and r.isbn is None)
+                or r.isbn == books[r.bookId]["isbn"]
+                or r.isbn in editions.get(r.bookId, {}).get(r.category, [])
+            )
             or not (
                 r.rightsReviewed
                 and (r.allowExtraction or r.storageOnly)
@@ -119,6 +129,28 @@ def manifest(root: Path):
             or len(set(r.displayPages)) != len(r.displayPages)
         ):
             raise ValueError("Invalid page approval")
+    audio = {
+        (a.bookId, a.sha256)
+        for a in rows
+        if a.category == "audio"
+        and a.allowDisplay
+        and a.contentReviewed
+        and (a.volumeAudio or (a.unit and a.track))
+    }
+    for r in rows:
+        if (
+            not set(r.reviewedScans) <= set(r.displayPages)
+            or any(
+                key not in {str(p) for p in r.displayPages}
+                for key in (*r.sections, *r.linkedAudio)
+            )
+            or any(
+                (r.bookId, h) not in audio
+                for hashes in r.linkedAudio.values()
+                for h in hashes
+            )
+        ):
+            raise ValueError("Unapproved navigation or audio reference")
     return rows
 
 
@@ -241,10 +273,19 @@ def materialize(root, r, fetch, online):
     return path
 
 
-def inspect_media(root, r, path, action):
+def inspect_media(root, r, path, action, validated_audio=None):
     # Cache only facts about the bytes. Rights and mappings are evaluated on every run.
     # Validation deliberately uses fresh extraction, independent of this cache.
     audio = r.category == "audio"
+    if audio and r.intakeAudio:
+        # materialize() re-hashes the entire stored recording first. Decode reports
+        # are content addressed. Never inherit a grant or mapping from intake.
+        if not validated_audio or r.sha256 not in validated_audio:
+            raise ValueError("Missing owner audio validation")
+        return {
+            key: validated_audio[r.sha256][key]
+            for key in ("mime", "duration", "codec", "sampleRate", "channels")
+        }
     if r.storageOnly:
         return media.audio(path) if audio else media.pdf_info(path)
     cache = root / "extracted" / f".{r.sha256}-{'audio' if audio else 'pdf'}-v3.json"
@@ -277,9 +318,28 @@ def record(root, r, path, info):
         if any(n < 1 or n > info["pageCount"] for n in r.displayPages):
             raise ValueError("Page outside PDF")
         ready = ready and bool(r.displayPages)
+        scans = {}
+        if r.ocrHash:
+            sidecar = root / "ocr" / (r.sha256 + ".json")
+            if sidecar.parent.is_symlink():
+                raise ValueError("Linked OCR location")
+            verify(sidecar, r.ocrHash)
+            scans = TypeAdapter(dict[str, str]).validate_json(sidecar.read_bytes())
         for p in info.get("pages", []):
             if p["page"] in r.displayPages:
-                if p["ocrRequired"] or any(
+                if p["ocrRequired"] and p["page"] in r.reviewedScans:
+                    text = scans.get(str(p["page"]), "").strip()
+                    if re.search(
+                        r"(?im)^\s*(?:answer key|recording scripts?|audio ?scripts?|teacher.s notes)\b",
+                        text,
+                    ):
+                        raise ValueError("Restricted OCR page")
+                    if text:
+                        p["blocks"] = [
+                            {"id": f"ocr-{p['page']}", "kind": "ocr", "text": text}
+                        ]
+                    p["scanReviewed"] = True
+                if (p["ocrRequired"] and not p.get("scanReviewed")) or any(
                     b["kind"] == "restricted" for b in p["blocks"]
                 ):
                     raise ValueError("Sparse or restricted display page")
@@ -306,7 +366,7 @@ def record(root, r, path, info):
                 bookId=r.bookId,
                 isbn=r.isbn,
                 allowExternalAI=False,
-                method=info["method"],
+                method="tesseract" if block["kind"] == "ocr" else info["method"],
             )
     dest = root / "extracted" / f"{r.id}.json"
     row = r.model_dump(
@@ -327,6 +387,8 @@ def record(root, r, path, info):
         row["transcript"] = r.transcript
     row.update(
         isbn=r.isbn,
+        sections=r.sections if ready else {},
+        linkedAudio=r.linkedAudio if ready else {},
         originalName=urlsplit(r.source).path.split("/")[-1],
         acquiredAt=datetime.fromtimestamp(path.stat().st_mtime, UTC).isoformat(),
         publisher=catalog()[r.bookId]["publisher"],
@@ -357,13 +419,25 @@ def run(root, action, online=False):
     if action in ("acquire", "extract", "rebuild"):
         save(stage, [])
     entries = manifest(root)
+    validated_audio = {}
+    if any(r.intakeAudio for r in entries):
+        intake = root / "manifests" / "folder-intake.json"
+        if intake.is_symlink() or intake.parent.is_symlink():
+            raise ValueError("Linked intake")
+        validated_audio = {
+            row["sha256"]: row
+            for row in json.loads(intake.read_bytes())
+            if row.get("validated")
+            and row["category"] == "audio"
+            and row["status"] == "LOCAL_ONLY"
+        }
     staged = []
     first_error = None
     failures = []
     for r in entries:
         try:
             path = materialize(root, r, action in ("acquire", "rebuild"), online)
-            info = inspect_media(root, r, path, action)
+            info = inspect_media(root, r, path, action, validated_audio)
             if action in ("inspect", "acquire"):
                 typer.echo(json.dumps(dict(id=r.id, **info)))
                 continue

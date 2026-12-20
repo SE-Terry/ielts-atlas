@@ -132,7 +132,9 @@ TYPES = [
 
 
 def layout(xml: bytes):
-    root = ElementTree.fromstring(xml)
+    # Some embedded PDF fonts emit XML 1.0 control characters via Poppler.
+    clean = re.sub(rb"[\x00-\x08\x0b\x0c\x0e-\x1f]", b" ", xml)
+    root = ElementTree.fromstring(clean)
     pages = []
     for number, node in enumerate(root.findall(".//{*}page"), 1):
         width, height = (float(node.attrib[k]) for k in ("width", "height"))

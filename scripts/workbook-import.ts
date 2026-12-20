@@ -1,20 +1,20 @@
 /** Local operator command. No server route accepts course packages or files. */
 import { execFileSync } from "node:child_process";
 import {
-  mkdirSync,
-  readFileSync,
-  readdirSync,
-  writeFileSync,
-  realpathSync,
   existsSync,
   linkSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  writeFileSync,
 } from "node:fs";
 import { dirname, join, sep } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 import { activities, parsePackage } from "../apps/api/src/course-package";
 import { book, bookResource as resource } from "../packages/contracts/learn";
-import { db, pool, sql, rows } from "../packages/database";
+import { db, pool, rows, sql } from "../packages/database";
 import { hash } from "../packages/database/assets";
 
 const dry = process.argv.includes("--dry-run");
@@ -89,13 +89,19 @@ function add(
   if (!pdf && !/^audio\/(mpeg|mp4|wav|ogg|flac|aac)$/.test(mime)) throw Error("Invalid audio");
   const duration = pdf
     ? null
-    : Number(
-        execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path], {
-          timeout: 15000,
-        })
-          .toString()
-          .trim(),
-      );
+    : typeof info.duration === "number"
+      ? info.duration
+      : Number(
+          execFileSync(
+            "ffprobe",
+            ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path],
+            {
+              timeout: 15000,
+            },
+          )
+            .toString()
+            .trim(),
+        );
   if (!pdf && !(duration && duration > 0)) throw Error("Unplayable audio");
   const meta = resource.parse({
     title,
@@ -104,6 +110,9 @@ function add(
     mime,
     pages,
     duration,
+    editionIsbn: info.isbn ?? undefined,
+    sections: info.sections,
+    linkedAudio: info.linkedAudio,
     track: info.track,
     unit: info.unit,
     transcript: info.transcript,
@@ -136,7 +145,7 @@ for (const p of packages) {
 }
 if (publish) {
   execFileSync("uv", ["run", "--offline", "ielts-kb", "textbooks", "validate", "--root", root], {
-    timeout: 180000,
+    timeout: 1200000,
   });
   for (const r of json(safe(join(root, "staging.json")))) {
     if (!r.eligible || r.reviewRequired) continue;
@@ -148,7 +157,10 @@ if (publish) {
       if (!p || p.reviewRequired) throw Error("Unreviewed page");
       return p.blocks.map((b: { text: string }) => b.text).join("\n");
     });
-    if (add(r.path, r.category, r.title, r.bookId, r.displayPages, texts, r) !== r.sha256)
+    if (
+      add(r.path, r.category, r.title, r.bookId, r.displayPages, texts, { ...r, duration: info.duration }) !==
+      r.sha256
+    )
       throw Error("Hash mismatch");
   }
 }
@@ -207,9 +219,13 @@ try {
  values(${v},${id},${source},'learning',${id},${meta.title},now()) on conflict do nothing`);
       await tx.execute(sql`insert into wb_resources(v,asset,book,metadata,published) values(${v},${id},${bookId ?? null},${JSON.stringify(meta)},true)
  on conflict(v,asset) do update set metadata=excluded.metadata,published=true,book=excluded.book`);
-      await tx.execute(sql`delete from wb_pages where v=${v} and asset=${id}`);
+      await tx.execute(
+        sql`delete from wb_pages where v=${v} and asset=${id} and page<>all(${"{" + pages.join(",") + "}"}::int[])`,
+      );
       for (const [i, n] of pages.entries())
-        await tx.execute(sql`insert into wb_pages values(${v},${id},${n},${texts[i]})`);
+        await tx.execute(
+          sql`insert into wb_pages values(${v},${id},${n},${texts[i]}) on conflict(v,asset,page) do update set body=excluded.body`,
+        );
     }
   });
   const report = {
