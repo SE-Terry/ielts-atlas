@@ -6,6 +6,7 @@ import { asOwner, pages } from "./helpers";
 const out = process.env.ADMIN_TOUR_DIR ?? "/mnt/data/ielts-atlas/admin-dev/tour";
 for (const theme of ["light", "dark"] as const) {
   test(`design tour (${theme})`, async ({ page }) => {
+    test.setTimeout(180_000); // sixteen pages per test
     mkdirSync(out, { recursive: true });
     await page.addInitScript((t) => localStorage.setItem("atlas-admin-theme", t), theme);
     await asOwner(page);

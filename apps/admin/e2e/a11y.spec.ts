@@ -4,6 +4,7 @@ import { asOwner, pages } from "./helpers";
 
 for (const theme of ["light", "dark"] as const) {
   test(`every admin page passes axe (WCAG 2.2 AA) in ${theme}`, async ({ page }) => {
+    test.setTimeout(180_000); // sixteen pages per test
     await page.addInitScript((t) => localStorage.setItem("atlas-admin-theme", t), theme);
     await asOwner(page);
     const failures: string[] = [];
