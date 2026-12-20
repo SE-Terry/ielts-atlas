@@ -83,3 +83,23 @@ Inventory uses ignored reports/phase6a.1-discovery.json for the dated, sanitized
 ## Phase 6A.2 browser follow-up
 
 The five links previously blocked on HEAD opened as folder listings with a Download control in anonymous Chromium. Ordinary GET returned 302 followed by 200 HTML. This supersedes any inference of expiry or mandatory authentication from HEAD. File acquisition rights remain unverified. See the [edition guide and single publisher enquiry](textbook-editions.md) before purchasing or importing. The 6A.1 inventory command retains its historical probe evidence. The separate 6A.2 reports contain the browser observations.
+
+## Phase 6B private folder import
+
+Use the integration checkout. CommercialResources is an ignored local link to the protected collection on the data disk. It is absent on fresh checkouts. Never copy the collection into a public directory, build context or Git. Retain the private manifests and object tree together in backups. Run as the library operator with FFmpeg, Poppler and libarchive available.
+
+```bash
+umask 077
+T=/mnt/data/ielts-atlas/textbooks/integration
+S="$PWD/CommercialResources"
+uv run --offline ielts-kb textbooks import --root "$T" --source "$S" --dry-run >reports/folder-preview.json
+uv run --offline ielts-kb textbooks import --root "$T" --source "$S"
+uv run --offline ielts-kb textbooks rebuild --root "$T"
+uv run --offline ielts-kb textbooks validate --root "$T"
+```
+
+Dry run inventories direct files. Actual intake validates and expands supported containers under limits, checkpoints progress and writes manifests/folder-intake.json. Preserve an earlier intake before changing source roots for historical path provenance. Do not edit files in the relocated tree. Its entries refer to the same private immutable objects. New external input gets copied by digest.
+
+Review category, title pages, ISBN, edition, rights and duplicate conflicts before including any digest in private manifest.json. The intake alone grants no access. See config/textbook-editions.json for additional category-specific editions. The private reviewed list binds displayPages, reviewedScans, sections and linkedAudio to real physical PDF pages and track digests. Store permitted sparse-page text as ocr/<digest>.json with ocrHash covering exact bytes. Only use reviewed local text. Exclude keys, scripts, teacher resources and uncertain files. Keep audio without an edition match at volume level. Repeat rebuild and validate after review.
+
+After verifying the isolated database, run the documented [integration procedure](phase6b-integration-handoff.md). Reviewed publication reconciles the whole commercial set. Back up the previous approved manifest before removing entries.

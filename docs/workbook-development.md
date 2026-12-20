@@ -63,3 +63,7 @@ node --env-file=.env.e2e --import tsx apps/web/workbook-audit.mjs
 The staging check uses a temporary copy of original media under the default private staging directory, with no publication. The API check expects the reference educational fixture and four original programmes. Run it before the transactional version check. The browser audit creates new synthetic learners, screenshots under reports/screens-6a1 and reports/workbook-axe-6a1.json. Keep outputs private. The web app needs only the loopback API URL. The API needs TEXTBOOK_ROOT for published family assets. Do not forward DB or acquisition secrets into the browser build.
 
 Run workbook-check.mjs and workbook-audit.mjs sequentially. The API test temporarily withdraws the field guide in the E2E database to prove that a known URL, search, page text, metadata and the original media all become inaccessible even for signed-in users. The finally block restores the original publication flags. In case of a hard interruption, repeat the original-only E2E import before browser testing.
+
+## Unified integration checkout
+
+See [Phase 6B](phase6b-integration-handoff.md) for isolated ports, database guards and test commands. Keep the original Workbook services separate. Never load an environment file from a different checkout. The synthetic preview account is local to this installation.

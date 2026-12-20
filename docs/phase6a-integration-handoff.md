@@ -176,3 +176,7 @@ The read-only local audit found 61 distinct hashes among 74 paths. Eight unique 
 Once approved files arrive under /mnt/data/ielts-atlas/textbooks/import/, use [existing intake and reconciliation](textbook-acquisition.md#phase-6a1-owner-intake). Validate the matching edition, allowed family audience and track references. Maintain local-only status for personal grants. Never publish the review draft directly. Existing reader, search, audio and workbook paths remain unchanged. No production operation is needed for this audit.
 
 Local checks passed with 47 Python tests and one skipped licensed fixture, 106 backend and AI tests, 17 frontend tests, lint, typechecks including the importer and three production build tasks (two cached). Staging revocation, three-account ownership and withdrawal, anonymous page and audio denial, version preservation, two-account browser playback and 34 axe states passed against isolated fixtures. Commercial file playback and completeness remain untested.
+
+## Unified branch
+
+The committed 7cd9e79 snapshot is included in the [Phase 6B integration](phase6b-integration-handoff.md). Follow its migration order, private asset workflow and revised shared contracts for combined testing.
