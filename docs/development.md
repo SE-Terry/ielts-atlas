@@ -47,3 +47,7 @@ From a shell with no inherited database or provider overrides, set DATABASE_URL 
 Projects: `smoke`, `setup` (signs in once), `desktop` (1440×900) and `mobile` (390×844). Specs cover sign-in and CSRF origin checks, catalogue counts against the API, Writing draft save, reload, offline recovery and submit, Reading scoring, Listening byte-range seeking, Speaking cue-card timers, FSRS review, bookmarks, settings, axe WCAG 2.2 A/AA checks in light and dark themes, 200% text, reduced motion, and layouts at 375, 390, 667 landscape and 768.
 
 Install the browser once: `pnpm --filter @atlas/web exec playwright install chromium`. Reports go to `apps/web/playwright-report/` and `apps/web/test-results/` (git-ignored).
+
+## Phase 6E
+
+Set up the [private admin test fixtures](phase6d-admin-development.md) before pnpm test. Use the [unified handoff](phase6e-integration-handoff.md) for paired review. Keep test ports separate from live listeners. Never point a preview at a restored production backup.
