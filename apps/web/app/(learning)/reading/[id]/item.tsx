@@ -41,7 +41,7 @@ export function ReadingItem({ id }: { id: string }) {
           actions={
             <>
               <SaveButton id={p.id} label="this paper" />
-              {p.complete ? <StartButton body={{ skill: "reading", selection: [{ id: p.id }] }} label="Start full paper" /> : null}
+              {p.complete ? <StartButton body={{ skill: "reading", selection: [{ id: p.id }] }} label="Start full paper" testMinutes={60} /> : null}
             </>
           }
         />
@@ -64,7 +64,7 @@ export function ReadingItem({ id }: { id: string }) {
         actions={
           <>
             <SaveButton id={s.id} label="this passage" />
-            {s.ready ? <StartButton body={{ skill: "reading", selection: [{ id: s.id }] }} /> : null}
+            {s.ready ? <StartButton body={{ skill: "reading", selection: [{ id: s.id }] }} testMinutes={20} /> : null}
           </>
         }
       />

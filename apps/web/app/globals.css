@@ -107,6 +107,17 @@
   --color-wrong: var(--wrong);
   --color-wrong-tint: var(--wrong-tint);
   --color-focus: var(--focus);
+  --color-exam-bg: var(--exam-bg);
+  --color-exam-surface: var(--exam-surface);
+  --color-exam-bar: var(--exam-bar);
+  --color-exam-rule: var(--exam-rule);
+  --color-exam-rule-strong: var(--exam-rule-strong);
+  --color-exam-ink: var(--exam-ink);
+  --color-exam-muted: var(--exam-muted);
+  --color-exam-accent: var(--exam-accent);
+  --color-exam-on-accent: var(--exam-on-accent);
+  --color-exam-warn: var(--exam-warn);
+  --color-exam-warn-bg: var(--exam-warn-bg);
   --font-sans: "Atkinson Hyperlegible Next", system-ui, "Segoe UI", Roboto, sans-serif;
   --font-serif: "Literata", Georgia, Cambria, serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
@@ -217,4 +228,105 @@
 html {
   scroll-padding-top: 4.5rem;
   scroll-padding-bottom: 7rem;
+}
+
+/*
+ * Test frame (components/exam). Practice screens copy the computer-delivered IELTS test:
+ * plain exam neutrals in a sans-serif test face, the test's three colour options and text
+ * sizes. The Immersive Learning palette stays outside this frame on purpose.
+ */
+.exam {
+  --exam-bg: #ffffff;
+  --exam-surface: #ffffff;
+  --exam-bar: #ececea;
+  --exam-rule: #d3d3d0;
+  --exam-rule-strong: #8f8f8b;
+  --exam-ink: #121212;
+  --exam-muted: #50504c;
+  --exam-accent: #1f4f8f;
+  --exam-on-accent: #ffffff;
+  --exam-warn: #6b4200;
+  --exam-warn-bg: #fbe7bd;
+  --exam-mark: #ffe680;
+  --exam-note: #cfe2ff;
+  background: var(--exam-bg);
+  color: var(--exam-ink);
+  font-family: Arial, Helvetica, "Liberation Sans", "Nimbus Sans", sans-serif;
+  caret-color: var(--exam-ink);
+}
+:root.dark .exam[data-contrast="standard"] {
+  --exam-bg: #151716;
+  --exam-surface: #1b1e1c;
+  --exam-bar: #262a28;
+  --exam-rule: #363b38;
+  --exam-rule-strong: #6f7672;
+  --exam-ink: #eceeed;
+  --exam-muted: #b3b9b5;
+  --exam-accent: #8fb6ec;
+  --exam-on-accent: #0c1626;
+  --exam-warn: #f3cf8a;
+  --exam-warn-bg: #3b2e14;
+  --exam-mark: #6b5a12;
+  --exam-note: #1f3a63;
+}
+.exam[data-contrast="white-on-black"],
+.exam[data-contrast="yellow-on-black"] {
+  --exam-bg: #000000;
+  --exam-surface: #000000;
+  --exam-bar: #1c1c1c;
+  --exam-rule: #5c5c5c;
+  --exam-rule-strong: #a8a8a8;
+  --exam-ink: #ffffff;
+  --exam-muted: #d6d6d6;
+  --exam-accent: #ffffff;
+  --exam-on-accent: #000000;
+  --exam-warn: #000000;
+  --exam-warn-bg: #ffd75e;
+  --exam-mark: #5e4b00;
+  --exam-note: #12345e;
+}
+.exam[data-contrast="yellow-on-black"] {
+  --exam-ink: #ffeb3b;
+  --exam-muted: #f2e27a;
+  --exam-accent: #ffeb3b;
+}
+.exam[data-size="large"] .exam-content {
+  zoom: 1.15;
+}
+.exam[data-size="xlarge"] .exam-content {
+  zoom: 1.3;
+}
+.exam :focus-visible {
+  outline-color: var(--exam-accent);
+}
+.exam ::selection {
+  background: var(--exam-note);
+  color: var(--exam-ink);
+}
+.exam input,
+.exam textarea,
+.exam select {
+  font-family: inherit;
+}
+.exam-pop {
+  position: fixed;
+  inset: 3.75rem 0.75rem auto auto;
+}
+::highlight(exam-mark) {
+  background-color: var(--exam-mark, #ffe680);
+  color: inherit;
+}
+::highlight(exam-note) {
+  background-color: var(--exam-note, #cfe2ff);
+  color: inherit;
+  text-decoration: underline dotted 2px;
+}
+/* Passages inside (and outside) the test frame: plain test face, comfortable measure. */
+.exam-passage {
+  font-size: 1rem;
+  line-height: 1.75;
+  max-width: 75ch;
+}
+.exam-passage p + p {
+  margin-top: 0.9em;
 }

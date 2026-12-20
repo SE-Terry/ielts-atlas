@@ -25,7 +25,7 @@ export function ListeningItem({ id }: { id: string }) {
         actions={
           <>
             <SaveButton id={s.id} label="this exercise" />
-            {s.ready && s.audio ? <StartButton body={{ skill: "listening", selection: [{ id: s.id }] }} /> : null}
+            {s.ready && s.audio ? <StartButton body={{ skill: "listening", selection: [{ id: s.id }] }} testMinutes={40} /> : null}
           </>
         }
       />

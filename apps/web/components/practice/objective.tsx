@@ -3,14 +3,16 @@ import type { PracticeDetail, PracticeSection } from "@atlas/contracts";
 import { useQueryClient } from "@tanstack/react-query";
 import { BookOpenText, Check, FileText, X as Cross } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { Fragment, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { api, messageOf } from "@/lib/api";
 import { type Answers, type Control, controlFor, fromSubmission, groupLabel, inOrder, suggestedMinutes, toSubmission } from "@/lib/practice";
 import { useDraft } from "@/lib/use-draft";
 import { Plate } from "@/components/plate";
 import { Button, Notice, Tag, cx } from "@/components/ui";
-import { AudioPlayer } from "./audio";
-import { ConfirmDialog, SaveStatus, StudyTimer, WorkspaceBar } from "./chrome";
+import { ExamClock, type ExamMode, ExamHeader, Divider, ExamScreen, FinishButton, PartBanner, QuestionNavigator, VolumeControl } from "@/components/exam/frame";
+import { Markable, MarksProvider, NotesButton } from "@/components/exam/highlight";
+import { AudioPlayer, OnceAudio } from "./audio";
+import { ConfirmDialog, SaveStatus } from "./chrome";
 
 type Item = { id: string; number: number; group: PracticeSection["groups"][number]; section: PracticeSection };
 
@@ -73,14 +75,16 @@ export function Passage({ section }: { section: PracticeSection }) {
       </fieldset>
       ) : null}
       {view === "text" && section.passage ? (
-        <article className="prose-reading text-ink" lang="en">
-          {reflow(section.passage).map((p, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: stable paragraph order
-            <p key={i} className="whitespace-pre-line">
-              {p}
-            </p>
-          ))}
-        </article>
+        <Markable block={`passage:${section.id}`}>
+          <article className="exam-passage" lang="en">
+            {reflow(section.passage).map((p, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: stable paragraph order
+              <p key={i} className="whitespace-pre-line">
+                {p}
+              </p>
+            ))}
+          </article>
+        </Markable>
       ) : null}
       {view === "layout" && section.passage ? <pre className="source-text text-ink">{section.passage}</pre> : null}
       {view === "pages" ? (
@@ -124,8 +128,13 @@ export function ObjectiveWorkspace({ session }: { session: PracticeDetail }) {
     toSubmission: (a) => toSubmission(a, controls),
     enabled: true,
   });
+  const mode: ExamMode = session.seconds ? "test" : "practice";
   const [active, setActive] = useState(0);
+  const [current, setCurrent] = useState<string | null>(items[0]?.id ?? null);
+  const [flagged, setFlagged] = useFlags(session.id);
   const [pane, setPane] = useState<"source" | "questions">(listening ? "questions" : "source");
+  const [split, setSplit] = useState(50);
+  const [volume, setVolume] = useState(1);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -134,13 +143,17 @@ export function ObjectiveWorkspace({ session }: { session: PracticeDetail }) {
   const section = sections[active];
   const area = sections[0]?.area ?? "";
   const exit = listening ? `/listening/${session.selection[0].id}` : `/reading/${session.selection[0].id}`;
+  const suggested = listening ? null : suggestedMinutes(area, sections.length);
 
   function set(id: string, value: string) {
     draft.update((prev) => ({ ...prev, [id]: value }));
   }
-  function jump(item: Item) {
+  function jump(id: string) {
+    const item = items.find((i) => i.id === id);
+    if (!item) return;
     const idx = sections.indexOf(item.section);
     if (idx !== active) setActive(idx);
+    setCurrent(id);
     setPane("questions");
     requestAnimationFrame(() => {
       const el = inputs.current.get(item.id);
@@ -167,48 +180,60 @@ export function ObjectiveWorkspace({ session }: { session: PracticeDetail }) {
       setBusy(false);
     }
   }
+  // Test conditions: when the time ends the answers are handed in, as in the test.
+  const expire = useRef<() => void>(() => {});
+  expire.current = () => {
+    if (answered > 0) void submit();
+    else client.invalidateQueries({ queryKey: ["session", session.id] });
+  };
+
+  const parts = sections.map((s, i) => ({
+    key: s.id,
+    label: `Part ${i + 1}`,
+    items: items.filter((it) => it.section === s).map((it) => ({ id: it.id, number: it.number, answered: !!draft.value[it.id]?.trim() })),
+  }));
+  const first = section?.groups[0]?.first;
+  const last = section?.groups.at(-1)?.last;
 
   return (
-    <div className="flex min-h-dvh flex-col bg-paper">
-      <WorkspaceBar
-        title={listening ? "Listening practice" : `${area} practice`}
-        detail={`${items.length} answer positions · answers are scored after you submit`}
-        exitHref={exit}
-        timer={<StudyTimer started={session.started} minutes={listening ? null : suggestedMinutes(area, sections.length)} />}
-      />
-      {sections.length > 1 ? (
-        <nav aria-label="Passages" className="border-b border-rule bg-surface">
-          <div className="mx-auto flex max-w-[1600px] gap-1 overflow-x-auto px-3 sm:px-5">
-            {sections.map((s, i) => (
-              <button
-                key={s.id}
-                type="button"
-                aria-current={i === active ? "true" : undefined}
-                onClick={() => setActive(i)}
-                className={cx(
-                  "min-h-11 shrink-0 border-b-2 px-3 text-sm font-bold",
-                  i === active ? "border-primary text-ink" : "border-transparent text-ink-muted hover:text-ink",
-                )}
-              >
-                {listening ? "Recording" : "Passage"} {i + 1}{" "}
-                <span className="font-normal text-ink-muted">
-                  · {s.groups[0]?.first}–{s.groups.at(-1)?.last}
-                </span>
-              </button>
-            ))}
+    <MarksProvider session={session.id}>
+      <ExamScreen label={listening ? "Listening test screen" : "Reading test screen"}>
+        <ExamHeader
+          context={listening ? "Listening" : area.replace(/ passage$/i, "") || "Reading"}
+          detail={`${items.length} questions`}
+          mode={mode}
+          exitHref={exit}
+          clock={
+            <ExamClock
+              started={session.started}
+              seconds={session.seconds ?? (suggested ? suggested * 60 : null)}
+              mode={mode}
+              onExpire={() => expire.current()}
+            />
+          }
+          tools={
+            <>
+              {listening ? <VolumeControl onChange={setVolume} /> : null}
+              <NotesButton />
+            </>
+          }
+        />
+        <PartBanner part={`Part ${active + 1}`}>
+          {listening
+            ? `Listen and answer questions ${first}–${last}.`
+            : `Read the text and answer questions ${first}–${last}.`}
+        </PartBanner>
+        {listening && section.audio ? (
+          // One player for both panes, so switching panes on a phone never interrupts the recording.
+          <div className="shrink-0 border-b border-exam-rule bg-exam-surface px-3 py-2 sm:px-4">
+            {mode === "test" ? (
+              <OnceAudio key={section.audio} session={session.id} asset={section.audio} label={sections.length > 1 ? `Recording ${active + 1}` : "the recording"} volume={volume} />
+            ) : (
+              <AudioPlayer key={section.audio} asset={section.audio} label={sections.length > 1 ? `Recording ${active + 1}` : "the recording"} volume={volume} />
+            )}
           </div>
-        </nav>
-      ) : null}
-      {listening && section.audio ? (
-        // One player for both panes, so switching panes on a phone never interrupts the recording.
-        <div className="border-b border-rule bg-paper">
-          <div className="mx-auto max-w-[1600px] px-3 py-3 sm:px-5">
-            <AudioPlayer key={section.audio} asset={section.audio} label={listening && sections.length > 1 ? `Recording ${active + 1}` : "the recording"} />
-          </div>
-        </div>
-      ) : null}
-      <div className="border-b border-rule bg-surface lg:hidden">
-        <div role="tablist" aria-label="Workspace panes" className="flex">
+        ) : null}
+        <div role="tablist" aria-label="Workspace panes" className="flex shrink-0 border-b border-exam-rule bg-exam-surface lg:hidden">
           {(["source", "questions"] as const).map((p) => (
             <button
               key={p}
@@ -216,103 +241,119 @@ export function ObjectiveWorkspace({ session }: { session: PracticeDetail }) {
               type="button"
               aria-selected={pane === p}
               onClick={() => setPane(p)}
-              className={cx("min-h-11 flex-1 border-b-2 text-sm font-bold", pane === p ? "border-primary text-ink" : "border-transparent text-ink-muted")}
+              className={cx("min-h-11 flex-1 border-b-2 text-sm font-bold", pane === p ? "border-exam-accent text-exam-ink" : "border-transparent text-exam-muted")}
             >
               {p === "source" ? (listening ? "Audio and pages" : "Passage") : `Questions · ${answered}/${items.length}`}
             </button>
           ))}
         </div>
-      </div>
-      <div className="mx-auto grid w-full max-w-[1600px] flex-1 lg:grid-cols-2">
-        <section
-          aria-label={listening ? "Audio and source pages" : "Passage"}
-          className={cx(
-            "border-rule px-4 py-6 sm:px-6 lg:block lg:max-h-[calc(100dvh-10rem)] lg:overflow-y-auto lg:border-r lg:px-8",
-            pane === "source" ? "block" : "hidden",
-          )}
-        >
-          <Passage key={section.id} section={section} />
-        </section>
-        <section
-          aria-label="Questions"
-          className={cx("px-4 py-6 sm:px-6 lg:block lg:max-h-[calc(100dvh-10rem)] lg:overflow-y-auto lg:px-8", pane === "questions" ? "block" : "hidden")}
-        >
-          {draft.recovered ? (
-            <div className="mb-4">
-              <Notice tone="warn" title="Recovered unsaved answers">
-                This device had newer answers than the server. They have been restored and will be saved now.
-              </Notice>
-            </div>
-          ) : null}
-          <div className="space-y-10">
-            {section.groups.map((group) => (
-              <QuestionGroup
-                key={group.id}
-                group={group}
-                control={controlFor(group)}
-                answers={draft.value}
-                onChange={set}
-                register={(id, el) => (el ? inputs.current.set(id, el) : inputs.current.delete(id))}
-                collapsed={listening}
-              />
-            ))}
-          </div>
-        </section>
-      </div>
-      <footer className="sticky bottom-0 z-10 border-t border-rule bg-surface pb-[env(safe-area-inset-bottom)]">
-        <div className="mx-auto flex max-w-[1600px] flex-col gap-2 px-3 py-2 sm:px-5 md:flex-row md:items-center">
-          <nav aria-label="Question numbers" className="flex min-w-0 flex-1 gap-1 overflow-x-auto pb-1">
-            {items.map((item) => {
-              const done = !!draft.value[item.id]?.trim();
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => jump(item)}
-                  aria-label={`Question ${item.number}, ${done ? "answered" : "not answered"}`}
-                  className={cx(
-                    "relative inline-flex size-9 pointer-coarse:size-11 shrink-0 items-center justify-center rounded-sm border text-xs font-bold tabular-nums",
-                    done ? "border-primary bg-primary text-on-primary" : "border-rule-strong/70 bg-surface text-ink",
-                  )}
-                >
-                  {item.number}
-                  {done ? null : <span aria-hidden className="absolute inset-x-2 bottom-1 h-px bg-rule-strong/60" />}
-                </button>
-              );
-            })}
-          </nav>
-          <div className="flex items-center gap-3">
-            <span className="text-sm tabular-nums text-ink-muted">
-              <strong className="text-ink">{answered}</strong> of {items.length} answered
-            </span>
-            <SaveStatus state={draft.state} savedAt={draft.savedAt} />
-            {error ? (
-              <span role="alert" className="text-sm text-wrong">
-                {error}
-              </span>
+        <div className="exam-content flex min-h-0 flex-1" style={{ "--split": `${split}%` } as React.CSSProperties}>
+          <section
+            aria-label={listening ? "Audio and source pages" : "Passage"}
+            className={cx(
+              "min-h-0 w-full overflow-y-auto px-4 py-5 sm:px-6 lg:block lg:w-[var(--split)] lg:shrink-0 lg:px-8",
+              pane === "source" ? "block" : "hidden",
+            )}
+          >
+            <Passage key={section.id} section={section} />
+          </section>
+          <Divider value={split} onChange={setSplit} />
+          <section
+            aria-label="Questions"
+            onFocusCapture={(e) => {
+              const id = (e.target as HTMLElement).closest<HTMLElement>("[data-item]")?.dataset.item;
+              if (id) setCurrent(id);
+            }}
+            className={cx("min-h-0 w-full overflow-y-auto px-4 py-5 sm:px-6 lg:block lg:flex-1 lg:px-8", pane === "questions" ? "block" : "hidden")}
+          >
+            {draft.recovered ? (
+              <div className="mb-4">
+                <Notice tone="warn" title="Recovered unsaved answers">
+                  This device had newer answers than the server. They have been restored and will be saved now.
+                </Notice>
+              </div>
             ) : null}
-            <Button variant="primary" className="ml-auto" disabled={answered === 0} onClick={() => setConfirming(true)}>
-              Submit answers
-            </Button>
-          </div>
+            <div className="space-y-8">
+              {section.groups.map((group) => (
+                <QuestionGroup
+                  key={group.id}
+                  group={group}
+                  control={controlFor(group)}
+                  answers={draft.value}
+                  onChange={set}
+                  current={current}
+                  register={(id, el) => (el ? inputs.current.set(id, el) : inputs.current.delete(id))}
+                  collapsed={listening}
+                />
+              ))}
+            </div>
+          </section>
         </div>
-      </footer>
-      <ConfirmDialog
-        open={confirming}
-        title="Submit your answers?"
-        confirm="Submit and see results"
-        busy={busy}
-        onConfirm={submit}
-        onClose={() => setConfirming(false)}
-      >
-        <p>
-          {answered} of {items.length} positions answered.
-          {answered < items.length ? ` ${items.length - answered} unanswered positions will count as incorrect.` : ""}{" "}
-          Answers are compared with the published keys after you submit.
-        </p>
-      </ConfirmDialog>
-    </div>
+        <QuestionNavigator
+          parts={parts}
+          current={current}
+          flagged={flagged}
+          onJump={jump}
+          onToggleFlag={(id) => setFlagged(id)}
+          finish={
+            <FinishButton disabled={answered === 0 || busy} onClick={() => setConfirming(true)}>
+              Submit answers
+            </FinishButton>
+          }
+          status={
+            <>
+              <span className="tabular-nums">
+                <strong className="text-exam-ink">{answered}</strong> of {items.length} answered
+              </span>
+              {flagged.size ? <span className="tabular-nums">{flagged.size} marked for review</span> : null}
+              <SaveStatus state={draft.state} savedAt={draft.savedAt} />
+              {error ? (
+                <span role="alert" className="text-wrong">
+                  {error}
+                </span>
+              ) : null}
+            </>
+          }
+        />
+        <ConfirmDialog
+          open={confirming}
+          title="Submit your answers?"
+          confirm="Submit and see results"
+          busy={busy}
+          onConfirm={submit}
+          onClose={() => setConfirming(false)}
+        >
+          <p>
+            {answered} of {items.length} questions answered.
+            {answered < items.length ? ` ${items.length - answered} unanswered questions will count as incorrect.` : ""}
+            {flagged.size ? ` ${flagged.size} still marked for review.` : ""} Answers are compared with the published keys after you submit.
+          </p>
+        </ConfirmDialog>
+      </ExamScreen>
+    </MarksProvider>
   );
+}
+
+/** Questions marked for review, kept on this device for the session. */
+function useFlags(session: string): [Set<string>, (id: string) => void] {
+  const key = `atlas-flags:${session}`;
+  const [flags, setFlags] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    try {
+      setFlags(new Set(JSON.parse(localStorage.getItem(key) ?? "[]")));
+    } catch {}
+  }, [key]);
+  const toggle = (id: string) =>
+    setFlags((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      try {
+        localStorage.setItem(key, JSON.stringify([...next]));
+      } catch {}
+      return next;
+    });
+  return [flags, toggle];
 }
 
 function QuestionGroup({
@@ -322,6 +363,7 @@ function QuestionGroup({
   onChange,
   register,
   collapsed,
+  current,
 }: {
   collapsed?: boolean;
   group: PracticeSection["groups"][number];
@@ -329,33 +371,36 @@ function QuestionGroup({
   answers: Answers;
   onChange: (id: string, value: string) => void;
   register: (id: string, el: HTMLElement | null) => void;
+  current: string | null;
 }) {
   return (
     <section aria-labelledby={`g-${group.id}`}>
-      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2 border-b border-shell/70 pb-2 dark:border-rule-strong">
-        <h3 id={`g-${group.id}`} className="font-bold text-ink">
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+        <h3 id={`g-${group.id}`} className="text-[1rem] font-bold text-exam-ink">
           Questions {group.first}
           {group.last !== group.first ? `–${group.last}` : ""}
         </h3>
-        <span className="text-sm text-ink-muted">{groupLabel(group)}</span>
+        <span className="text-sm text-exam-muted">{groupLabel(group)}</span>
       </div>
       {/* Reading statements live in this text, so it opens by default there; for Listening the page images carry the form. */}
-      <details className="group mb-4 rounded-md border border-rule bg-surface" open={!collapsed}>
-        <summary className="flex min-h-10 cursor-pointer items-center px-3 text-sm font-bold text-ink-muted marker:content-none">
+      <details className="group mb-3 border border-exam-rule bg-exam-surface" open={!collapsed}>
+        <summary className="flex min-h-10 cursor-pointer items-center px-3 text-sm font-bold text-exam-muted marker:content-none">
           <span className="group-open:hidden">Show instructions and items</span>
           <span className="hidden group-open:inline">Instructions and items, as printed in the source</span>
         </summary>
-        <div className="whitespace-pre-line border-t border-rule px-3 py-3 text-[0.9375rem] leading-relaxed text-ink">{tidySource(group.instructions_and_items)}</div>
+        <Markable block={`group:${group.id}`} className="whitespace-pre-line border-t border-exam-rule px-3 py-3 text-[0.9375rem] leading-relaxed text-exam-ink">
+          {tidySource(group.instructions_and_items)}
+        </Markable>
       </details>
       {control.kind === "text" ? (
-        <p className="mb-2 text-xs text-ink-muted">
+        <p className="mb-2 text-xs text-exam-muted">
           Type each answer as the source asks. If a list or option text is not shown above, use the Source pages view.
         </p>
       ) : null}
-      <ol className="divide-y divide-rule border-y border-rule">
+      <ol className="divide-y divide-exam-rule border-y border-exam-rule">
         {group.items.map((item) => (
-          <li key={item.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2.5">
-            <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-sm border border-shell/80 text-sm font-bold tabular-nums dark:border-rule-strong">
+          <li key={item.id} data-item={item.id} className={cx("flex flex-wrap items-center gap-x-4 gap-y-2 px-1 py-2.5", current === item.id && "bg-exam-bar/60")}>
+            <span className={cx("inline-flex size-9 shrink-0 items-center justify-center border text-sm font-bold tabular-nums", current === item.id ? "border-exam-accent bg-exam-accent text-exam-on-accent" : "border-exam-rule-strong")}>
               {item.number}
             </span>
             {control.kind === "labels" ? (
@@ -367,8 +412,8 @@ function QuestionGroup({
                     <label
                       key={option}
                       className={cx(
-                        "inline-flex min-h-10 cursor-pointer items-center rounded-md border px-3 text-sm font-bold transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus",
-                        checked ? "border-primary bg-primary text-on-primary" : "border-rule-strong/70 bg-surface text-ink hover:border-primary",
+                        "inline-flex min-h-10 cursor-pointer items-center gap-2 border px-3 text-sm font-bold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-exam-accent",
+                        checked ? "border-exam-accent bg-exam-accent text-exam-on-accent" : "border-exam-rule-strong bg-exam-surface text-exam-ink hover:border-exam-accent",
                       )}
                     >
                       <input
@@ -385,7 +430,7 @@ function QuestionGroup({
                   );
                 })}
                 {answers[item.id] ? (
-                  <button type="button" onClick={() => onChange(item.id, "")} className="min-h-10 px-2 text-sm text-ink-muted underline-offset-4 hover:underline">
+                  <button type="button" onClick={() => onChange(item.id, "")} className="min-h-10 px-2 text-sm text-exam-muted underline-offset-4 hover:underline">
                     Clear
                   </button>
                 ) : null}
@@ -401,7 +446,7 @@ function QuestionGroup({
                 autoCapitalize="off"
                 spellCheck={false}
                 maxLength={256}
-                className="min-h-10 min-w-0 flex-1 rounded-md border border-rule-strong bg-surface px-3 text-base text-ink placeholder:text-ink-muted/70 focus-visible:border-primary"
+                className="min-h-10 min-w-0 flex-1 border border-exam-rule-strong bg-exam-surface px-3 text-base text-exam-ink placeholder:text-exam-muted/80 focus-visible:border-exam-accent"
               />
             )}
           </li>

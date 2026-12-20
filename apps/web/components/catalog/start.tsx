@@ -14,10 +14,13 @@ export function StartButton({
   body,
   label = "Start practice",
   variant = "primary",
+  testMinutes,
 }: {
   body: z.input<typeof c.start>;
   label?: string;
   variant?: "primary" | "secondary";
+  /** Also offer test conditions: timed, ends automatically, Listening audio plays once. */
+  testMinutes?: number;
 }) {
   const router = useRouter();
   const start = useStartSession();
@@ -32,16 +35,30 @@ export function StartButton({
         Resume practice
       </LinkButton>
     );
+  const go = (b: z.input<typeof c.start>) => start.mutate(b, { onSuccess: (p) => router.push(`/practice/${p.id}`) });
   return (
     <span className="inline-flex flex-col items-start gap-1">
-      <Button
-        variant={variant}
-        busy={start.isPending}
-        disabled={start.isPending || open.isPending}
-        onClick={() => start.mutate(body, { onSuccess: (p) => router.push(`/practice/${p.id}`) })}
-      >
-        {label}
-      </Button>
+      <span className="inline-flex flex-wrap items-center gap-2">
+        <Button variant={variant} busy={start.isPending && !start.variables?.seconds} disabled={start.isPending || open.isPending} onClick={() => go(body)}>
+          {label}
+        </Button>
+        {testMinutes ? (
+          <Button
+            variant="secondary"
+            busy={start.isPending && !!start.variables?.seconds}
+            disabled={start.isPending || open.isPending}
+            onClick={() => go({ ...body, seconds: testMinutes * 60 })}
+            title={`Timed: ${testMinutes} minutes, ends automatically${body.skill === "listening" ? "; the recording plays once" : ""}`}
+          >
+            Start under test conditions
+          </Button>
+        ) : null}
+      </span>
+      {testMinutes ? (
+        <span className="text-xs text-ink-muted">
+          Test conditions: {testMinutes} minutes, handed in automatically{body.skill === "listening" ? ", the recording plays once" : ""}.
+        </span>
+      ) : null}
       {start.error ? (
         <span role="alert" className="text-sm text-wrong">
           {messageOf(start.error)}
