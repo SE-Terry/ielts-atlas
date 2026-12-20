@@ -172,6 +172,8 @@
   --color-passport-listening-label: #8cc0ee;
   --color-passport-vocabulary: #b7d96b;
   --color-passport-vocabulary-label: #c9e48b;
+  --color-passport-textbook: #d9ad62;
+  --color-passport-textbook-label: #e2bf82;
 
   --color-paper: var(--paper);
   --color-surface-raised: var(--surface-raised);

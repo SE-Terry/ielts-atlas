@@ -6,7 +6,10 @@ import type { AssessmentSummary, Card, Coverage, Overview as OverviewData, Pract
 import { useQueries } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import type { learning as L } from "@atlas/contracts";
 import { api, messageOf } from "@/lib/api";
+import { useActivityAction, useLearningProfile, usePlan } from "@/lib/learning";
 import {
   isOpenAssessment,
   useAssessments,
@@ -115,6 +118,7 @@ export function Overview() {
           <div className="mt-12 grid gap-x-10 gap-y-12 lg:grid-cols-[minmax(0,1.55fr)_minmax(19rem,1fr)]">
             <QuestionBank />
             <aside className="flex flex-col gap-12">
+              <TodayPlan />
               <CourseShortcut /><ResumeReading /><BookReviews />
               <DuePanel due={due} cards={cards} loading={vocab.isPending} />
               {recent && <Link className="flex items-center gap-3 py-2 font-bold hover:underline" href={"/assessments/"+recent.id}><ShelfMark mark="AI" />Latest {recent.skill} feedback{recent.status==="partially_completed"?" (partial)":""}</Link>}
@@ -226,16 +230,20 @@ function EntryPage(props: {
 }) {
   const open = useAssessments(true);
   const reviewing = (open.data ?? []).filter((a) => isOpenAssessment(a.status));
+  const plan = usePlan();
+  const planned = plan.data?.exists && !plan.data.paused ? plan.data.next : null;
   return (
     <div className="relative flex min-h-[19rem] flex-col border-t border-dashed border-white/15 bg-[linear-gradient(200deg,var(--color-passport-entry-start),var(--color-passport-entry-end))] p-6 sm:p-8 lg:border-t-0 lg:border-l lg:p-10">
       <div aria-hidden className="absolute inset-0 bg-[repeating-radial-gradient(circle_at_90%_-20%,rgb(129_140_248/0.07)_0_1px,transparent_1px_9px)]" />
       <div className="relative flex flex-1 flex-col">
         <h2 className="sr-only">Next entry</h2>
         <div className="flex-1">
-          {props.loading ? (
+          {props.loading || plan.isPending ? (
             <Skeleton className="h-44 bg-white/10" />
           ) : props.failed ? (
             <Failure message={messageOf(props.failed)} retry={props.retry} />
+          ) : planned ? (
+            <PlanVisa activity={planned} />
           ) : (
             <NextUp sessions={props.sessions} due={props.due} cards={props.cards} preferred={props.preferred} />
           )}
@@ -331,7 +339,50 @@ const visaInk = {
   reading: { box: "from-passport-reading/18 to-passport-reading/[0.04] ring-passport-reading/40", kicker: "text-passport-reading-label" },
   listening: { box: "from-passport-listening/18 to-passport-listening/[0.04] ring-passport-listening/40", kicker: "text-passport-listening-label" },
   vocabulary: { box: "from-passport-vocabulary/18 to-passport-vocabulary/[0.04] ring-passport-vocabulary/40", kicker: "text-passport-vocabulary-label" },
+  textbook: { box: "from-passport-textbook/18 to-passport-textbook/[0.04] ring-passport-textbook/40", kicker: "text-passport-textbook-label" },
 } as const;
+const entryButton =
+  "mt-5 inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-xl bg-foil px-5 font-extrabold text-cover shadow-[0_0_28px_rgb(47_207_156/0.4)] transition-[background-color,box-shadow] duration-200 hover:bg-passport-hover hover:shadow-[0_0_36px_rgb(47_207_156/0.55)] disabled:opacity-70";
+
+const planInk = (a: L.PlannedActivity): keyof typeof visaInk =>
+  a.kind === "course_lesson" || a.kind === "course_start" || a.kind === "textbook_study" || a.kind === "workbook_review"
+    ? "textbook"
+    : a.skill === "language" || a.kind === "vocabulary_review"
+      ? "vocabulary"
+      : a.skill && a.skill in visaInk
+        ? (a.skill as keyof typeof visaInk)
+        : "reading";
+const planKicker: Partial<Record<L.ActivityKind, string>> = {
+  vocabulary_review: "Vocabulary",
+  resume_practice: "In progress",
+  course_lesson: "Course lesson",
+  course_start: "Course",
+  workbook_review: "Workbook",
+  textbook_study: "Textbook",
+  feedback_review: "Feedback",
+  diagnostic: "Placement check",
+};
+
+/** Today's next planned activity, with its reason. Starting it goes straight to the work. */
+function PlanVisa({ activity: a }: { activity: L.PlannedActivity }) {
+  const start = useActivityAction();
+  const router = useRouter();
+  const ink = planInk(a);
+  const skill = a.skill && a.skill !== "language" ? skillName[a.skill as Skill] : null;
+  return (
+    <Visa
+      ink={ink}
+      kicker={`Today's plan · ${planKicker[a.kind] ?? skill ?? "Study"}`}
+      title={a.title}
+      detail={`${a.minutes} min · ${a.reason.text}`}
+      action={a.status === "in_progress" ? "Continue" : "Start"}
+      busy={start.isPending}
+      error={start.error ? messageOf(start.error) : undefined}
+      onAction={() => start.mutate({ id: a.id, action: "start" }, { onSuccess: (r) => router.push(r.href ?? a.href ?? "/learning") })}
+      more={{ href: "/learning", label: "See today's plan" }}
+    />
+  );
+}
 
 function Visa({
   ink,
@@ -340,28 +391,48 @@ function Visa({
   detail,
   href,
   action,
+  onAction,
+  busy,
+  error,
+  more,
 }: {
   ink: keyof typeof visaInk;
   kicker: string;
   title: React.ReactNode;
   detail: string;
-  href: string;
+  href?: string;
   action: string;
+  onAction?: () => void;
+  busy?: boolean;
+  error?: string;
+  more?: { href: string; label: string };
 }) {
   const v = visaInk[ink];
   return (
     <div className={cx("rounded-2xl bg-gradient-to-br p-5 ring-1 ring-inset sm:p-6", v.box)}>
       <div className="line-clamp-3 text-xl leading-snug font-bold text-on-cover sm:text-[1.375rem]">{title}</div>
-      <p className="mt-2 text-sm text-on-cover-muted">
+      <p className="mt-2 line-clamp-3 text-sm text-on-cover-muted">
         <span className={cx("font-bold", v.kicker)}>{kicker}</span> · {detail}
       </p>
-      <Link
-        href={href}
-        className="mt-5 inline-flex min-h-12 items-center gap-2 rounded-xl bg-foil px-5 font-extrabold text-cover shadow-[0_0_28px_rgb(47_207_156/0.4)] transition-[background-color,box-shadow] duration-200 hover:bg-passport-hover hover:shadow-[0_0_36px_rgb(47_207_156/0.55)]"
-      >
-        {action}
-        <ArrowRight aria-hidden className="size-4" />
-      </Link>
+      <div className="flex flex-wrap items-center gap-x-5">
+        {onAction ? (
+          <button type="button" onClick={onAction} disabled={busy} aria-busy={busy || undefined} className={entryButton}>
+            {action}
+            <ArrowRight aria-hidden className="size-4" />
+          </button>
+        ) : (
+          <Link href={href ?? "/"} className={entryButton}>
+            {action}
+            <ArrowRight aria-hidden className="size-4" />
+          </Link>
+        )}
+        {more ? (
+          <Link href={more.href} className="mt-5 inline-flex min-h-11 items-center text-sm font-bold text-on-cover underline-offset-4 hover:underline">
+            {more.label}
+          </Link>
+        ) : null}
+      </div>
+      {error ? <p role="alert" className="mt-3 text-sm text-passport-speaking-label">{error}</p> : null}
     </div>
   );
 }
@@ -550,6 +621,56 @@ function BankRows({ coverage, overview }: { coverage: Coverage; overview: Overvi
 }
 
 /* ------------------------------------------------------------ side panels */
+
+/** Today's plan at a glance, or a quiet invitation for learners who have not decided. */
+function TodayPlan() {
+  const plan = usePlan();
+  const profile = useLearningProfile();
+  if (plan.isPending || profile.isPending || plan.error) return null;
+  const p = plan.data;
+  if (!p?.exists) {
+    if (profile.data?.onboarding.status === "skipped" || profile.data?.onboarding.status === "completed") return null;
+    return (
+      <section aria-labelledby="plan-invite">
+        <SectionTitle id="plan-invite">Study plan</SectionTitle>
+        <p className="text-sm text-ink-muted">Optional: answer a few questions and Atlas suggests what to study each day, with the reason for each suggestion.</p>
+        <LinkButton href="/learning/setup" variant="secondary" className="mt-4">
+          {profile.data?.onboarding.status === "in_progress" ? "Continue setup" : "Set up a plan"}
+        </LinkButton>
+      </section>
+    );
+  }
+  const today = p.days.find((d) => d.date === p.today);
+  const list = (today?.activities ?? []).filter((a) => a.required);
+  const done = list.filter((a) => a.status === "completed").length;
+  return (
+    <section aria-labelledby="plan-today">
+      <SectionTitle id="plan-today" aside={<Link href="/learning" className="font-semibold text-primary-ink underline underline-offset-4">Study plan</Link>}>
+        Today's plan
+      </SectionTitle>
+      {p.paused ? (
+        <p className="text-sm text-ink-muted">Your plan is paused. Nothing is scheduled until you resume it.</p>
+      ) : !today?.study || !list.length ? (
+        <p className="text-sm text-ink-muted">{today?.study ? "Nothing required today." : "A rest day. Nothing is required."}</p>
+      ) : (
+        <>
+          <p className="mb-3 text-sm text-ink-muted tabular-nums">
+            {done} of {list.length} done · about {today.planned} of {today.budget} minutes
+          </p>
+          <ul className="overflow-hidden rounded-2xl border border-rule bg-surface shadow-1">
+            {list.slice(0, 5).map((a) => (
+              <li key={a.id} className="flex items-center gap-3 border-b border-rule px-4 py-2.5 text-sm last:border-b-0">
+                <span aria-hidden className={cx("size-2 shrink-0 rounded-full", a.status === "completed" ? "bg-correct" : a.status === "in_progress" ? "bg-primary" : "border border-rule-strong")} />
+                <span className={cx("min-w-0 flex-1 truncate", a.status === "completed" ? "text-ink-muted line-through" : "font-bold text-ink")}>{a.title}</span>
+                <span className="text-xs text-ink-muted tabular-nums">{a.status === "completed" ? "done" : `${a.minutes} min`}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
 
 function DuePanel({ due, cards, loading }: { due: number; cards: number; loading: boolean }) {
   const list = useDue();
