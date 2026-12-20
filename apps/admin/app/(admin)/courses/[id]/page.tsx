@@ -324,9 +324,9 @@ function ActivityPreview({ a }: { a: Activity }) {
           ))}
         </ul>
       ) : SELF.has(a.kind) ? (
-        <div className="h-20 rounded-lg border border-rule bg-surface" aria-label="Learner's answer area" />
+        <textarea disabled rows={3} className="w-full rounded-lg border border-rule bg-surface" aria-label="Learner's answer area" />
       ) : (
-        <div className="h-10 rounded-lg border border-rule bg-surface" aria-label="Learner's answer field" />
+        <input disabled className="h-10 w-full rounded-lg border border-rule bg-surface" aria-label="Learner's answer field" />
       )}
       <details>
         <summary className="cursor-pointer text-primary-ink">Hint and example</summary>

@@ -17,6 +17,7 @@
     "packages"
   ],
   "exclude": [
-    "apps/web"
+    "apps/web",
+    "apps/admin"
   ]
 }

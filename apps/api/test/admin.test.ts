@@ -1,0 +1,350 @@
+/**
+ * Admin portal integration tests (Phase 6D). They run only against the dedicated admin test
+ * database (127.0.0.1:55481/atlas_admin_test), seeded by scripts/admin-seed.ts:
+ *   pnpm test:admin
+ * Mock AI only (AI_ENABLED=false); nothing here calls a model or the learner production stack.
+ */
+import { readFileSync } from "node:fs";
+import type { Server } from "node:http";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { adminTestTarget } from "../../../packages/database/admin-test-target";
+
+adminTestTarget(process.env.DATABASE_URL);
+const { db, rows, sql, pool } = await import("../../../packages/database");
+const { adminApp } = await import("../src/admin/server");
+const { adminEnv } = await import("../src/admin/env");
+
+type Account = { email: string; password: string };
+const creds: Record<"owner" | "learner" | "second", Account> = JSON.parse(
+  readFileSync(join(homedir(), ".config/ielts-atlas-admin", "atlas_admin_test-credentials.json"), "utf8"),
+);
+const ORIGIN = adminEnv.ADMIN_ORIGIN;
+let server: Server;
+let base = "";
+
+/** A tiny client that keeps the admin cookie and sends the headers a browser on the portal would. */
+class Client {
+  cookie = "";
+  async req(method: string, path: string, body?: unknown, headers: Record<string, string> = {}) {
+    const write = method !== "GET";
+    const res = await fetch(`${base}/api/admin${path}`, {
+      method,
+      redirect: "manual",
+      headers: {
+        ...(this.cookie ? { cookie: this.cookie } : {}),
+        ...(write ? { origin: ORIGIN, "x-atlas-admin": "1" } : {}),
+        ...(body !== undefined ? { "content-type": "application/json" } : {}),
+        ...headers,
+      },
+      body: body === undefined ? undefined : typeof body === "string" || body instanceof Uint8Array ? (body as BodyInit) : JSON.stringify(body),
+    });
+    const set = res.headers.getSetCookie().filter((c) => !/Max-Age=0/i.test(c));
+    if (set.length) this.cookie = set.map((c) => c.split(";")[0]).join("; ");
+    const text = await res.text();
+    let json: any = null;
+    try {
+      json = JSON.parse(text);
+    } catch {}
+    return { status: res.status, json, cookies: res.headers.getSetCookie() };
+  }
+  signIn(a: Account) {
+    return this.req("POST", "/auth/sign-in/email", { email: a.email, password: a.password });
+  }
+}
+
+const owner = new Client();
+
+beforeAll(async () => {
+  server = adminApp().listen(0, "127.0.0.1");
+  await new Promise((r) => server.once("listening", r));
+  const addr = server.address();
+  base = `http://127.0.0.1:${typeof addr === "object" && addr ? addr.port : 0}`;
+  expect((await owner.signIn(creds.owner)).status).toBe(200);
+});
+afterAll(async () => {
+  server?.close();
+  await pool.end();
+});
+
+describe("authentication and authorization", () => {
+  it("refuses unauthenticated requests on every router", async () => {
+    const anon = new Client();
+    for (const p of ["/overview", "/users", "/textbooks", "/catalog/writing", "/courses", "/imports", "/ai/jobs", "/system/health", "/audit", "/me"])
+      expect((await anon.req("GET", p)).status, p).toBe(401);
+  });
+
+  it("refuses a learner at sign-in and leaves no usable cookie", async () => {
+    const learner = new Client();
+    const r = await learner.signIn(creds.learner);
+    expect(r.status).toBe(403);
+    expect(r.cookies.every((c) => /Max-Age=0/i.test(c) || !/session_token/.test(c))).toBe(true);
+    expect((await learner.req("GET", "/overview")).status).toBe(401);
+    const [row] = await rows<{ action: string; outcome: string }>(sql`select action,outcome from admin_audit where outcome='denied' order by id desc limit 1`);
+    expect(row.outcome).toBe("denied");
+  });
+
+  it("ignores forged identity headers from clients", async () => {
+    const anon = new Client();
+    const forged: Record<string, string>[] = [{ "tailscale-user-login": creds.owner.email }, { "x-forwarded-user": creds.owner.email }, { "x-atlas-client-ip": "127.0.0.1" }, { "x-forwarded-for": "127.0.0.1" }];
+    for (const h of forged)
+      expect((await anon.req("GET", "/overview", undefined, h)).status).toBe(401);
+  });
+
+  it("does not accept a learner session token as an admin session", async () => {
+    const [s] = await rows<{ token: string }>(sql`select s.token from session s left join admin_sessions a on a.session_id=s.id where a.session_id is null limit 1`);
+    const anon = new Client();
+    anon.cookie = `atlas-admin.session_token=${s?.token ?? "none"}; better-auth.session_token=${s?.token ?? "none"}`;
+    expect((await anon.req("GET", "/overview")).status).toBe(401);
+  });
+
+  it("requires the portal origin and the admin header on writes", async () => {
+    const body = { name: "CSRF", email: "csrf@atlas.test" };
+    expect((await owner.req("POST", "/users", body, { "x-atlas-admin": "" })).status).toBe(403);
+    expect((await owner.req("POST", "/users", body, { origin: "https://evil.example" })).status).toBe(403);
+    expect((await owner.req("POST", "/users", body, { origin: "" })).status).toBe(403);
+  });
+
+  it("sends no-store and security headers", async () => {
+    const res = await fetch(`${base}/api/admin/overview`, { headers: { cookie: owner.cookie } });
+    expect(res.headers.get("cache-control")).toMatch(/no-store/);
+    expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(res.headers.get("x-request-id")).toBeTruthy();
+  });
+});
+
+describe("user management", () => {
+  let id = "";
+  let temp = "";
+  const email = `itest-${Date.now()}@atlas.test`;
+
+  it("creates a learner with a one-time password that is never stored in plain text or audited", async () => {
+    const r = await owner.req("POST", "/users", { name: "Integration Learner", email });
+    expect(r.status).toBe(200);
+    id = r.json.id;
+    temp = r.json.temporaryPassword;
+    expect(temp.length).toBeGreaterThanOrEqual(12);
+    const [acc] = await rows<{ password: string }>(sql`select password from account where "userId"=${id}`);
+    expect(acc.password).not.toContain(temp);
+    const audit = await rows<{ s: string }>(sql`select coalesce(summary::text,'') s from admin_audit where target_id=${id}`);
+    expect(audit.some((a) => a.s.includes(temp))).toBe(false);
+    expect((await owner.req("POST", "/users", { name: "Dup", email })).status).toBe(409);
+  });
+
+  it("disables, restores and resets a learner, revoking sessions each time", async () => {
+    expect((await owner.req("POST", `/users/${id}/status`, { status: "disabled" })).status).toBe(200);
+    const [u] = await rows<{ status: string }>(sql`select status from "user" where id=${id}`);
+    expect(u.status).toBe("disabled");
+    // History survives: the row and its account remain.
+    expect((await rows(sql`select 1 from account where "userId"=${id}`)).length).toBe(1);
+    expect((await owner.req("POST", `/users/${id}/status`, { status: "active" })).status).toBe(200);
+    const reset = await owner.req("POST", `/users/${id}/password`, {});
+    expect(reset.status).toBe(200);
+    expect(reset.json.temporaryPassword).not.toBe(temp);
+  });
+
+  it("refuses learner self-promotion through unknown fields", async () => {
+    expect((await owner.req("PATCH", `/users/${id}`, { isAdmin: true })).status).toBe(400);
+  });
+
+  it("protects the last active owner", async () => {
+    const me = (await owner.req("GET", "/me")).json;
+    expect((await owner.req("PATCH", `/users/${me.id}`, { role: "learner" })).status).toBeGreaterThanOrEqual(400);
+    expect((await owner.req("POST", `/users/${me.id}/status`, { status: "disabled" })).status).toBeGreaterThanOrEqual(400);
+    const [o] = await rows<{ n: number }>(sql`select count(*)::int n from "user" where role='owner' and status='active'`);
+    expect(o.n).toBeGreaterThanOrEqual(1);
+  });
+
+  it("deletes only a disabled learner, with the email typed back", async () => {
+    expect((await owner.req("DELETE", `/users/${id}`, { confirmEmail: email, acknowledgeHistory: true })).status).toBe(409);
+    await owner.req("POST", `/users/${id}/status`, { status: "archived" });
+    expect((await owner.req("DELETE", `/users/${id}`, { confirmEmail: "wrong@atlas.test", acknowledgeHistory: true })).status).toBe(400);
+    expect((await owner.req("DELETE", `/users/${id}`, { confirmEmail: email, acknowledgeHistory: true })).status).toBe(200);
+    expect((await rows(sql`select 1 from "user" where id=${id}`)).length).toBe(0);
+  });
+});
+
+describe("catalogue revisions", () => {
+  it("publishes edits as a new version and leaves the acquired version unchanged", async () => {
+    const before = (await owner.req("GET", "/catalog-revision")).json.v as string;
+    const list = (await owner.req("GET", "/catalog/writing?limit=1")).json.items;
+    const pid = list[0].id as string;
+    const [orig] = await rows<{ body: string }>(sql`select c.body from prompts p join canonical c on c.v=p.v and c.id=p.canonical_id where p.v=${before} and p.id=${pid}`);
+    const body = `${orig.body} [edited in integration test]`;
+    expect((await owner.req("POST", "/catalog-edits", { op: "update", kind: "prompt", entity: pid, changes: { body } })).status).toBe(200);
+    expect((await owner.req("POST", "/catalog-edits", { op: "update", kind: "prompt", entity: pid, changes: { notAField: 1 } })).status).toBe(400);
+    const pub = await owner.req("POST", "/catalog-revision/publish", {});
+    expect(pub.status).toBe(200);
+    const after = (await owner.req("GET", "/catalog-revision")).json.v as string;
+    expect(after).not.toBe(before);
+    const [now] = await rows<{ body: string }>(sql`select c.body from prompts p join canonical c on c.v=p.v and c.id=p.canonical_id where p.v=${after} and p.id=${pid}`);
+    expect(now.body).toBe(body);
+    const [old] = await rows<{ body: string }>(sql`select c.body from prompts p join canonical c on c.v=p.v and c.id=p.canonical_id where p.v=${before} and p.id=${pid}`);
+    expect(old.body).toBe(orig.body);
+  }, 120_000);
+});
+
+describe("textbooks and audio mappings", () => {
+  it("refuses publishing teacher material and recordings from another textbook", async () => {
+    const book = (await owner.req("GET", "/textbooks/synthetic-course-book")).json;
+    const pdf = book.resources.find((r: any) => r.mime === "application/pdf" && !/teacher/i.test(r.metadata.category));
+    const teacher = book.resources.find((r: any) => /teacher/i.test(r.metadata.category));
+    const ownAudio = book.resources.find((r: any) => r.mime.startsWith("audio/"));
+    expect((await owner.req("POST", `/textbook-resources/${teacher.asset}/publication`, { published: true })).status).toBe(409);
+
+    const other = (await owner.req("GET", "/audio?book=synthetic-other-book")).json[0];
+    const page = (await owner.req("GET", `/mappings?resource=${pdf.asset}`)).json.pages[0];
+    const base = { resource: pdf.asset, page, exercise: "Listening 1", evidence: "Heard it in the test" };
+    expect((await owner.req("POST", "/mappings", { ...base, audio: other.asset, state: "verified" })).status).toBe(409);
+    expect((await owner.req("POST", "/mappings", { ...base, audio: null, state: "verified" })).status).toBe(400);
+    expect((await owner.req("POST", "/mappings", { ...base, page: 9999, audio: ownAudio.asset, state: "verified" })).status).toBe(400);
+    expect((await owner.req("POST", "/mappings", { ...base, audio: ownAudio.asset, state: "verified" })).status).toBe(200);
+    const [r] = await rows<{ linked: Record<string, string[]> }>(sql`select metadata->'linkedAudio' linked from wb_resources where asset=${pdf.asset}`);
+    expect(r.linked[String(page)]).toContain(ownAudio.asset);
+    // A probable mapping is recorded but never reaches learners.
+    expect((await owner.req("POST", "/mappings", { ...base, exercise: "Listening 2", audio: ownAudio.asset, state: "probable" })).status).toBe(200);
+    const [r2] = await rows<{ linked: Record<string, string[]> }>(sql`select metadata->'linkedAudio' linked from wb_resources where asset=${pdf.asset}`);
+    expect(r2.linked[String(page)].length).toBe(1);
+  });
+
+  it("serves media only to the owner and never outside the textbook root", async () => {
+    const anon = new Client();
+    const book = (await owner.req("GET", "/textbooks/synthetic-course-book")).json;
+    expect((await anon.req("GET", `/media/${book.resources[0].asset}`)).status).toBe(401);
+    expect((await owner.req("GET", "/media/..%2F..%2Fetc%2Fpasswd")).status).toBeGreaterThanOrEqual(400);
+  });
+});
+
+describe("courses", () => {
+  it("validates, versions and publishes without changing earlier versions", async () => {
+    const c = (await owner.req("GET", "/courses/synthetic-course")).json;
+    const body = structuredClone(c.body);
+    body.units[0].lessons[0].activities[0].answers = undefined;
+    body.units[0].lessons[0].activities[0].kind = "single";
+    expect((await owner.req("POST", "/courses/synthetic-course/validate", { body })).status).toBe(400);
+    const good = structuredClone(c.body);
+    good.title = `${c.body.title} (v-next)`;
+    expect((await owner.req("POST", "/courses/synthetic-course/versions", { body: good, basedOn: 0 + c.versions[0].version - 1 || null })).status).toBe(409);
+    const saved = await owner.req("POST", "/courses/synthetic-course/versions", { body: good, basedOn: c.versions[0].version });
+    expect(saved.status).toBe(200);
+    const [prev] = await rows<{ title: string }>(sql`select body->>'title' title from wb_courses where id='synthetic-course' and version=${c.version}`);
+    expect(prev.title).toBe(c.body.title);
+    expect((await owner.req("POST", `/courses/synthetic-course/versions/${saved.json.version}/publication`, { published: true })).status).toBe(200);
+  });
+});
+
+describe("import centre", () => {
+  it("accepts only supported files with safe names and resumes chunked uploads", async () => {
+    const created = await owner.req("POST", "/imports", { label: "Integration import" });
+    expect(created.status, JSON.stringify(created.json)).toBe(200);
+    const job = created.json;
+    const put = (name: string, data: Uint8Array, offset: number, total: number) =>
+      owner.req("PUT", `/imports/${job.id}/files/${encodeURIComponent(name)}?offset=${offset}`, data, { "content-type": "application/octet-stream", "x-upload-length": String(total) });
+    const exe = await put("tool.exe", new Uint8Array([1, 2, 3]), 0, 3);
+    expect(exe.status, JSON.stringify(exe.json)).toBe(415);
+    const data = new TextEncoder().encode("Track list\n1.01 Introduction\n");
+    const first = await put("notes.txt", data.slice(0, 10), 0, data.length);
+    expect(first.status).toBe(200);
+    expect((await put("notes.txt", data.slice(0, 10), 0, data.length)).status).toBe(409);
+    expect((await put("notes.txt", data.slice(10), 10, data.length)).json.complete).toBe(true);
+    const traversal = await put("../../escape.txt", data, 0, data.length);
+    const detail = (await owner.req("GET", `/imports/${job.id}`)).json;
+    expect(detail.files.map((f: any) => f.name).every((n: string) => !n.includes("/") && !n.startsWith("."))).toBe(true);
+    expect([200, 400]).toContain(traversal.status);
+    expect((await owner.req("POST", `/imports/${job.id}/cancel`, {})).status).toBe(200);
+    expect((await owner.req("DELETE", `/imports/${job.id}/staging`)).status).toBe(200);
+  });
+});
+
+describe("import centre intake", () => {
+  const wait = async (id: string, states: string[]) => {
+    for (let i = 0; i < 240; i++) {
+      const j = (await owner.req("GET", `/imports/${id}`)).json;
+      if (states.includes(j.status)) return j;
+      await new Promise((r) => setTimeout(r, 500));
+    }
+    throw new Error("The intake did not finish in time");
+  };
+
+  it("runs the real intake: finds duplicates and library copies, flags a broken archive, stores without publishing", async () => {
+    const pdf = readFileSync(join(adminEnv.TEXTBOOK_ROOT as string, "attachments/48/48dc436a684be789828be6e3cb493b3185fe5f5e11e0ba97bdeee709bf9b81c5.pdf"));
+    const job = (await owner.req("POST", "/imports", { label: "Intake test", bookHint: "synthetic-course-book" })).json;
+    const put = (name: string, data: Uint8Array) =>
+      owner.req("PUT", `/imports/${job.id}/files/${name}?offset=0`, data, { "content-type": "application/octet-stream", "x-upload-length": String(data.length) });
+    expect((await put("copy-one.pdf", new Uint8Array(pdf))).status).toBe(200);
+    expect((await put("copy-two.pdf", new Uint8Array(pdf))).status).toBe(200);
+    expect((await put("broken.zip", new TextEncoder().encode("PK this is not really an archive"))).status).toBe(200);
+    expect((await owner.req("POST", `/imports/${job.id}/inspect`, {})).status).toBe(200);
+    const reviewed = await wait(job.id, ["reviewing", "failed"]);
+    expect(reviewed.status, reviewed.error ?? "").toBe("reviewing");
+    const s = reviewed.result.summary;
+    expect(s.duplicates).toBeGreaterThanOrEqual(1);
+    expect(s.inLibrary).toBeGreaterThanOrEqual(1);
+    const broken = reviewed.result.items.find((i: { name: string }) => i.name === "broken.zip");
+    expect(broken?.validated).toBe(false);
+    // The intake never assigns a textbook on the owner's behalf from the hint alone.
+    const sha = reviewed.result.items.find((i: { name: string }) => i.name === "copy-one.pdf").sha256;
+    expect((await owner.req("POST", `/imports/${job.id}/review`, { decisions: { [sha]: { bookId: "synthetic-course-book", exclude: false } } })).status).toBe(200);
+    const publishedBefore = await rows(sql`select asset from wb_resources where published`);
+    expect((await owner.req("POST", `/imports/${job.id}/store`, {})).status).toBe(200);
+    const done = await wait(job.id, ["completed", "partially_completed", "failed"]);
+    expect(["completed", "partially_completed"]).toContain(done.status);
+    expect((await rows(sql`select asset from wb_resources where published`)).length).toBe(publishedBefore.length);
+    expect((await owner.req("DELETE", `/imports/${job.id}/staging`)).status).toBe(200);
+  }, 180_000);
+});
+
+describe("AI administration", () => {
+  /** A fresh partially completed job (synthetic text) so the test can run repeatedly. */
+  async function partialJob() {
+    return db.transaction(async (tx) => {
+      const [l] = (await tx.execute<{ id: string }>(sql`select id from "user" where email='admin-learner@atlas.test'`)).rows;
+      const [pv] = (await tx.execute<{ v: string }>(sql`select p.v from practices p where p.owner=${l.id} limit 1`)).rows;
+      const [pr] = (await tx.execute<{ id: string }>(sql`select id from prompts where v=${pv.v} and skill='writing' order by id limit 1`)).rows;
+      const [practice] = (await tx.execute<{ id: string }>(sql`insert into practices(owner,v,skill,mode,status,finished) values(${l.id},${pv.v},'writing','task','completed',now()) returning id`)).rows;
+      const text = `Synthetic retry essay ${Date.now()}`;
+      const [rev] = (await tx.execute<{ id: string }>(sql`insert into submission_revisions(owner,session_id,ordinal,skill,prompt_id,prompt,response,words,checksum)
+        values(${l.id},${practice.id},0,'writing',${pr.id},'{}',${text},4,md5(${text})) returning id`)).rows;
+      const [job] = (await tx.execute<{ id: string }>(sql`insert into assessment_jobs(owner,revision_id,skill,mode,status,rubric_version,prompt_version,finished)
+        values(${l.id},${rev.id},'writing','dual','partially_completed','test','test',now()) returning id`)).rows;
+      await tx.execute(sql`insert into assessment_runs(job_id,role,provider,status,attempts,started,finished) values
+        (${job.id},'review:local','local','completed',1,now(),now()),(${job.id},'review:gemini','gemini','failed',3,now(),now())`);
+      return job;
+    });
+  }
+
+  it("retries only the failed review and never repeats a paid one", async () => {
+    const job = await partialJob();
+    const done = await rows(sql`select role from assessment_runs where job_id=${job.id} and status='completed'`);
+    const usage = await rows(sql`select id from ai_usage where job_id=${job.id}`);
+    expect((await owner.req("POST", `/ai/jobs/${job.id}/retry`, {})).status).toBe(200);
+    expect((await rows(sql`select role from assessment_runs where job_id=${job.id} and status='completed'`)).length).toBe(done.length);
+    expect((await rows(sql`select id from ai_usage where job_id=${job.id}`)).length).toBe(usage.length);
+    expect((await owner.req("POST", `/ai/jobs/${job.id}/retry`, {})).status).toBe(409);
+    expect((await owner.req("POST", `/ai/jobs/${job.id}/cancel`, {})).status).toBe(200);
+  });
+
+  it("redacts credentials and addresses from errors and never returns learner text", async () => {
+    const list = await owner.req("GET", "/ai/jobs");
+    const text = JSON.stringify(list.json);
+    expect(text).not.toMatch(/AIza[0-9A-Za-z_-]{10,}|sk-[A-Za-z0-9]{10,}|key=[A-Za-z0-9]{8,}/);
+    expect(text).not.toMatch(/"(essay|transcript|answer|response)":/);
+    const usage = (await owner.req("GET", "/ai/usage")).json;
+    expect(usage.editable).toBe(false);
+  });
+});
+
+describe("audit and public boundary", () => {
+  it("keeps the audit log append-only", async () => {
+    await expect(db.execute(sql`update admin_audit set action='tampered' where id=(select min(id) from admin_audit)`)).rejects.toThrow();
+    await expect(db.execute(sql`delete from admin_audit`)).rejects.toThrow();
+  });
+
+  it("keeps admin code out of the learner API and the public edge", () => {
+    const learner = readFileSync("apps/api/src/app.ts", "utf8") + readFileSync("apps/api/src/routes.ts", "utf8");
+    expect(learner).not.toMatch(/from ["'][^"']*admin/);
+    const edge = JSON.stringify(JSON.parse(readFileSync("apps/edge/package.json", "utf8")));
+    expect(edge).not.toMatch(/@atlas\/admin/);
+  });
+});

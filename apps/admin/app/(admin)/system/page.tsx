@@ -66,12 +66,12 @@ export default function SystemPage() {
           <p className="mt-1 text-xs text-ink-muted">Checked {fmt.time(h.data.checked)}; refreshed every 30 seconds at most.</p>
           <div className="mt-5 grid gap-5 lg:grid-cols-3">
             <Card title="Host">
-              <dl className="grid grid-cols-2 gap-1">
+              <div className="grid grid-cols-2 gap-1">
                 <Stat label="CPU busy" value={h.data.host.cpu.busy === null ? "—" : `${h.data.host.cpu.busy}%`} sub={`load ${h.data.host.cpu.load.join(" / ")}`} />
                 <Stat label="Memory used" value={`${pct(h.data.host.memory.total - h.data.host.memory.available, h.data.host.memory.total)}%`} sub={`${fmt.bytes(h.data.host.memory.available)} free`} />
                 <Stat label="Swap used" value={fmt.bytes(h.data.host.memory.swapTotal - h.data.host.memory.swapFree)} sub={`of ${fmt.bytes(h.data.host.memory.swapTotal)}`} />
                 <Stat label="GPU" value={h.data.host.gpu ? `${h.data.host.gpu.utilization}%` : "—"} sub={h.data.host.gpu ? `${(h.data.host.gpu.memoryUsedMiB / 1024).toFixed(1)} of ${(h.data.host.gpu.memoryTotalMiB / 1024).toFixed(0)} GB` : "Not detected"} />
-              </dl>
+              </div>
             </Card>
             <Card title="Disks and database">
               <ul className="flex flex-col gap-3 text-sm">
@@ -95,12 +95,12 @@ export default function SystemPage() {
               </ul>
             </Card>
             <Card title="Queues">
-              <dl className="grid grid-cols-2 gap-1">
+              <div className="grid grid-cols-2 gap-1">
                 <Stat label="Open assessments" value={h.data.queue.open} href="/ai" />
                 <Stat label="Reviews running" value={h.data.queue.runs_running} />
                 <Stat label="Reviews waiting" value={h.data.queue.runs_waiting} />
                 <Stat label="Imports working" value={h.data.queue.imports} href="/imports" />
-              </dl>
+              </div>
             </Card>
           </div>
         </>

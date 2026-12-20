@@ -120,7 +120,12 @@ imports.put("/imports/:id/files/:name", async (req, res) => {
       await audit({ actor: who.id, label: who.email, action: "import.upload", type: "import", target: id, outcome: "success", summary: { file: name, bytes: total } });
     res.json({ received, complete: received === total });
   } catch (e) {
-    const problem = e instanceof Problem ? e : e instanceof z.ZodError ? new Problem(400, "Invalid upload request") : new Problem(500, "Upload failed");
+    const problem =
+      e instanceof Problem
+        ? e
+        : e instanceof z.ZodError
+          ? new Problem(400, `Invalid upload request (${e.issues.map((i) => i.path.join(".") || "value").join(", ")})`)
+          : new Problem(500, "Upload failed");
     if (problem.status === 500) log.error({ admin: "upload", error: e instanceof Error ? e.message.slice(0, 200) : "unknown" });
     if (!res.headersSent) res.status(problem.status).json({ status: problem.status, error: problem.message });
   }
@@ -221,9 +226,22 @@ let scheduled = false;
 
 function intake(id: string, args: string[]) {
   return new Promise<string>((resolve, reject) => {
-    const child = spawn("nice", ["-n", "10", "uv", "run", "--offline", "ielts-kb", "textbooks", "import", "--root", String(adminEnv.TEXTBOOK_ROOT), "--source", stagingDir(id), ...args], {
+    // Fixed argument lists only: no shell, no user-supplied command text.
+    const cli = ["import", "--root", String(adminEnv.TEXTBOOK_ROOT), "--source", stagingDir(id), ...args];
+    const python = adminEnv.ADMIN_INTAKE_PYTHON;
+    // With an interpreter, load only the textbook intake (not the whole CLI and its browser tooling).
+    const command = python
+      ? [python, "-c", "from ielts_kb.acquisition.textbooks import app; app()", ...cli]
+      : ["uv", "run", "--offline", "ielts-kb", "textbooks", ...cli];
+    const child = spawn("nice", ["-n", "10", ...command], {
       cwd: process.cwd(),
-      env: { PATH: process.env.PATH ?? "/usr/bin:/bin", HOME: process.env.HOME ?? "", LANG: "C.UTF-8", UV_NO_PROGRESS: "1" },
+      env: {
+        PATH: process.env.PATH ?? "/usr/bin:/bin",
+        HOME: process.env.HOME ?? "",
+        LANG: "C.UTF-8",
+        UV_NO_PROGRESS: "1",
+        ...(python ? { PYTHONPATH: join(process.cwd(), "src") } : {}),
+      },
       stdio: ["ignore", "pipe", "pipe"],
     });
     running = { id, child };

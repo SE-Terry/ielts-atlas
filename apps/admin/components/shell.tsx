@@ -152,7 +152,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-surface focus:px-3 focus:py-2">
         Skip to content
       </a>
-      <aside className="sticky top-0 hidden h-dvh overflow-y-auto bg-cover lg:block">{side}</aside>
+      <div className="hidden bg-cover lg:block">
+        <aside className="sticky top-0 h-dvh overflow-y-auto">{side}</aside>
+      </div>
       <header className="sticky top-0 z-30 flex items-center justify-between bg-cover px-3 py-2 lg:hidden">
         <span className="flex items-center gap-2 text-sm font-extrabold text-on-cover">
           <ShieldCheck aria-hidden className="size-4 text-foil" /> Atlas Admin

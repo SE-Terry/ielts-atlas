@@ -13,7 +13,7 @@ import { hashPassword } from "better-auth/crypto";
 import { adminTestTarget } from "../packages/database/admin-test-target";
 
 const target = adminTestTarget(process.env.DATABASE_URL);
-const { db, pool, rows, sql } = await import("../packages/database");
+const { db, pool, sql } = await import("../packages/database");
 const { parsePackage } = await import("../apps/api/src/course-package");
 
 const sha = (b: Buffer) => createHash("sha256").update(b).digest("hex");

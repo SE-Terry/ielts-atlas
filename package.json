@@ -27,6 +27,8 @@
     "dev:worker": "pnpm --filter @atlas/worker dev",
     "dev:admin-api": "node --env-file=.env.admin-dev --import tsx apps/api/src/admin/main.ts",
     "start:admin-api": "node --env-file=.env --env-file-if-exists=.env.ai --env-file=.env.admin apps/api/dist/admin.js",
+    "test:admin": "node --env-file=.env.admin-test node_modules/vitest/vitest.mjs run apps/api/test/admin.test.ts --testTimeout=60000 --maxWorkers=1",
+    "test:admin:e2e": "pnpm --filter @atlas/admin exec playwright test",
     "admin:owner": "node --env-file=.env --env-file-if-exists=.env.admin --import tsx scripts/admin-owner.ts"
   },
   "dependencies": {

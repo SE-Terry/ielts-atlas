@@ -1,2 +1,8 @@
 .next/
 next-env.d.ts
+*.tsbuildinfo
+AGENTS.md
+CLAUDE.md
+e2e/.auth/
+test-results/
+playwright-report/

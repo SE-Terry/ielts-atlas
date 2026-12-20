@@ -14,6 +14,8 @@ export const adminEnv = z
     // Free space that must remain on the staging disk after an upload.
     ADMIN_UPLOAD_RESERVE_GB: z.coerce.number().min(1).default(20),
     TEXTBOOK_ROOT: z.string().startsWith("/").optional(),
+    // Optional: run the intake with this Python (absolute path) and the checkout's src/ instead of `uv run`.
+    ADMIN_INTAKE_PYTHON: z.string().regex(/^\/[\w./-]+$/).optional(),
     ATLAS_BACKUP_DIR: z.string().startsWith("/").optional(),
     ATLAS_AI_BACKUP_DIR: z.string().startsWith("/").optional(),
     LEARNER_WEB_URL: z.url().default("http://127.0.0.1:3000"),

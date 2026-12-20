@@ -5,6 +5,7 @@ import type { NextConfig } from "next";
 const api = process.env.ADMIN_API_INTERNAL_URL ?? "http://127.0.0.1:3201";
 
 const config: NextConfig = {
+  devIndicators: false,
   poweredByHeader: false,
   reactStrictMode: true,
   async rewrites() {

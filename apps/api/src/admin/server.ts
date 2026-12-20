@@ -58,9 +58,10 @@ export function adminApp() {
     next();
   }, toNodeHandler(adminAuth));
   const api = Router();
-  // Uploads stream raw bodies; register them before the JSON parser.
+  // File chunks stream straight to disk unparsed; every other request (imports included) is JSON.
+  const json = express.json({ limit: "2mb" });
+  api.use((req, res, next) => (req.method === "PUT" && /^\/imports\/[^/]+\/files\//.test(req.path) ? next() : json(req, res, next)));
   api.use(imports);
-  api.use(express.json({ limit: "2mb" }));
   for (const r of [me, overview, users, textbooks, catalog, courses, ai, system, auditLog]) api.use(r);
   app.use("/api/admin", api);
   app.use("/api/admin", (_req, res) => {

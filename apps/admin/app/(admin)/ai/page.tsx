@@ -68,12 +68,12 @@ export default function AiPage() {
               <Meter label="This month" spent={usage.data.month} limit={usage.data.limits.monthly} />
               <p className="text-xs text-ink-muted">Limits are server settings (AI_DAILY_BUDGET_USD and AI_MONTHLY_BUDGET_USD in the AI environment file) and are not editable here.</p>
               {totals ? (
-                <dl className="grid grid-cols-2 gap-1">
+                <div className="grid grid-cols-2 gap-1">
                   <Stat label="Calls (30 days)" value={fmt.n(totals.calls)} />
                   <Stat label="Failed calls" value={fmt.n(totals.failed)} />
                   <Stat label="Input tokens" value={fmt.n(totals.inTok)} />
                   <Stat label="Output tokens" value={fmt.n(totals.outTok)} />
-                </dl>
+                </div>
               ) : null}
             </div>
           )}
