@@ -6,7 +6,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 set -a; . ./.env; set +a
-TEST_DB=atlas_e2e
+# Another checkout can run its own stack side by side: ATLAS_E2E_DB names its database.
+TEST_DB="${ATLAS_E2E_DB:-atlas_e2e}"
+case "$TEST_DB" in atlas_e2e|atlas_e2e_*) ;; *) echo "Refusing test database name $TEST_DB" >&2; exit 1;; esac
 LEARNER_TABLES=(user session account verification profiles bookmarks practices selections submissions cards reviews
   submission_revisions assessment_jobs assessment_runs assessment_events notifications learner_ai_preferences ai_usage
   speech_recordings speech_transcripts speech_measurements tutor_conversations tutor_messages)
