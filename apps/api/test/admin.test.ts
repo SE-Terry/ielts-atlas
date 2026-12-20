@@ -155,6 +155,22 @@ describe("user management", () => {
     expect((await owner.req("PATCH", `/users/${id}`, { isAdmin: true })).status).toBe(400);
   });
 
+  it("does not let a learner set their own role or status through the learner auth API", async () => {
+    const { auth } = await import("../../../packages/database");
+    const signIn = await auth.api.signInEmail({ body: { email: creds.second.email, password: creds.second.password }, asResponse: true });
+    expect(signIn.status).toBe(200);
+    const cookie = signIn.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+    const headers = new Headers({ cookie, origin: process.env.AUTH_BASE_URL ?? "" });
+    const name = `Second Learner ${Date.now()}`;
+    const res = await auth.api.updateUser({ body: { name, role: "owner", status: "active" } as never, headers, asResponse: true });
+    const [u] = await rows<{ role: string; name: string }>(sql`select role,name from "user" where email=${creds.second.email}`);
+    // Either the update is refused outright or the name changes and role is ignored; never a promotion.
+    if (res.status === 200) expect(u.name).toBe(name);
+    expect(u.role).toBe("learner");
+    const r = await new Client().signIn(creds.second);
+    expect(r.status).toBe(403);
+  });
+
   it("protects the last active owner", async () => {
     const me = (await owner.req("GET", "/me")).json;
     expect((await owner.req("PATCH", `/users/${me.id}`, { role: "learner" })).status).toBeGreaterThanOrEqual(400);

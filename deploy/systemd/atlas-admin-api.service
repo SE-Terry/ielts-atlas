@@ -1,0 +1,21 @@
+# IELTS Atlas private admin API (Phase 6D). Binds 127.0.0.1 only (ADMIN_API_PORT, default 3201);
+# reached only through atlas-admin-web. PROPOSAL: not installed; see docs/phase6d-tailnet-deployment.md.
+[Unit]
+Description=IELTS Atlas admin API (private)
+After=network-online.target atlas-api.service
+
+[Service]
+Type=simple
+WorkingDirectory=%h/Project/ielts-atlas
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node --env-file=.env --env-file-if-exists=.env.ai --env-file=.env.admin apps/api/dist/admin.js
+Restart=on-failure
+RestartSec=3
+# The textbook intake runs as a child process at nice 10; keep the admin API from crowding the learner stack.
+Nice=5
+MemoryMax=1G
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=default.target
