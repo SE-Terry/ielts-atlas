@@ -556,8 +556,23 @@ export function plan(input: EngineInput): EngineOutput {
           });
       }
       // 5. The day's skill practice (weighted rotation).
+      // When the rotation's activity does not fit what is left of a short day, the next skill in
+      // rotation order whose activity fits is used instead, so short days still get real practice.
       const skill = rot[rotIndex++ % Math.max(1, rot.length)];
-      if (skill) push(skillPractice(input, skill, day, used, prios, timed));
+      if (skill) {
+        const left = minutes - input.locked.filter((l) => l.day === day && ["planned", "in_progress", "completed"].includes(l.status)).reduce((n, l) => n + l.minutes, 0) - items.filter((x) => x.required).reduce((n, x) => n + x.minutes, 0);
+        let chosen = skillPractice(input, skill, day, new Set(used), prios, timed);
+        if (chosen && chosen.minutes > left)
+          for (const other of [...new Set([...rot.slice(rotIndex % rot.length), ...rot])]) {
+            const alt = other === skill ? null : skillPractice(input, other, day, new Set(used), prios, timed);
+            if (alt && alt.minutes <= left) {
+              chosen = alt;
+              break;
+            }
+          }
+        if (chosen?.ref.id) used.add(chosen.ref.id);
+        push(chosen);
+      }
       // 6. Targeted reinforcement in a second skill when there is clear evidence and time.
       const weakSkill = prios.find((x) => x.reason.code === "evidence.needs_work" && x.skill !== skill && x.skill !== "language");
       if (weakSkill && i % 2 === 1) push(skillPractice(input, weakSkill.skill as ExamSkill, day, used, prios, timed));
