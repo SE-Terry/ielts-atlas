@@ -1,6 +1,17 @@
 "use client";
 import type { learning as L } from "@atlas/contracts";
-import { ArrowRight, Check, ChevronDown, Clock, MoreHorizontal, RotateCcw, Shuffle, SkipForward, Timer, Undo2 } from "lucide-react";
+import {
+  ArrowRight,
+  Check,
+  ChevronDown,
+  Clock,
+  MoreHorizontal,
+  RotateCcw,
+  Shuffle,
+  SkipForward,
+  Timer,
+  Undo2,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useId, useState } from "react";
@@ -45,13 +56,24 @@ const kindMark: Record<L.ActivityKind, string> = {
   feedback_review: "AI",
   diagnostic: "",
 };
-const skillMark: Record<L.LearningSkill, string> = { reading: "R", listening: "L", writing: "W", speaking: "S", language: "V" };
+const skillMark: Record<L.LearningSkill, string> = {
+  reading: "R",
+  listening: "L",
+  writing: "W",
+  speaking: "S",
+  language: "V",
+};
 export function markOf(a: Pick<L.PlannedActivity, "kind" | "skill">) {
   return kindMark[a.kind] || (a.skill ? skillMark[a.skill] : "");
 }
 
 /** Kinds the learner marks done themselves; everything else completes from the real record. */
-const manual = new Set<L.ActivityKind>(["textbook_study", "feedback_review", "diagnostic", "vocabulary_review"]);
+const manual = new Set<L.ActivityKind>([
+  "textbook_study",
+  "feedback_review",
+  "diagnostic",
+  "vocabulary_review",
+]);
 const startLabel: Partial<Record<L.ActivityKind, string>> = {
   resume_practice: "Resume",
   vocabulary_review: "Review",
@@ -72,20 +94,37 @@ export const dayLabel = (date: string, today: string) => {
   if (diff === -1) return "Earlier";
   return d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" });
 };
-export const shortDay = (date: string) => new Date(`${date}T00:00:00`).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
-export const minutes = (n: number) => (n >= 60 ? `${Math.floor(n / 60)} h${n % 60 ? ` ${n % 60} min` : ""}` : `${n} min`);
+export const shortDay = (date: string) =>
+  new Date(`${date}T00:00:00`).toLocaleDateString(undefined, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  });
+export const minutes = (n: number) =>
+  n >= 60 ? `${Math.floor(n / 60)} h${n % 60 ? ` ${n % 60} min` : ""}` : `${n} min`;
 
 /** The neutral mark for things that span skills (diagnostic). */
 function NeutralMark({ text }: { text: string }) {
   return (
-    <span aria-hidden className="inline-flex h-7 min-w-12 items-center justify-center rounded-md border-[1.5px] border-dashed border-primary-ink/55 px-1.5 text-xs font-extrabold tracking-[0.04em] text-primary-ink">
+    <span
+      aria-hidden
+      className="inline-flex h-7 min-w-12 items-center justify-center rounded-md border-[1.5px] border-dashed border-primary-ink/55 px-1.5 text-xs font-extrabold tracking-[0.04em] text-primary-ink"
+    >
       {text}
     </span>
   );
 }
 
 /** One planned activity. `next` marks the single activity the plan suggests doing now. */
-export function ActivityRow({ activity: a, today, next }: { activity: L.PlannedActivity; today: string; next?: boolean }) {
+export function ActivityRow({
+  activity: a,
+  today,
+  next,
+}: {
+  activity: L.PlannedActivity;
+  today: string;
+  next?: boolean;
+}) {
   const action = useActivityAction();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -106,13 +145,27 @@ export function ActivityRow({ activity: a, today, next }: { activity: L.PlannedA
       },
     );
   const primary =
-    a.status === "in_progress" && a.practiceId ? "Continue" : practice ? (a.ref.timed ? "Start timed" : "Start") : (startLabel[a.kind] ?? "Open");
+    a.status === "in_progress" && a.practiceId
+      ? "Continue"
+      : practice
+        ? a.ref.timed
+          ? "Start timed"
+          : "Start"
+        : (startLabel[a.kind] ?? "Open");
   return (
-    <li className={cx("border-b border-rule last:border-b-0", closed && "bg-surface-sunk/40")}>
-      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-2 px-4 py-3.5 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:px-5">
+    <li className={cx("@container border-b border-rule last:border-b-0", closed && "bg-surface-sunk/40")}>
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-2 px-4 py-3.5 @xl:grid-cols-[auto_minmax(0,1fr)_auto] @xl:px-5">
         {mark ? <ShelfMark mark={mark} className="mt-0.5" /> : <NeutralMark text="CHK" />}
         <div className="min-w-0">
-          <p className={cx("font-bold text-ink", done && "text-ink-muted line-through decoration-1", a.status === "withdrawn" && "text-ink-muted")}>{a.title}</p>
+          <p
+            className={cx(
+              "font-bold text-ink",
+              done && "text-ink-muted line-through decoration-1",
+              a.status === "withdrawn" && "text-ink-muted",
+            )}
+          >
+            {a.title}
+          </p>
           {a.detail ? <p className="mt-0.5 text-[0.8125rem] text-ink-muted">{a.detail}</p> : null}
           <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.8125rem] text-ink-muted">
             <span className="inline-flex items-center gap-1 tabular-nums">
@@ -135,7 +188,10 @@ export function ActivityRow({ activity: a, today, next }: { activity: L.PlannedA
               className="inline-flex min-h-8 items-center gap-1 text-[0.8125rem] font-bold text-primary-ink underline-offset-4 hover:underline pointer-coarse:min-h-11"
             >
               Why this?
-              <ChevronDown aria-hidden className={cx("size-3.5 transition-transform duration-150", why && "rotate-180")} />
+              <ChevronDown
+                aria-hidden
+                className={cx("size-3.5 transition-transform duration-150", why && "rotate-180")}
+              />
             </button>
             <div id={`${id}-why`} hidden={!why} className="mt-1 max-w-prose text-sm text-ink">
               <p>{a.reason.text}</p>
@@ -157,41 +213,82 @@ export function ActivityRow({ activity: a, today, next }: { activity: L.PlannedA
             </div>
           </div>
         </div>
-        <div className="col-span-2 flex flex-wrap items-center gap-2 sm:col-span-1 sm:justify-end">
+        <div className="col-span-2 flex flex-wrap items-center gap-2 @xl:col-span-1 @xl:justify-end">
           <State a={a} />
           {!closed ? (
             <>
-              <Button size="sm" variant={next ? "primary" : "secondary"} busy={action.isPending && action.variables?.action === "start"} onClick={go}>
+              <Button
+                size="sm"
+                variant={next ? "primary" : "secondary"}
+                busy={action.isPending && action.variables?.action === "start"}
+                onClick={go}
+              >
                 {primary}
                 <ArrowRight aria-hidden className="size-4" />
               </Button>
-              <Button size="sm" variant="quiet" aria-expanded={open} aria-controls={`${id}-more`} onClick={() => setOpen(!open)} aria-label={`More options for ${a.title}`}>
+              <Button
+                size="sm"
+                variant="quiet"
+                aria-expanded={open}
+                aria-controls={`${id}-more`}
+                onClick={() => setOpen(!open)}
+                aria-label={`More options for ${a.title}`}
+              >
                 <MoreHorizontal aria-hidden className="size-4" />
               </Button>
             </>
           ) : a.status === "skipped" ? (
-            <Button size="sm" variant="quiet" busy={action.isPending} onClick={() => action.mutate({ id: a.id, action: "restore" })}>
+            <Button
+              size="sm"
+              variant="quiet"
+              busy={action.isPending}
+              onClick={() => action.mutate({ id: a.id, action: "restore" })}
+            >
               <Undo2 aria-hidden className="size-4" /> Restore
             </Button>
           ) : null}
         </div>
       </div>
       {!closed ? (
-        <div id={`${id}-more`} hidden={!open} className="flex flex-wrap gap-2 border-t border-dashed border-rule px-4 py-3 sm:pl-[5.5rem]">
+        <div
+          id={`${id}-more`}
+          hidden={!open}
+          className="flex flex-wrap gap-2 border-t border-dashed border-rule px-4 py-3 @xl:pl-[5.5rem]"
+        >
           {manual.has(a.kind) ? (
-            <Button size="sm" variant="secondary" disabled={action.isPending} onClick={() => action.mutate({ id: a.id, action: "complete" })}>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={action.isPending}
+              onClick={() => action.mutate({ id: a.id, action: "complete" })}
+            >
               <Check aria-hidden className="size-4" /> Mark done
             </Button>
           ) : null}
-          <Button size="sm" variant="quiet" disabled={action.isPending} onClick={() => action.mutate({ id: a.id, action: "defer" })}>
+          <Button
+            size="sm"
+            variant="quiet"
+            disabled={action.isPending}
+            onClick={() => action.mutate({ id: a.id, action: "defer" })}
+          >
             <RotateCcw aria-hidden className="size-4" /> Move to next study day
           </Button>
           {a.status === "planned" && a.kind !== "resume_practice" ? (
-            <Button size="sm" variant="quiet" disabled={action.isPending} onClick={() => action.mutate({ id: a.id, action: "replace" })}>
+            <Button
+              size="sm"
+              variant="quiet"
+              disabled={action.isPending}
+              onClick={() => action.mutate({ id: a.id, action: "replace" })}
+            >
               <Shuffle aria-hidden className="size-4" /> Suggest another
             </Button>
           ) : null}
-          <Button size="sm" variant="quiet" disabled={action.isPending} onClick={() => action.mutate({ id: a.id, action: "skip" })}>
+          <Button
+            size="sm"
+            variant="quiet"
+            disabled={action.isPending}
+            onClick={() => action.mutate({ id: a.id, action: "skip" })}
+          >
             <SkipForward aria-hidden className="size-4" /> Skip
           </Button>
           {a.day > today || a.status === "planned" ? <Reschedule a={a} today={today} /> : null}
@@ -254,7 +351,13 @@ function State({ a }: { a: L.PlannedActivity }) {
     case "withdrawn":
       return <Tag tone="warn">No longer available</Tag>;
     default:
-      return a.origin === "learner" ? <Tag>Added by you</Tag> : a.origin === "moved" ? <Tag>Moved</Tag> : !a.required ? <Tag>Optional</Tag> : null;
+      return a.origin === "learner" ? (
+        <Tag>Added by you</Tag>
+      ) : a.origin === "moved" ? (
+        <Tag>Moved</Tag>
+      ) : !a.required ? (
+        <Tag>Optional</Tag>
+      ) : null;
   }
 }
 
@@ -280,7 +383,9 @@ export function LearningNav() {
                 aria-current={active ? "page" : undefined}
                 className={cx(
                   "-mb-px inline-flex min-h-11 items-center border-b-2 px-3 text-sm font-bold transition-colors duration-150",
-                  active ? "border-primary text-primary-ink" : "border-transparent text-ink-muted hover:border-rule-strong hover:text-ink",
+                  active
+                    ? "border-primary text-primary-ink"
+                    : "border-transparent text-ink-muted hover:border-rule-strong hover:text-ink",
                 )}
               >
                 {t.label}
