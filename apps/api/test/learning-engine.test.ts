@@ -149,6 +149,18 @@ describe("planner scenarios", () => {
     const vocab = items(out).find((x) => x.kind === "vocabulary_review");
     expect(vocab?.title).toMatch(/Review \d+ of 60/);
   });
+  it("uses the learner's time on study days without going over it", () => {
+    const out = plan(input({ profile: { minutes: 60, days: [1, 2, 3, 4, 5, 6] } }));
+    // The fixture pool is small (5 passages, 4 recordings) and nothing repeats within a week, so
+    // only the first days are expected to be well filled; no day may exceed the learner's time.
+    for (const [i, d] of out.days.filter((x) => x.study).entries()) {
+      const used = minutes(d.items.filter((x) => x.required));
+      expect(used).toBeLessThanOrEqual(60);
+      if (i < 2) expect(used).toBeGreaterThanOrEqual(30);
+      const skills = d.items.filter((x) => x.kind.endsWith("_practice")).map((x) => x.skill);
+      expect(new Set(skills).size).toBe(skills.length);
+    }
+  });
   it("rest days carry no required work and missed days carry no penalty", () => {
     const out = plan(input({ profile: { days: [1, 3] } }));
     const rest = out.days.filter((d) => !d.study);

@@ -22,13 +22,15 @@ describe.skipIf(!enabled)("Phase 7 learning API", () => {
   const origin = String(process.env.AUTH_BASE_URL);
   const password = randomUUID();
   const latency: Record<string, number[]> = {};
+  let clients = 0;
 
   async function login(name: string) {
     let token = "";
     for (const action of ["sign-up", "sign-in"]) {
       const r = await fetch(`${base}/api/auth/${action}/email`, {
         method: "POST",
-        headers: { origin, "content-type": "application/json" },
+        // Each synthetic learner signs in from its own simulated address (sign-in is rate limited per client).
+        headers: { origin, "content-type": "application/json", "x-atlas-client-ip": `192.0.2.${++clients}` },
         body: JSON.stringify({ name, email: `${name}@example.test`, password }),
       });
       expect(r.status, await r.clone().text()).toBe(200);
@@ -52,6 +54,28 @@ describe.skipIf(!enabled)("Phase 7 learning API", () => {
     const active = await call(`practice/${practice}`, undefined, "GET", 200, session);
     const item = active.content[0].groups[0].items[0];
     return { kind: "objective", answers: { [item.id]: { kind: "text", value: "zzz-not-an-answer" } } };
+  }
+
+  /**
+   * A completed assessment as the worker would store it, inserted directly: no provider is
+   * called. Used to check that reports adapt the plan without a new or duplicate assessment.
+   */
+  async function scriptedReport(session: string, skill: "writing" | "speaking", bands: Record<string, number | null>, extra: Record<string, unknown> = {}) {
+    const [prompt] = await call(`${skill}/questions?ready=true&limit=1${skill === "writing" ? "&module=Academic&task=2" : ""}`, undefined, "GET", 200, session);
+    const practice = await call("practice", { skill, selection: [{ id: prompt.id }] }, "POST", 200, session);
+    const { rows: [rev] } = await store.pool.query(
+      `insert into submission_revisions(owner, session_id, ordinal, skill, prompt_id, prompt, response, words, checksum)
+       select owner, id, 0, skill, $2, '{}', 'Synthetic response for a scripted report.', 7, md5(random()::text) from practices where id=$1 returning id, owner`,
+      [practice.id, prompt.id],
+    );
+    const criteria = Object.entries(bands).map(([criterion, band]) => ({ criterion, name: criterion, band }));
+    const result = { criteria, priorities: ["Link each paragraph to the main idea"], ...(skill === "writing" ? { estimatedTaskBand: 6 } : { practiceBand: 6, pronunciationEvidence: "none" }), ...extra };
+    const { rows: [job] } = await store.pool.query(
+      `insert into assessment_jobs(owner, revision_id, skill, mode, status, priority, rubric_version, prompt_version, consent_version, context, result, finished)
+       values($1, $2, $3, 'dual', 'completed', 0, 'scripted', 'scripted', 'scripted', '{}', $4, now()) returning id`,
+      [rev.owner, rev.id, skill, JSON.stringify(result)],
+    );
+    return { job: job.id as string, owner: rev.owner as string, practice: practice.id as string };
   }
 
   beforeAll(async () => {
@@ -257,5 +281,89 @@ describe.skipIf(!enabled)("Phase 7 learning API", () => {
     expect(ready.notes[0]).toContain("does not predict");
     const empty = await call("learning/readiness", undefined, "GET", 200, bob);
     expect(empty.skills.every((s: { evidence: string }) => s.evidence === "none")).toBe(true);
+  });
+
+  it("D: Writing feedback adapts the plan without a new or duplicate assessment", async () => {
+    const carol = await login("p7carol");
+    await call("learning/profile", { module: "Academic", minutes: 60, days: [1, 2, 3, 4, 5, 6, 7], onboarding: { status: "completed", step: 5 } }, "PUT", 200, carol);
+    await call("learning/plan", {}, "POST", 200, carol);
+    const bands = { task_response: 6.5, coherence_cohesion: 5, lexical_resource: 6.5, grammatical_range_accuracy: 6.5 };
+    const first = await scriptedReport(carol, "writing", bands, { annotations: [{ category: "cohesion" }] });
+    await scriptedReport(carol, "writing", bands, { annotations: [{ category: "cohesion" }] });
+    const count = async () => (await store.pool.query("select count(*)::int n from assessment_jobs where owner=$1", [first.owner])).rows[0].n;
+    expect(await count()).toBe(2);
+    const plan = await call<LearningPlan>("learning/plan", undefined, "GET", 200, carol);
+    expect(plan.revisions[0].trigger).toBe("evidence");
+    const writing = flat(plan).filter((a) => a.kind === "writing_practice");
+    expect(writing.some((a) => a.reason.code === "remediate.writing.coherence" && a.reason.text.length > 20)).toBe(true);
+    expect(writing.find((a) => a.reason.code === "remediate.writing.coherence")?.evidence.some((e) => e.kind === "assessment")).toBe(true);
+    const review = flat(plan).find((a) => a.kind === "feedback_review");
+    expect(review?.href).toMatch(/^\/assessments\//);
+    await call(`learning/activities/${review?.id}`, { action: "complete" }, "POST", 200, carol);
+    for (let i = 0; i < 3; i++) await call("learning/plan", undefined, "GET", 200, carol);
+    expect(await count()).toBe(2);
+    const evidence = await call("learning/evidence", undefined, "GET", 200, carol);
+    expect(evidence.competencies.find((c: { id: string }) => c.id === "writing.coherence")).toMatchObject({ state: "needs_work", confidence: "moderate" });
+    expect(evidence.patterns.map((x: { id: string }) => x.id)).toContain("writing.cohesion");
+    // Nothing of Carol's is visible to Alice.
+    expect(JSON.stringify(await call("learning/evidence"))).not.toContain(first.job);
+  });
+
+  it("E: Speaking feedback suggests practice and never infers pronunciation from a transcript", async () => {
+    const dave = await login("p7dave");
+    await call("learning/profile", { minutes: 45, onboarding: { status: "completed", step: 5 } }, "PUT", 200, dave);
+    await scriptedReport(dave, "speaking", { fluency_coherence: 5, lexical_resource: 6.5, grammatical_range_accuracy: 6.5, pronunciation: 6 });
+    const plan = await call<LearningPlan>("learning/plan", {}, "POST", 200, dave);
+    const evidence = await call("learning/evidence", undefined, "GET", 200, dave);
+    const pron = evidence.competencies.find((c: { id: string }) => c.id === "speaking.pronunciation");
+    expect(pron.state).toBe("insufficient");
+    expect(pron.note).toContain("transcript");
+    expect(evidence.competencies.find((c: { id: string }) => c.id === "speaking.fluency").confidence).toBe("low");
+    const speaking = flat(plan).filter((a) => a.kind === "speaking_practice");
+    expect(speaking.some((a) => a.reason.code === "remediate.speaking.fluency")).toBe(true);
+  });
+
+  it("F: due vocabulary appears in the plan and the FSRS schedule is untouched", async () => {
+    const erin = await login("p7erin");
+    const [w1, w2, w3] = (await store.pool.query("select id from vocabulary where v=(select v from publication) order by id limit 3")).rows;
+    for (const w of [w1, w2, w3]) await call(`vocabulary/${w.id}/learn`, {}, "POST", 200, erin);
+    const owner = (await store.pool.query(`select id from "user" where email='p7erin@example.test'`)).rows[0].id;
+    await store.pool.query("update cards set due=now()-interval '1 hour' where owner=$1", [owner]);
+    const before = (await store.pool.query("select * from cards where owner=$1 order by id", [owner])).rows;
+    await call("learning/profile", { minutes: 30, onboarding: { status: "completed", step: 5 } }, "PUT", 200, erin);
+    const plan = await call<LearningPlan>("learning/plan", {}, "POST", 200, erin);
+    const vocab = flat(plan).find((a) => a.kind === "vocabulary_review" && a.day === plan.today);
+    expect(vocab?.ref.count).toBe(3);
+    expect(vocab?.href).toBe("/vocabulary/review");
+    await call(`learning/activities/${vocab?.id}`, { action: "defer" }, "POST", 200, erin);
+    await call("learning/plan", { reason: "test" }, "POST", 200, erin);
+    const after = (await store.pool.query("select * from cards where owner=$1 order by id", [owner])).rows;
+    expect(after).toEqual(before);
+  });
+
+  it("G and K: practice outside the plan still works and counts in the weekly review", async () => {
+    const before = await call("learning/review");
+    const [section] = (await store.pool.query("select id from sections where v=(select v from publication) and audio is not null order by id limit 1")).rows;
+    const s = await call("practice", { skill: "listening", selection: [{ id: section.id }] });
+    await call(`practice/${s.id}/submit`, await wrong(s.id));
+    const after = await call("learning/review");
+    const count = (r: { sessions: { skill: string; completed: number }[] }) => r.sessions.find((x) => x.skill === "listening")?.completed ?? 0;
+    expect(count(after)).toBe(count(before) + 1);
+    expect(after.days).toBeGreaterThanOrEqual(1);
+    // Ordinary pages keep working for a learner with a plan.
+    expect((await call("listening/exercises")).length).toBeGreaterThan(0);
+    expect((await call("writing/questions?ready=true&limit=2")).length).toBe(2);
+  });
+
+  it("J: learners cannot reach each other's plans, diagnostics or evidence", async () => {
+    const alicePlan = await call<LearningPlan>("learning/plan");
+    const bobPlan = await call<LearningPlan>("learning/plan", undefined, "GET", 200, bob);
+    const bobIds = new Set(flat(bobPlan).map((a) => a.id));
+    for (const a of flat(alicePlan)) expect(bobIds.has(a.id)).toBe(false);
+    const diag = (await call("learning/diagnostics")).results[0];
+    await call("learning/diagnostics", { skill: diag.skill, reuse: diag.practiceId }, "POST", 404, bob);
+    expect(JSON.stringify(await call("learning/diagnostics", undefined, "GET", 200, bob))).not.toContain(diag.id);
+    await call(`learning/activities/${flat(alicePlan)[0].id}`, { action: "start" }, "POST", 404, bob);
+    await call("learning/profile", { owner: "x" }, "PUT", 400, bob);
   });
 });

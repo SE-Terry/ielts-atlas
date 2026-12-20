@@ -578,6 +578,20 @@ export function plan(input: EngineInput): EngineOutput {
           evidence: [{ kind: "assessment", id: unread.id, label: `${NAME[unread.skill]} AI feedback`, at: unread.at, href: `/assessments/${unread.id}` }],
           href: `/assessments/${unread.id}`,
         });
+      // 7b. Use the rest of the learner's time: further skills in rotation order, each at most once a
+      // day, only when the activity fits what is left. Nothing is added beyond the stated minutes.
+      const lockedToday = input.locked.filter((l) => l.day === day && ["planned", "in_progress", "completed"].includes(l.status)).reduce((n, l) => n + l.minutes, 0);
+      const fillOrder = [...new Set([...rot.slice(rotIndex % Math.max(1, rot.length)), ...rot])];
+      for (const extra of fillOrder) {
+        const left = minutes - lockedToday - items.filter((x) => x.required).reduce((n, x) => n + x.minutes, 0);
+        if (left < 10) break;
+        if (items.some((x) => x.skill === extra && x.kind.endsWith("_practice"))) continue;
+        const item = skillPractice(input, extra, day, new Set(used), prios, timed);
+        if (item && item.minutes <= left && item.ref.id) {
+          used.add(item.ref.id);
+          push(item);
+        }
+      }
       // 8. Optional diagnostic once, when the evidence is thin.
       const missing = SKILLS.filter((s) => !input.diagnostics.includes(s) && !input.lastPractised[s]);
       if (firstStudy && missing.length >= 2)
