@@ -110,6 +110,21 @@ describe("direct Funnel access cannot bypass the front door", () => {
     }
   }
 
+  it("permits only exact branding paths through the signed front door without a session", async () => {
+    const headers = { "x-atlas-edge": edge("203.0.113.5", "front.example"), "user-agent": "Twitterbot/1.0" };
+    for (const path of ["/og-image.jpg", "/apple-touch-icon.png"]) {
+      const response = await run(path, { headers });
+      expect(response.headers.get("x-middleware-next")).toBe("1");
+      expect(response.headers.get("location")).toBeNull();
+      expect((await run(path)).status).toBe(308);
+    }
+    for (const path of ["/textbooks", "/og-image.jpg/private", "/apple-touch-icon.png.bak"]) {
+      expect((await run(path, { headers })).headers.get("location")).toBe(
+        `${FRONT}/login?next=${encodeURIComponent(path)}`,
+      );
+    }
+  });
+
   it("redirects unsigned pages, API calls, file requests and sign-in to the front door", async () => {
     for (const [path, method] of [
       ["/history", "GET"],
