@@ -171,6 +171,16 @@ describe("planner scenarios", () => {
       expect(t?.ref).toMatchObject({ resource: doc, page: 9 });
       expect(t?.detail).toContain("Opens at Unit 1, page 9");
     });
+    it("only the first session of the week opens at the unit start; later ones continue", () => {
+      const out = plan(input({ books: lib(), profile: { style: "textbook", level: "building", days: [1, 2, 3, 4, 5] } }));
+      const ts = out.days.flatMap((d) => d.items).filter((x) => x.kind === "textbook_study");
+      expect(ts.length).toBeGreaterThan(1);
+      expect(ts.filter((x) => x.ref.page)).toHaveLength(1);
+      for (const t of ts.slice(1)) {
+        expect(t.ref).toEqual({ id: ts[0]?.ref.id });
+        expect(t.detail).toContain("Continue from your last page");
+      }
+    });
     it("continues at the learner's saved page and names its unit", () => {
       const out = plan(input({ books: lib().map((b) => ({ ...b, started: true, page: 30 })), profile: { style: "textbook", level: "building" } }));
       const t = out.days.flatMap((d) => d.items).find((x) => x.kind === "textbook_study");

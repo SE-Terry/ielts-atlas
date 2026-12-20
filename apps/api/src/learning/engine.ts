@@ -404,7 +404,7 @@ function skillPractice(input: EngineInput, skill: ExamSkill, day: string, used: 
  * first verified unit start of the main document, else the reader's first page. Audio is mentioned
  * only as available or not; nothing is claimed about exercises inside the pages.
  */
-function textbookTarget(book: BookInfo): Pick<PlanItem, "ref" | "title" | "detail"> {
+function textbookTarget(book: BookInfo, first: boolean): Pick<PlanItem, "ref" | "title" | "detail"> {
   const units = book.units ?? [];
   const unitAt = (page: number) => units.filter((u) => u.page <= page).at(-1);
   const audio = book.audio === undefined ? "" : book.audio > 0 ? " · audio in the reader" : " · no audio available for this book here";
@@ -413,12 +413,14 @@ function textbookTarget(book: BookInfo): Pick<PlanItem, "ref" | "title" | "detai
     return { ref: { id: book.id }, title: `Study ${book.title}`, detail: `Continue at page ${book.page}${u ? ` (${u.label})` : ""}${audio}` };
   }
   if (book.started) return { ref: { id: book.id }, title: `Study ${book.title}`, detail: `Continue where you left off${audio}` };
-  const first = units[0];
-  if (first && book.resource)
+  // Later sessions in the same week continue from wherever the first one stops.
+  if (!first) return { ref: { id: book.id }, title: `Study ${book.title}`, detail: `Continue from your last page${audio}` };
+  const start = units[0];
+  if (start && book.resource)
     return {
-      ref: { id: book.id, resource: book.resource, page: first.page },
-      title: `Study ${book.title}: ${first.label}`,
-      detail: `Opens at ${first.label}, page ${first.page}${audio}`,
+      ref: { id: book.id, resource: book.resource, page: start.page },
+      title: `Study ${book.title}`,
+      detail: `Opens at ${start.label}, page ${start.page}${audio}`,
     };
   return { ref: { id: book.id }, title: `Study ${book.title}`, detail: `Opens in the textbook reader${audio}` };
 }
@@ -467,6 +469,7 @@ export function plan(input: EngineInput): EngineOutput {
   }
 
   let firstStudy = true;
+  let bookPlanned = input.locked.some((l) => l.kind === "textbook_study");
   let rotIndex = 0;
   for (let i = 0; i < input.horizon; i++) {
     const day = addDays(input.today, i);
@@ -575,7 +578,7 @@ export function plan(input: EngineInput): EngineOutput {
             key: `book:${book.id}`,
             kind: "textbook_study",
             skill: null,
-            ...textbookTarget(book),
+            ...textbookTarget(book, !bookPlanned),
             minutes: Math.min(DEFAULT_MINUTES.textbook, p.sessionMinutes ?? DEFAULT_MINUTES.textbook),
             required: p.style === "textbook",
             mode: "guided",
@@ -583,6 +586,7 @@ export function plan(input: EngineInput): EngineOutput {
             evidence: [],
             href: `/textbooks/${book.id}/reader`,
           });
+        if (book && prim.available && (i % 2 === 0 || p.style === "textbook")) bookPlanned = true;
       }
       // 5. The day's skill practice (weighted rotation).
       // When the rotation's activity does not fit what is left of a short day, the next skill in
