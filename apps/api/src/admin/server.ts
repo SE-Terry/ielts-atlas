@@ -30,6 +30,13 @@ handle(me, "post", "/me/sessions/revoke-others", none, none, async ({ owner, aud
  * The private admin API. Listens on loopback only; reached from the tailnet through Tailscale Serve
  * and the admin web app. Nothing here is imported by the learner API (apps/api/src/app.ts).
  */
+export const isLoopback = (ip: string) => ip === "::1" || /^(::ffff:)?127\./.test(ip);
+export function isTailnet(ip: string) {
+  const v4 = /^(?:::ffff:)?100\.(\d+)\./.exec(ip);
+  if (v4) return Number(v4[1]) >= 64 && Number(v4[1]) <= 127;
+  return ip.toLowerCase().startsWith("fd7a:115c:a1e0:");
+}
+
 export function adminApp() {
   const app = express();
   app.disable("x-powered-by");
@@ -42,10 +49,18 @@ export function adminApp() {
       "X-Robots-Tag": "noindex, nofollow",
     });
     // Only loopback (the admin web server or Tailscale Serve on this host) may name the client.
+    // Tailscale replaces any X-Forwarded-For a client sends; proxies on this host append loopback
+    // hops, so the client is the rightmost non-loopback entry.
     const socket = req.socket.remoteAddress ?? "";
-    const loopback = ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(socket);
     const claimed = req.headers["x-forwarded-for"];
-    req.headers["x-atlas-client-ip"] = loopback && typeof claimed === "string" ? claimed.split(",")[0].trim() : socket;
+    const client = isLoopback(socket) && typeof claimed === "string" ? (claimed.split(",").map((s) => s.trim()).reverse().find((ip) => ip && !isLoopback(ip)) ?? socket) : socket;
+    req.headers["x-atlas-client-ip"] = client;
+    // Defence in depth: the portal is for this host and the tailnet only. A public address means it
+    // was exposed by mistake (for example through Funnel); refuse before any route runs.
+    if (!isLoopback(client) && !isTailnet(client)) {
+      res.status(403).json({ status: 403, error: "The admin portal is only available on the private network" });
+      return;
+    }
     next();
   });
   app.get("/api/admin/health", (_req, res) => res.json({ ok: true }));

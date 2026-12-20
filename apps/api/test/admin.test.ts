@@ -92,6 +92,13 @@ describe("authentication and authorization", () => {
       expect((await anon.req("GET", "/overview", undefined, h)).status).toBe(401);
   });
 
+  it("refuses public client addresses even with a valid owner session", async () => {
+    for (const ip of ["203.0.113.9", "8.8.8.8, 127.0.0.1", "2001:db8::1"])
+      expect((await owner.req("GET", "/overview", undefined, { "x-forwarded-for": ip })).status, ip).toBe(403);
+    for (const ip of ["100.101.102.103", "100.101.102.103, 127.0.0.1", "fd7a:115c:a1e0::1", "127.0.0.1"])
+      expect((await owner.req("GET", "/overview", undefined, { "x-forwarded-for": ip })).status, ip).toBe(200);
+  });
+
   it("does not accept a learner session token as an admin session", async () => {
     const [s] = await rows<{ token: string }>(sql`select s.token from session s left join admin_sessions a on a.session_id=s.id where a.session_id is null limit 1`);
     const anon = new Client();
