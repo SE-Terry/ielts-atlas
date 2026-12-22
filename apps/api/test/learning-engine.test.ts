@@ -31,7 +31,9 @@ describe("evidence model", () => {
     const weak = evidence({ objective: objective("reading", "matching", [{ n: 6, right: 2 }, { n: 6, right: 2 }]) });
     const m = weak.competencies.find((x) => x.id === "reading.matching");
     expect(m?.state).toBe("needs_work");
-    expect(m?.measure).toEqual({ kind: "accuracy", correct: 4, total: 12 });
+    expect(m?.measure).toEqual({ kind: "accuracy", correct: 4, total: 12, missedIn: 2 });
+    const once = evidence({ objective: objective("reading", "matching", [{ n: 7, right: 0 }, { n: 5, right: 5 }]) });
+    expect(once.competencies.find((x) => x.id === "reading.matching")).toMatchObject({ sources: 2, measure: { missedIn: 1 } });
     expect(m?.note).not.toMatch(/\bband \d/i);
     const strong = evidence({ objective: objective("listening", "completion", [{ n: 10, right: 9 }, { n: 10, right: 9 }, { n: 10, right: 8 }]) });
     expect(strong.competencies.find((x) => x.id === "listening.detail")?.state).toBe("strength");

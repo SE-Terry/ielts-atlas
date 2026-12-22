@@ -373,6 +373,10 @@ describe("AI administration", () => {
     expect(text).not.toMatch(/"(essay|transcript|answer|response)":/);
     const usage = (await owner.req("GET", "/ai/usage")).json;
     expect(usage.editable).toBe(false);
+    const invoice={entry:crypto.randomUUID(),evidence:"synthetic",expense:{provider:"test",purpose:"benchmark",usd:0.310704,occurred:new Date(Date.now()-1000).toISOString()}};
+    expect((await owner.req("POST","/ai/expenses",invoice)).json.recorded).toBe(true);
+    expect((await owner.req("POST","/ai/expenses",invoice)).json.recorded).toBe(false);
+    expect((await owner.req("GET","/ai/usage")).json.operational).toBeCloseTo(0.310704,6);
   });
 });
 

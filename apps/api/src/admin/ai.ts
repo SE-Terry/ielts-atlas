@@ -3,9 +3,10 @@ import { join } from "node:path";
 import { Router } from "express";
 import { z } from "zod";
 import { aiConfig } from "../../../../packages/ai";
-import { spending } from "../../../../packages/ai/budget";
+import { spending,costEntry,recordExpense } from "../../../../packages/ai/budget";
 import { cancelJob, retryUnfinished, TERMINAL_JOB } from "../../../../packages/ai/queue";
 import { db, rows, sql } from "../../../../packages/database";
+import { education } from "../companion/education";
 import { first, handle, none, Problem, textArray, uuidParam } from "./http";
 
 /**
@@ -115,6 +116,7 @@ handle(ai, "get", "/ai/usage", none, z.object({ days: z.coerce.number().int().mi
       round(percentile_cont(0.9) within group (order by extract(epoch from (finished-started))) filter (where status='completed'))::int p90_seconds
     from assessment_runs where coalesce(finished,started,run_after) >= now() - make_interval(days => ${q.days}) group by 1,2 order by 1,2`);
   return {
+    operational: spent.operational,
     day: spent.day,
     month: spent.month,
     limits: { daily: config.AI_DAILY_BUDGET_USD, monthly: config.AI_MONTHLY_BUDGET_USD },
@@ -168,6 +170,27 @@ handle(ai, "get", "/ai/providers", none, none, async () => {
   };
 });
 
+/**
+ * Learning companion (Phase 10A): is it on, and does it answer? Counts and times only. No title,
+ * question, answer, topic or learner is read here, and nothing in the portal can open a conversation.
+ */
+handle(ai, "get", "/ai/companion", none, none, async () => {
+  const c = aiConfig();
+  const lessons = await education();
+  const [[tutor], errors, interviews, decisions] = await Promise.all([
+    rows(sql`select count(*) filter (where status='complete')::int answered, count(*) filter (where status='failed' and error is distinct from 'cancelled')::int failed, count(*) filter (where error='cancelled')::int stopped,
+        count(*) filter (where status='pending')::int writing, count(*) filter (where status='pending' and stage='queued')::int queued,
+        count(*) filter (where provider='atlas')::int "withoutModel", count(*) filter (where provider='local')::int local, count(*) filter (where provider='gemini')::int cloud,
+        (percentile_cont(0.5) within group (order by extract(epoch from heartbeat-created)) filter (where status='complete' and attempt=1))::float8 "medianSeconds",
+        (percentile_cont(0.9) within group (order by extract(epoch from heartbeat-created)) filter (where status='complete' and attempt=1))::float8 "slowSeconds"
+      from tutor_messages where role='assistant' and created>now()-interval '7 days'`),
+    rows(sql`select coalesce(error,'other') reason, count(*)::int n from tutor_messages where role='assistant' and status='failed' and error is distinct from 'cancelled' and created>now()-interval '7 days' group by 1 order by 2 desc`),
+    rows(sql`select mode, count(*)::int started, count(*) filter (where finished is not null)::int finished from speaking_interviews where created>now()-interval '7 days' group by 1 order by 1`),
+    rows(sql`select decision, count(*)::int n from coaching_decisions where created>now()-interval '7 days' group by 1 order by 1`),
+  ]);
+  return { days: 7, enabled: process.env.COMPANION_ENABLED === "true", tutorEnabled: c.AI_ENABLED && c.AI_TUTOR_ENABLED, examinerEnabled: c.AI_ENABLED && c.AI_SPEAKING_ENABLED && c.SPEAKING_AUDIO_ENABLED, dailyLimit: c.AI_USER_DAILY_TUTOR_MESSAGES, studyNotes: { configured: Boolean(process.env.EDUCATION_PACKAGE_ROOT), version: lessons?.version ?? null }, tutor, errors, interviews, decisions };
+});
+
 /** Pause or resume the assessment worker: the same flag file as scripts/ai-control.ts. */
 handle(ai, "post", "/ai/worker", none, z.strictObject({ paused: z.boolean() }), async ({ q, audit }) => {
   const flag = pauseFlag();
@@ -178,3 +201,20 @@ handle(ai, "post", "/ai/worker", none, z.strictObject({ paused: z.boolean() }), 
   await audit({ action: q.paused ? "ai.worker_pause" : "ai.worker_resume", type: "worker", target: "assessment" });
   return { paused: q.paused };
 });
+
+handle(ai, "post", "/ai/expenses", none, costEntry, async ({ owner, q, audit }) => {
+  const result = await recordExpense(owner.id, q);
+  await audit({ action: "ai.expense", type: "expense", target: q.entry });
+  return result;
+});
+handle(
+  ai,
+  "get",
+  "/ai/expenses",
+  none,
+  z.object({ month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/) }),
+  async ({ q }) =>
+    rows(
+      sql`select * from ai_operational_costs where to_char(occurred at time zone 'UTC','YYYY-MM')=${q.month} order by recorded`,
+    ),
+);

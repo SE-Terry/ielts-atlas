@@ -486,7 +486,8 @@ it("sends a recording to Gemini only with recording-specific consent, never infe
 }, 60000);
 
 it("answers tutor questions in the background with validated citations and per-learner isolation", async () => {
-  const asked = await call("tutor/messages", { message: "How can I improve coherence in my Writing Task 2 essays? Find a similar practice question about technology." });
+  const requestId=randomUUID();
+  const asked = await call("tutor/messages", { requestId,message: "How can I improve coherence in my Writing Task 2 essays? Find a similar practice question about technology." });
   expect(asked.pending).toBe(true);
   expect(asked.messages.map((m: { role: string }) => m.role)).toEqual(["user", "assistant"]);
   let conv = asked;
@@ -494,6 +495,9 @@ it("answers tutor questions in the background with validated citations and per-l
     await new Promise((r) => setTimeout(r, 250));
     conv = await call(`tutor/conversations/${asked.id}`);
   }
+  const replay=await call("tutor/messages",{requestId,message:asked.messages[0].content});
+  expect(replay.id).toBe(asked.id);
+  expect(replay.messages).toHaveLength(2);
   const answer = conv.messages[1];
   expect(answer.status).toBe("complete");
   // Routed by the learner's own consent: Gemini with consent (and a non-local mode), otherwise local.
@@ -553,3 +557,17 @@ it("enforces the AI beta allowlist and feature switches on the server, leaving n
     config.AI_ENABLED = before.enabled;
   }
 }, 60000);
+
+it("deduplicates simultaneous tutor sends and cancels only the owner's pending answer", async () => {
+  const request = { requestId: randomUUID(), message: "How do I compare percentages?" };
+  const [a, b] = await Promise.all([call("tutor/messages", request), call("tutor/messages", request)]);
+  expect(a.id).toBe(b.id);
+  expect(b.messages).toHaveLength(2);
+  const cancel = `tutor/conversations/${a.id}/cancel`;
+  await call(cancel, {}, "POST", 404, other);
+  await call(cancel, {});
+  await new Promise((resolve) => setTimeout(resolve, 450));
+  const detail = await call(`tutor/conversations/${a.id}`);
+  expect(detail.messages[1]).toMatchObject({ status: "failed", content: "Answer cancelled." });
+  await call("ai/expenses", {}, "POST", 404);
+});

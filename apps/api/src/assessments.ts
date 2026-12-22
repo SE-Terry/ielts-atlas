@@ -1,3 +1,4 @@
+import {disclosure} from "../../../packages/ai/assessment/evidence";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { AUDIO_CONSENT_VERSION, aiAccess, aiConfig, createProviders, embeddingOptions } from "../../../packages/ai";
@@ -142,7 +143,7 @@ export async function startAssessment(owner: string, q: z.infer<typeof c.assessm
     select p.area, p.module, p.part, p.asset, p.page, p.source, b.body, p.cue, p.ready from prompts p
     join canonical b on b.v = p.v and b.id = p.canonical_id where p.v = (select v from publication) and p.id = ${s.entity}`);
   if (!prompt?.ready) throw new Problem(409, "This question is not available for assessment");
-  const mode = effectiveMode(prefs);
+  const mode = q.localOnly ? "local" : effectiveMode(prefs);
   if (mode !== "local" && !providers.gemini && !providers.local) throw new Problem(503, "No AI reviewer is available");
 
   return db.transaction(async (tx) => {
@@ -201,13 +202,14 @@ route("GET", "assessments/:id", c.sessionId, c.empty, c.assessmentDetail, async 
       r.response, r.words, j.rubric_version "rubricVersion", j.prompt_version "promptVersion", j.result, r.audio_id audio,
       (select duration_s::float8 from speech_recordings sr where sr.id = r.audio_id and sr.owner = j.owner) "recordingSeconds"
     from assessment_jobs j join submission_revisions r on r.id = j.revision_id where j.id = ${p.id} and j.owner = ${owner}`);
-  const runs = await rows(sql`select role, provider, status, attempts, model_version model, started::text, finished::text
+  const runs = await rows<Parameters<typeof disclosure>[3][number]>(sql`select role, provider, usage, output, status, attempts, model_version model, started::text, finished::text
     from assessment_runs where job_id = ${p.id} order by role`);
   const events = await rows(sql`select at::text, stage, status, detail from assessment_events where job_id = ${p.id} order by id`);
   const terminal = TERMINAL_JOB.includes(job.status as never);
   return {
     ...job,
-    runs,
+    disclosure: disclosure(String(job.skill),String(job.area),job.status,runs),
+    runs: runs.map(({usage:_u,output:_o,...run})=>run),
     events,
     expectedMinutes: job.skill === "speaking" ? speakingExpected : expected,
     retryable: ["failed", "partially_completed"].includes(job.status) && runs.some((r) => ["failed", "skipped"].includes(String(r.status))),

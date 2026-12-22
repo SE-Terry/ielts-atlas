@@ -155,6 +155,7 @@ function objectiveCompetency(def: ObjectiveDef, input: EvidenceInput): Competenc
   const items = records.flatMap((x) => x.items);
   const correct = items.filter((i) => i.correct).length;
   const sessions = records.length;
+  const missedIn = records.filter((x) => x.items.some((i) => !i.correct)).length;
   const repeats = input.objective.filter((r) => r.skill === def.skill && !r.first && r.items.some((i) => def.types.includes(i.type))).length;
   const base = {
     id: def.id,
@@ -172,7 +173,7 @@ function objectiveCompetency(def: ObjectiveDef, input: EvidenceInput): Competenc
       state: "insufficient",
       confidence: items.length ? "low" : "none",
       trend: null,
-      measure: items.length ? { kind: "accuracy", correct, total: items.length } : null,
+      measure: items.length ? { kind: "accuracy", correct, total: items.length, missedIn } : null,
       note: items.length
         ? `${correct} of ${items.length} first-attempt answers correct across ${sessions} ${sessions === 1 ? "session" : "sessions"}: too few to judge yet.${repeatNote}`
         : `No first-attempt answers of this type yet.${repeatNote}`,
@@ -195,7 +196,7 @@ function objectiveCompetency(def: ObjectiveDef, input: EvidenceInput): Competenc
     state,
     confidence: items.length >= t.objectiveHighItems && sessions >= t.objectiveHighSessions ? "high" : "moderate",
     trend,
-    measure: { kind: "accuracy", correct, total: items.length },
+    measure: { kind: "accuracy", correct, total: items.length, missedIn },
     note: `${correct} of ${items.length} first-attempt answers correct across ${sessions} sessions. Exercises differ in difficulty, so this is a study signal, not a test score.${repeatNote}`,
   };
 }
@@ -304,6 +305,7 @@ function workbookCompetency(def: (typeof LANGUAGE_KINDS)[string], input: Evidenc
   const items = input.workbook.filter((w) => w.first && def.kinds.includes(w.kind));
   const correct = items.filter((w) => w.correct).length;
   const sessions = new Set(items.map((w) => w.session)).size;
+  const missedIn = new Set(items.filter((w) => !w.correct).map((w) => w.session)).size;
   const base = {
     id: def.id,
     skill: "language" as LearningSkill,
@@ -319,7 +321,7 @@ function workbookCompetency(def: (typeof LANGUAGE_KINDS)[string], input: Evidenc
       ...base,
       state: "insufficient",
       confidence: items.length ? "low" : "none",
-      measure: items.length ? { kind: "accuracy", correct, total: items.length } : null,
+      measure: items.length ? { kind: "accuracy", correct, total: items.length, missedIn } : null,
       note: items.length ? `${correct} of ${items.length} first answers correct: too few to judge.` : "No scored Workbook language exercises yet.",
     };
   const rate = correct / items.length;
@@ -327,7 +329,7 @@ function workbookCompetency(def: (typeof LANGUAGE_KINDS)[string], input: Evidenc
     ...base,
     state: rate >= THRESHOLDS.strengthAccuracy ? "strength" : rate < THRESHOLDS.needsWorkAccuracy ? "needs_work" : "developing",
     confidence: items.length >= 15 ? "moderate" : "low",
-    measure: { kind: "accuracy", correct, total: items.length },
+    measure: { kind: "accuracy", correct, total: items.length, missedIn },
     note: `${correct} of ${items.length} first answers correct in Workbook exercises. A small set of course exercises, not a level test.`,
   };
 }

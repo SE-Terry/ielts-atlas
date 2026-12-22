@@ -96,67 +96,64 @@ route(
     );
   },
 );
-for (const draft of [true, false]) {
-  route(
-    draft ? "PUT" : "POST",
-    `practice/:id/${draft ? "draft" : "submit"}`,
-    sessionId,
-    c.submission,
-    receipt,
-    ({ owner, p, q }) =>
-      db.transaction(async (tx) => {
-        const s = await one(
-          sql`select *,seconds is not null and now()>started+seconds*interval '1 second' expired from practices where id=${p.id} and owner=${owner} for update`,
+/**
+ * Save a draft or hand in a practice. `partly` is for an interview that was ended early: parts
+ * without a recording stay empty, but at least one must have been recorded.
+ */
+export const savePractice = (owner: string, id: string, q: z.infer<typeof c.submission>, draft: boolean, partly = false) =>
+  db.transaction(async (tx) => {
+    const s = await one(
+      sql`select *,seconds is not null and now()>started+seconds*interval '1 second' expired from practices where id=${id} and owner=${owner} for update`,
+      tx,
+    );
+    await refuseExam(id, tx);
+    if (s.status !== "in_progress" || s.expired) throw new Problem(409, "Session closed or expired");
+    const selection = await rows(sql`select entity from selections where session_id=${id}`, tx);
+    let words = null,
+      result = null;
+    if (q.kind === "written") {
+      // A Speaking prompt may be answered by a recording instead of written notes.
+      const recorded = new Set(
+        String(s.skill) === "speaking"
+          ? (await rows<{ ordinal: number }>(sql`select distinct ordinal from speech_recordings where session_id=${id}`, tx)).map((r) => r.ordinal)
+          : [],
+      );
+      if (
+        !["writing", "speaking"].includes(String(s.skill)) ||
+        q.responses.length !== selection.length ||
+        (!draft && (partly ? !recorded.size : q.responses.some((t, i) => !t.trim() && !recorded.has(i))))
+      )
+        invalid();
+      words = q.responses.reduce((n, t) => n + (t.match(/\S+/gu)?.length ?? 0), 0);
+    } else {
+      if (!["reading", "listening"].includes(String(s.skill))) invalid();
+      const target = selection[0].entity;
+      const sectionFilter = sql`s.v=${s.v} and (s.id=${target} or s.test_id=${target})`;
+      const items = await rows<Item>(
+        sql`select i.* from sections s join blocks b on b.section_id=s.id and b.v=s.v join items i on i.group_id=b.id and i.v=b.v where ${sectionFilter} order by s.page,b.first,i.number`,
+        tx,
+      );
+      if (
+        !items.length ||
+        Object.keys(q.answers).some((k) => !items.some((i) => i.id === k)) ||
+        (!draft && !Object.keys(q.answers).length)
+      )
+        invalid();
+      if (!draft) {
+        const transcripts = await rows(
+          sql`select id,transcript from sections s where ${sectionFilter} and transcript is not null order by page`,
           tx,
         );
-        await refuseExam(p.id, tx);
-        if (s.status !== "in_progress" || s.expired) throw new Problem(409, "Session closed or expired");
-        const selection = await rows(sql`select entity from selections where session_id=${p.id}`, tx);
-        let words = null,
-          result = null;
-        if (q.kind === "written") {
-          // A Speaking prompt may be answered by a recording instead of written notes.
-          const recorded = new Set(
-            String(s.skill) === "speaking"
-              ? (await rows<{ ordinal: number }>(sql`select distinct ordinal from speech_recordings where session_id=${p.id}`, tx)).map((r) => r.ordinal)
-              : [],
-          );
-          if (
-            !["writing", "speaking"].includes(String(s.skill)) ||
-            q.responses.length !== selection.length ||
-            (!draft && q.responses.some((t, i) => !t.trim() && !recorded.has(i)))
-          )
-            invalid();
-          words = q.responses.reduce((n, t) => n + (t.match(/\S+/gu)?.length ?? 0), 0);
-        } else {
-          if (!["reading", "listening"].includes(String(s.skill))) invalid();
-          const target = selection[0].entity;
-          const sectionFilter = sql`s.v=${s.v} and (s.id=${target} or s.test_id=${target})`;
-          const items = await rows<Item>(
-            sql`select i.* from sections s join blocks b on b.section_id=s.id and b.v=s.v join items i on i.group_id=b.id and i.v=b.v where ${sectionFilter} order by s.page,b.first,i.number`,
-            tx,
-          );
-          if (
-            !items.length ||
-            Object.keys(q.answers).some((k) => !items.some((i) => i.id === k)) ||
-            (!draft && !Object.keys(q.answers).length)
-          )
-            invalid();
-          if (!draft) {
-            const transcripts = await rows(
-              sql`select id,transcript from sections s where ${sectionFilter} and transcript is not null order by page`,
-              tx,
-            );
-            result = { ...score(items, q.answers), transcripts };
-          }
-        }
-        if (!draft)
-          await tx.execute(sql`update practices set status='completed',finished=now() where id=${p.id}`);
-        return one(
-          sql`insert into submissions(session_id,payload,words,evaluation,result) values(${p.id},${JSON.stringify(q)},${words},${draft ? "draft" : result ? "objective" : "unassessed"},${result ? JSON.stringify(result) : null})
- on conflict(session_id) do update set payload=excluded.payload,words=excluded.words,evaluation=excluded.evaluation,result=excluded.result,updated=now() returning *`,
-          tx,
-        );
-      }),
-  );
-}
+        result = { ...score(items, q.answers), transcripts };
+      }
+    }
+    if (!draft)
+      await tx.execute(sql`update practices set status='completed',finished=now() where id=${id}`);
+    return one(
+      sql`insert into submissions(session_id,payload,words,evaluation,result) values(${id},${JSON.stringify(q)},${words},${draft ? "draft" : result ? "objective" : "unassessed"},${result ? JSON.stringify(result) : null})
+  on conflict(session_id) do update set payload=excluded.payload,words=excluded.words,evaluation=excluded.evaluation,result=excluded.result,updated=now() returning *`,
+      tx,
+    );
+  });
+for (const draft of [true, false])
+  route(draft ? "PUT" : "POST", `practice/:id/${draft ? "draft" : "submit"}`, sessionId, c.submission, receipt, ({ owner, p, q }) => savePractice(owner, p.id, q, draft));

@@ -44,7 +44,7 @@ route("PUT", "learning/profile", empty, L.learningProfileUpdate, L.learningProfi
 
 route("GET", "learning/evidence", empty, empty, L.evidence, async ({ owner }) => loadEvidence(owner, await loadProfile(owner)));
 
-async function planView(owner: string, v: string): Promise<L.LearningPlan> {
+export async function planView(owner: string, v: string): Promise<L.LearningPlan> {
   const row = await ensure(owner, v);
   const profile = await loadProfile(owner);
   const today = todayIn(profile.timezone);
@@ -205,7 +205,8 @@ route("POST", "learning/activities/:id", byUuid, L.activityAction, L.activityRes
   return { activity: present(updated), href, plan: await planView(owner, v) };
 });
 
-route("POST", "learning/activities", empty, L.activityAdd, L.learningPlan, async ({ owner, v, q }) => {
+/** Add one activity to an existing plan. The rest of the plan is never changed. Shared with coaching (Phase 10A). */
+export async function addActivity(owner: string, v: string, q: z.infer<typeof L.activityAdd>) {
   const row = await getPlan(owner);
   if (!row) throw new Problem(409, "Create a plan first");
   const profile = await loadProfile(owner);
@@ -216,10 +217,14 @@ route("POST", "learning/activities", empty, L.activityAdd, L.learningPlan, async
   const item = single(input, q.kind, q.day, new Set());
   if (!item) throw new Problem(409, "Nothing of that kind is available right now");
   const [{ n }] = await rows<{ n: number }>(sql`select coalesce(max(position),-1)::int + 1 n from learning_activities where plan_id=${row.id} and day=${q.day}::date`);
-  const inserted = await rows(sql`insert into learning_activities(plan_id, owner, day, position, key, kind, skill, ref, title, detail, minutes, required, mode, reason, evidence, origin, version)
+  const inserted = await rows<{ id: string; title: string }>(sql`insert into learning_activities(plan_id, owner, day, position, key, kind, skill, ref, title, detail, minutes, required, mode, reason, evidence, origin, version)
     values(${row.id}, ${owner}, ${q.day}::date, ${n}, ${item.key}, ${item.kind}, ${item.skill}, ${JSON.stringify(item.ref)}, ${item.title}, ${item.detail}, ${item.minutes}, true, ${item.mode},
-    ${JSON.stringify(item.reason)}, ${JSON.stringify(item.evidence)}, 'learner', ${row.version}) on conflict(plan_id, day, key) do nothing returning id`);
+    ${JSON.stringify(item.reason)}, ${JSON.stringify(item.evidence)}, 'learner', ${row.version}) on conflict(plan_id, day, key) do nothing returning id, title`);
   if (!inserted.length) throw new Problem(409, "That activity is already in your plan for this day");
+  return inserted[0];
+}
+route("POST", "learning/activities", empty, L.activityAdd, L.learningPlan, async ({ owner, v, q }) => {
+  await addActivity(owner, v, q);
   return planView(owner, v);
 });
 
