@@ -4,7 +4,7 @@ import { fmt, useApi } from "@/lib/api";
 import { Card, ErrorBox, Loading, PageHeader, Pill, Stat } from "@/components/ui";
 
 type Overview = {
-  coverage: { candidates: {area:string}[]; sections: {area:string;total:number;missing_assets:number;missing_transcripts:number;review:number}[] };
+  coverage: { academic: Record<string,number>; candidates: {area:string}[]; sections: {area:string;total:number;missing_assets:number;missing_transcripts:number;review:number}[] };
   users: { learners: number; owners: number; active: number; disabled: number; archived: number; active_week: number };
   recent: { name: string; last: string }[];
   library: { books: number; pdfs: number; pdfs_published: number; recordings: number; recordings_published: number; audio_seconds: number; unpublished: number; pages: number };
@@ -22,6 +22,7 @@ export default function OverviewPage() {
   if (o.isPending) return <Loading />;
   if (o.isError) return <ErrorBox error={o.error} retry={() => o.refetch()} />;
   const d = o.data;
+  const a = d.coverage.academic;
   const attention = [
     d.users.disabled ? { text: `${d.users.disabled} disabled account(s)`, href: "/users?status=disabled" } : null,
     d.bank.pending_edits ? { text: `${d.bank.pending_edits} question bank edit(s) not yet published`, href: "/questions/revision" } : null,
@@ -36,13 +37,20 @@ export default function OverviewPage() {
     <>
       <PageHeader title="Overview" lede="Current figures from the database. Nothing here calls a model." />
       <Card title="Reading and Listening coverage" className="mb-5">
-        <div className="grid gap-4 sm:grid-cols-3">
-          {d.coverage.sections.map(s => <div key={s.area}>
+        <h2 className="mb-2 font-bold">Academic practice · published catalogue</h2>
+        <p>{a.reading} Reading and {a.listening} Listening papers await exam review. Certified for exams · {a.certifiedReading} Reading · {a.certifiedListening} Listening.</p>
+        <p>{a.parts} independent Listening parts · {a.scenarios} Speaking scenarios · {a.maps} maps · {a.processes} processes · {a.repeated} repeated Task 1 references</p>
+        <p className="mb-4 text-sm">Gap to 20 practice papers per skill · {Math.max(0,20-a.reading)} Reading · {Math.max(0,20-a.listening)} Listening</p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {d.coverage.sections.filter(s=>s.area!=="General Training Reading").map(s => <div key={s.area}>
             <Link className="font-bold text-primary-ink underline" href={s.area==="Listening"?"/questions/listening":"/questions/reading"}>{s.area}</Link>
             <p>{d.coverage.candidates.filter(c=>c.area===s.area).length} full paper candidates · {s.total} practice sections</p>
             <p className="text-sm">{s.review} key or readiness gaps · {s.missing_assets} media gaps{s.area==="Listening" && ` · ${s.missing_transcripts} missing transcripts`}</p>
           </div>)}
         </div>
+        <details className="mt-3"><summary>General Training archive</summary>
+          <Link className="underline" href="/questions/reading">{d.coverage.sections.find(s=>s.area==="General Training Reading")?.total ?? 0} Reading sections</Link>
+        </details>
         <p className="mt-3 text-sm">Candidates require 40 ordered answers. Check source quality before using them in an exam.</p>
       </Card>
       <Card title="Needs attention" className="mb-5">

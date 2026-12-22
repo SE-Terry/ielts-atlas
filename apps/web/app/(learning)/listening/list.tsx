@@ -35,7 +35,7 @@ export function ListeningList() {
               key={s.id}
               mark={s.positions===40?"40":`L${i + 1}`}
               href={`/listening/${s.id}`}
-              title={s.source==="cambridge-21"?`Cambridge 21 · Listening ${s.id.slice(-1)} · All four parts`:`Listening exercise ${(list.data??[]).indexOf(s)+1}`}
+              title={s.source==="cambridge-19"?`Cambridge 19 · Test 1 · Part ${s.id.slice(-1)}`:s.source==="cambridge-21"?`Cambridge 21 · Listening ${s.id.slice(-1)} · All four parts`:`Listening exercise ${(list.data??[]).indexOf(s)+1}`}
               detail={`${s.positions} answers · ${formats(s).join(" · ")} · Question pages ${s.page}–${s.end_page}${s.has_transcript ? " · transcript after submitting" : ""}`}
               state={s.ready ? null : <Tag tone="warn">Reference only</Tag>}
               action={<SaveButton id={s.id} label={`listening exercise ${i + 1}`} compact saved={saved.has(s.id)} />}

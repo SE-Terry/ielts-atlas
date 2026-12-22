@@ -132,6 +132,25 @@ async function run(browser) {
   assert.equal(score.maximum, 40);
   assert.ok(score.transcripts[0].transcript.length > 5000);
   record("audio playback, seek and scoring", { raw: score.raw, maximum: score.maximum, script: true });
+  const extra = await start(p, "/reading/family-ac19-1", "Start full paper");
+  assert.equal((await get("practice/"+extra)).content.length,3);
+  for(const n of [1,2,3,4]){
+    const part = await start(p, "/listening/family-c19-t1-p"+n, "Start practice");
+    const [section]=(await get("practice/"+part)).content;
+    assert.equal(section.groups[0].first,n*10-9);
+    assert.equal(section.groups.at(-1).last,n*10);
+    assert.doesNotMatch(JSON.stringify(section), /"(answer|key_text|transcript)":/);
+    const clip=p.locator("audio").first();
+    await expect.poll(()=>clip.evaluate(a=>a.duration),{timeout:20000}).toBeGreaterThan(300);
+    await clip.evaluate(async a=>{a.muted=true;await a.play();a.currentTime=125;});
+    await expect.poll(()=>clip.evaluate(a=>a.currentTime)).toBeGreaterThan(125);
+    record("Native part "+n,true);
+  }
+  for (const key of ["depots","return"]) {
+    await p.goto("/writing/atlas-academic-"+key+"-v1");
+    await expect.poll(()=>p.locator("main img").first().evaluate(el=>el.naturalWidth),{timeout:20000}).toBe(1440);
+    record(key,true);
+  }
   await p.goto("/writing?task=1&module=Academic&visual=map");
   await p.locator("main li a").first().click();
   await expect
@@ -166,7 +185,9 @@ async function run(browser) {
   await owner.getByText("Reading and Listening coverage").waitFor();
   await audit(owner, "admin");
   const data = await (await owner.request.get("/api/admin/overview")).json();
-  assert.equal(data.coverage.candidates.length, 18);
+  assert.equal(data.coverage.candidates.length, 22);
+  assert.equal(data.coverage.academic.parts,4);
+  assert.equal(data.coverage.academic.scenarios,10);
   record("admin counts", data.coverage.sections);
 }
 (async () => {

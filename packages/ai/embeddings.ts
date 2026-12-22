@@ -124,6 +124,7 @@ export async function nearest(options: EmbeddingOptions, query: string, filters:
     if (filters.skill && e.skill !== filters.skill) return;
     if (filters.task && e.task !== null && e.task !== filters.task) return;
     if (filters.module && e.module !== null && e.module !== filters.module) return;
+    if (filters.module === "Academic" && filters.task && e.kind === "examiner_script" && (e.module !== filters.module || e.task !== filters.task)) return;
     if (filters.topic && e.topic !== null && e.topic !== filters.topic) return;
     let s = 0;
     const off = i * idx.dim;

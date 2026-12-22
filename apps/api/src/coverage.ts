@@ -1,3 +1,4 @@
+import { speakingScenarios } from "./scenarios";
 import { rows, sql } from "../../../packages/database";
 
 // Only complete reviewed editions are candidates. Revisions that touch their keys,
@@ -28,7 +29,7 @@ with checked as (
     array_agg(c.id order by n) filter(where n=(select min(b.first) from blocks b where b.v=${v} and b.section_id=c.id)) sections
   from checked c cross join lateral unnest(c.nums) n
   left join papers p on p.v=${v} and p.id=c.test_id and p.area=c.area and p.source=c.source and p.asset=c.asset
-  where c.audio is not null or (p.complete and p.source in ('cambridge-21','cambridge-3','idp','ielts'))
+  where c.audio is not null or (p.complete and p.source in ('cambridge-21','cambridge-3','cambridge-19','idp','ielts'))
   group by 1,2,3,4,5
   having bool_and(c.valid and cardinality(c.nums)=c.last-c.first+1)
     and array_agg(n order by c.page,c.first,n)=array(select generate_series(1,40))
@@ -48,5 +49,48 @@ export async function coverage(v: string) {
       (select count(*) from items i where i.group_id=b.id and i.v=b.v and trim(i.answer)<>'')<>b.last-b.first+1)))::int review
     from sections s left join assets a on a.id=s.asset and a.v=s.v left join assets m on m.id=s.audio and m.v=s.v
     where s.v=${v} group by s.area order by s.area`);
-  return { candidates, sections };
+  const pool=await academicReadiness(v);
+  const w=pool.writing1;
+  return { candidates, sections, academic:{
+    maps:w.filter(x=>x.visual==="map").length,processes:w.filter(x=>x.visual==="process").length,
+    repeated:w.length-new Set(w.map(x=>x.canonical_id)).size,
+    parts:pool.parts.length,scenarios:pool.scenarios.length,
+    reading:pool.reading.length,listening:pool.listening.length,
+    certifiedReading:pool.certified.reading.length, certifiedListening:pool.certified.listening.length,
+  } };
+}
+
+// The service returns catalogue candidates only. Mock approval requires a separate
+// editorial decision for this exact revision. No such grants exist yet.
+export async function academicReadiness(v:string) {
+  const [{active}] = await rows<{active:boolean}>(sql`select exists(select 1 from publication where v=${v}) active`);
+  if (!active) throw new Error("Publication changed");
+  const papers = await rows<{area:string;id:string;sections:string[]}>(candidateQuery(v));
+  const parts = await rows(sql`
+    select s.id, s.source, s.asset, s.audio, (min(i.number)+9)/10 part,
+      0 as start_ms, round(m.duration*1000)::int end_ms, array_agg(distinct b.id) groups
+    from sections s join assets m on m.v=s.v and m.id=s.audio and m.delivery='file' and m.mime like 'audio/%'
+    join assets a on a.v=s.v and a.id=s.asset and a.delivery='pages'
+    join blocks b on b.v=s.v and b.section_id=s.id
+    join items i on i.v=s.v and i.group_id=b.id
+    where s.v=${v} and s.area='Listening' and s.source='cambridge-19'
+    and s.id ~ '^family-c19-t1-p[1-4]$' and m.duration>=300
+    and s.key_asset=a.id and length(s.transcript)>1500 and s.end_page>=s.page
+    and array(select generate_series(s.page,s.end_page)) <@ a.pages
+    and not exists(select from catalog_edits e where e.state='published' and (e.entity=s.id or
+      exists(select from blocks x left join items y on y.v=x.v and y.group_id=x.id where x.v=s.v and x.section_id=s.id and e.entity in (x.id,y.id))))
+    group by s.v,s.id,m.duration
+    having bool_and(b.ready and length(trim(i.answer))>0 and i.number between b.first and b.last)
+      and array_agg(i.number order by i.number)=array(select generate_series(right(s.id,1)::int*10-9,right(s.id,1)::int*10))
+    order by s.id`);
+  const writing = await rows<{id:string;part:number;visual:string|null;canonical_id:string}>(sql`
+    select p.id,p.part,p.visual,p.canonical_id from prompts p left join assets a on p.v=a.v and p.asset=a.id
+    where p.v=${v} and p.ready and p.skill='writing' and p.module='Academic'
+    and (p.part=2 or (p.part=1 and p.visual is not null and
+      ((a.delivery='file' and a.mime like 'image/%') or (a.delivery='pages' and p.page=any(a.pages)))))
+    and not exists(select from catalog_edits e where e.entity=p.id and e.state='published')`);
+  const scenarios=await speakingScenarios(v);
+  return {v, reading:papers.filter(x=>x.area==="Academic Reading"), readingAssembly:[],
+    listening:papers.filter(x=>x.area==="Listening"),parts,writing1:writing.filter(x=>x.part===1),
+    writing2:writing.filter(x=>x.part===2),scenarios, certified:{reading:[],listening:[],assembly:[]}};
 }

@@ -1,3 +1,4 @@
+import { speakingScenarios } from "./scenarios";
 import { candidateQuery } from "./coverage";
 import { z } from "zod";
 import { sql, rows } from "../../../packages/database";
@@ -177,38 +178,4 @@ route(get, "vocabulary/:id/senses", byId, page, z.array(c.sense), ({ v, p, q }) 
 );
 
 // Editorial topic matches across independent prompts. Only opaque IDs travel with code.
-const scenarios = [
-  {
-    "topic": "Books and reading",
-    "ids": [
-      "f05ad3f816b32b3e7e003c81f02865598a6369685b381af48200f4a67d1834ea",
-      "8b582720ad5df0f1a8a56364bdf856e62f25c7bdceb0c1ecd7ab3f2fbf501c0d",
-      "c36b450be943eb75c848881e6bc005f6f3227b4827a9f6023e7c2872f276f149"
-    ]
-  },
-  {
-    "topic": "Live music",
-    "ids": [
-      "15a304244399e9a6216e7e0f59d241c9a49d1e1ce9dc9a5f3fd68d478dd8cb12",
-      "c17ad5cc3f57568144d143d79543ba08e1daa2a60f19da04321320871bec9fa8",
-      "533e555d0ac22a9716debe99578f88f548af3feead41831fce23e9c9344491f5"
-    ]
-  },
-  {
-    "topic": "Air travel",
-    "ids": [
-      "f7131731b81578f3334c88bf984af2a54cb71d2f1809641abdf1503e5822cb49",
-      "84a0ad6533912d8ee585b56e29b787d11ee09a6c07a1e41cbb5ef0dd4cedb021",
-      "c59410ed4c855ac3f77a41403640bd79ed2ed775057b7623a5c40e04a92d6a2e"
-    ]
-  }
-];
-route(get,"speaking/scenarios",empty,empty,c.scenarios, async ({v}) => {
-  const available = await rows<{id:string;part:number}>(sql`
-    select id,part from prompts p where v=${v} and skill='speaking' and ready
-      and case when part=2 then length(trim(cue))>0 else cardinality(questions)>=3 end
-      and not exists(select from catalog_edits where state='published' and entity=p.id)
-  `);
-  const parts=new Map(available.map(p=>[p.id,p.part]));
-  return scenarios.filter(s=>s.ids.every((id,i)=>parts.get(id)===i+1));
-});
+route(get,"speaking/scenarios",empty,empty,c.scenarios, ({v}) => speakingScenarios(v));

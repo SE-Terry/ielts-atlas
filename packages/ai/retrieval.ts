@@ -394,7 +394,7 @@ export const PROFILES: Record<Profile, (scope: ProfileScope) => { filters: Searc
   // Official guidance only (no phrase bank, no dictionary, and no descriptors: assessments
   // already carry the full rubric from the registry); meaning matches must be close.
   assessment_feedback: (s) => ({
-    filters: { skill: s.skill, task: s.task, criteria: s.criteria, kinds: ["key_criteria", "scoring_guide", "teaching_guide"], external: s.external },
+    filters: { skill: s.skill, task: s.task, module: s.module, criteria: s.criteria, kinds: ["key_criteria", "scoring_guide", "teaching_guide"], external: s.external },
     perRecord: 2,
     options: { weights: { keyword: 1.5, meaning: 1 }, minSimilarity: 0.5, excludeRecords: s.excludeRecords },
   }),
@@ -402,7 +402,7 @@ export const PROFILES: Record<Profile, (scope: ProfileScope) => { filters: Searc
   vocabulary: (s) => ({ filters: { kinds: ["dictionary_sense"], external: s.external }, perRecord: 1, options: { weights: { keyword: 1, meaning: 2 } } }),
   // Broad, one chunk per source record for diversity; phrases only for local requests.
   general_tutor: (s) => ({
-    filters: { skill: s.skill, kinds: s.external ? ["band_descriptor", "key_criteria", "scoring_guide", "teaching_guide", "examiner_script", "dictionary_sense"] : undefined, external: s.external },
+    filters: { skill: s.skill, task: s.task, module: s.module, kinds: s.external ? ["band_descriptor", "key_criteria", "scoring_guide", "teaching_guide", "examiner_script", "dictionary_sense"] : undefined, external: s.external },
     perRecord: 1,
     options: { weights: { keyword: 1, meaning: 1 }, minSimilarity: 0.4, excludeRecords: s.excludeRecords },
   }),
@@ -420,6 +420,9 @@ async function lexical(query: string, filters: SearchFilters, limit: number, per
   if (filters.skill) where.push(sql`skill = ${filters.skill}`);
   if (filters.task) where.push(sql`(task = ${filters.task} or task is null)`);
   if (filters.module) where.push(sql`(module = ${filters.module} or module is null)`);
+  // Unlinked scripts do not establish the module or task. Shared rubric evidence remains eligible.
+  if (filters.module === "Academic" && filters.task)
+    where.push(sql`(kind <> 'examiner_script' or (module = 'Academic' and task = ${filters.task}))`);
   if (filters.topic) where.push(sql`(topic = ${filters.topic} or topic is null)`);
   const criteria = `{${(filters.criteria ?? []).join(",")}}`;
   const found = await rows<Hit & { local_only: boolean }>(sql`

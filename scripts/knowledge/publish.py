@@ -79,23 +79,37 @@ def check(r, total):
         or pages[-1] > total + 1
     ):
         raise ValueError("Page bounds")
+    part = r.get("part")
+    offset = 0
+    if part is not None:
+        if (
+            not audio
+            or type(part) is not int
+            or part not in range(1, 5)
+            or r["source"] != "cambridge-19"
+            or len(keys) != 10
+            or r["id"] != f"family-c19-t1-p{part}"
+            or len(r.get("scriptText", "").strip()) < 1500
+        ):
+            raise ValueError("Incomplete independent part")
+        offset = (part - 1) * 10
     if (
         ends != sorted(set(ends))
-        or ends[-1] != len(keys)
+        or ends[-1] != offset + len(keys)
         or any(not k.strip() for k in keys)
     ):
         raise ValueError("Key mismatch")
     if r["source"] != "govuk-atlas":
         if (
             not pages[-1] <= r["keyPage"] <= total
-            or ends[-1] != 40
+            or ends[-1] != (part * 10 if part else 40)
             or len(ends) != (1 if audio else 3)
         ):
             raise ValueError("Paper boundaries")
         if audio and not pages[-1] <= r["script"][0] <= r["script"][1] < r["keyPage"]:
             raise ValueError("Transcript bounds")
     groups = []
-    first = 1
+    first = 1 + offset
     for pair in r["groups"].split(","):
         last, typ = pair.split(":")
         last = int(last)
@@ -103,9 +117,18 @@ def check(r, total):
             raise ValueError("Invalid group boundary")
         groups.append((first, last, typ, TYPES[typ]))
         first = last + 1
-    if first != len(keys) + 1:
+    if first != offset + len(keys) + 1:
         raise ValueError("Uncovered answers")
     return groups
+
+
+def paper_range(r):
+    return r["area"] == "Academic Reading" and (r["pages"], r["keyPage"]) in [
+        ([15, 19, 24, 29], 120),
+        ([39, 43, 47, 51], 122),
+        ([61, 65, 69, 74], 124),
+        ([83, 87, 91, 95], 126),
+    ]
 
 
 def prepare(root, records, write):
@@ -122,7 +145,11 @@ def prepare(root, records, write):
         if not re.fullmatch("[a-f0-9]{64}", pdf):
             raise ValueError("Invalid PDF digest")
         if pdf not in docs:
-            if not original and source not in ("cambridge-3", "cambridge-21"):
+            if not original and source not in (
+                "cambridge-3",
+                "cambridge-21",
+                "cambridge-19",
+            ):
                 raise ValueError("Unreviewed source")
             docs[pdf] = (path, validate(path), source, set(), r.get("link"))
             tables["sources"].append(
@@ -148,6 +175,16 @@ def prepare(root, records, write):
             raise ValueError("Key exposure")
         audio = r.get("audio")
         transcript = None
+        part = r.get("part")
+        offset = (part - 1) * 10 if part else 0
+        if source == "cambridge-19":
+            if not part and not paper_range(r):
+                raise ValueError("Unapproved Reading pages")
+            if part and (
+                r["pages"] != [[9, 10], [10, 12], [12, 14], [14, 15]][part - 1]
+                or r["keyPage"] != 119
+            ):
+                raise ValueError("Unapproved Listening pages")
         if audio:
             if not re.fullmatch("[a-f0-9]{64}", audio) or audio in docs:
                 raise ValueError("Audio identity")
@@ -156,16 +193,24 @@ def prepare(root, records, write):
             if (
                 not check_audio["valid"]
                 or check_audio["kind"] != "audio"
-                or check_audio["seconds"] < 1200
+                or check_audio["seconds"] < (300 if part else 1200)
+                or (
+                    part
+                    and r.get("segment") != [0, round(check_audio["seconds"] * 1000)]
+                )
             ):
                 raise ValueError("Incomplete recording")
             docs[audio] = (recording, check_audio, source, set(), None)
             lo, hi = r["script"]
-            transcript = subprocess.check_output(
-                ["pdftotext", "-layout", "-f", str(lo), "-l", str(hi), path, "-"],
-                text=True,
+            transcript = (
+                r["scriptText"]
+                if part
+                else subprocess.check_output(
+                    ["pdftotext", "-layout", "-f", str(lo), "-l", str(hi), path, "-"],
+                    text=True,
+                )
             )
-            if len(transcript) < 5000:
+            if len(transcript) < (1500 if part else 5000):
                 raise ValueError("Missing transcript")
             transcript = (
                 "Publisher script · extracted text may contain OCR errors.\n"
@@ -175,17 +220,32 @@ def prepare(root, records, write):
         if paper:
             tables["identities"].append((paper, "papers"))
             tables["papers"].append((paper, source, r["area"], pdf, r["name"], True))
-        prev = 0
+        prev = offset
         for index, end in enumerate(r["ends"]):
             a, b = r["pages"][index : index + 2]
             sid = f"{paper}-s{index + 1}" if paper else r["id"]
             tables["identities"].append((sid, "listening" if audio else "reading"))
             passage = r.get("passage")
             if paper:
-                passage = subprocess.check_output(
-                    ["pdftotext", "-layout", "-f", str(a), "-l", str(b - 1), path, "-"],
-                    text=True,
-                )
+                if source == "cambridge-19":
+                    passage = "\n".join(
+                        (root / "academic" / f"{pdf[:4]}-{n}.txt").read_text()
+                        for n in range(a, b)
+                    )
+                else:
+                    passage = subprocess.check_output(
+                        [
+                            "pdftotext",
+                            "-layout",
+                            "-f",
+                            str(a),
+                            "-l",
+                            str(b - 1),
+                            path,
+                            "-",
+                        ],
+                        text=True,
+                    )
                 if len(passage) < 500:
                     raise ValueError("Missing passage")
             tables["sections"].append(
@@ -201,7 +261,7 @@ def prepare(root, records, write):
                     transcript,
                     audio,
                     None if original else pdf,
-                    "\n".join(r["keys"][prev:end]),
+                    "\n".join(r["keys"][prev - offset : end - offset]),
                 )
             )
             for first, last, code, kind in groups:
@@ -222,7 +282,7 @@ def prepare(root, records, write):
                 )
                 for n in range(first, last + 1):
                     tables["items"].append(
-                        (f"{sid}-q{n}", gid, n, r["keys"][n - 1], None)
+                        (f"{sid}-q{n}", gid, n, r["keys"][n - 1 - offset], None)
                     )
             prev = end
     for h, (p, meta, source, pages, link) in docs.items():
@@ -259,6 +319,19 @@ def prepare(root, records, write):
     return tables
 
 
+def checked_academic(records, digests):
+    """Pin reviewed input, including order, page ranges, audio, transcripts and keys."""
+    if not records or len(records) != len(digests):
+        raise ValueError("Incomplete academic review")
+    actual = {
+        row["id"]: hashlib.sha256(json.dumps(row, sort_keys=True).encode()).hexdigest()
+        for row in records
+    }
+    if actual != digests:
+        raise ValueError("Academic dependencies changed since review")
+    return records
+
+
 def main():
     import psycopg
     from psycopg.conninfo import conninfo_to_dict
@@ -281,8 +354,20 @@ def main():
     records = json.loads((root / "cam/review.json").read_text()) + [
         json.loads((root / "external/practice.json").read_text())
     ]
+    academic = root / "academic/review.json"
+    if academic.exists():
+        records.extend(
+            checked_academic(
+                json.loads(academic.read_text()),
+                json.loads(academic.with_name("checked.json").read_text()),
+            )
+        )
     write = sys.argv[1:] == ["--apply-dev"]
     tables = prepare(root, records, write)
+    if academic.exists():
+        from visuals import add_visuals
+
+        add_visuals(root, tables, write)
     base = json.loads(Path("reports/start.json").read_text())["publication"][0]["v"]
     v = hashlib.sha256(
         json.dumps([base, records, tables], sort_keys=True).encode()
