@@ -1,3 +1,4 @@
+import { candidateQuery } from "./coverage";
 import { z } from "zod";
 import { sql, rows } from "../../../packages/database";
 import * as c from "../../../packages/contracts";
@@ -17,7 +18,7 @@ select v version,manifest->'counts' entities,
 (select count(*)::int from vocabulary where v=${v} and status='exact_match') exact,
 (select sum(cardinality(questions)+(cue is not null)::int)::int from prompts where v=${v}) individual_questions,
 (select count(*)::int from papers where v=${v} and complete and area like '%Reading') complete_reading,
-(select count(*)::int from papers where v=${v} and complete and area='Listening') complete_listening from versions where v=${v}`),
+(select count(*)::int from (${candidateQuery(v)}) eligible where area='Listening') complete_listening from versions where v=${v}`),
 );
 route(
   get,

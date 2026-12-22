@@ -54,7 +54,7 @@ async function submit(p) {
 async function run(browser) {
   const bare = await browser.newContext({ baseURL: learner });
   assert.equal((await bare.request.get("/api/v1/reading/tests")).status(), 401);
-  const p = await login(browser, learner, "learner");
+  const p = await login(browser, learner, process.env.ATLAS_PREVIEW_ACCOUNT ?? "learner");
   const get = async (path) => {
     const r = await p.request.get("/api/v1/" + path);
     assert.equal(r.status(), 200, path);
@@ -166,7 +166,7 @@ async function run(browser) {
   await owner.getByText("Reading and Listening coverage").waitFor();
   await audit(owner, "admin");
   const data = await (await owner.request.get("/api/admin/overview")).json();
-  assert.equal(data.coverage.candidates.length, 14);
+  assert.equal(data.coverage.candidates.length, 18);
   record("admin counts", data.coverage.sections);
 }
 (async () => {

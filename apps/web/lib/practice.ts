@@ -19,6 +19,7 @@ export function controlFor(group: Group): Control {
     return { kind: "labels", options: ["YES", "NO", "NOT GIVEN"] };
   if (has("NOT GIVEN") && has("TRUE") && has("FALSE")) return { kind: "labels", options: ["TRUE", "FALSE", "NOT GIVEN"] };
   const kind = group.kind.toLowerCase();
+  if (/\(words\)|\(locations\)/.test(kind)) return {kind:"text",hint:"Use the wording in the source"};
   if (kind.includes("(letters)")) return {kind:"text",hint:"Letter from the list"};
   if (/heading/.test(kind)) return { kind: "text", hint: "Heading number, e.g. iv" };
   if (/multiple choice|matching|diagram|plan|map/.test(kind)) return { kind: "text", hint: "Letter, e.g. B" };

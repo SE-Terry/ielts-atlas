@@ -84,7 +84,9 @@ def run():
         "select id,path,delivery,pages,size,mime from assets join publication using(v)"
     )
     for a in out["assets"]:
-        p = Path(os.environ["M"]) / "data/attachments" / a["path"]
+        p = Path(os.environ.get("ASSET_ROOT",Path(os.environ["M"]) / "data/attachments")) / a["path"]
+        if not p.resolve().is_relative_to(p.parent.parent.resolve()) or not re.fullmatch(r"[0-9a-f]{2}/[0-9a-f]{64}\.[a-zA-Z0-9]+", a["path"]):
+            raise ValueError("Unexpected asset path")
         a["matches"] = (
             p.is_file()
             and p.stat().st_size == a["size"]

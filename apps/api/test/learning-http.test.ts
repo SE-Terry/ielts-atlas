@@ -81,7 +81,8 @@ describe.skipIf(!enabled)("Phase 7 learning API", () => {
   beforeAll(async () => {
     const url = phase7Target(process.env.PHASE7_TEST_DATABASE_URL);
     admin = new Pool({ connectionString: url.href });
-    await admin.query(`create database ${database} template atlas_p7_fixture`);
+    const template = url.pathname === "/atlas_test_knowledge_fixture" ? "atlas_test_knowledge_fixture" : "atlas_p7_fixture";
+    await admin.query(`create database ${database} template ${template}`);
     url.pathname = `/${database}`;
     process.env.DATABASE_URL = url.href;
     process.env.ALLOW_SIGNUP = "true";

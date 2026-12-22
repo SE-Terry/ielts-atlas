@@ -387,7 +387,7 @@ function QuestionGroup({
       <details className="group mb-3 border border-exam-rule bg-exam-surface" open={!collapsed}>
         <summary className="flex min-h-10 cursor-pointer items-center px-3 text-sm font-bold text-exam-muted marker:content-none">
           <span className="group-open:hidden">Show instructions and items</span>
-          <span className="hidden group-open:inline">Instructions and items, as printed in the source</span>
+          <span className="hidden group-open:inline">Instructions and questions</span>
         </summary>
         <Markable block={`group:${group.id}`} className="whitespace-pre-line border-t border-exam-rule px-3 py-3 text-[0.9375rem] leading-relaxed text-exam-ink">
           {tidySource(group.instructions_and_items)}

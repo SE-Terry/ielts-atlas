@@ -218,7 +218,7 @@ export async function loadCandidates(owner: string, v: string, module: string | 
   for (const s of sections) {
     const types = [...new Set(s.kinds.map(questionType))];
     if (s.audio)
-      out.push({ id: s.id, skill: "listening", title: `Listening · ${String(s.kinds[0] ?? "exercise").replace(/^Listening Sample Task\s*[–-]\s*/, "")}`, detail: `Questions ${s.first}–${s.last}`, minutes: s.duration ? Math.max(6, Math.round((s.duration / 60) * 1.5 + 3)) : DEFAULT_MINUTES.listening, types });
+      out.push({ id: s.id, skill: "listening", paper: s.first===1 && s.last===40, title: s.first===1 && s.last===40 ? "Listening · full paper" : `Listening · ${String(s.kinds[0] ?? "exercise").replace(/^Listening Sample Task\s*[–-]\s*/, "")}`, detail: `Questions ${s.first}–${s.last}`, minutes: s.duration ? Math.max(6, Math.round((s.duration / 60) * 1.5 + 3)) : DEFAULT_MINUTES.listening, types });
     else
       out.push({
         id: s.id,

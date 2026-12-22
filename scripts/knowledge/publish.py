@@ -17,6 +17,11 @@ TYPES = {
     "mc": "Multiple choice",
     "features": "Matching features",
     "info": "Matching information",
+    "locations": "Matching features (locations)",
+    "diagramword": "Diagram labels (words)",
+    "tablebank": "Table completion (letters)",
+    "sentence": "Sentence completion",
+    "diagram": "Diagram labels",
     "pair": "Matching features",
     "head": "Matching headings",
     "short": "Short answer",
@@ -67,7 +72,8 @@ def check(r, total):
     ) or audio != bool(r.get("audio")):
         raise ValueError("Skill mismatch")
     if (
-        len(pages) != len(ends) + 1
+        not ends
+        or len(pages) != len(ends) + 1
         or pages != sorted(set(pages))
         or pages[0] < 1
         or pages[-1] > total + 1
@@ -292,11 +298,33 @@ def main():
         if current == v:
             return
         if (
-            current != base
+            (
+                current != base
+                and (
+                    manifest.get("practiceBase") != base
+                    or manifest.get("practiceReview") != current
+                    or manifest.get("curated")
+                )
+            )
             or set(manifest["counts"]) != set(ORDER)
             or cur.execute("select count(*) from catalog_edits").fetchone()[0]
         ):
             raise ValueError("Reconcile catalogue first")
+        if current != base:
+            base_manifest = cur.execute(
+                "select manifest from versions where v=%s", (base,)
+            ).fetchone()[0]
+            for table in ("sections", "papers"):
+                before = {
+                    r[0]
+                    for r in cur.execute(
+                        f"select id from {table} where v=%s except select id from {table} where v=%s",
+                        (current, base),
+                    )
+                }
+                if not before.issubset({r[0] for r in tables[table]}):
+                    raise ValueError("Unexpected withdrawal")
+            manifest = base_manifest
         manifest.update(practiceBase=base, practiceReview=v)
         for t in ORDER:
             manifest["counts"][t] += len(tables[t])
@@ -328,7 +356,7 @@ def main():
                 != manifest["counts"][t]
             ):
                 raise ValueError(t)
-        cur.execute("update publication set v=%s where v=%s", (v, base))
+        cur.execute("update publication set v=%s where v=%s", (v, current))
 
 
 if __name__ == "__main__":
