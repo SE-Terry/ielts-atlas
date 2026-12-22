@@ -72,7 +72,7 @@ test("a full Academic mock from the real catalogue, to the overall estimate", as
   expect(modes.modes.filter((m) => m.tier === "exam" && m.available).map((m) => m.kind).sort()).toEqual(["full", "listening", "reading", "speaking", "writing"]);
   await page.goto("/exams");
   await expect(page.getByText("This uses 5 of your 6 AI assessments in 24 hours. You have 6 left.")).toBeVisible();
-  await expect(page.getByText(/about 25–75 minutes for all five answers/)).toBeVisible();
+  await expect(page.getByText(/about 35–95 minutes for all five answers/)).toBeVisible();
   await page.screenshot({ path: `${SHOTS}catalogue.png`, fullPage: true });
   const id = await setUp(page, { kind: "full", tier: "exam" });
   await expect(page.getByText("Curated practice scenario, not an original IELTS set").first()).toBeVisible();

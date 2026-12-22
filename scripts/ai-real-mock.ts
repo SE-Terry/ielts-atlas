@@ -41,7 +41,10 @@ const productionState = () => {
 };
 const before = productionState();
 if (before.open) throw new Error("Production has an assessment in progress: not starting");
-const daily = Math.min(Number(process.env.AI_DAILY_BUDGET_USD ?? 2), before.day + extra);
+const daily = Math.min(2, Number(process.env.AI_DAILY_BUDGET_USD ?? 2), before.day + extra);
+if (Number(process.env.AI_MONTHLY_BUDGET_USD ?? 20) > 20) throw new Error("The monthly limit is above 20 USD");
+// The daily total starts again at midnight UTC, which would allow a second share of BENCH_USD.
+if (new Date().getUTCHours() >= 21) throw new Error("Too close to midnight UTC");
 Object.assign(process.env, {
   AI_ENABLED: "true", AI_TEST_PROVIDERS: rehearse ? "scripted" : "none", AI_BETA_USERS: "*", AI_DAILY_BUDGET_USD: String(daily), AI_STORAGE_PATH: storage, EXAM_SYNTHETIC: "true",
   API_PORT: String(PORT), AUTH_BASE_URL: origin, ALLOWED_ORIGINS: origin, ALLOW_SIGNUP: "false", AUTH_SECRET: randomBytes(32).toString("hex"), DATASET_ROOT: "/nonexistent",

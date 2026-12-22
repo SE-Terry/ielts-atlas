@@ -21,9 +21,10 @@ unchanged: 2 open and 6 a day for each learner, $2 a day and $20 a month for the
 
 * The learner asks once. The server sends the next answers as earlier ones finish, and checks every 20 seconds.
 * An answer that already has a job is never sent again. A failed job is retried from its own report.
-* Expected time: 5 × 5–15 = **25–75 minutes**, shown before and during the work. In the earlier
-  calibration the median was 561 s for one script, so about 47 minutes for five. Speaking was not
-  part of that calibration, and no full mock has been timed with real models.
+* Expected time: 2 Writing answers × 10–25 and 3 Speaking answers × 5–15 = **35–95 minutes**, shown
+  before and during the work. One full mock was timed with the real models in Phase 9.11: 54 minutes,
+  including more than 6 to load the local model. Writing took about 16 minutes of work per answer and Speaking 6–8
+  minutes from sending to result. The cloud reviews cost USD 0.31. One run is not a guarantee.
 * One mock uses 5 of the 6 daily assessments. A second mock on the same day finishes the next day.
 * With the scripted provider, five assessments finish end to end in the browser test. That proves the
   queue, not the speed of the real models.

@@ -12,7 +12,7 @@ cleaned first; publish only this branch, never `integration/phase8-phase9-academ
 | Part | Change |
 |---|---|
 | Database | Three additive migrations: `081` (4 tables), `100` (5 tables), `110` (1 table). No existing table changes |
-| Catalogue | Version `56a9aa10…` → `2e8798d6…`, Academic only. 16 papers, 43 Task 1 visuals and 5 answer-key corrections |
+| Catalogue | Version `56a9aa10…` → `2e8798d6…`, Academic only. 16 papers, 43 Task 1 visuals. 5 answer keys were corrected in the new records; no existing item changes |
 | Private files | 66 new files (360 MB) in the asset store, named by their SHA-256 |
 | Textbooks | 70 units, 72 exercises, 402 recordings recorded (277 shown next to a page, 125 withheld) |
 | Courses | 7 more course packages (4 → 11) |
@@ -45,9 +45,11 @@ existing General Training material stays as it is. `EXAM_SYNTHETIC` must not be 
    compare the target version. Then set `ATLAS_APPROVED_DATASET` to the approved version and use
    `--apply`. The publisher refuses the live database without that exact value. Include
    `--extra-manifest` for Cambridge 19 Listening Tests 2–4 and `--assembly-manifest` for the readiness
-   list; without them the version differs.
-5. Run `scripts/textbook-intelligence-import.ts --dry-run`, then without the flag. This also publishes
-   the course packages.
+   list; without them the version differs. `filesMissingOrDifferent` must be empty: the publisher writes no
+   files and refuses to name one that is missing.
+5. Set `TEXTBOOK_INTEL_ROOT` to the reviewed data and run `scripts/textbook-intelligence-import.ts
+   --dry-run`, then without the flag. Both must print 70 units, 72 exercises, 402 recordings, 6 linked
+   documents, 17 recovered pages and 7 courses. This also publishes the course packages.
 6. Run `scripts/exam-key-check.ts`: 62 sections, 880 positions, no differences.
 7. Run `scripts/exam-evidence-import.ts <manifest>`, then with `--apply`. It refuses a changed component.
 8. Switch `~/atlas/current` atomically. Start the APIs, webs and worker in that order, checking health.
@@ -63,6 +65,9 @@ existing General Training material stays as it is. `EXAM_SYNTHETIC` must not be 
 * Tailscale routes unchanged; no unit restarts.
 
 ## Owner approval in the portal
+
+The checks behind the proposed set were made by software and an AI agent. The owner should play each
+proposed Listening test once before approving it.
 
 Exams → the proposed set → review → approve. The dialog lists every component and its limitations, and
 records the approval against the exact revision. A changed key, recording, page range or instruction
@@ -81,6 +86,9 @@ ends that approval. Withdrawal works at once for new exams and keeps finished on
 catalogues, and no practice record changed. An exam section in progress during an application rollback
 loses its timer but keeps its saved answers. Restoring the dump is for disaster recovery only, because
 it discards newer learner work.
+
+Moving the catalogue back does not undo the textbook import. The 7 courses, page links and recovered
+page text stay; the `b4c2bbe` build works with them. A course can be withdrawn in the portal.
 
 ## Known limits
 

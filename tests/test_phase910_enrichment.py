@@ -101,3 +101,20 @@ def test_calibration_refuses_an_incomplete_sample():
     text = f"TEST 1, WRITING TASK 2 Band 6 score\ntoo short\nHere is the examiner's comment:\n{COMMENT}"
     with pytest.raises(ValueError, match="Incomplete"):
         calibration_inventory.samples(21, text, "embedded_ocr_layer")
+
+
+def test_publisher_names_files_that_are_missing_or_changed_whatever_the_folder_is_called(tmp_path):
+    root = tmp_path / "attachments"
+    (root / "ab").mkdir(parents=True)
+    good, changed = b"invented image", b"another image"
+    digest = hashlib.sha256(good).hexdigest()
+    (root / "ab/good.png").write_bytes(good)
+    (root / "ab/changed.png").write_bytes(changed)
+    tables = {
+        "assets": [
+            (digest, "ab/good.png", len(good), "image/png", None, "file", []),
+            (digest, "ab/changed.png", len(good), "image/png", None, "file", []),
+            (digest, "ab/absent.png", len(good), "image/png", None, "file", []),
+        ]
+    }
+    assert publish_academic.missing_files(root, tables) == ["ab/changed.png", "ab/absent.png"]

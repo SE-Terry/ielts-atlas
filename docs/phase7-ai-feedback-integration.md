@@ -26,7 +26,7 @@ creates assessment jobs, never re-sends a report to a provider, and never loads 
 ## Optional AI on new practice
 
 Writing and Speaking practice items are marked `ai_optional`: the learner may request feedback in
-the existing flow, which keeps its consent, budget and "Estimated assessment time: 5–15 minutes"
+the existing flow, which keeps its consent, budget and "Estimated assessment time: 10–25 minutes"
 wording. The planner never requests it.
 
 ## Tests

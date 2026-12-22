@@ -228,6 +228,13 @@ route(
       lastScoreMax: e.last_score_max,
     }));
 
+    // The exercise page withholds a transcript until the learner has tried the exercise. The reader
+    // must not show the same words beside the page meanwhile.
+    const untried = new Set(
+      exRows
+        .filter((e) => e.attempt_count === 0 && Array.isArray(e.audio_refs))
+        .flatMap((e) => (e.audio_refs as { asset?: string }[]).map((a) => a.asset)),
+    );
     const verifiedAudio = audioRows.map((a) => ({
       id: a.id,
       audioAsset: a.audio_asset,
@@ -240,7 +247,8 @@ route(
       classification: a.classification,
       durationSeconds: a.duration_seconds ? Number(a.duration_seconds) : null,
       transcriptProvenance: a.transcript_provenance,
-      transcriptText: a.transcript_text,
+      transcriptText: untried.has(a.audio_asset) ? null : a.transcript_text,
+      transcriptHiddenUntilSubmit: untried.has(a.audio_asset) && Boolean(a.transcript_text),
       confidence: Number(a.confidence),
     }));
 

@@ -440,7 +440,7 @@ function Study({ book: b, reader }: { book: Book; reader?: boolean }) {
                 <p className="text-xs text-ink-muted">
                   {activeAlignment.classification.replace(/_/g, " ")} ·{" "}
                   {activeAlignment.transcriptProvenance === "publisher_verified"
-                    ? "Publisher-verified transcript"
+                    ? "Publisher's transcript"
                     : "Audio recording"}
                 </p>
               )}
@@ -472,12 +472,17 @@ function Study({ book: b, reader }: { book: Book; reader?: boolean }) {
                 <div key={r.id}>
                   <p className="mb-2 font-bold [overflow-wrap:anywhere]">{r.title}</p>
                   <AudioPlayer asset={r.id} label={r.title} />
+                  {!transcript && activeAlignment?.transcriptHiddenUntilSubmit && (
+                    <p className="py-2 text-xs text-ink-muted">
+                      The transcript appears after you try the exercise that uses this recording.
+                    </p>
+                  )}
                   {transcript && (
                     <details>
                       <summary className="cursor-pointer py-3 font-bold text-primary-ink">
                         Transcript
                         {activeAlignment?.transcriptProvenance === "publisher_verified"
-                          ? " (Publisher-verified)"
+                          ? " (publisher's text)"
                           : ""}
                       </summary>
                       <p className="whitespace-pre-wrap font-serif text-sm leading-6">{transcript}</p>

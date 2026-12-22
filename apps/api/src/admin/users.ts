@@ -208,6 +208,8 @@ handle(
       await tx.execute(sql`delete from cards where owner=${p.id}`);
       await tx.execute(sql`delete from submissions where session_id in (select id from practices where owner=${p.id})`);
       await tx.execute(sql`delete from selections where session_id in (select id from practices where owner=${p.id})`);
+      // Before practices: an attempt can name a practice, and attempts may only be deleted, not changed.
+      await tx.execute(sql`delete from wb_exercise_attempts where owner=${p.id}`);
       await tx.execute(sql`delete from practices where owner=${p.id}`);
       await tx.execute(sql`delete from "user" where id=${p.id}`);
     });

@@ -369,7 +369,7 @@ it("queues AI assessments per learner with consent, idempotency, quotas and isol
   expect((await call("assessments", { session: s1 })).id).toBe(a.id);
   const detail = await call(`assessments/${a.id}`);
   expect(detail.response).toContain("Essay 1.");
-  expect(detail.expectedMinutes).toEqual([5, 15]);
+  expect(detail.expectedMinutes).toEqual([10, 25]);
   expect(detail.events[0]).toMatchObject({ stage: "saved", status: "completed" });
 
   // Bob sees nothing of Alice's assessments or notifications and cannot act on them.

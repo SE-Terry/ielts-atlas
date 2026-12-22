@@ -81,7 +81,7 @@ export async function diagnosticsFor(owner: string, v: string): Promise<L.Diagno
       reading: "One passage with several question types, scored with its reviewed answer key. It shows which question types to practise; it is not a test score.",
       listening: "One recording with its questions, scored with the source key. Audio plays as in ordinary practice; answers and the transcript appear only after you submit.",
       writing: ai.writing
-        ? "One Task 2 response. After submitting you can choose to request AI feedback, as with any Writing practice (Estimated assessment time: 5–15 minutes)."
+        ? "One Task 2 response. After submitting you can choose to request AI feedback, as with any Writing practice (Estimated assessment time: 10–25 minutes)."
         : "One Task 2 response, saved for your own review. AI feedback is not available for your account, so the diagnostic records only that you completed it.",
       speaking: ai.speakingAudio
         ? "One Part 2 answer. Recording is optional and no microphone is needed to use the rest of Atlas; recorded answers can get AI feedback if you ask."

@@ -10,9 +10,9 @@ Phase 9.10 was started by another agent and finished here. It is part of the
 | Task 1 maps | 9 original maps: 20 → 29 |
 | Task 1 processes | 13 original processes: 22 → 35 |
 | Cambridge 19 Listening | Tests 1–4 are complete papers for practice; not proposed for strict exams |
-| Textbook recordings | 277 of 402 linked to a unit and page, each script checked against the audio |
+| Textbook recordings | 277 of 402 linked to a unit and page. Every script shown was matched to its audio by speech recognition |
 | Textbook exercises | 72 (65 scored, 7 guided) |
-| AI reviewers | 16 original language notes, for the local model only |
+| AI tutor | 16 original language notes, used only when the tutor runs on the local model. The Writing and Speaking reviewers do not use them |
 | Calibration | 20 marked Writing samples, all held out of runtime use |
 
 The target of 50 maps and 50 processes is **not** met. The first agent's set had 58 visuals; 36 were
@@ -33,7 +33,10 @@ or showed a wrong process.
 
 ## Private inputs
 
-`TEXTBOOK_INTEL_ROOT` needs `curated/textbook-exercises.json`, `curated/recording-openings.json`,
+To publish, `TEXTBOOK_INTEL_ROOT` needs `structure/volumes.json`, `audio/alignments.json` and
+`extracted/verified_exercises.json`. The import has no default folder and stops on anything unknown.
+
+To rebuild those files it also needs `curated/textbook-exercises.json`, `curated/recording-openings.json`,
 `curated/recordings-compared-by-reading.json` and the reviewed OCR files in `extracted/`.
 
 ## Publishing

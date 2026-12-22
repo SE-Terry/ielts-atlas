@@ -80,7 +80,7 @@ export async function academicReadiness(v:string) {
   }>(
     sql`select exists(select 1 from publication where v=${v}) active,
       (select manifest->'verifiedPapers' from versions where v=${v}) verified,
-      (select manifest->'listeningPartBounds' from versions where v=${v}) assemblyMeta`
+      (select manifest->'listeningPartBounds' from versions where v=${v}) "assemblyMeta"`
   );
   if (!active) throw new Error("Publication changed");
   const papers = await rows<{area:string;id:string;sections:string[]}>(candidateQuery(v));

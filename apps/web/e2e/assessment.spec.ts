@@ -39,7 +39,7 @@ test("writing: request AI feedback, follow progress, read the dual review", asyn
   const ready = page.getByText("Consolidated estimated task band", { exact: true });
   await expect(progress.or(ready)).toBeVisible();
   if (await progress.isVisible()) {
-    await expect(page.getByText("Estimated assessment time: 5–15 minutes.")).toBeVisible();
+    await expect(page.getByText("Estimated assessment time: 10–25 minutes.")).toBeVisible();
     await expect(page.getByText("You can continue studying or close this page. Your results will be available when you return.")).toBeVisible();
     await expect(page.getByText("Assessments may take longer when the local AI model is starting", { exact: false })).toBeVisible();
     await expect(page.getByText("Google Gemini independent review")).toBeVisible();

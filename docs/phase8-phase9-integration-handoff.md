@@ -53,8 +53,8 @@ type and wider candidates, and Phase 8's Academic default. Learners on General T
 | `playwright.phase8.config.ts`, `playwright.release.config.ts` | Exams with synthetic material; the real catalogue |
 
 Everything uses isolated databases, loopback ports, synthetic learners and scripted AI. The exception is
-`scripts/ai-real-mock.ts`, which runs one full mock with the real reviewers and costs money. It carries
-production spending into its own ledger, so the daily and monthly limits still hold.
+`scripts/ai-real-mock.ts`, which runs one full mock with the real reviewers and costs money. It starts from
+production's spending so far and adds at most USD 1. Production does not see that spend, so add it by hand.
 
 ## For the next change
 

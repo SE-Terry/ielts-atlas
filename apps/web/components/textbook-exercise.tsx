@@ -367,7 +367,7 @@ export function TextbookExerciseWorkspace({ bookId, exerciseId }: { bookId: stri
                       <span className="font-bold text-ink">{a.title ?? `Track ${a.trackNumber ?? ""}`}</span>
                       <span className="text-xs text-ink-muted">
                         {a.transcriptProvenance === "publisher_verified"
-                          ? "Publisher-verified transcript"
+                          ? "Publisher's transcript"
                           : a.transcriptProvenance === "machine_generated"
                             ? "Machine transcript"
                             : "Audio only"}

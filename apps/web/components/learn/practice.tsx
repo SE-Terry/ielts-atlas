@@ -89,7 +89,7 @@ function PracticeList({
             Open {link.skill} · {link.status}
           </LinkButton>
           {link.assessmentId && isOpenAssessment(link.status) && (
-            <p role="status">Estimated assessment time: 5–15 minutes.</p>
+            <p role="status">Estimated assessment time: {link.skill === "speaking" ? "5–15" : "10–25"} minutes.</p>
           )}
           {link.assessmentId ? (
             <LinkButton size="sm" href={`/assessments/${link.assessmentId}`}>

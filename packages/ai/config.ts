@@ -35,8 +35,9 @@ export const aiConfigSchema = z.object({
     .default("")
     .transform((v) => v.split(",").map((s) => s.trim()).filter(Boolean)),
   AI_ASSESSMENT_DEFAULT_MODE: z.enum(["dual", "local", "cloud"]).default("dual"),
-  AI_ASSESSMENT_EXPECTED_MINUTES_MIN: count(5),
-  AI_ASSESSMENT_EXPECTED_MINUTES_MAX: count(15),
+  // Writing took about 16 minutes of work per answer in the timed mock of Phase 9.11 (docs/phase8-scoring.md).
+  AI_ASSESSMENT_EXPECTED_MINUTES_MIN: count(10),
+  AI_ASSESSMENT_EXPECTED_MINUTES_MAX: count(25),
   /** Waiting-time estimate shown for Speaking (measured separately from Writing; see reports/phase5.2-speaking-performance.md). */
   AI_SPEAKING_EXPECTED_MINUTES_MIN: count(5),
   AI_SPEAKING_EXPECTED_MINUTES_MAX: count(15),

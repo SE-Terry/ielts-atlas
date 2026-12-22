@@ -190,6 +190,16 @@ def collect_academic_records(
     return kept, excluded_gt
 
 
+def missing_files(asset_root: Path, tables: dict) -> list[str]:
+    """New files that ASSET_ROOT lacks, or holds with other content. Each is named by its SHA-256."""
+    bad = []
+    for digest, rel, *_ in tables["assets"]:
+        path = asset_root / rel
+        if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+            bad.append(rel)
+    return bad
+
+
 def publish_academic_delta(
     env_path: Path,
     knowledge_root: Path,
@@ -207,25 +217,23 @@ def publish_academic_delta(
     dbname = conn.get("dbname", "")
     guard_target(conn)
     asset_root = Path(conf["ASSET_ROOT"]).resolve()
-    asset_root.mkdir(parents=True, exist_ok=True)
-    # Write new derived assets strictly under ASSET_ROOT (never mutating frozen knowledge_root/assets when isolated)
-    same_asset_root = (knowledge_root / "assets").resolve() == asset_root
-    asset_parent = asset_root.parent
-    if asset_parent / "assets" != asset_root:
-        raise ValueError(f"ASSET_ROOT must end in /assets: {asset_root}")
+    if not asset_root.is_dir():
+        raise ValueError("ASSET_ROOT does not exist")
 
     records, excluded_gt = collect_academic_records(knowledge_root, extra_manifest)
     records, corrections_log = apply_verified_corrections(records)
-    # Read frozen Codex sources read-only; copy/write into isolated asset_parent if distinct
-    tables = publish.prepare(knowledge_root, records, write=apply and same_asset_root)
+    # Nothing is written here: the files must already be in ASSET_ROOT, whatever that folder is
+    # called, and are checked below before the catalogue may name them.
+    tables = publish.prepare(knowledge_root, records, write=False)
     linked_cam19_listening = link_cam19_complete_listening_papers(tables)
-    visuals.add_visuals(asset_parent, tables, write=apply)
-    visuals_academic.add_extra_academic_visuals(asset_parent, tables, write=apply)
+    visuals.add_visuals(knowledge_root, tables, write=False)
+    visuals_academic.add_extra_academic_visuals(knowledge_root, tables, write=False)
     p910_visuals_added = (
-        visuals_academic_phase910.add_phase910_academic_visuals(asset_parent, tables, write=apply)
+        visuals_academic_phase910.add_phase910_academic_visuals(knowledge_root, tables, write=False)
         if include_phase910_visuals
         else {"map": 0, "process": 0}
     )
+    absent = missing_files(asset_root, tables)
 
     listening_bounds: dict[str, dict] = {}
     assembly_candidates: list[str] = []
@@ -285,10 +293,13 @@ def publish_academic_delta(
             "phase910VisualsAdded": p910_visuals_added,
             "listeningAssemblyCandidates": assembly_candidates,
             "deltaCounts": {t: len(entries) for t, entries in tables.items()},
+            "filesMissingOrDifferent": absent,
         }
 
         if not apply or current == v:
             return summary
+        if absent:
+            raise ValueError(f"{len(absent)} files are missing from ASSET_ROOT or differ; copy them first")
 
         if set(base_manifest["counts"]) != set(publish.ORDER):
             raise ValueError("Unexpected base manifest count keys")

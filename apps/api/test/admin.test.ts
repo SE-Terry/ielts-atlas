@@ -182,9 +182,16 @@ describe("user management", () => {
   it("deletes only a disabled learner, with the email typed back", async () => {
     expect((await owner.req("DELETE", `/users/${id}`, { confirmEmail: email, acknowledgeHistory: true })).status).toBe(409);
     await owner.req("POST", `/users/${id}/status`, { status: "archived" });
+    // A textbook attempt made inside a practice: attempts cannot be changed, only deleted.
+    const exercise = `delete-test-${Date.now()}`;
+    await rows(sql`insert into wb_textbook_exercises(id,v,asset,book_id,unit_key,edition,section,exercise_number,title,page_start,page_end,skill,academic_relevance,question_type,instructions,content,answer_spec,learning_objective,estimated_minutes,validation_state,interactive_mode)
+      select ${exercise},v,asset,book,'u1','1','Test','1','Invented exercise',1,1,'reading','shared_ielts','short_answer','Answer.','{}'::jsonb,'{}'::jsonb,'Test',5,'verified','objective' from wb_resources where book is not null limit 1`);
+    const [practice] = await rows<{ id: string }>(sql`insert into practices(owner,v,skill,mode,status) select ${id},v,'reading','practice','completed' from publication returning id`);
+    await rows(sql`insert into wb_exercise_attempts(owner,exercise_id,response,practice_id) values(${id},${exercise},'{}'::jsonb,${practice.id})`);
     expect((await owner.req("DELETE", `/users/${id}`, { confirmEmail: "wrong@atlas.test", acknowledgeHistory: true })).status).toBe(400);
     expect((await owner.req("DELETE", `/users/${id}`, { confirmEmail: email, acknowledgeHistory: true })).status).toBe(200);
     expect((await rows(sql`select 1 from "user" where id=${id}`)).length).toBe(0);
+    await rows(sql`delete from wb_textbook_exercises where id=${exercise}`);
   });
 });
 

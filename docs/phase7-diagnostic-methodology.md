@@ -3,7 +3,7 @@
 Diagnostics are **optional** placement checks, one per skill, each showing its own estimated time.
 They exist only to give the planner real evidence instead of general starting points. The Writing
 check keeps the existing wording for optional AI feedback, including "Estimated assessment time:
-5–15 minutes", and never submits an assessment on the learner's behalf.
+10–25 minutes", and never submits an assessment on the learner's behalf.
 
 ## What a check is
 

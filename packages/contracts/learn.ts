@@ -209,6 +209,7 @@ export const verifiedAudioLink = z.object({
   durationSeconds: z.number().nullable(),
   transcriptProvenance: z.enum(["publisher_verified", "machine_generated", "none"]),
   transcriptText: z.string().nullable(),
+  transcriptHiddenUntilSubmit: z.boolean(),
   confidence: z.number(),
 });
 

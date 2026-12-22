@@ -2,7 +2,7 @@
 
 1. **Submit** (API): completed practice, consent check, quotas (pending and daily), immutable
    revision (checksum; idempotent), job `queued`, event `saved`. The learner sees the
-   confirmation and the 5–15 minute estimate; nothing waits on the model.
+   confirmation and the 10–25 minute estimate (Speaking 5–15); nothing waits on the model.
 2. **Prepare** (worker): official rubric from the registry (mandatory, verbatim); optional
    references by profile (`assessment_examples`, `assessment_feedback`), cloud-eligible only for
    Gemini; calibration exclusions honoured.
