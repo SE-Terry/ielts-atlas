@@ -86,7 +86,7 @@ export const competency = z.object({
   trend: z.enum(["improving", "declining", "steady"]).nullable(),
   measure: z
     .discriminatedUnion("kind", [
-      z.object({ kind: z.literal("accuracy"), correct: z.number().int(), total: z.number().int() }),
+      z.object({ kind: z.literal("accuracy"), correct: z.number().int(), total: z.number().int(), /** Sessions with at least one wrong first answer. */ missedIn: z.number().int().optional() }),
       z.object({ kind: z.literal("ai_band"), median: z.number(), reports: z.number().int(), latest: z.string() }),
       z.object({ kind: z.literal("recall"), recalled: z.number().int(), reviews: z.number().int() }),
     ])

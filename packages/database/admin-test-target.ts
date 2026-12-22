@@ -3,7 +3,7 @@ export function adminTestTarget(value: string | undefined) {
   const url = new URL(String(value));
   // The isolated release container: a disposable copy made by scripts/release-tests.sh.
   if (url.protocol === "postgresql:" && url.host === "127.0.0.1:55491" && url.username === "atlas_p7" &&
-      url.pathname === "/atlas_test_rel_admin" && !url.search && !url.hash) return url;
+      ["/atlas_test_rel_admin", "/atlas_test_b10_admin"].includes(url.pathname) && !url.search && !url.hash) return url;
   if (
     url.protocol === "postgresql:" &&
     url.host === "127.0.0.1:55472" &&

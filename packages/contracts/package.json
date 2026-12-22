@@ -4,6 +4,8 @@
   "type": "module",
   "exports": {
     ".": "./index.ts",
+    "./ai": "./ai.ts",
+    "./education": "./education.ts",
     "./exams": "./exams.ts"
   }
 }

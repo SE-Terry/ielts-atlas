@@ -1,3 +1,4 @@
+import { disclosureV1 } from "./ai";
 import { z } from "zod";
 export const id = z.string().regex(/^[\w.-]{1,160}$/),
   text = z.string(),
@@ -411,6 +412,7 @@ export const assessmentRun = z.object({
 });
 export const assessmentEvent = z.object({ at: text, stage: text, status: text, detail: nullable });
 export const assessmentDetail = assessmentSummary.extend({
+  disclosure: disclosureV1.optional(),
   response: text,
   words: integer,
   rubricVersion: text,
@@ -446,25 +448,8 @@ export type AssessmentDetail = z.infer<typeof assessmentDetail>;
 export type AssessmentReviews = z.infer<typeof assessmentReviews>;
 export type Notification = z.infer<typeof notification>;
 
-// AI tutor
-export const tutorMessage = z.object({
-  id: z.uuid(),
-  role: z.enum(["user", "assistant"]),
-  status: z.enum(["pending", "complete", "failed"]),
-  content: z.string(),
-  sources: z.array(z.object({ ref: z.string(), id: z.string(), title: z.string(), locator: z.string(), kind: z.string() })).nullable(),
-  citations: z.array(z.string()).nullable(),
-  links: z.array(z.object({ id: z.string(), area: z.string(), text: z.string(), href: z.string() })).nullable(),
-  provider: z.string().nullable(),
-  model: z.string().nullable(),
-  created: z.string(),
-});
-export const tutorConversation = z.object({ id: z.uuid(), title: z.string(), created: z.string(), updated: z.string() });
-export const tutorDetail = tutorConversation.extend({ messages: z.array(tutorMessage), pending: z.boolean() });
-export const tutorAsk = z.strictObject({ conversation: z.uuid().optional(), message: z.string().trim().min(2).max(2000) });
-export type TutorMessage = z.infer<typeof tutorMessage>;
-export type TutorConversation = z.infer<typeof tutorConversation>;
-export type TutorDetail = z.infer<typeof tutorDetail>;
+// AI tutor, Speaking examiner and coaching (Phase 10A)
+export * from "./companion";
 
 // AI vocabulary enrichment (a separate, unverified layer)
 export const vocabularyEnrichment = z.object({
