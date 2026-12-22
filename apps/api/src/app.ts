@@ -18,6 +18,7 @@ import "./assessments";
 import "./tutor";
 import "./enrichment";
 import "./learning/routes";
+import "./exams/routes";
 import { registerRecordingRoutes } from "./recordings";
 function schema(s: z.ZodType) {
   const { $schema: _, ...json } = z.toJSONSchema(s, { target: "draft-2020-12" });
@@ -41,7 +42,7 @@ class Api {
   }
 }
 for (const r of routes) {
-  const path = `/api/v1/${r.path.replace(":id", "{id}")}`;
+  const path = `/api/v1/${r.path.replace(/:(\w+)/g, "{$1}")}`;
   const name = `${r.method}_${r.path.replace(/[^a-z0-9]/g, "_")}`;
   const get = r.method === "GET";
   paths[path] ??= {};

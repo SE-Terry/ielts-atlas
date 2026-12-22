@@ -2,5 +2,8 @@
   "name": "@atlas/contracts",
   "private": true,
   "type": "module",
-  "exports": "./index.ts"
+  "exports": {
+    ".": "./index.ts",
+    "./exams": "./exams.ts"
+  }
 }

@@ -115,7 +115,11 @@ const summary = sql`
          (j.result->>'estimatedTaskBand')::float8 "estimatedTaskBand"
   from assessment_jobs j join submission_revisions r on r.id = j.revision_id`;
 
-route("POST", "assessments", c.empty, c.assessmentStart, c.assessmentSummary, async ({ owner, q }) => {
+/**
+ * Request one assessment. Idempotent per answer and review mode. Shared with Phase 8 exams, so the
+ * learner's consent, limits and duplicate protection are the same wherever the request comes from.
+ */
+export async function startAssessment(owner: string, q: z.infer<typeof c.assessmentStart>) {
   const prefs = await preferences(owner);
   if (!prefs.enabled && !prefs.speakingAudio) notAvailable(owner, "AI assessment");
   const [s] = await rows<{ id: string; skill: string; status: string; payload: { kind: string; responses?: string[] } | null; entity: string | null; prompt_index: number | null }>(sql`
@@ -181,7 +185,8 @@ route("POST", "assessments", c.empty, c.assessmentStart, c.assessmentSummary, as
     await rows(sql`insert into assessment_events(job_id, stage, status, detail) values(${job.id}, 'saved', 'completed', 'Response saved')`, tx);
     return one(sql`${summary} where j.id = ${job.id}`, tx);
   });
-});
+}
+route("POST", "assessments", c.empty, c.assessmentStart, c.assessmentSummary, ({ owner, q }) => startAssessment(owner, q));
 
 route("GET", "assessments", c.empty, c.page.extend({ open: z.enum(["true", "false"]).optional() }), c.assessmentSummary.array(), ({ owner, q }) =>
   rows(sql`${summary} where j.owner = ${owner}

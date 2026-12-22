@@ -1,11 +1,17 @@
 import { z } from "zod";
-import { db, sql, rows } from "../../../packages/database";
+import { type Connection, db, sql, rows } from "../../../packages/database";
 import * as c from "../../../packages/contracts";
 import { one, limit, Problem, route } from "./routes";
 import { sections } from "./materials";
 import { score, type Item } from "./scoring";
 const { empty, sessionId, practice } = c;
-const history = sql`select p.*, (select json_agg(json_build_object('id',entity,'index',prompt_index) order by ordinal) from selections where session_id=p.id) selection from practices p`;
+const history = sql`select p.*, (select json_agg(json_build_object('id',entity,'index',prompt_index) order by ordinal) from selections where session_id=p.id) selection,
+  (select exam_id from exam_components x where x.practice_id=p.id) exam from practices p`;
+/** Exam work is saved, submitted and timed by the exam engine only (exams/service.ts). */
+async function refuseExam(id: string, tx: Connection = db) {
+  if ((await rows(sql`select 1 from exam_components where practice_id=${id}`, tx)).length)
+    throw new Problem(409, "This work belongs to an exam. Continue it from the exam page.");
+}
 const invalid = () => {
   throw new Problem(422, "Selection or answer incompatible with session");
 };
@@ -72,7 +78,8 @@ route(
       : await rows(
           sql`select a.id,b.body,a.cue,a.questions,a.area,a.asset,a.page from selections i join prompts a on i.entity=a.id and i.v=a.v join canonical b on b.id=a.canonical_id and b.v=a.v where i.session_id=${p.id} order by i.ordinal`,
         );
-    const [submission] = await rows(sql`select * from submissions where session_id=${p.id}`);
+    // Exam answers and keys are released by the exam itself, when the whole exam is finished.
+    const [submission] = session.exam ? [] : await rows(sql`select * from submissions where session_id=${p.id}`);
     return { ...session, content, submission: submission ?? null };
   },
 );
@@ -82,10 +89,12 @@ route(
   sessionId,
   empty,
   z.object({ status: z.literal("abandoned") }),
-  ({ p, owner }) =>
-    one(
+  async ({ p, owner }) => {
+    await refuseExam(p.id);
+    return one(
       sql`update practices set status='abandoned',finished=now() where id=${p.id} and owner=${owner} and status='in_progress' returning status`,
-    ),
+    );
+  },
 );
 for (const draft of [true, false]) {
   route(
@@ -100,6 +109,7 @@ for (const draft of [true, false]) {
           sql`select *,seconds is not null and now()>started+seconds*interval '1 second' expired from practices where id=${p.id} and owner=${owner} for update`,
           tx,
         );
+        await refuseExam(p.id, tx);
         if (s.status !== "in_progress" || s.expired) throw new Problem(409, "Session closed or expired");
         const selection = await rows(sql`select entity from selections where session_id=${p.id}`, tx);
         let words = null,
