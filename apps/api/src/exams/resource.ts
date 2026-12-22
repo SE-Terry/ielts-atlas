@@ -57,7 +57,9 @@ export type Section = {
   /** Listening part inside a longer recording, from the approval. */
   bounds: { startMs: number; endMs: number } | null;
 };
-export type Paper = { id: string; skill: "reading" | "listening"; name: string; source: string; sections: Section[]; digest: string; issues: Issue[]; certified: Certified };
+/** The recorded review of this exact revision: put forward for the owner's decision, or kept for practice. Null when nobody reviewed it. */
+export type Review = "proposed" | "practice" | null;
+export type Paper = { id: string; skill: "reading" | "listening"; name: string; source: string; sections: Section[]; digest: string; issues: Issue[]; certified: Certified; review: Review };
 export type Task = { id: string; canonical: string; part: 1 | 2; source: string; visual: string | null; asset: string | null; page: number | null; themes: string[]; digest: string; issues: Issue[]; certified: Certified };
 export type SpeakingPrompt = { id: string; part: 1 | 2 | 3; source: string; topic: string | null; questions: number; digest: string; issues: Issue[] };
 export type Scenario = { id: string; topic: string | null; origin: "source" | "editorial" | "practice"; members: SpeakingPrompt[]; digest: string; issues: Issue[]; certified: Certified };

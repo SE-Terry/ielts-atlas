@@ -152,11 +152,14 @@ function objective(skill: "reading" | "listening", req: Request, ctx: Context, p
         seconds: objectiveTime(skill, req.timing, sections, 40, true), paper: null, sections, tasks: [], speaking: null,
       };
     }
-    const waiting = papers.filter((p) => !p.issues.length).length;
+    // Only papers put forward for the owner's decision are waiting. The others stay practice material.
+    const open = papers.filter((p) => !p.issues.length && !p.certified);
+    const waiting = open.filter((p) => p.review === "proposed").length;
+    const rest = open.length - waiting;
     return {
       code: `${skill}_not_approved`, skill,
-      text: waiting
-        ? `${waiting} complete ${NAME[skill]} ${waiting === 1 ? "paper is" : "papers are"} waiting for approval. None can be used under test conditions yet.`
+      text: open.length
+        ? `${waiting ? `${waiting} complete ${NAME[skill]} ${waiting === 1 ? "paper is" : "papers are"} waiting for approval${rest ? `, and ${rest} more ${rest === 1 ? "is" : "are"} for practice only` : ""}` : `${rest} complete ${NAME[skill]} ${rest === 1 ? "paper is" : "papers are"} for practice only`}. None can be used under test conditions yet.`
         : `There is no complete ${NAME[skill]} paper in the library yet.`,
     };
   }

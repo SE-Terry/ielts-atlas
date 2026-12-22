@@ -20,6 +20,7 @@ export async function loadPool(v: string, tx: Connection = db, synthetic = synth
   );
   const cert = (kind: string, entity: string, digest: string): (Cert & { basis: Basis }) | null => certs.find((c) => c.kind === kind && c.entity === entity && c.digest === digest) ?? null;
   const slim = (c: Cert | null): Certified => (c ? { id: c.id, basis: c.basis } : null);
+  const reviewed = new Map((await rows<{ key: string; recommended: boolean }>(sql`select concat_ws(':',kind,entity,digest) as key, recommended from exam_evidence where kind in ('reading_paper','listening_paper')`, tx)).map((r) => [r.key, r.recommended]));
   const gone = new Set((await rows<{ entity: string }>(sql`select distinct entity from catalog_edits where op='withdraw' and state<>'discarded'`, tx)).map((r) => r.entity));
 
   const sectionRows = await rows<{
@@ -75,7 +76,9 @@ export async function loadPool(v: string, tx: Connection = db, synthetic = synth
     const digest = hashOf(list.map((s) => s.digest));
     const issues = paperIssues(skill, list);
     if (gone.has(id)) issues.push("withdrawn");
-    papers.push({ id, skill, name, source: list[0].source, sections: list, digest, issues: uniq(issues), certified: slim(cert(skill === "reading" ? "reading_paper" : "listening_paper", id, digest)) });
+    const kind = skill === "reading" ? "reading_paper" : "listening_paper";
+    const recommended = reviewed.get(`${kind}:${id}:${digest}`);
+    papers.push({ id, skill, name, source: list[0].source, sections: list, digest, issues: uniq(issues), certified: slim(cert(kind, id, digest)), review: recommended === undefined ? null : recommended ? "proposed" : "practice" });
   };
   const byTest = new Map<string, Section[]>();
   for (const s of sections) if (s.test) byTest.set(s.test, [...(byTest.get(s.test) ?? []), s]);
@@ -135,11 +138,12 @@ export async function loadPool(v: string, tx: Connection = db, synthetic = synth
 }
 
 let cached: { key: string; pool: Pool } | null = null;
-/** The pool for a version, reused until an approval, withdrawal or catalogue edit changes. */
+/** The pool for a version, reused until an approval, withdrawal, review record or catalogue edit changes. */
 export async function poolFor(v: string): Promise<Pool> {
   const [r] = await rows<{ key: string }>(sql`select concat_ws(':', ${v}::text, ${syntheticAllowed()}::text,
     (select count(*) || '/' || count(revoked) || '/' || coalesce(max(created)::text,'') || '/' || coalesce(max(revoked)::text,'') from exam_certifications),
-    (select coalesce(max(id),0) || '/' || count(*) filter (where op='withdraw' and state<>'discarded') from catalog_edits)) as key`);
+    (select coalesce(max(id),0) || '/' || count(*) filter (where op='withdraw' and state<>'discarded') from catalog_edits),
+    (select md5(coalesce(string_agg(concat_ws(':',kind,entity,digest,recommended),',' order by kind,entity,digest),'')) from exam_evidence)) as key`);
   if (cached?.key !== r.key) cached = { key: r.key, pool: await loadPool(v) };
   return cached.pool;
 }

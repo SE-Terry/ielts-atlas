@@ -56,6 +56,9 @@ async function withEvidence(list: Candidate[], v: string, tx?: Connection) {
 const moduleOf = (kind: CertificationKind) => (kind.startsWith("listening") || kind === "speaking_scenario" ? "Shared" : "Academic");
 type Shown = Awaited<ReturnType<typeof withEvidence>>[number];
 const everything = async (pool: Pool, tx?: Connection) => withEvidence(CERTIFICATION_KINDS.flatMap((k) => candidates(pool, k)), pool.v, tx);
+/** One place per component, so the numbers of a kind always add up to its total. */
+const standing = (c: Shown): "approved" | "synthetic" | "proposed" | "practice" | "withheld" =>
+  c.issues.length ? "withheld" : c.certified ? (c.certified.basis === "synthetic" ? "synthetic" : "approved") : c.evidence?.recommended && usable(c) ? "proposed" : "practice";
 const usable = (c: Shown) => !c.issues.length && c.evidence !== null && !c.missing.length;
 
 async function current() {
@@ -68,18 +71,19 @@ const words = (issues: Issue[]) => issues.map((i) => ISSUE_TEXT[i]);
 handle(exams, "get", "/exams/readiness", none, none, async () => {
   const v = await current();
   const [pool, m] = await Promise.all([loadPool(v), modes(v)]);
+  const shown = await everything(pool);
   const counts = CERTIFICATION_KINDS.map((kind) => {
-    const all = candidates(pool, kind);
+    const all = shown.filter((c) => c.kind === kind);
+    const n = (s: ReturnType<typeof standing>) => all.filter((c) => standing(c) === s).length;
     const issues = new Map<string, number>();
     for (const c of all) for (const i of c.issues) issues.set(i, (issues.get(i) ?? 0) + 1);
     return {
-      kind, total: all.length, ready: all.filter((c) => !c.issues.length).length,
-      approved: all.filter((c) => !c.issues.length && c.certified?.basis === "editorial").length, synthetic: all.filter((c) => c.certified?.basis === "synthetic").length,
+      kind, total: all.length, approved: n("approved"), synthetic: n("synthetic"), proposed: n("proposed"), practice: n("practice"), withheld: n("withheld"),
       issues: [...issues].map(([id, n]) => ({ text: ISSUE_TEXT[id as Issue], n })).sort((a, b) => b.n - a.n),
     };
   });
   // Approvals whose component has since changed or left the catalogue: they no longer count.
-  const live = new Set(CERTIFICATION_KINDS.flatMap((k) => candidates(pool, k).map((c) => `${k}:${c.entity}:${c.digest}`)));
+  const live = new Set(shown.map((c) => `${c.kind}:${c.entity}:${c.digest}`));
   const approvals = await rows<{ id: string; kind: string; entity: string; digest: string; created: string }>(sql`select id, kind, entity, digest, created::text from exam_certifications where revoked is null and basis='editorial' order by created desc`);
   return { version: v, modes: m.modes, types: m.types, counts, stale: approvals.filter((a) => !live.has(`${a.kind}:${a.entity}:${a.digest}`)) };
 });
@@ -109,7 +113,7 @@ async function certify(d: Decision, by: string, tx?: Connection) {
 handle(exams, "get", "/exams/proposal", none, none, async () => {
   const pool = await loadPool(await current());
   const all = await everything(pool);
-  const items = all.filter((c) => c.evidence?.recommended && usable(c) && !c.certified);
+  const items = all.filter((c) => standing(c) === "proposed");
   const chosen = new Set(items.map((c) => `${c.kind}:${c.entity}`));
   const given = <T extends { id: string; certified: unknown }>(kind: CertificationKind, x: T): T => (chosen.has(`${kind}:${x.id}`) ? { ...x, certified: { id: "proposed", basis: "editorial" } } : x);
   const after = modesOf({

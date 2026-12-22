@@ -122,6 +122,12 @@ describe.skipIf(!process.env.PHASE8_TEST_DATABASE_URL)("exam administration", ()
     expect(listening).toMatchObject({ evidence: null, complete: true, module: "Shared", outdated: false });
     expect(await candidate("listening_part", f.parts[1])).toMatchObject({ complete: false });
     await evidence(listening, ["audio", "key", "transcript"]);
+    // Reviewed, but kept for practice, like the Cambridge 19 recordings.
+    const kept = await candidate("listening_paper", f.listening[1]);
+    await evidence(kept, ["key"], { recommended: false });
+    const listed = async () => (await readiness()).counts.find((x: { kind: string }) => x.kind === "listening_paper");
+    expect(await listed()).toMatchObject({ approved: 0, proposed: 1, practice: f.listening.length - 1 });
+    expect((await mode("listening")).reason).toBe(`1 complete Listening paper is waiting for approval, and ${f.listening.length - 1} more ${f.listening.length === 2 ? "is" : "are"} for practice only. None can be used under test conditions yet.`);
     await evidence(t1, ["academic", "text", "visual"]);
     await evidence(t2, ["academic", "text", "visual"], { digest: "0".repeat(64) }); // verified before a correction
     await evidence(bare, ["academic"]);
@@ -150,6 +156,8 @@ describe.skipIf(!process.env.PHASE8_TEST_DATABASE_URL)("exam administration", ()
     expect(await send(pick(listening, t1), 200)).toEqual({ approved: 2 });
     await send(pick(listening, t1), 409);
     expect(await mode("listening")).toMatchObject({ available: true });
+    for (const c of (await readiness()).counts) expect(c.approved + c.synthetic + c.proposed + c.practice + c.withheld, c.kind).toBe(c.total);
+    expect(await listed()).toMatchObject({ approved: 1, proposed: 0, practice: f.listening.length - 1 });
     expect(await q("select kind, basis, approved_by, evidence->>'manifest' manifest, digest from exam_certifications where entity=$1", [listening.entity])).toEqual([{ kind: "listening_paper", basis: "editorial", approved_by: "p8-owner", manifest: "test-manifest", digest: listening.digest }]);
     const [log] = await q("select summary from admin_audit where action='exam.approve_batch' and outcome='success'");
     expect(log.summary).toMatchObject({ total: 2, items: { listening_paper: [`${listening.entity}@${listening.digest.slice(0, 12)}`] } });

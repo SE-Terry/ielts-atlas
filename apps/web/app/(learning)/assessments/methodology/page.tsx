@@ -106,7 +106,12 @@ export default function Page() {
           <SectionTitle id="limits">Other limits</SectionTitle>
           <ul className="list-disc space-y-1 pl-5">
             <li>One task is not your Writing band, and one answer is not your Speaking band.</li>
-            <li>For Academic Task 1, the local model cannot see the chart or diagram, so it does not check figures.</li>
+            <li>
+              For Academic Task 1, do not rely on the reviewers to check your facts against the chart, map or process. The local model never
+              receives the picture. Gemini receives it only for a few official sample tasks; for all other tasks, including the original Atlas
+              maps and processes, neither reviewer sees it. A reviewer without the picture is told to judge your language and organisation and to
+              report the facts as not checked. Compare your figures and details with the picture yourself.
+            </li>
             <li>AI can miss mistakes or flag correct language. Use the feedback to practise, and check doubtful points with a teacher.</li>
           </ul>
         </section>

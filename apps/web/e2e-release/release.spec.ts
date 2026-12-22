@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import type { ExamDetail } from "../../../packages/contracts/exams";
-import { account, api, SHOTS, setUp, signIn } from "../e2e-phase8/helpers";
+import { account, api, fresh, SHOTS, setUp, signIn } from "../e2e-phase8/helpers";
 
 const url = new URL(String(process.env.RELEASE_E2E_DATABASE_URL));
 if (url.host !== "127.0.0.1:55491" || url.pathname !== "/atlas_e2e_p99") throw new Error("This rehearsal runs only on atlas_e2e_p99 in the isolated container");
@@ -24,6 +24,30 @@ async function owner(page: Page) {
   await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
 }
 const task = "Several people have written to say what they think about this subject, and each of them gives a clear reason. ".repeat(14);
+
+test("practice-only tests are not counted as waiting for approval, and the picture limits are stated", async ({ page, browser }) => {
+  const [n] = await q("select count(*) filter (where recommended)::int proposed, count(*) filter (where not recommended)::int kept from exam_evidence where kind='listening_paper'");
+  expect(n).toEqual({ proposed: 4, kept: 4 }); // Cambridge 21, and Cambridge 19 for practice
+  const learner = await fresh(browser);
+  await signIn(learner, "learner");
+  const { modes } = await api<{ modes: { kind: string; tier: string; available: boolean; reason: string | null }[] }>(learner, "GET", "exams/modes");
+  expect(modes.find((m) => m.kind === "listening" && m.tier === "exam")).toMatchObject({ available: false, reason: "4 complete Listening papers are waiting for approval, and 4 more are for practice only. None can be used under test conditions yet." });
+  expect(modes.find((m) => m.kind === "listening" && m.tier === "practice")?.available).toBe(true);
+  await learner.goto("/exams");
+  await expect(learner.getByText(/8 complete Listening/)).toHaveCount(0);
+  await learner.goto("/assessments/methodology");
+  await expect(learner.getByText(/neither reviewer sees it/)).toBeVisible();
+  expect((await new AxeBuilder({ page: learner }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]);
+  await learner.screenshot({ path: `${SHOTS}methodology.png`, fullPage: true });
+  await learner.context().close();
+
+  await owner(page);
+  await page.goto(`${ADMIN}/exams`);
+  const row = page.getByRole("table", { name: "Exam material by kind and approval" }).getByRole("row", { name: /^Complete Listening tests/ });
+  await expect(row.getByRole("cell")).toHaveText(["Complete Listening tests", "8", "0", "4", "4", "0", "No problems found"]);
+  await page.screenshot({ path: `${SHOTS}readiness.png`, fullPage: true });
+  expect(await q("select 1 from exam_certifications")).toHaveLength(0);
+});
 
 test("nothing is approved until the owner approves the exact list once", async ({ page, browser }) => {
   const learner = await browser.newPage();

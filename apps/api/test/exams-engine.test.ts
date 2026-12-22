@@ -11,11 +11,11 @@ const sec = (id: string, first: number, last: number, o: Partial<Section> = {}):
 });
 const paper = (id: string, splits: [number, number][], o: Partial<Paper> = {}): Paper => {
   const sections = splits.map(([a, b], i) => sec(`${id}-s${i}`, a, b, { test: id }));
-  return { id, skill: "reading", name: id, source: "src", sections, digest: hashOf(sections.map((s) => s.digest)), issues: [], certified: ok, ...o };
+  return { id, skill: "reading", name: id, source: "src", sections, digest: hashOf(sections.map((s) => s.digest)), issues: [], certified: ok, review: null, ...o };
 };
 const tape = (id: string, o: Partial<Paper> = {}): Paper => {
   const s = sec(id, 1, 40, { area: "Listening", audio: `a-${id}`, duration: 1800 });
-  return { id, skill: "listening", name: id, source: "src", sections: [s], digest: s.digest, issues: [], certified: ok, ...o };
+  return { id, skill: "listening", name: id, source: "src", sections: [s], digest: s.digest, issues: [], certified: ok, review: null, ...o };
 };
 const task = (id: string, part: 1 | 2, o: Partial<Task> = {}): Task => ({ id, canonical: `c-${id}`, part, source: "src", visual: part === 1 ? "bar" : null, asset: part === 1 ? "img" : null, page: 1, themes: [], digest: hashOf([id, "t"]), issues: [], certified: ok, ...o });
 const talk = (id: string, part: 1 | 2 | 3, topic = "Music") => ({ id, part, source: "src", topic, questions: 4, digest: hashOf([id, "p"]), issues: [] as Issue[] });
@@ -70,6 +70,19 @@ describe("eligibility", () => {
   it("refuses an examination from uncertified material and names every reason", () => {
     const p = pool({ papers: [paper("r1", [[1, 13], [14, 26], [27, 40]], { certified: null }), tape("l1", { certified: null })], tasks: [task("a1", 1, { certified: null }), task("b1", 2)], scenarios: [] });
     expect(codes(generate(req(), ctx(p)))).toEqual(["listening_not_approved", "reading_not_approved", "writing_not_approved", "speaking_not_approved"]);
+  });
+  it("never counts practice-only tests as waiting for approval", () => {
+    const text = (papers: Paper[]) => {
+      const r = generate(req({ kind: "listening" }), ctx(pool({ papers })));
+      return r.ok ? "" : r.reasons.map((x) => x.text).join(" ");
+    };
+    const proposed = [1, 2, 3, 4].map((n) => tape(`cam21-${n}`, { certified: null, review: "proposed" }));
+    const practice = [1, 2, 3, 4].map((n) => tape(`cam19-${n}`, { certified: null, review: "practice" }));
+    expect(text([...proposed, ...practice])).toBe("4 complete Listening papers are waiting for approval, and 4 more are for practice only. None can be used under test conditions yet.");
+    expect(text(practice)).toBe("4 complete Listening papers are for practice only. None can be used under test conditions yet.");
+    expect(text([tape("new", { certified: null })])).not.toContain("waiting"); // nobody reviewed it
+    expect(text([tape("cut", { certified: null, review: "proposed", issues: ["missing_key"] }), ...practice])).not.toContain("waiting");
+    expect(generate(req({ kind: "listening", tier: "practice", timing: "timed" }), ctx(pool({ papers: practice }))).ok).toBe(true);
   });
   it("offers an uncertified complete paper as practice only, labelled as awaiting review", () => {
     const p = pool({ papers: [paper("r1", [[1, 13], [14, 26], [27, 40]], { certified: null })] });

@@ -19,7 +19,7 @@ type Mode = { kind: string; tier: "exam" | "practice"; available: boolean; reaso
 type Readiness = {
   version: string;
   modes: Mode[];
-  counts: { kind: Kind; total: number; ready: number; approved: number; synthetic: number; issues: { text: string; n: number }[] }[];
+  counts: { kind: Kind; total: number; approved: number; synthetic: number; proposed: number; practice: number; withheld: number; issues: { text: string; n: number }[] }[];
   stale: { id: string; kind: Kind; entity: string; created: string }[];
 };
 type Evidence = { edition: string; verified: string; manifest: string; limitations: string[]; recommended: boolean; checks: { id: string; text: string; method: string | null; detail: string | null }[] };
@@ -101,14 +101,16 @@ function Counts({ data }: { data: Readiness }) {
   return (
     <section aria-labelledby="counts-h" className="mt-6">
       <h2 id="counts-h" className="mb-3 text-lg font-bold">Material</h2>
-      <Table caption="Approved and usable material by kind">
+      <Table caption="Exam material by kind and approval">
         <thead>
           <tr>
             <th className={th}>Kind</th>
-            <th className={th}>In the catalogue</th>
-            <th className={th}>Structure complete</th>
-            <th className={th}>Approved</th>
-            <th className={th}>Why the others are not usable</th>
+            <th className={th}>Published</th>
+            <th className={th}>Approved for exams</th>
+            <th className={th}>Proposed, waiting for you</th>
+            <th className={th}>Practice only</th>
+            <th className={th}>Withheld</th>
+            <th className={th}>Why withheld</th>
           </tr>
         </thead>
         <tbody>
@@ -116,11 +118,13 @@ function Counts({ data }: { data: Readiness }) {
             <tr key={c.kind}>
               <td className={cx(td, "font-semibold")}>{KINDS.find(([k]) => k === c.kind)?.[1]}</td>
               <td className={cx(td, "tabular-nums")}>{fmt.n(c.total)}</td>
-              <td className={cx(td, "tabular-nums")}>{fmt.n(c.ready)}</td>
               <td className={cx(td, "tabular-nums")}>
                 {fmt.n(c.approved)}
                 {c.synthetic ? <span className="block text-xs text-ink-muted">and {c.synthetic} synthetic, for testing</span> : null}
               </td>
+              <td className={cx(td, "tabular-nums")}>{fmt.n(c.proposed)}</td>
+              <td className={cx(td, "tabular-nums")}>{fmt.n(c.practice)}</td>
+              <td className={cx(td, "tabular-nums")}>{fmt.n(c.withheld)}</td>
               <td className={cx(td, "text-xs")}>
                 {c.issues.slice(0, 4).map((i) => (
                   <span key={i.text} className="block">{i.text}: {fmt.n(i.n)}</span>
@@ -131,7 +135,7 @@ function Counts({ data }: { data: Readiness }) {
           ))}
         </tbody>
       </Table>
-      <p className="mt-2 text-xs text-ink-muted">Catalogue version <span className="font-mono" title={data.version}>{data.version.slice(0, 12)}</span>. "Structure complete" is an automatic check. It does not mean that anyone compared the content with its source.</p>
+      <p className="mt-2 text-xs text-ink-muted">Catalogue version <span className="font-mono" title={data.version}>{data.version.slice(0, 12)}</span>. "Practice only" is published for learners but is not put forward for test conditions. "Withheld" failed an automatic check. Material without a verified key or source is not published and not counted here.</p>
       {data.stale.length ? (
         <div className="mt-3">
           <Notice tone="warn">
@@ -167,7 +171,7 @@ function Candidates() {
         <Field label="Show">
           {(id) => (
             <Select id={id} value={state} onChange={(e) => pick(setState)(e.target.value)}>
-              <option value="open">Waiting for review</option>
+              <option value="open">Not approved, all</option>
               <option value="verified">Verified, waiting for your decision</option>
               <option value="approved">Approved</option>
               <option value="blocked">Not usable yet</option>
