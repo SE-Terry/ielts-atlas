@@ -5,7 +5,7 @@ import { db, rows, sql } from "../../../packages/database";
 import * as c from "../../../packages/contracts";
 import type { AuthorityV1 } from "../../../packages/contracts/ai";
 import { config, notAvailable, preferences } from "./assessments";
-import { cloudAllowed, companion, requireCompanion } from "./companion/config";
+import { cloudAllowed, companion, hasCompanion, requireCompanion } from "./companion/config";
 import { resolve } from "./companion/contexts";
 import { engines } from "./companion/engine";
 import { eventsAfter } from "./companion/events";
@@ -72,7 +72,7 @@ route("GET", "tutor/status", c.empty, c.empty, c.tutorStatus, async ({ owner }) 
   const cloud = cloudAllowed(prefs);
   const [exam, waiting, used] = await Promise.all([sitting(owner), localBusy(), usedToday(owner)]);
   return {
-    available: prefs.tutor, companion: companion.enabled, exam: exam !== null, route: !prefs.tutor ? null : cloud ? "cloud" : engines.local ? "local" : null,
+    available: prefs.tutor, companion: hasCompanion(owner), exam: exam !== null, route: !prefs.tutor ? null : cloud ? "cloud" : engines.local ? "local" : null,
     waiting: cloud ? 0 : waiting, remaining: Math.max(0, config.AI_USER_DAILY_TUTOR_MESSAGES - used),
   };
 });
@@ -86,7 +86,7 @@ route("GET", "tutor/conversations/:id", byId, c.empty, c.tutorDetail, async ({ o
   return conversationOf(owner, p.id);
 });
 route("PUT", "tutor/conversations/:id", byId, c.tutorEdit, c.tutorDetail, async ({ owner, v, p, q }) => {
-  requireCompanion();
+  requireCompanion(owner);
   await refuseDuringExam(owner);
   await own(owner, p.id);
   if (q.title) await rows(sql`update tutor_conversations set title = ${q.title} where id = ${p.id} and owner = ${owner}`);
@@ -107,7 +107,7 @@ route("DELETE", "tutor/conversations/:id", byId, c.empty, byId, async ({ owner, 
 
 /** What a reference is about, before a question is asked. */
 route("POST", "tutor/context", c.empty, z.strictObject({ context: c.contextRef }), c.contextCard, async ({ owner, v, q }) => {
-  requireCompanion();
+  requireCompanion(owner);
   await refuseDuringExam(owner);
   return (await resolve(owner, v, q.context, await allowed(owner), reads)).card;
 });
@@ -155,7 +155,7 @@ function choose(owner: string, prefs: Awaited<ReturnType<typeof preferences>>, l
 route("POST", "tutor/messages", c.empty, c.tutorAsk, c.tutorDetail, async ({ owner, v, q }) => {
   const prefs = await allowed(owner);
   await refuseDuringExam(owner);
-  if (q.context) requireCompanion();
+  if (q.context) requireCompanion(owner);
   if (q.requestId) {
     const again = await repeated(owner, q.requestId);
     if (again) return again;
@@ -221,7 +221,7 @@ route("POST", "tutor/conversations/:id/cancel", byId, c.empty, byId, async ({ ow
 
 /** Try a failed or stopped answer again in its own row. A finished answer is never paid for twice. */
 route("POST", "tutor/messages/:id/retry", byId, c.empty, c.tutorDetail, async ({ owner, v, p }) => {
-  requireCompanion();
+  requireCompanion(owner);
   const prefs = await allowed(owner);
   await refuseDuringExam(owner);
   const m = await answerOf(owner, p.id);
@@ -250,7 +250,7 @@ route("POST", "tutor/messages/:id/retry", byId, c.empty, c.tutorDetail, async ({
  * The text comes once it is complete and checked: this tells the page sooner, it does not make it faster.
  */
 route("GET", "tutor/messages/:id/events", byId, z.strictObject({ after: z.coerce.number().int().min(-1).default(-1) }), null, async ({ owner, p, q, res }) => {
-  requireCompanion();
+  requireCompanion(owner);
   await refuseDuringExam(owner);
   const first = await answerOf(owner, p.id);
   res.set({ "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "private, no-store, no-transform", "X-Accel-Buffering": "no" });

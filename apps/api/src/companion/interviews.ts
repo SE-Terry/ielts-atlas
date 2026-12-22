@@ -63,13 +63,13 @@ async function view(owner: string, id: string): Promise<c.Interview> {
 }
 
 async function open(owner: string) {
-  requireCompanion();
+  requireCompanion(owner);
   if (!(await preferences(owner)).speakingAudio) notAvailable(owner, "The Speaking examiner");
   await refuseDuringExam(owner, "Speaking practice");
 }
 
 route("GET", "speaking/examiner", c.empty, c.empty, c.interviewLobby, async ({ owner, v }) => {
-  requireCompanion();
+  requireCompanion(owner);
   await refuseDuringExam(owner, "Speaking practice");
   const [topics, exams, prefs, recent] = await Promise.all([
     speakingScenarios(v),
@@ -102,7 +102,7 @@ route("POST", "speaking/interviews", c.empty, c.interviewStart, c.interview, asy
   return view(owner, r.id);
 });
 route("GET", "speaking/interviews/:id", c.sessionId, c.empty, c.interview, async ({ owner, p }) => {
-  requireCompanion();
+  requireCompanion(owner);
   await refuseDuringExam(owner, "Speaking practice");
   return view(owner, p.id);
 });

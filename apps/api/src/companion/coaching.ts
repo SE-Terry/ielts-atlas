@@ -181,17 +181,17 @@ async function reviewOf(owner: string, id: string): Promise<{ review: c.ExamRevi
 }
 
 route("GET", "coaching", c.empty, c.empty, c.coaching, async ({ owner }) => {
-  requireCompanion();
+  requireCompanion(owner);
   await refuseDuringExam(owner, "Coaching");
   return coachingFor(owner);
 });
 route("GET", "coaching/exams/:id", c.sessionId, c.empty, c.examReview, async ({ owner, p }) => {
-  requireCompanion();
+  requireCompanion(owner);
   await refuseDuringExam(owner, "Coaching");
   return (await reviewOf(owner, p.id)).review;
 });
 route("POST", "coaching/decisions", c.empty, c.coachingDecision, c.coachingOutcome, async ({ owner, v, q }) => {
-  requireCompanion();
+  requireCompanion(owner);
   await refuseDuringExam(owner, "Coaching");
   // The step comes from the server's own list: the request only names it.
   const step = (q.exam ? (await reviewOf(owner, q.exam)).steps : await candidates(owner)).find((s) => s.key === q.key);

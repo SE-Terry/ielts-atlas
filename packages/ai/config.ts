@@ -23,7 +23,7 @@ export const aiConfigSchema = z.object({
   AI_ATLAS_VISUAL_CLOUD_ENABLED: flag,
   /**
    * Recovered chart data of the practice bank (VisualV2) for the reviewer on this server. Off by default.
-   * On, it still needs a reviewed row for each chart. There is no switch that sends it to Google.
+   * On, it still needs a reviewed row for each chart. World Bank and Gapminder figures never go to Google.
    */
   AI_PRACTICE_VISUAL_LOCAL_ENABLED: flag,
   AI_SPEAKING_ENABLED: flag,
@@ -37,6 +37,15 @@ export const aiConfigSchema = z.object({
    * nobody (the safe default). Enforced by the API, not only by hiding buttons.
    */
   AI_BETA_USERS: z
+    .string()
+    .default("")
+    .transform((v) => v.split(",").map((s) => s.trim()).filter(Boolean)),
+  /**
+   * The learning companion (Phase 10A) and, while it is on, who has it: user ids or "*". Empty means nobody.
+   * It narrows AI_BETA_USERS for the tutor, the examiner and coaching only; assessments do not depend on it.
+   */
+  COMPANION_ENABLED: flag,
+  COMPANION_USERS: z
     .string()
     .default("")
     .transform((v) => v.split(",").map((s) => s.trim()).filter(Boolean)),

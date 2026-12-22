@@ -18,6 +18,7 @@ type Usage = {
 type Companion = { studyNotes: { configured: boolean; version: string | null };
   days: number;
   enabled: boolean;
+  users: number | "everyone";
   tutorEnabled: boolean;
   examinerEnabled: boolean;
   dailyLimit: number;
@@ -75,6 +76,7 @@ function CompanionCard() {
             <Pill tone={d.tutorEnabled ? "good" : "neutral"}>tutor {d.tutorEnabled ? "on" : "off"}</Pill>
             <Pill tone={d.enabled ? "good" : "neutral"}>record context and coaching {d.enabled ? "on" : "off"}</Pill>
             <Pill tone={d.enabled && d.examinerEnabled ? "good" : "neutral"}>Speaking examiner {d.enabled && d.examinerEnabled ? "on" : "off"}</Pill>
+            {d.enabled ? <Pill tone={d.users ? "neutral" : "warn"}>for {d.users === "everyone" ? "everyone with AI access" : `${d.users} chosen ${d.users === 1 ? "account" : "accounts"}`}</Pill> : null}
           </p>
           <div className="grid grid-cols-2 gap-1 sm:grid-cols-4">
             <Stat label={`Answered (${d.days} days)`} value={fmt.n(d.tutor.answered)} />

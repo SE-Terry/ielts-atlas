@@ -116,7 +116,7 @@ describe.skipIf(!enabled)("Phase 10A companion API", () => {
     url.pathname = `/${database}`;
     const assets = mkdtempSync(join(tmpdir(), "atlas-p10-assets-"));
     Object.assign(process.env, {
-      DATABASE_URL: url.href, ASSET_ROOT: assets, ALLOW_SIGNUP: "true", EXAM_SYNTHETIC: "true", COMPANION_ENABLED: "true", COMPANION_SCRIPT_MS: "500",
+      DATABASE_URL: url.href, ASSET_ROOT: assets, ALLOW_SIGNUP: "true", EXAM_SYNTHETIC: "true", COMPANION_ENABLED: "true", COMPANION_USERS: "*", COMPANION_SCRIPT_MS: "500",
       AI_ENABLED: "true", AI_TEST_PROVIDERS: "scripted", AI_WRITING_ENABLED: "true", AI_SPEAKING_ENABLED: "true", AI_TUTOR_ENABLED: "true", SPEAKING_AUDIO_ENABLED: "true", GEMINI_AUDIO_ENABLED: "true", AI_BETA_USERS: "*",
       AI_STORAGE_PATH: mkdtempSync(join(tmpdir(), "atlas-p10-storage-")),
     });
@@ -890,6 +890,23 @@ describe.skipIf(!enabled)("Phase 10A companion API", () => {
       expect((await ask("ben", "One too many", {}, 429) as unknown as { error: string }).error).toContain("limit");
     } finally {
       ai.config.AI_USER_DAILY_TUTOR_MESSAGES = limit;
+    }
+  });
+
+  it("can be given to chosen learners: the others see neither the companion nor a tutor, and keep their assessments", async () => {
+    const [{ id }] = await q(`select id from "user" where email like 'ann@%' or name = 'ann' limit 1`);
+    const everyone = ai.config.COMPANION_USERS;
+    ai.config.COMPANION_USERS = [id];
+    try {
+      expect(await call<TutorStatus>("ann", "tutor/status")).toMatchObject({ companion: true, available: true });
+      expect(await call<TutorStatus>("ben", "tutor/status")).toMatchObject({ companion: false, available: false });
+      for (const [path, body] of [["coaching", undefined], ["speaking/examiner", undefined], ["speaking/interviews", { mode: "guided" }], ["tutor/context", { context: { type: "plan", id: "current" } }]] as const) await call("ben", path, body, body ? "POST" : "GET", 503);
+      expect([403, 503]).toContain((await fetch(`${base}/api/v1/tutor/messages`, { method: "POST", headers: { origin, cookie: session.ben, "content-type": "application/json" }, body: JSON.stringify({ message: "May I ask?" }) })).status);
+      expect((await call("ben", "me/ai")).writing).toBe((await call("ann", "me/ai")).writing);
+      ai.config.COMPANION_USERS = []; // nobody is the default
+      expect(await call<TutorStatus>("ann", "tutor/status")).toMatchObject({ companion: false, available: false });
+    } finally {
+      ai.config.COMPANION_USERS = everyone;
     }
   });
 

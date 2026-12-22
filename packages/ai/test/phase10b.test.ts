@@ -7,6 +7,7 @@ import { evaluate, exclusions, type CalibrationCase } from "../calibration";
 import { aiConfigSchema } from "../config";
 import { MockAIProvider } from "../providers/mock";
 import { reviewMessages, type WritingContext } from "../assessment/writing";
+import { taskOf } from "../tutor";
 
 const local = new MockAIProvider("local", []).capabilities();
 const cloud = { ...local, external: true, image: true, audio: true };
@@ -164,3 +165,11 @@ async function collect<T>(stream: AsyncIterable<T>) {
   for await (const item of stream) out.push(item);
   return out;
 }
+
+it("reads the number of a writing task as the task, not as a band", () => {
+  expect(taskOf("What makes a clear overview in Writing Task 1?", "writing")).toEqual({ query: "What makes a clear overview in Writing Task?", task: "task1" });
+  expect(taskOf("What does Band 7 ask for in task2?", "writing")).toEqual({ query: "What does Band 7 ask for in task?", task: "task2" });
+  expect(taskOf("Is Task 2 worth more than Task 1?", "writing").task).toBeUndefined(); // both are meant
+  expect(taskOf("Listening task 2", undefined).task).toBeUndefined();
+  expect(taskOf("Explain Band 1", "writing").query).toBe("Explain Band 1");
+});

@@ -96,11 +96,11 @@ async function reviewerEvidence(job: Job, ctx: Ctx, which: ReviewProvider, model
   const caps = ctx.providers[which]?.provider.capabilities(model);
   if (!caps || caps.external !== (which === "gemini"))
     throw new ProviderError(which, "unsupported", "Inconsistent provider capabilities");
-  const practice = ctx.config.AI_PRACTICE_VISUAL_LOCAL_ENABLED && !caps.external;
+  const practice = caps.external ? ctx.config.AI_ATLAS_VISUAL_CLOUD_ENABLED : ctx.config.AI_PRACTICE_VISUAL_LOCAL_ENABLED;
   // The bytes of a practice picture are read only to check that the data belongs to it.
   const trusted = source && (source.origin === "atlas-academic" || approvedPage(source) || (practice && source.origin === "atlas-practice"));
   const image = trusted ? await visualBytes(source.asset, source.page) : null;
-  return selectEvidence(source, image, caps, !!source?.consent, ctx.config.AI_ATLAS_VISUAL_CLOUD_ENABLED, practice);
+  return selectEvidence(source, image, caps, !!source?.consent, ctx.config.AI_ATLAS_VISUAL_CLOUD_ENABLED, ctx.config.AI_PRACTICE_VISUAL_LOCAL_ENABLED);
 }
 
 /** Assessment context, computed once per job and shared by both independent reviews. */

@@ -109,6 +109,15 @@ export async function assertTutorAccess(owner: string, external: boolean) {
   if (!ok) throw new ProviderError("policy", "auth", "Tutor access restricted");
 }
 
+/**
+ * "Task 1" names a task. Left in the words, its number finds the descriptors of band 1, for every question about Task 1.
+ */
+export function taskOf(query: string, skill?: string): { query: string; task?: "task1" | "task2" } {
+  const named = new Set([...query.matchAll(/\btask ?([12])\b/gi)].map((m) => m[1]));
+  const [only] = named;
+  return { query: query.replace(/\b(task) ?[12]\b/gi, "$1"), ...(skill === "writing" && named.size === 1 ? { task: only === "1" ? ("task1" as const) : ("task2" as const) } : {}) };
+}
+
 export async function retrieveTutor(
   request: import("../contracts/ai").RetrievalV1,
   skill?: string,
@@ -132,13 +141,14 @@ export async function retrieveTutor(
     educationGate(a.owner, { external, cloudConsent: a.cloudConsent, localOnly: a.localOnly }),
   ]);
   const packaged = JSON.stringify([...gate.ids]);
+  const { query, task } = taskOf(request.query.slice(0, 1500), skill);
   const hits =
     ids ??
     (
       await searchProfile(
         "general_tutor",
-        request.query.slice(0, 1500),
-        { skill, module, external, excludeRecords: excluded, education: gate.ids },
+        query,
+        { skill, task, module, external, excludeRecords: excluded, education: gate.ids },
         8,
       )
     ).map((h) => h.id);

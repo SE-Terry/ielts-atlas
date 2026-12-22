@@ -188,7 +188,7 @@ handle(ai, "get", "/ai/companion", none, none, async () => {
     rows(sql`select mode, count(*)::int started, count(*) filter (where finished is not null)::int finished from speaking_interviews where created>now()-interval '7 days' group by 1 order by 1`),
     rows(sql`select decision, count(*)::int n from coaching_decisions where created>now()-interval '7 days' group by 1 order by 1`),
   ]);
-  return { days: 7, enabled: process.env.COMPANION_ENABLED === "true", tutorEnabled: c.AI_ENABLED && c.AI_TUTOR_ENABLED, examinerEnabled: c.AI_ENABLED && c.AI_SPEAKING_ENABLED && c.SPEAKING_AUDIO_ENABLED, dailyLimit: c.AI_USER_DAILY_TUTOR_MESSAGES, studyNotes: { configured: Boolean(process.env.EDUCATION_PACKAGE_ROOT), version: lessons?.version ?? null }, tutor, errors, interviews, decisions };
+  return { days: 7, enabled: c.COMPANION_ENABLED, users: c.COMPANION_USERS.includes("*") ? "everyone" : c.COMPANION_USERS.length, tutorEnabled: c.AI_ENABLED && c.AI_TUTOR_ENABLED, examinerEnabled: c.AI_ENABLED && c.AI_SPEAKING_ENABLED && c.SPEAKING_AUDIO_ENABLED, dailyLimit: c.AI_USER_DAILY_TUTOR_MESSAGES, studyNotes: { configured: Boolean(process.env.EDUCATION_PACKAGE_ROOT), version: lessons?.version ?? null }, tutor, errors, interviews, decisions };
 });
 
 /** Pause or resume the assessment worker: the same flag file as scripts/ai-control.ts. */

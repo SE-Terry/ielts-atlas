@@ -9,15 +9,18 @@ export type AIFeature = "writing" | "speaking" | "tutor" | "enrichment";
  * existing submissions, results and conversations stay readable.
  */
 export function aiAccess(config: AIConfig, owner: string) {
-  const listed = config.AI_BETA_USERS.includes("*") || config.AI_BETA_USERS.includes(owner);
+  const on = (list: string[]) => list.includes("*") || list.includes(owner);
+  const listed = on(config.AI_BETA_USERS);
   const eligible = config.AI_ENABLED && listed;
   return {
     eligible,
     writing: eligible && config.AI_WRITING_ENABLED,
     speaking: eligible && config.AI_SPEAKING_ENABLED && config.SPEAKING_AUDIO_ENABLED,
-    tutor: eligible && config.AI_TUTOR_ENABLED,
+    // While the companion is tried by some learners, the others have no tutor: not the earlier one either.
+    tutor: eligible && config.AI_TUTOR_ENABLED && (!config.COMPANION_ENABLED || on(config.COMPANION_USERS)),
     enrichment: eligible && config.AI_VOCABULARY_ENRICHMENT_ENABLED,
-  } satisfies Record<AIFeature | "eligible", boolean>;
+    companion: config.COMPANION_ENABLED && on(config.COMPANION_USERS),
+  } satisfies Record<AIFeature | "eligible" | "companion", boolean>;
 }
 
 /**

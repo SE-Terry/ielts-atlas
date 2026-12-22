@@ -1,0 +1,216 @@
+/**
+ * The operator tools of Phase 10E on a disposable copy of the catalogue whose name is not a disposable one, so that
+ * they meet it as they would meet production: written authorization, the privacy step before an earlier release, the
+ * gate systemd asks before a start, and spending recorded once. Synthetic rows; no model and no paid call.
+ */
+import { execFileSync, spawnSync } from "node:child_process";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { Pool } from "pg";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { phase10Target } from "./phase10-target";
+
+const repo = resolve(import.meta.dirname, "../../..");
+const RELEASE = randomBytes(20).toString("hex"), EARLIER = randomBytes(20).toString("hex");
+const SECRET = randomBytes(32).toString("hex");
+const tag = randomBytes(4).toString("hex"), named = `atlas_phase10e_guard_${tag}`;
+let admin: Pool, url: URL, dir: string, release: string, earlier: string;
+
+/** One statement batch on its own connection, closed at once: the tools refuse while anybody is connected. */
+async function q<T = Record<string, unknown>>(text: string, values: unknown[] = []) {
+  const p = new Pool({ connectionString: url.href, max: 1 });
+  try { return (await p.query(text, values)).rows as T[]; } finally { await p.end(); }
+}
+const env = () => ({ PATH: process.env.PATH, HOME: process.env.HOME, DATABASE_URL: url.href, API_PORT: "3799", AUTH_SECRET: SECRET, AUTH_BASE_URL: "http://127.0.0.1:3799", ALLOWED_ORIGINS: "http://127.0.0.1:3799", DATASET_ROOT: "/nonexistent", ASSET_ROOT: "/nonexistent" }) as unknown as NodeJS.ProcessEnv;
+const tool = (script: string, ...args: string[]) => {
+  const r = spawnSync(process.execPath, ["--import", "tsx", script, ...args], { cwd: release, encoding: "utf8", env: env() });
+  return { ok: r.status === 0, out: r.stdout, why: r.stderr.trim() };
+};
+const gate = (cwd: string, more: Record<string, string> = {}) => {
+  const r = spawnSync(process.execPath, [join(release, "deploy/privacy-gate.mjs")], { cwd, encoding: "utf8", env: { ...env(), ...more } });
+  return { ok: r.status === 0, why: r.stderr.trim() };
+};
+let database: { name: string; system: string; oid: number };
+function permit(operation: string, inputs: Record<string, string>, change: Record<string, unknown> = {}, mode = 0o600) {
+  const file = join(dir, `authorization-${randomUUID()}.json`);
+  const now = Date.now();
+  writeFileSync(file, JSON.stringify({ v: 1, operation, database, release: RELEASE, inputs, approvedBy: "synthetic owner", approvedAt: new Date(now - 60_000).toISOString(), expires: new Date(now + 3_600_000).toISOString(), ...change }));
+  chmodSync(file, mode);
+  return file;
+}
+const sha = (file: string) => createHash("sha256").update(readFileSync(file)).digest("hex");
+
+describe("release tools", () => {
+  beforeAll(async () => {
+    url = phase10Target(process.env.PHASE10_TEST_DATABASE_URL);
+    admin = new Pool({ connectionString: new URL("/postgres", url).href, max: 1 });
+    await admin.query(`create database ${named} template atlas_p9_catalogue`);
+    url.pathname = `/${named}`;
+    dir = realpathSync(mkdtempSync(join(tmpdir(), "atlas-10e-")));
+    // A release directory as it is on the server: named by its commit and without Git.
+    release = join(dir, "releases", RELEASE); earlier = join(dir, "releases", EARLIER);
+    mkdirSync(release, { recursive: true });
+    for (const part of ["packages", "scripts", "deploy", "package.json", "tsconfig.json"]) cpSync(join(repo, part), join(release, part), { recursive: true, filter: (f) => !f.includes("node_modules") && !f.includes("__pycache__") });
+    symlinkSync(join(repo, "node_modules"), join(release, "node_modules"));
+    mkdirSync(join(earlier, "packages/database/migrations"), { recursive: true });
+    writeFileSync(join(earlier, "packages/database/package.json"), "{}");
+    symlinkSync(join(repo, "node_modules"), join(earlier, "node_modules"));
+    [database] = await q<typeof database>("select current_database() name, (select system_identifier::text from pg_control_system()) system, (select oid::int from pg_database where datname=current_database()) oid");
+  });
+  afterAll(async () => {
+    await admin.query(`drop database if exists ${named} with (force)`);
+    await admin.end();
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("asks the gate: an earlier release starts before the migration, Phase 10 only after it", async () => {
+    expect(gate(earlier).ok).toBe(true);
+    expect(gate(release)).toMatchObject({ ok: false, why: expect.stringContaining("has not been migrated") });
+    expect(tool("packages/database/migrate.ts").ok).toBe(true);
+    expect(gate(release).ok).toBe(true);
+    expect(gate(earlier)).toMatchObject({ ok: false, why: expect.stringContaining("rollback first") });
+    expect(gate(earlier, { DATABASE_URL: "postgresql://nobody@127.0.0.1:1/none" })).toMatchObject({ ok: false, why: expect.stringContaining("could not be checked") });
+  });
+
+  it("refuses to publish without an authorization that fits exactly", async () => {
+    const publish = (...more: string[]) => tool("scripts/phase10d-publish.ts", "--database", named, ...more);
+    expect(publish().why).toContain("needs --authorization");
+    expect(tool("scripts/phase10d-publish.ts", "--database", "atlas").why).toContain(`Connected to ${named}`);
+    expect(publish("--authorization", permit("publish-education", {}, {}, 0o644)).why).toContain("mode 600");
+    expect(publish("--authorization", permit("release-rollback", {})).why).toMatch(/^Not authorized: operation, catalogue, education, offsets, visualsV1, visualsV2, charts, approver do/);
+    const day = 86_400_000, at = (n: number) => new Date(Date.now() + n).toISOString();
+    for (const [change, word] of [
+      [{ release: EARLIER }, "release"], [{ database: { ...database, system: "1" } }, "database system"], [{ database: { ...database, oid: 1 } }, "database oid"], [{ database: { ...database, name: "atlas" } }, "database name"],
+      [{ approvedAt: at(-2 * day), expires: at(-day) }, "time"], [{ approvedAt: at(-day), expires: at(day) }, "time"],
+    ] as const) expect(publish("--authorization", permit("publish-education", {}, change)).why).toContain(word);
+    expect(publish("--charts", "world_bank_wdi=cloud").why).toContain("not possible");
+    expect(publish("--charts", "atlas_academic=cloud").why).toContain("--approver");
+    expect((await q<{ n: number }>("select count(*)::int n from ai_visual_evidence"))[0].n).toBe(0);
+  });
+
+  it("records spending once, for an owner, without a learner", async () => {
+    await q(`insert into "user"(id,name,email,"emailVerified","createdAt","updatedAt",role) values('owner','Synthetic','owner@example.test',true,now(),now(),'owner'),('kid','Synthetic','kid@example.test',true,now(),now(),'learner')`);
+    const file = join(dir, "entries.json"), entry = randomUUID();
+    const write = (usd: number) => writeFileSync(file, JSON.stringify([{ entry, evidence: "synthetic benchmark", expense: { occurred: new Date(Date.now() - 60_000).toISOString().replace(/\.\d+/, ""), provider: "gemini", purpose: "benchmark", usd } }]));
+    write(0.25);
+    const args = (actor: string) => ["--database", named, "--entries", file, "--actor", actor, "--authorization", permit("record-expenses", { entries: sha(file), actor })];
+    expect(tool("scripts/ai-expenses.ts", "--database", named, "--entries", file, "--actor", "owner").why).toContain("needs --authorization");
+    expect(tool("scripts/ai-expenses.ts", ...args("kid")).why).toContain("Owner required");
+    const first = tool("scripts/ai-expenses.ts", ...args("owner"));
+    expect(first.why).toBe("");
+    expect(JSON.parse(first.out)).toMatchObject({ recorded: 1, before: { month: 0 }, after: { month: 0.25 } });
+    expect(JSON.parse(tool("scripts/ai-expenses.ts", ...args("owner")).out)).toMatchObject({ alreadyRecorded: 1, recorded: 0, after: { month: 0.25 } });
+    const old = permit("record-expenses", { entries: sha(file), actor: "owner" });
+    write(0.75); // the file changed after it was approved
+    expect(tool("scripts/ai-expenses.ts", "--database", named, "--entries", file, "--actor", "owner", "--authorization", old).why).toContain("entries does not match");
+    expect(tool("scripts/ai-expenses.ts", ...args("owner")).why).toContain("not recorded as written"); // the same id for another amount
+    const [r] = await q<{ costs: number; uses: number; jobs: number }>("select (select count(*)::int from ai_operational_costs) costs, (select count(*)::int from ai_usage) uses, (select count(*)::int from assessment_jobs) jobs");
+    expect(r).toEqual({ costs: 1, uses: 0, jobs: 0 });
+  });
+
+  it("lets the earlier release start only after the privacy step, and keeps every text", async () => {
+    const talk = async (title: string, answers: [status: string, provider: string | null, local: boolean, error?: string][]) => {
+      const [{ id }] = await q<{ id: string }>("insert into tutor_conversations(owner,title) values('kid',$1) returning id", [title]);
+      for (const [status, provider, local, error] of answers) {
+        await q("insert into tutor_messages(conversation_id,role,content) values($1,'user',$2)", [id, `question in ${title}`]);
+        await q("insert into tutor_messages(conversation_id,role,content,status,provider,local_only,error) values($1,'assistant',$2,$3,$4,$5,$6)", [id, `answer in ${title}`, status, provider, local, error ?? null]);
+      }
+      return id;
+    };
+    const cloud = await talk("cloud", [["complete", "gemini", false]]);
+    const mixed = await talk("mixed", [["complete", "gemini", false], ["complete", "local", true]]);
+    const byLocal = await talk("written here", [["complete", "local", false]]);
+    const stopped = await talk("stopped here", [["complete", "atlas", false], ["failed", "local", false, "cancelled"]]);
+    const phase10a = await talk("stopped by 10A", [["cancelled", "gemini", false]]);
+    const writing = await talk("being written", [["pending", "gemini", false]]);
+    const sent = async (id: string) => (await q("select 1 from tutor_messages where conversation_id=$1 and status='complete'", [id])).length; // what the earlier release would send
+    // Reports: one partial and written from private references, one finished, one half way.
+    const [{ v }] = await q<{ v: string }>("select v from publication");
+    const report = async (status: string, finished: boolean, context: unknown, local = "completed") => {
+      const [{ id: practice }] = await q<{ id: string }>("insert into practices(owner,skill,v,status,mode) values('kid','writing',$1,'completed','practice') returning id", [v]);
+      const [{ id: rev }] = await q<{ id: string }>("insert into submission_revisions(owner,session_id,ordinal,skill,prompt_id,prompt,response,words,checksum) values('kid',$1,0,'writing','synthetic','{}','synthetic',1,$2) returning id", [practice, randomBytes(8).toString("hex")]);
+      const [{ id }] = await q<{ id: string }>("insert into assessment_jobs(owner,revision_id,skill,mode,status,rubric_version,prompt_version,consent_version,context,result,finished) values('kid',$1,'writing','dual',$2,'r','p','cloud-2026-12-17',$3,'{\"summary\":\"synthetic\"}',$4) returning id", [rev, status, JSON.stringify(context), finished ? new Date() : null]);
+      await q("insert into assessment_runs(job_id,role,provider,status) values($1,'review:local','local',$2)", [id, local]);
+      return id;
+    };
+    const hidden = { referenceDifferences: ["one private reference"] };
+    const partial = await report("partially_completed", true, hidden);
+    const open = await report("partially_completed", true, { referenceDifferences: [] });
+    const done = await report("completed", true, hidden);
+    const half = await report("evaluating", false, hidden);
+    await q("insert into knowledge_chunks(id,v,source,record,kind,locator,title,content,checksum,local_only) values('synthetic-note',$1,'atlas-academic','synthetic','reading_explanation','p10c:synthetic','note','note','x',true)", [v]);
+
+    const script = sha(join(release, "scripts/phase10d-rollback.sql"));
+    const rollback = () => tool("scripts/release-privacy.ts", "rollback", "--database", named, "--authorization", permit("release-rollback", { script }));
+    expect(tool("scripts/release-privacy.ts", "rollback", "--database", named).why).toContain("needs --authorization");
+    // The site still runs.
+    const busy = new Pool({ connectionString: url.href, max: 1 });
+    await busy.query("select 1");
+    expect(rollback().why).toContain("1 other connection is open");
+    await busy.end();
+    // A review written here waits to be summarised.
+    expect(rollback().why).toContain("half finished");
+    expect(await sent(mixed)).toBe(4); // nothing was written by the refused attempts
+    expect(gate(earlier).ok).toBe(false);
+    await q("update assessment_jobs set status='completed', finished=now() where id=$1", [half]);
+
+    const texts = () => q("select id, content from tutor_messages where conversation_id = any($1) order by id", [[cloud, mixed, byLocal, stopped]]);
+    const before = await texts();
+    const r = rollback();
+    expect(r.why).toBe("");
+    expect(JSON.parse(r.out)).toMatchObject({ done: "rollback", otherCostsThisMonthUsd: 0.25, before: { studyNoteRows: 1, privateReports: 1, unreadableAnswers: 1, unfinishedAnswers: 1 }, after: { studyNoteRows: 0, privateTurns: 0, privateReports: 0, unreadableAnswers: 0, unfinishedAnswers: 0 } });
+    expect([await sent(cloud), await sent(mixed), await sent(byLocal), await sent(stopped)]).toEqual([2, 0, 0, 0]);
+    expect(await texts()).toEqual(before);
+    const status = async (id: string) => (await q<{ status: string }>("select status from tutor_messages where conversation_id=$1 and role='assistant'", [id]))[0].status;
+    expect([await status(phase10a), await status(writing)]).toEqual(["failed", "failed"]);
+    const consent = async (id: string) => (await q<{ consent_version: string | null; result: unknown }>("select consent_version, result from assessment_jobs where id=$1", [id]))[0];
+    expect([await consent(partial), await consent(open), await consent(done)]).toEqual([null, "cloud-2026-12-17", "cloud-2026-12-17"].map((consent_version) => ({ consent_version, result: { summary: "synthetic" } })));
+    // Now, and only now: the earlier release may start and Phase 10 may not.
+    expect(gate(earlier).ok).toBe(true);
+    expect(gate(release)).toMatchObject({ ok: false, why: expect.stringContaining("forward") });
+    // It keeps running, answers here and restarts; that is its own work and does not close the gate.
+    await talk("later", [["complete", "local", false]]);
+    expect(gate(earlier).ok).toBe(true);
+    expect(rollback().why).toBe(""); // repeatable
+    // The private rows come back by mistake.
+    await q("insert into knowledge_chunks(id,v,source,record,kind,locator,title,content,checksum,local_only) values('synthetic-note',$1,'atlas-academic','synthetic','reading_explanation','p10c:synthetic','note','note','x',true)", [v]);
+    expect(gate(earlier)).toMatchObject({ ok: false, why: expect.stringContaining("private rows are back") });
+    // Forward.
+    const f = tool("scripts/release-privacy.ts", "forward", "--database", named, "--authorization", permit("release-forward", { script: sha(join(release, "scripts/phase10d-forward.sql")) }));
+    expect(f.why).toBe("");
+    expect([await sent(mixed), await sent(byLocal)]).toEqual([4, 2]);
+    expect(gate(release).ok).toBe(true);
+    expect(gate(earlier).ok).toBe(false);
+    const acts = await q<{ action: string }>("select action from admin_audit where action like 'release.%' or action='ai.expense' order by id");
+    expect(acts.map((a) => a.action)).toEqual(["ai.expense", "release.rollback_privacy", "release.rollback_privacy", "release.forward"]);
+  });
+
+  it("rolls back with one command that never starts the earlier release after a failure", async () => {
+    const home = join(dir, "home"), units = join(dir, "units"), log = join(dir, "systemctl.log");
+    mkdirSync(join(home, "bin"), { recursive: true });
+    cpSync(join(release, "deploy/privacy-gate.mjs"), join(home, "bin/privacy-gate.mjs"));
+    symlinkSync(release, join(home, "current"));
+    mkdirSync(join(earlier, "apps/api/dist"), { recursive: true });
+    writeFileSync(join(earlier, "apps/api/dist/main.js"), "");
+    writeFileSync(join(dir, ".env"), Object.entries(env()).filter(([k]) => !["PATH", "HOME"].includes(k)).map(([k, v]) => `${k}=${v}`).join("\n"), { mode: 0o600 });
+    // systemctl that asks the gate as systemd would, in the directory that is current at that moment
+    const ctl = join(dir, "systemctl");
+    writeFileSync(ctl, `#!/bin/sh\necho "$*" >> ${log}\nif [ "$1" = start ]; then cd ${home}/current && node --env-file=${dir}/.env ${home}/bin/privacy-gate.mjs; fi\n`, { mode: 0o700 });
+    const run = (authorization: string) => spawnSync(join(release, "deploy/rollback.sh"), [earlier, authorization], { encoding: "utf8", env: { PATH: process.env.PATH, HOME: process.env.HOME, ATLAS_HOME: home, ATLAS_ENV: join(dir, ".env"), ATLAS_SYSTEMCTL: ctl, ATLAS_UNITS: units, ATLAS_DATABASE: named, ATLAS_DRAIN_CHECKS: "2", ATLAS_DRAIN_SECONDS: "0" } });
+    const good = permit("release-rollback", { script: sha(join(release, "scripts/phase10d-rollback.sql")) });
+    expect(run(good).stderr).toContain("has no privacy gate");
+    expect(existsSync(log)).toBe(false); // refused before anything was stopped
+    for (const s of ["atlas-api", "atlas-admin-api", "atlas-assessment-worker"]) { mkdirSync(join(units, `${s}.service.d`), { recursive: true }); cpSync(join(release, "deploy/systemd/privacy-gate.conf"), join(units, `${s}.service.d/privacy-gate.conf`)); }
+    const bad = run(permit("release-rollback", { script: "0".repeat(64) }));
+    expect([bad.status === 0, bad.stderr]).toEqual([false, expect.stringContaining("Not authorized")]);
+    expect(readFileSync(log, "utf8")).not.toContain("start "); // stopped, and left stopped
+    expect(realpathSync(join(home, "current"))).toBe(release);
+    const ok = run(good);
+    expect([ok.status, ok.stderr]).toEqual([0, ""]);
+    expect(realpathSync(join(home, "current"))).toBe(earlier);
+    expect(readFileSync(log, "utf8").trim().split("\n").at(-1)).toMatch(/^start atlas-api /);
+    expect(execFileSync("node", [join(home, "bin/privacy-gate.mjs")], { cwd: earlier, encoding: "utf8", env: env() })).toContain("an earlier release");
+  });
+});

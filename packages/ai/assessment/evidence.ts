@@ -23,7 +23,7 @@ export function selectEvidence(
   practiceEnabled = false,
 ) {
   const sha256 = image ? createHash("sha256").update(image.data).digest("hex") : null;
-  if (source?.origin === "atlas-practice") return practiceEvidence(source, sha256, caps, consent, practiceEnabled);
+  if (source?.origin === "atlas-practice") return practiceEvidence(source, sha256, caps, consent, practiceEnabled, atlasEnabled);
   const authored = source?.origin === "atlas-academic";
   const official = !!source && ["ielts", "idp"].includes(source.origin) && approvedPage(source);
   const exact = !!sha256 && sha256 === source?.digest;
@@ -73,19 +73,25 @@ export function selectEvidence(
 }
 
 /**
- * Recovered chart data (VisualV2), for the reviewer on this server only: never the picture, never an
- * external provider. Refused unless the owner's switch is on and this one chart has a reviewed row. The
- * package itself is delivered as "staged", which is refused here; the contract keeps the disputed
- * indicator staged for good. See docs/phase10d-integration-handoff.md.
+ * Recovered chart data (VisualV2): the figures only, never the picture. For the reviewer on this server when the
+ * owner's switch is on and this one chart has a reviewed row. The package itself is delivered as "staged", which is
+ * refused here; the contract keeps the disputed indicator staged for good. An external reviewer may get the data of
+ * one kind of chart, the illustrations Atlas made up itself (never World Bank or Gapminder figures), and only with
+ * the switch for Atlas pictures, an owner's approval of this chart and the learner's consent.
+ * See docs/phase10e-activation-plan.md.
  */
-function practiceEvidence(source: Source, sha256: string | null, caps: Capabilities, consent: boolean, enabled: boolean) {
+function practiceEvidence(source: Source, sha256: string | null, caps: Capabilities, consent: boolean, localEnabled: boolean, atlasEnabled: boolean) {
   const parsed = visualV2.safeParse(source.metadata);
   const r = parsed.success ? parsed.data : null;
   const verified =
     r && r.promptId === source.promptId && r.version === source.version && r.sha256 === sha256 && source.digest === sha256 ? r : null;
-  const permitted = enabled && !caps.external && verified?.policy.processing === "local" && verified.policy.localOnly;
+  // The two reviewed forms. Anything else, a picture for the cloud included, is nobody's.
+  const here = verified?.policy.processing === "local" && verified.policy.localOnly;
+  const both = verified?.policy.processing === "approved" && verified.source.dataset === "atlas_illustrative" && verified.policy.cloudStructured && !verified.policy.cloudImage;
+  const cloudEligible = !!both && atlasEnabled && source.approved && source.policy !== false;
+  const permitted = caps.external ? cloudEligible && consent : localEnabled && (here || both);
   const structured: VisualEvidence["data"] | null =
-    permitted && JSON.stringify(verified.data).length <= 6000 ? verified.data : null;
+    permitted && verified && JSON.stringify(verified.data).length <= 6000 ? verified.data : null;
   return {
     original: null as { data: Buffer; mime: string } | null,
     structured,
@@ -98,8 +104,8 @@ function practiceEvidence(source: Source, sha256: string | null, caps: Capabilit
       page: source.page,
       sha256,
       existingEligible: false,
-      localOnly: true,
-      cloudEligible: false,
+      localOnly: !cloudEligible,
+      cloudEligible,
       consent,
       originalAvailable: sha256 ? true : null,
       withheld: !permitted,

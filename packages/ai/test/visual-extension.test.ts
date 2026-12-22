@@ -3,6 +3,7 @@ import { syntheticVisualV1, visualEvidence, visualV1 } from "../../contracts/ai"
 import { createHash } from "node:crypto";
 import { selectEvidence } from "../assessment/evidence";
 import { reviewMessages, type WritingContext } from "../assessment/writing";
+import { aiAccess } from "../access";
 import { aiConfigSchema } from "../config";
 import {
   allowsEducation,
@@ -208,6 +209,35 @@ it("gives a reviewed practice chart to the local reviewer only, as data and neve
   const disputed = JSON.parse(JSON.stringify(dual).replaceAll("SY.RATE", "EG.CFT.ACCS.ZS"));
   expect(select(disputed).structured).toBeNull();
   expect(aiConfigSchema.parse({}).AI_PRACTICE_VISUAL_LOCAL_ENABLED).toBe(false);
+});
+
+it("lets an external reviewer read only the figures Atlas made up, with every permission present", () => {
+  const cloud = { processing: "approved", cloudImage: false, cloudStructured: true, localOnly: false };
+  const own = {
+    ...dual, policy: cloud, source: { ...dual.source, dataset: "atlas_illustrative", indicators: [], classification: "authored_illustrative" },
+    data: { kind: "process", stages: ["Collect", "Wash", "Bottle"], direction: "1→3" },
+  };
+  const ask = (metadata: unknown, o: { consent?: boolean; on?: boolean; approved?: boolean; external?: boolean; policy?: boolean | null } = {}) =>
+    selectEvidence({ ...practiceSource(metadata), approved: o.approved ?? true, policy: o.policy ?? null }, { data: png, mime: "image/png" }, { ...localModel, external: o.external ?? true }, o.consent ?? true, o.on ?? true, true);
+  const ok = ask(own);
+  expect([ok.structured, ok.original, ok.audit.cloudEligible, ok.audit.localOnly]).toEqual([own.data, null, true, false]);
+  expect(ask(own, { external: false }).structured).toEqual(own.data);
+  const refused = {
+    "no consent": ask(own, { consent: false }), "switched off": ask(own, { on: false }), "no owner approved it": ask(own, { approved: false }), "the source was closed": ask(own, { policy: false }),
+    "approved for this server only": ask({ ...own, policy: dual.policy }), "with its picture": ask({ ...own, policy: { ...cloud, cloudImage: true } }), "World Bank figures": ask({ ...dual, policy: cloud }),
+  };
+  for (const [why, r] of Object.entries(refused)) expect([why, r.structured, r.original, r.audit.withheld]).toEqual([why, null, null, true]);
+});
+
+it("gives the companion to the chosen learners, and nobody else a tutor meanwhile", () => {
+  const base = { AI_ENABLED: "true", AI_TUTOR_ENABLED: "true", AI_WRITING_ENABLED: "true", AI_BETA_USERS: "one,two" };
+  const of = (more: Record<string, string>, who: string) => { const a = aiAccess(aiConfigSchema.parse({ ...base, ...more }), who); return [a.companion, a.tutor, a.writing]; };
+  expect(of({}, "one")).toEqual([false, true, true]);
+  expect(of({ COMPANION_USERS: "*" }, "one")).toEqual([false, true, true]); // the list alone switches nothing on
+  expect(of({ COMPANION_ENABLED: "true" }, "one")).toEqual([false, false, true]);
+  expect(of({ COMPANION_ENABLED: "true", COMPANION_USERS: "one" }, "one")).toEqual([true, true, true]);
+  expect(of({ COMPANION_ENABLED: "true", COMPANION_USERS: "one" }, "two")).toEqual([false, false, true]);
+  expect(of({ COMPANION_ENABLED: "true", COMPANION_USERS: "*" }, "three")).toEqual([true, false, false]); // still outside the AI list
 });
 
 it("puts every panel, axis, unit, gap and value of the chart before the reviewer, beside the learner's mistakes", () => {
