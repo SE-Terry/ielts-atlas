@@ -122,7 +122,7 @@ try {
   const b = (await call(3796, who, "tutor/messages", { message: "How long should my essay be?" })).body.id as string;
   check("candidate, companion off: a question is answered", (await settled(3796, who, b)).body.messages.at(-1).status === "complete");
   await next.stop();
-  next = await api(root, 3796, { COMPANION_ENABLED: "true", COMPANION_SCRIPT_MS: "1500", EDUCATION_PACKAGE_ROOT: need("EDUCATION_PACKAGE_ROOT"), EDUCATION_OFFSETS_FILE: need("EDUCATION_OFFSETS_FILE") });
+  next = await api(root, 3796, { COMPANION_ENABLED: "true", COMPANION_USERS: "*", COMPANION_SCRIPT_MS: "1500", EDUCATION_PACKAGE_ROOT: need("EDUCATION_PACKAGE_ROOT"), EDUCATION_OFFSETS_FILE: need("EDUCATION_OFFSETS_FILE") });
   const c = (await call(3796, who, "tutor/messages", { message: "Explain topic sentences.", requestId: randomUUID() })).body.id as string;
   await call(3796, who, `tutor/conversations/${c}/cancel`, {});
   const d = (await call(3796, who, "tutor/messages", { message: "What matters most this week?", context: { type: "plan", id: "current" }, requestId: randomUUID() })).body.id as string;
@@ -165,7 +165,7 @@ try {
   await pool.query(readFileSync(join(root, "scripts/phase10d-forward.sql"), "utf8"));
   const p3 = publish();
   check("published again after the rollback", p3.written.chunks === 1108 && p3.counts.total === p1.counts.total, p3.written);
-  next = await api(root, 3796, { COMPANION_ENABLED: "true", EDUCATION_PACKAGE_ROOT: need("EDUCATION_PACKAGE_ROOT"), EDUCATION_OFFSETS_FILE: need("EDUCATION_OFFSETS_FILE") });
+  next = await api(root, 3796, { COMPANION_ENABLED: "true", COMPANION_USERS: "*", EDUCATION_PACKAGE_ROOT: need("EDUCATION_PACKAGE_ROOT"), EDUCATION_OFFSETS_FILE: need("EDUCATION_OFFSETS_FILE") });
   check("forward again: every conversation opens", (await open(3796, who, [a, b, c, d, e])).join() === "complete,cancelled,cancelled,complete,complete", await open(3796, who, [a, b, c, d, e]));
   await next.stop();
   const touched = changed(before, await digests());

@@ -2,8 +2,7 @@
 # Release and rollback on an isolated copy (docs/phase10d-integration-handoff.md). Never production: the copy is made
 # from an isolated database of synthetic people inside the test container, and dropped at the end.
 #   RELEASED_BUILD=… TEXTBOOK_ROOT=… (and the private inputs) scripts/phase10d-rehearsal.sh [template]
-# A template with real people (a production-like copy) needs PROTECTED_COPY=yes, a private folder and written approval:
-# see "Production-like rehearsal" in docs/phase10-release-plan.md.
+# A copy of production data has its own script: scripts/phase10e-protected-rehearsal.sh.
 set -euo pipefail; umask 077
 cd "$(dirname "$0")/.."
 [ "$(docker inspect -f '{{index .Config.Labels "atlas.isolation"}}' atlas-phase7-test)" = phase7 ] || { echo "not the isolated container" >&2; exit 1; }
