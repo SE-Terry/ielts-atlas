@@ -1,0 +1,482 @@
+{
+  "id": "academic-pronunciation",
+  "title": "IELTS Pronunciation & Fluency Pathway (20 Activities)",
+  "series": "IELTS Atlas Academic",
+  "description": "Twenty structured pronunciation and fluency activities covering word stress, sentence stress, intonation, connected speech, listening discrimination, common sound contrasts, listen-and-repeat, guided speaking, local recording playback, and guided self-review.",
+  "version": 1,
+  "level": "Foundation to Advanced",
+  "band": "4.0–8.0",
+  "skills": [
+    "pronunciation",
+    "speaking",
+    "listening"
+  ],
+  "objectives": [
+    "Produce clear primary word stress and meaning-bearing sentence stress",
+    "Use natural intonation, thought-group pausing, and connected speech linking",
+    "Build self-monitoring habits via recording playback and guided self-review"
+  ],
+  "minutes": 160,
+  "prerequisites": [],
+  "source": "Atlas original",
+  "units": [
+    {
+      "id": "p-stress",
+      "title": "Word Stress & Syllable Rhythm",
+      "lessons": [
+        {
+          "id": "pron-word-stress-nouns",
+          "title": "Word Stress · Two-Syllable Noun vs Verb Pairs",
+          "activities": [
+            {
+              "id": "pron-a01-noun-verb-stress",
+              "title": "Identify Primary Stress in Noun vs Verb Pairs",
+              "skill": "pronunciation",
+              "kind": "single",
+              "prompt": "In Academic English, many two-syllable words shift stress between noun and verb (e.g. 'a RE-cord' vs 'to re-CORD'). Which option correctly marks stress for the NOUN in: 'The graph shows a sharp ___ in exports.'?",
+              "learn": "Two-syllable noun/verb homographs typically stress the FIRST syllable as a noun (IN-crease, DE-crease, EX-port) and the SECOND syllable as a verb (in-CREASE, de-CREASE, ex-PORT).",
+              "example": "Noun: There was an IN-crease. Verb: Prices in-CREASE.",
+              "hint": "Notice the article 'a sharp ___' calls for a noun.",
+              "explanation": "As a noun, 'IN-crease' stresses the first syllable (/ˈɪn.kriːs/). Say both forms aloud and notice the pitch rise on the stressed syllable.",
+              "options": [
+                "IN-crease",
+                "in-CREASE"
+              ],
+              "answers": [
+                "IN-crease"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pron-word-stress-suffixes",
+          "title": "Word Stress · Academic Suffixes (-tion, -ity, -ic)",
+          "activities": [
+            {
+              "id": "pron-a02-suffix-stress",
+              "title": "Predict Primary Stress Before -tion & -ity",
+              "skill": "pronunciation",
+              "kind": "single",
+              "prompt": "Where does primary word stress fall in 'ac-com-mo-da-tion' and 'u-ni-ver-si-ty'?",
+              "learn": "Words ending in -tion/-sion stress the syllable immediately BEFORE the suffix (ac-com-mo-DA-tion, pol-LU-tion). Words ending in -ity stress the syllable BEFORE -ity (u-ni-VER-si-ty, re-spon-si-BIL-i-ty).",
+              "example": "ed-u-CA-tion · pro-DUC-tion · e-lec-TRI-ci-ty",
+              "hint": "Count back one syllable from '-tion' and '-ity'.",
+              "explanation": "Primary stress falls on DA in ac-com-mo-DA-tion and VER in u-ni-VER-si-ty. Unstressed vowels reduce toward schwa (/ə/).",
+              "options": [
+                "ac-com-mo-DA-tion / u-ni-VER-si-ty",
+                "AC-com-mo-da-tion / U-ni-ver-si-ty",
+                "ac-COM-mo-da-tion / u-ni-ver-si-TY"
+              ],
+              "answers": [
+                "ac-com-mo-DA-tion / u-ni-VER-si-ty"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pron-word-stress-repeat",
+          "title": "Listen-and-Repeat · Multisyllabic Academic Stress",
+          "activities": [
+            {
+              "id": "pron-a03-stress-repeat",
+              "title": "Record & Self-Review: Multisyllabic Topic Vocabulary",
+              "skill": "pronunciation",
+              "kind": "speaking",
+              "prompt": "Read aloud and record these six Academic IELTS words inside full sentences: (1) en-VI-ron-ment, (2) ge-OG-ra-phy, (3) AR-chi-tec-ture, (4) e-CON-o-my, (5) e-co-NOM-ic, (6) re-spon-si-BIL-i-ty. Play back your recording and note which words shifted stress clearly.",
+              "learn": "Notice stress shifts inside word families: e-CON-o-my → e-co-NOM-ic. Make the stressed syllable slightly louder, longer, and clearer in pitch.",
+              "example": "The e-CON-o-my grew after e-co-NOM-ic reforms.",
+              "hint": "Tap once on the desk on each capitalised syllable as you speak.",
+              "explanation": "Guided self-review: check whether you shifted stress from CON (economy) to NOM (economic) and reduced unstressed vowels. No automatic pronunciation score is applied.",
+              "practice": "speaking"
+            }
+          ]
+        },
+        {
+          "id": "pron-sentence-stress-content",
+          "title": "Sentence Stress · Content Words vs Function Words",
+          "activities": [
+            {
+              "id": "pron-a04-sentence-stress",
+              "title": "Choose the Meaning-Bearing Stressed Words",
+              "skill": "pronunciation",
+              "kind": "single",
+              "prompt": "In natural English rhythm, speakers stress content words (nouns, main verbs, adjectives, negatives) and weaken function words (to, the, of, in, are). Which version highlights the natural sentence stress in: 'I prefer studying in the library because it is quiet.'?",
+              "learn": "Stressing every word equally sounds robotic and lowers IELTS Pronunciation band scores. Highlighting key content words makes your answer effortless to follow.",
+              "example": "I've been HERE since I came to uni-VER-sity.",
+              "hint": "Keep pronouns, prepositions and articles light and fast.",
+              "explanation": "PREFER, STUDYING, LIBRARY, and QUIET carry the speaker's core meaning and take the rhythmic beats.",
+              "options": [
+                "I pre-FER STUD-ying in the LI-brary because it is QUI-et.",
+                "I prefer studying IN THE library BECAUSE IT IS quiet.",
+                "I pre-FER studying in THE library be-CAUSE it is quiet."
+              ],
+              "answers": [
+                "I pre-FER STUD-ying in the LI-brary because it is QUI-et."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pron-contrastive-stress",
+          "title": "Contrastive Stress · Clarifying Opinions in Speaking Part 3",
+          "activities": [
+            {
+              "id": "pron-a05-contrastive-stress",
+              "title": "Record & Self-Review: Contrastive Stress for Comparison",
+              "skill": "pronunciation",
+              "kind": "speaking",
+              "prompt": "Record yourself speaking these two contrast sentences aloud, placing clear extra stress on the contrasting words in capitals:\n1. 'Online courses save COMMUTING time, whereas classroom seminars build DEEPER discussion.'\n2. 'I didn't say public transit was EXPENSIVE — I said it was INFREQUENT.'\nListen back and note whether the contrast was unmistakably clear.",
+              "learn": "Contrastive stress lets an examiner hear your argument structure immediately in Speaking Part 3 comparisons.",
+              "example": "Not ONLY faster, but MORE reliable.",
+              "hint": "Pause briefly (0.3s) before 'whereas' and rise slightly on the first contrasted idea.",
+              "explanation": "Guided self-review: check whether both contrasted pairs stood out clearly above surrounding words on playback.",
+              "practice": "speaking"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p-intonation",
+      "title": "Intonation & Expressive Phrasing",
+      "lessons": [
+        {
+          "id": "pron-intonation-lists",
+          "title": "Intonation · Rising on Lists, Falling on Final Items",
+          "activities": [
+            {
+              "id": "pron-a06-list-intonation",
+              "title": "Recognise Open-List Rise and Final-Item Fall",
+              "skill": "pronunciation",
+              "kind": "single",
+              "prompt": "When giving a three-part list in Speaking Part 1 ('I enjoy reading, cycling, and cooking'), what intonation pattern signals that your list is complete?",
+              "learn": "A slight rise (↗) on non-final items tells the listener 'more is coming'; a clear fall (↘) on the final item signals completion.",
+              "example": "We studied history (↗), geography (↗), and economics (↘).",
+              "hint": "Think about which direction signals 'still continuing' vs 'finished'.",
+              "explanation": "Rising on the first two items and falling on the final item ('reading ↗, cycling ↗, and cooking ↘') sounds natural and complete.",
+              "options": [
+                "Rise on 'reading' and 'cycling', fall on 'cooking'",
+                "Fall sharply on all three items",
+                "Rise on all three items including 'cooking'"
+              ],
+              "answers": [
+                "Rise on 'reading' and 'cycling', fall on 'cooking'"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pron-intonation-questions",
+          "title": "Intonation · Wh- Questions vs Yes/No Questions",
+          "activities": [
+            {
+              "id": "pron-a07-question-intonation",
+              "title": "Match Intonation to Question Type",
+              "skill": "pronunciation",
+              "kind": "single",
+              "prompt": "In standard English, which question typically ends with a FALLING tone (↘) rather than a rising tone?",
+              "learn": "Information (Wh-) questions ('Where do you study? ↘') usually end with falling intonation, whereas Yes/No questions ('Do you enjoy living there? ↗') typically rise.",
+              "example": "Yes/No: Are you ready? ↗  |  Wh-: Why did you choose biology? ↘",
+              "hint": "Look for the open information question starting with a Wh- word.",
+              "explanation": "'What changes have taken place in your hometown?' is a Wh- question and naturally uses falling intonation at the end.",
+              "options": [
+                "What changes have taken place in your hometown?",
+                "Do you often use public transport?",
+                "Have you ever visited another country?"
+              ],
+              "answers": [
+                "What changes have taken place in your hometown?"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pron-intonation-attitude",
+          "title": "Intonation · Conveying Certainty vs Hesitation",
+          "activities": [
+            {
+              "id": "pron-a08-attitude-repeat",
+              "title": "Record & Self-Review: Fall-Rise for Nuanced Concession",
+              "skill": "pronunciation",
+              "kind": "speaking",
+              "prompt": "Record yourself delivering this Speaking Part 3 response using a gentle fall-rise on 'expensive' (signalling 'but...') and a firm fall on 'worthwhile':\n'It's true that high-speed rail is expensive (↘↗), yet in the long run it's genuinely worthwhile (↘).'\nPlay back your clip and self-review your pitch movement.",
+              "learn": "A fall-rise tone on a conceded point naturally prepares the listener for your counter-point without flat monotone delivery.",
+              "example": "It's convenient (↘↗), although it can get crowded (↘).",
+              "hint": "Avoid dropping completely flat at the comma before 'yet'.",
+              "explanation": "Guided self-review: listen for pitch variation across the two halves of the sentence rather than a flat monotone.",
+              "practice": "speaking"
+            }
+          ]
+        },
+        {
+          "id": "pron-chunking-pausing",
+          "title": "Thought Groups & Natural Pausing",
+          "activities": [
+            {
+              "id": "pron-a09-chunking",
+              "title": "Insert Natural Thought-Group Pauses",
+              "skill": "pronunciation",
+              "kind": "single",
+              "prompt": "Where should a speaker place brief natural pauses (/) to keep this Speaking Part 2 sentence clear and fluent?",
+              "learn": "Fluent speakers pause at clause and phrase boundaries (thought groups), not randomly inside a noun phrase or between an article and its noun.",
+              "example": "Last summer / I visited a small coastal museum / that displays traditional wooden boats.",
+              "hint": "Check that no pause splits an adjective from its noun or 'to' from its verb.",
+              "explanation": "Pausing at grammatical phrase boundaries ('Two years ago / I attended an architecture exhibition / in the old railway station.') supports both fluency and listener comprehension.",
+              "options": [
+                "Two years ago / I attended an architecture exhibition / in the old railway station.",
+                "Two years / ago I attended an / architecture exhibition in the / old railway station.",
+                "Two / years ago I / attended an architecture / exhibition in the old railway station."
+              ],
+              "answers": [
+                "Two years ago / I attended an architecture exhibition / in the old railway station."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pron-chunking-practice",
+          "title": "Guided Speaking · Smooth Chunking in Part 2 Cue Cards",
+          "activities": [
+            {
+              "id": "pron-a10-chunking-speak",
+              "title": "Record & Self-Review: 45-Second Thought-Group Delivery",
+              "skill": "pronunciation",
+              "kind": "speaking",
+              "prompt": "Speak for 45 seconds describing a useful building or public space in your city. Aim to pause ONLY at clause boundaries (no mid-phrase hesitation) and record yourself for playback self-review.",
+              "learn": "Fluent pacing is about smooth thought groups, not speaking as fast as possible.",
+              "example": "What I appreciate most / is the quiet reading room upstairs / where students can focus without distraction.",
+              "hint": "Take one calm breath at each clause boundary instead of filling silence with repeated 'um'.",
+              "explanation": "Guided self-review: listen back and count whether your pauses fell at clause boundaries rather than mid-phrase.",
+              "practice": "speaking"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p-connected-contrasts",
+      "title": "Connected Speech & Sound Contrasts",
+      "lessons": [
+        {
+          "id": "pron-linking-cv",
+          "title": "Connected Speech · Consonant-to-Vowel Linking",
+          "activities": [
+            {
+              "id": "pron-a11-cv-linking",
+              "title": "Spot Consonant-to-Vowel Linking Boundaries",
+              "skill": "pronunciation",
+              "kind": "single",
+              "prompt": "In natural connected speech, a final consonant links smoothly onto a following vowel ('an_apple', 'turn_off'). Which phrase contains TWO consonant-to-vowel linking points?",
+              "learn": "Recognising linking helps both IELTS Listening comprehension (hearing word boundaries in fast speech) and Speaking fluency.",
+              "example": "look_at_it → /lʊk æt ɪt/ sounds like 'loo-ka-tit'",
+              "hint": "Check each adjacent word boundary for [consonant sound] + [vowel sound].",
+              "explanation": "'take_a look_at' links /k/→/ə/ and /k/→/æ/ across word boundaries.",
+              "options": [
+                "take a look at",
+                "big green tree",
+                "cold blue sky"
+              ],
+              "answers": [
+                "take a look at"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pron-weak-forms",
+          "title": "Connected Speech · Weak Forms in Listening & Speaking",
+          "activities": [
+            {
+              "id": "pron-a12-weak-forms",
+              "title": "Identify Unstressed Schwa (/ə/) Weak Forms",
+              "skill": "pronunciation",
+              "kind": "single",
+              "prompt": "Why do IELTS Listening candidates often miss short words like 'for', 'to', 'of', and 'can' in recordings?",
+              "learn": "In unstressed positions, function words reduce to weak forms with schwa /ə/ ('for' → /fə/, 'to' → /tə/, 'can' → /kən/). Hearing weak forms accurately prevents missing grammar words.",
+              "example": "I can (/kən/) meet you at (/ət/) five.",
+              "hint": "Think about how unstressed vowels change in connected speech.",
+              "explanation": "Unstressed function words reduce to schwa (/ə/) and blend into surrounding words, making them much shorter and quieter than content words.",
+              "options": [
+                "They reduce to short unstressed schwa (/ə/) forms in fast connected speech.",
+                "Speakers delete every preposition from Academic English.",
+                "Function words always carry the loudest stress in a sentence."
+              ],
+              "answers": [
+                "They reduce to short unstressed schwa (/ə/) forms in fast connected speech."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pron-minimal-vowels",
+          "title": "Sound Contrasts · Long vs Short Vowels (/iː/ vs /ɪ/)",
+          "activities": [
+            {
+              "id": "pron-a13-vowel-length",
+              "title": "Distinguish /iː/ (sheep, leave, seat) vs /ɪ/ (ship, live, sit)",
+              "skill": "pronunciation",
+              "kind": "single",
+              "prompt": "Confusing /iː/ and /ɪ/ can change meaning in IELTS Speaking and Listening ('live' vs 'leave', 'cheap' vs 'chip'). Which pair contrasts /iː/ followed by /ɪ/?",
+              "learn": "/iː/ is tense and longer (spread lips: 'leave', 'seat', 'reach'); /ɪ/ is relaxed and shorter ('live', 'sit', 'rich').",
+              "example": "They LEAVE early to LIVE near the coast.",
+              "hint": "Find the pair where the first word has long /iː/ and the second has short /ɪ/.",
+              "explanation": "'reach (/iː/) — rich (/ɪ/)' contrasts the long tense vowel with the short lax vowel.",
+              "options": [
+                "reach — rich",
+                "bit — sit",
+                "seat — feet"
+              ],
+              "answers": [
+                "reach — rich"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pron-minimal-consonants",
+          "title": "Sound Contrasts · Final Consonants & -ed/-s Endings",
+          "activities": [
+            {
+              "id": "pron-a14-ed-endings",
+              "title": "Master Regular Past -ed Pronunciations (/t/, /d/, /ɪd/)",
+              "skill": "pronunciation",
+              "kind": "single",
+              "prompt": "Dropping final consonants or adding an extra syllable to every '-ed' verb ('worked' pronounced as two syllables) blurs past tense in Speaking. Which group is ALL pronounced with an extra /ɪd/ syllable?",
+              "learn": "Only verbs ending in /t/ or /d/ sounds add an extra /ɪd/ syllable ('decided', 'created', 'needed'). After voiceless sounds like /k, p, s/ use /t/ ('worked', 'developed'); after voiced sounds use /d/ ('planned', 'moved').",
+              "example": "work-ed = /wɜːkt/ (1 syllable) · de-ci-ded = /dɪˈsaɪ.dɪd/ (3 syllables)",
+              "hint": "Check which verbs end in the letter/sound 't' or 'd' before '-ed'.",
+              "explanation": "'needed, visited, graduated' all end in /d/ or /t/, so all three take the extra /ɪd/ syllable.",
+              "options": [
+                "needed, visited, graduated",
+                "worked, developed, helped",
+                "planned, studied, improved"
+              ],
+              "answers": [
+                "needed, visited, graduated"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pron-listening-discrimination",
+          "title": "Listening Discrimination · Hearing Corrections & Numbers",
+          "activities": [
+            {
+              "id": "pron-a15-listen-discrim",
+              "title": "Listen for Contrastive Stress in Spoken Corrections",
+              "skill": "pronunciation",
+              "kind": "listening",
+              "prompt": "Listen to the short recording ('A change of meeting point'). Which place does the speaker stress as the NEW meeting point?",
+              "learn": "When speakers correct a plan, they place extra pitch and volume stress on the replacement word ('instead').",
+              "example": "Not Tuesday — THURSDAY instead.",
+              "hint": "Listen right before the word 'instead'.",
+              "explanation": "The speaker stresses 'bookshop' after explaining the theatre entrance is closed.\n\nTranscript: We planned to meet at the theatre, but the entrance is closed. Meet at the bookshop instead.",
+              "answers": [
+                "bookshop",
+                "the bookshop"
+              ],
+              "audio": "field-guide.mp3",
+              "practice": "listening"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p-fluency",
+      "title": "Fluency, Connected Delivery & Self-Review",
+      "lessons": [
+        {
+          "id": "pron-clusters-finals",
+          "title": "Final Consonant Clusters · Plural -s & Clear Endings",
+          "activities": [
+            {
+              "id": "pron-a16-final-clusters",
+              "title": "Record & Self-Review: Audible Final -s and -ed Clusters",
+              "skill": "pronunciation",
+              "kind": "speaking",
+              "prompt": "Record yourself reading these Academic sentences aloud, making every final consonant cluster clearly audible without adding extra vowel sounds:\n1. 'Three students discussed their project results.'\n2. 'Public parks attract families and cyclists on weekends.'\nListen back and check the bold final sounds: students, discussed, results, parks, cyclists, weekends.",
+              "learn": "Dropping final /s/, /t/, /d/ obscures plural nouns and past verbs during IELTS Speaking.",
+              "example": "results → /rɪˈzʌlts/ (clear /ts/ ending)",
+              "hint": "Slow down 10% on the first take so every ending lands cleanly.",
+              "explanation": "Guided self-review: replay your recording and verify whether each plural '-s' and past '-ed' was clearly audible.",
+              "practice": "speaking"
+            }
+          ]
+        },
+        {
+          "id": "pron-connected-repeat",
+          "title": "Listen-and-Repeat · Natural Linking in Full Sentences",
+          "activities": [
+            {
+              "id": "pron-a17-connected-repeat",
+              "title": "Record & Self-Review: Smooth Linking & Weak Forms",
+              "skill": "pronunciation",
+              "kind": "speaking",
+              "prompt": "Listen to the library audio clip, then record yourself reading this connected sentence smoothly:\n'We_open_at_eight during the week, but the desk_opens_at_nine on Saturdays.'\nFocus on linking 'open_at_eight' and 'desk_opens_at' without choppy word-by-word breaks.",
+              "learn": "Smooth linking between words increases perceived fluency without rushing.",
+              "example": "open_at_eight → smooth consonant-to-vowel flow",
+              "hint": "Keep 'at' weak (/ət/) while stressing EIGHT and NINE.",
+              "explanation": "Guided self-review: compare your rhythm and linking flow against the model recording.",
+              "audio": "library.mp3",
+              "practice": "speaking"
+            }
+          ]
+        },
+        {
+          "id": "pron-speaking-part1-fluency",
+          "title": "Guided Speaking · Part 1 Fluency Without Over-Hesitation",
+          "activities": [
+            {
+              "id": "pron-a18-part1-fluency",
+              "title": "Record & Self-Review: 3-Sentence Part 1 Answers",
+              "skill": "pronunciation",
+              "kind": "speaking",
+              "prompt": "Answer two Part 1 questions in 3 clear sentences each (30–40 seconds total):\n1. 'What kind of accommodation do you live in?'\n2. 'What do you like most about your neighbourhood?'\nRecord your response, play it back, and note your pace, word stress and phrasing.",
+              "learn": "Aim for steady, natural pacing with one reason and one concrete detail per answer.",
+              "example": "Direct answer → reason → concrete example.",
+              "hint": "Use natural discourse phrases ('Well, actually...', 'What I appreciate most is...') instead of silence.",
+              "explanation": "Guided self-review: evaluate clarity of word stress, natural intonation, and smooth clause transitions on playback.",
+              "practice": "speaking"
+            }
+          ]
+        },
+        {
+          "id": "pron-speaking-part3-fluency",
+          "title": "Guided Speaking · Part 3 Extended Discussion Delivery",
+          "activities": [
+            {
+              "id": "pron-a19-part3-fluency",
+              "title": "Record & Self-Review: Balanced Academic Discussion",
+              "skill": "pronunciation",
+              "kind": "speaking",
+              "prompt": "Speak for 45–60 seconds answering this Part 3 question: 'Why do many people move from rural areas to large cities, and what challenges does this create?' Record yourself, then self-review your contrastive stress and clause pausing.",
+              "learn": "In Part 3, use clear signposting ('On the one hand...', 'However, a major drawback is...') paired with rising/falling intonation to guide the listener.",
+              "example": "On the one hand (↗), cities offer universities and jobs (↘). However (↗), housing costs rise sharply (↘).",
+              "hint": "Stress key nouns ('opportunities', 'infrastructure', 'housing') and pause briefly between ideas.",
+              "explanation": "Guided self-review: listen back for clear signposting intonation, intelligible key vocabulary stress, and steady flow.",
+              "practice": "speaking"
+            }
+          ]
+        },
+        {
+          "id": "pron-fluency-self-audit",
+          "title": "Checkpoint · Pronunciation & Fluency Personal Action Plan",
+          "activities": [
+            {
+              "id": "pron-a20-self-audit",
+              "title": "Self-Review Reflection & Next Practice Focus",
+              "skill": "pronunciation",
+              "kind": "reflection",
+              "prompt": "Review your playback recordings from this pathway. Identify (1) one pronunciation strength you heard clearly, (2) one specific target to improve next (word stress, final consonants, vowel contrast, or thought-group pausing), and (3) one textbook or Speaking practice activity you will try next.",
+              "learn": "Honest self-monitoring through playback is one of the fastest ways to build intelligible, confident Academic IELTS Speaking.",
+              "example": "Strength: clear sentence stress on contrasts. Next focus: audible past '-ed' endings in Part 2 stories.",
+              "hint": "Be concrete — name exact sounds or stress patterns rather than general comments.",
+              "explanation": "Self-review saved. Remember: Atlas provides guided self-review and optional AI Speaking feedback with consent, and never treats raw speech-to-text accuracy as an official pronunciation score."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,252 @@
+{
+  "id": "advanced",
+  "title": "Qualify a conclusion",
+  "series": "IELTS Atlas",
+  "description": "Examine a fictional archive study and decide how far its conclusions travel.",
+  "version": 2,
+  "level": "Advanced",
+  "band": "6.5–8.0",
+  "skills": [
+    "reading",
+    "listening",
+    "writing",
+    "speaking",
+    "grammar",
+    "vocabulary"
+  ],
+  "objectives": [
+    "Distinguish a writer’s reservations from outright rejection",
+    "Use modal perfect forms to qualify explanations",
+    "Defend a recommendation under uncertainty"
+  ],
+  "minutes": 90,
+  "prerequisites": [
+    "intermediate"
+  ],
+  "source": "Atlas original",
+  "units": [
+    {
+      "id": "archives",
+      "title": "Whose letters survive?",
+      "lessons": [
+        {
+          "id": "archives-selection",
+          "title": "Interrogate a sample",
+          "activities": [
+            {
+              "id": "archives-interpret",
+              "title": "Identify a reservation",
+              "skill": "reading",
+              "kind": "ynng",
+              "prompt": "The town archive has digitised ten thousand letters sent by residents in the nineteenth century. A striking feature of the catalogue is the scarcity of complaints about rent. One commentator has interpreted this silence as evidence of widespread satisfaction with housing costs.\n\nBefore embracing that account, consider how a letter came to be preserved. Most surviving collections were given by families who had occupied the same property for several generations. Those obliged to move frequently were less likely to retain boxes of correspondence. Furthermore, archivists initially selected letters in good physical condition for scanning. Some of the most heavily handled items remain unread.\n\nThese limitations need not disqualify the catalogue as a historical resource. It offers unusually rich evidence of how established households discussed their neighbourhoods. I would, however, hesitate to infer the attitudes of the town as a whole until the letters have been compared with other records.\n\nDoes the statement agree with the writer’s view? The catalogue alone is sufficient to establish the views of all sections of the town.",
+              "learn": "Identify the group a conclusion covers. A writer may endorse evidence for one group while questioning its use for a wider population.",
+              "example": "‘Useful for commuters’ is a narrower claim than ‘representative of residents’.",
+              "hint": "Read the qualification in the final sentence.",
+              "explanation": "The writer explicitly calls for other records before generalising to the whole town. This conflicts with sufficiency.",
+              "options": [
+                "Yes",
+                "No",
+                "Not Given"
+              ],
+              "answers": [
+                "No"
+              ],
+              "practice": "reading"
+            },
+            {
+              "id": "archives-audio",
+              "title": "A proposed cross-check",
+              "skill": "listening",
+              "kind": "single",
+              "prompt": "What is the speaker’s main reservation about the petitions?",
+              "learn": "A speaker may acknowledge a strength before identifying a remaining weakness. Track the claim after the concession.",
+              "example": "‘The sample is large. Even so, it covers only one district.’ → coverage remains limited.",
+              "hint": "Ask whose experience the new source might exclude.",
+              "explanation": "Petitions favour people prepared to protest publicly. That selection affects how the records can be interpreted.\n\nTranscript: One colleague suggested that we consult the rent petitions held by the council. I can see the attraction. Each sheet bears a date, so we could match the petitions to the letters quite closely. And despite a rumour to the contrary, the addresses are perfectly legible. What troubles me is the decision to sign. A tenant who feared losing a room might well have stayed silent. We'd learn a great deal about organised protest, certainly, but we'd still struggle to estimate the extent of dissatisfaction.",
+              "audio": "archives.mp3",
+              "options": [
+                "The dates cannot be matched.",
+                "The addresses are difficult to read.",
+                "Some tenants may have feared signing."
+              ],
+              "answers": [
+                "Some tenants may have feared signing."
+              ],
+              "practice": "listening"
+            }
+          ]
+        },
+        {
+          "id": "archives-hedge",
+          "title": "Express uncertainty precisely",
+          "activities": [
+            {
+              "id": "archives-modal",
+              "title": "Reconstruct a possibility",
+              "skill": "grammar",
+              "kind": "grammar",
+              "prompt": "Complete the sentence to express an uncertain possibility in the past. Some tenants ___ their letters before moving.",
+              "learn": "Use might have followed by a past participle to suggest a plausible past explanation.",
+              "example": "A clerk might have misplaced the file.",
+              "hint": "Avoid certainty about an event that was never observed.",
+              "explanation": "Might have discarded marks a possible past action. Must have suggests a stronger inference and will discard points forward.",
+              "options": [
+                "must have discarded",
+                "might have discarded",
+                "will discard"
+              ],
+              "answers": [
+                "might have discarded"
+              ]
+            },
+            {
+              "id": "archives-bias",
+              "title": "Name the limitation",
+              "skill": "vocabulary",
+              "kind": "vocabulary",
+              "prompt": "Families who moved often appear less frequently in the archive than in the population. Which term best describes their position?",
+              "learn": "Compare a group’s share of a sample with its share of the population.",
+              "example": "If 40% of residents but only 5% of respondents rent, tenants have a smaller share in the survey.",
+              "hint": "Choose a word describing relative presence.",
+              "explanation": "Under-represented describes a group whose share in the sample is disproportionately small.",
+              "word": "under-represented",
+              "options": [
+                "under-represented",
+                "unanimous",
+                "over-represented"
+              ],
+              "answers": [
+                "under-represented"
+              ]
+            },
+            {
+              "id": "archives-evaluate",
+              "title": "Answer a follow-up",
+              "skill": "speaking",
+              "kind": "speaking",
+              "prompt": "Speak for two minutes. How reliable are personal accounts as evidence of social change? Then answer in 30 seconds. Would a very large collection solve the problem?",
+              "learn": "Distinguish quantity from variety. Give a concrete example of a voice that might be missing.",
+              "example": "Thousands of diaries from one school may still tell us little about children outside education.",
+              "hint": "State what accounts reveal well before discussing their limits.",
+              "explanation": "Check for an explicit reply to the follow-up. Explain one way to broaden the evidence and qualify any claim about an unobserved group.",
+              "practice": "speaking"
+            },
+            {
+              "id": "archives-position",
+              "title": "Write a balanced argument",
+              "skill": "writing",
+              "kind": "writing",
+              "prompt": "Write at least 250 words. Some people argue that public archives should prioritise preserving records of ordinary life over those of prominent individuals. To what extent do you agree?",
+              "learn": "Define what priority means when funds are limited. Develop a criterion and test it against a difficult case.",
+              "example": "When a collection is at risk of decay, urgency may outweigh its likely audience.",
+              "hint": "Consider whose records survive without public support.",
+              "explanation": "Identify your decision rule and underline your answer to ‘to what extent’. Check that you applied the rule to both groups and addressed a credible objection.",
+              "practice": "writing"
+            }
+          ]
+        },
+        {
+          "id": "archives-check",
+          "title": "Checkpoint · Apply the principle",
+          "activities": [
+            {
+              "id": "archives-sample",
+              "title": "Evaluate a new sample",
+              "skill": "reading",
+              "kind": "single",
+              "prompt": "An online poll of museum newsletter readers finds strong support for evening lectures. What is the most defensible headline?",
+              "learn": "Match a headline to the people who actually responded.",
+              "example": "Survey respondents are a subset of subscribers.",
+              "hint": "Check whether the headline introduces a new population.",
+              "explanation": "Only respondents expressed a preference. Neither all subscribers nor the whole town were observed.",
+              "options": [
+                "Town demands evening lectures",
+                "All subscribers favour later events",
+                "Poll respondents back evening lectures"
+              ],
+              "answers": [
+                "Poll respondents back evening lectures"
+              ],
+              "practice": "reading"
+            },
+            {
+              "id": "archives-review",
+              "title": "Checkpoint reflection",
+              "skill": "grammar",
+              "kind": "reflection",
+              "prompt": "Use a modal perfect to suggest why some subscribers did not respond. Name one way to check your explanation.",
+              "learn": "Recall a rule before looking back at your notes.",
+              "example": "Some messages might have reached spam folders.",
+              "hint": "Use one detail from this unit and name your next step.",
+              "explanation": "Check for might have plus a participle. Propose evidence that could challenge your explanation as well as support it."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "academic-advanced-u2",
+      "title": "Complex Academic Synthesis, Visual Precision & Targeted Remediation",
+      "lessons": [
+        {
+          "id": "a2-synthesis",
+          "title": "Complex Passages, Hedged Arguments & Remediation",
+          "activities": [
+            {
+              "id": "a2-ynng-claim",
+              "title": "Academic Reading · Writer's Claims (YES / NO / NOT GIVEN)",
+              "skill": "reading",
+              "kind": "ynng",
+              "prompt": "Extract: 'While micro-credentials can accelerate mid-career reskilling, there is as yet little longitudinal evidence that they replace the broader analytical grounding of a multi-year degree.'\n\nClaim: The writer argues that micro-credentials have already proven superior to full university degrees.",
+              "learn": "YES/NO/NOT GIVEN checks the writer's viewpoint rather than bare facts. Watch carefully for hedging ('little longitudinal evidence').",
+              "example": "'Little evidence that X' contradicts 'proven superior'.",
+              "hint": "Compare 'little longitudinal evidence that they replace' with 'already proven superior'.",
+              "explanation": "The claim directly contradicts the writer's cautious stance → No.",
+              "options": [
+                "Yes",
+                "No",
+                "Not Given"
+              ],
+              "answers": [
+                "No"
+              ],
+              "practice": "reading"
+            },
+            {
+              "id": "a2-data-precision",
+              "title": "Precise Visual-Data Synthesis (Task 1 Band 7+)",
+              "skill": "vocabulary",
+              "kind": "vocabulary",
+              "prompt": "Which phrase accurately synthesises a figure that rose from 14% to 43% over ten years?",
+              "learn": "Band 7+ Task 1 descriptions combine exact figures with natural proportional framing ('just over threefold', 'nearly tripled').",
+              "example": "14% → 43% is roughly 3× (14 × 3 = 42).",
+              "hint": "Check the ratio between 14 and 43.",
+              "explanation": "'Roughly tripled, climbing from 14% to 43%' gives both an accurate proportional frame and exact data.",
+              "options": [
+                "roughly tripled, climbing from 14% to 43%",
+                "halved dramatically to 43%",
+                "remained essentially static at 43%"
+              ],
+              "answers": [
+                "roughly tripled, climbing from 14% to 43%"
+              ],
+              "word": "approximately"
+            },
+            {
+              "id": "a2-argument-essay",
+              "title": "Advanced Argument Development & Targeted Weakness Check",
+              "skill": "writing",
+              "kind": "writing",
+              "prompt": "Write a focused 120–150 word Task 2 body paragraph evaluating whether public research funding should prioritise applied medical research over pure theoretical science. Include a hedged concession, a reasoned counter-argument, and a concrete example.",
+              "learn": "Strong C1 body paragraphs avoid sweeping claims by pairing concession ('Admittedly...') with concrete causal reasoning.",
+              "example": "Admittedly, applied medical trials yield faster clinical benefits; nevertheless, breakthroughs such as MRI imaging originated in pure physics.",
+              "hint": "Review your paragraph for article accuracy, subject-verb agreement, and formal register.",
+              "explanation": "Guided self-review: verify clear topic sentence, hedged concession, reasoned evidence, and cohesive closing link. Launch a full Writing session for optional AI feedback.",
+              "practice": "writing"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,246 @@
+{
+  "id": "developing",
+  "title": "Tell the story of a change",
+  "series": "IELTS Atlas",
+  "description": "Follow a neighbourhood market from its first weekend to its new home.",
+  "version": 2,
+  "level": "Developing",
+  "band": "4.0–5.0",
+  "skills": [
+    "reading",
+    "listening",
+    "writing",
+    "speaking",
+    "grammar",
+    "vocabulary"
+  ],
+  "objectives": [
+    "Order events using time markers",
+    "Contrast past facts with current routines",
+    "Describe a change with a reason"
+  ],
+  "minutes": 65,
+  "prerequisites": [
+    "foundation"
+  ],
+  "source": "Atlas original",
+  "units": [
+    {
+      "id": "market",
+      "title": "The moving market",
+      "lessons": [
+        {
+          "id": "market-timeline",
+          "title": "Follow a sequence",
+          "activities": [
+            {
+              "id": "market-events",
+              "title": "Rebuild the timeline",
+              "skill": "reading",
+              "kind": "ordering",
+              "prompt": "Put the four events in time order, earliest first.\n\nThe river market finally found a permanent home in May. Its first stalls had opened in a school yard in January. In February a storm damaged the tables. Volunteers repaired them within a week, but traders wanted a roof over their heads. They tested the station hall for one Saturday in March. The rent was high, so they chose an old theatre as their permanent home.",
+              "learn": "Writers often announce a result before describing earlier events. Match each event to a month.",
+              "example": "A June concert was planned in March → planning comes first.",
+              "hint": "Find where traders tested a space and where they settled.",
+              "explanation": "January brought the first stalls, February the damage, March the trial and May the permanent move.",
+              "options": [
+                "Test the station hall",
+                "Open in the school yard",
+                "Move to the theatre",
+                "Storm damage"
+              ],
+              "answers": [
+                "Open in the school yard",
+                "Storm damage",
+                "Test the station hall",
+                "Move to the theatre"
+              ],
+              "practice": "reading"
+            },
+            {
+              "id": "market-audio",
+              "title": "Collect a table",
+              "skill": "listening",
+              "kind": "listening",
+              "prompt": "Where should volunteers collect tables? Write ONE word from the message. At the ___ .",
+              "learn": "A speaker may correct an earlier plan. Follow the final instruction.",
+              "example": "Use the back door instead of the front one → back.",
+              "hint": "Listen for a place after the words ‘pick them up’.",
+              "explanation": "The gate is the old location and the hall is the destination.\n\nTranscript: Hello, this is Ruth from the river market. A quick change for volunteers tomorrow. We used to leave the tables by the gate, but the builders need that space. Please pick them up at the garage. Carry them through the blue doors into the hall. Bring gloves if you have them.",
+              "audio": "market.mp3",
+              "answers": [
+                "garage"
+              ],
+              "practice": "listening"
+            }
+          ]
+        },
+        {
+          "id": "market-contrast",
+          "title": "Then and now",
+          "activities": [
+            {
+              "id": "market-past",
+              "title": "A finished event",
+              "skill": "grammar",
+              "kind": "blank",
+              "prompt": "Complete with the correct form of choose. Last May the traders ___ the theatre.",
+              "learn": "Use the past simple for an event at a finished time. Some verbs change their vowel.",
+              "example": "We drive there now. We drove there yesterday.",
+              "hint": "Choose changes like freeze → froze.",
+              "explanation": "Chose is the past simple. Chosen needs a helping verb here.",
+              "answers": [
+                "chose"
+              ]
+            },
+            {
+              "id": "market-permanent",
+              "title": "A lasting home",
+              "skill": "vocabulary",
+              "kind": "formation",
+              "prompt": "Change permanent to complete the sentence. In May the market moved ___ to the theatre.",
+              "learn": "An adverb can describe how an action happens. Add -ly to many adjectives.",
+              "example": "a quiet move → move quietly",
+              "hint": "The missing word describes moved.",
+              "explanation": "Permanently describes a move intended to last.",
+              "word": "permanently",
+              "answers": [
+                "permanently"
+              ]
+            },
+            {
+              "id": "market-story",
+              "title": "A place you remember",
+              "skill": "speaking",
+              "kind": "speaking",
+              "prompt": "Speak for one minute about a place that changed. Describe the old place, the change and how you use it now.",
+              "learn": "Use a time phrase to signal each stage.",
+              "example": "Years ago we walked there. These days we cycle.",
+              "hint": "Make three notes using before, then and now.",
+              "explanation": "Check whether a listener could put the events in order. Repeat the sentence with your clearest past tense verb.",
+              "practice": "speaking"
+            },
+            {
+              "id": "market-compare",
+              "title": "Report a change",
+              "skill": "writing",
+              "kind": "writing",
+              "prompt": "Write 60–80 words comparing two market Saturdays. In January there were 12 stalls and 90 visitors. In June there were 18 stalls and 150 visitors. Give an overview and support it with figures.",
+              "learn": "Begin with what both measures did. Keep visitors and stalls in separate comparisons.",
+              "example": "Both totals fell. Sales dropped from 30 to 20.",
+              "hint": "Use from for the first value and to for the last.",
+              "explanation": "Both measures rose. Stalls increased by six and visitor numbers by sixty. Check units and avoid inventing a cause.",
+              "practice": "writing"
+            }
+          ]
+        },
+        {
+          "id": "market-check",
+          "title": "Checkpoint · A second market",
+          "activities": [
+            {
+              "id": "market-evidence",
+              "title": "Choose supported claims",
+              "skill": "reading",
+              "kind": "multiple",
+              "prompt": "At Hill Market, attendance rose from 80 to 100 in July. Rent stayed at £20 per stall.\n\nSelect TWO statements supported by the text.",
+              "learn": "A change by gives the difference. A change to gives the final value.",
+              "example": "A rise from 5 to 8 is a rise by 3.",
+              "hint": "Subtract the earlier figure from the later one.",
+              "explanation": "There were 20 extra visitors. Rent did not change and no reason for the increase is given.",
+              "options": [
+                "Attendance rose by 20.",
+                "Attendance rose to 20.",
+                "Lower rent attracted visitors.",
+                "Stall rent remained stable."
+              ],
+              "answers": [
+                "Attendance rose by 20.",
+                "Stall rent remained stable."
+              ],
+              "practice": "reading"
+            },
+            {
+              "id": "market-review",
+              "title": "Checkpoint reflection",
+              "skill": "grammar",
+              "kind": "reflection",
+              "prompt": "Write one sentence with rose by and another with rose to. Which number do you need in each?",
+              "learn": "Recall a rule before looking back at your notes.",
+              "example": "The fee rose by £2. It rose to £9.",
+              "hint": "Use one detail from this unit and name your next step.",
+              "explanation": "Compare your difference with your final value. Practise one more pair using the January and June data."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "academic-developing-u2",
+      "title": "Paragraph Organisation, Academic Task 1 & Guided Essays",
+      "lessons": [
+        {
+          "id": "d2-para-task1",
+          "title": "Paragraph Structure & Guided Writing Task 1",
+          "activities": [
+            {
+              "id": "d2-topic-sentence",
+              "title": "Select the Clear Academic Topic Sentence",
+              "skill": "reading",
+              "kind": "single",
+              "prompt": "Which sentence works best as the topic sentence of a paragraph explaining why urban parks benefit students?",
+              "learn": "An Academic topic sentence states one clear main idea for the whole paragraph without jumping straight into narrow statistics.",
+              "example": "Topic sentence → explanation → concrete example.",
+              "hint": "Choose the sentence that announces the paragraph's central claim clearly.",
+              "explanation": "The first option states the overarching main idea ('accessible green spaces support both concentration and physical health').",
+              "options": [
+                "Accessible urban parks support both student concentration and physical health.",
+                "In 2021, Elm Park planted 42 oak trees near the north gate.",
+                "Parks are nice and I went to one last Sunday."
+              ],
+              "answers": [
+                "Accessible urban parks support both student concentration and physical health."
+              ],
+              "practice": "reading"
+            },
+            {
+              "id": "d2-task1-overview",
+              "title": "Guided Academic Writing Task 1 Overview",
+              "skill": "writing",
+              "kind": "writing",
+              "prompt": "A bar chart shows library book loans rose from 1,200 in 2018 to 1,900 in 2023, while print newspaper use fell from 800 to 250. Write a 2-sentence introduction and overview (50–70 words).",
+              "learn": "Paraphrase the chart subject in sentence 1, then state the two main overall trends in sentence 2 without listing every minor figure.",
+              "example": "Overall, digital borrowing rose steadily whereas print magazine readership declined.",
+              "hint": "Use 'Overall,' to signal your overview clearly.",
+              "explanation": "Self-review checklist: did you paraphrase the topic, contrast the rising book trend with the falling newspaper trend, and keep it objective?",
+              "practice": "writing"
+            },
+            {
+              "id": "d2-essay-plan",
+              "title": "Guided Essay Structure · Four-Paragraph Academic Plan",
+              "skill": "grammar",
+              "kind": "ordering",
+              "prompt": "Order the four core components of a clear IELTS Academic Writing Task 2 essay.",
+              "learn": "A coherent Academic essay moves from introduction + thesis → body paragraph 1 → body paragraph 2 → conclusion.",
+              "example": "Introduction → Main argument 1 → Main argument 2 → Conclusion.",
+              "hint": "Start by introducing the topic and your position.",
+              "explanation": "Standard 4-paragraph IELTS Task 2 structure: Introduction & thesis → Body 1 → Body 2 → Conclusion.",
+              "options": [
+                "Introduction with paraphrased prompt and clear thesis",
+                "Body paragraph 1: primary argument with explanation and example",
+                "Body paragraph 2: second point or balanced counter-view",
+                "Conclusion summarising the overall position"
+              ],
+              "answers": [
+                "Introduction with paraphrased prompt and clear thesis",
+                "Body paragraph 1: primary argument with explanation and example",
+                "Body paragraph 2: second point or balanced counter-view",
+                "Conclusion summarising the overall position"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

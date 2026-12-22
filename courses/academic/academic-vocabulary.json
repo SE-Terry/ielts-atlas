@@ -1,0 +1,505 @@
+{
+  "id": "academic-vocabulary",
+  "title": "Academic IELTS Vocabulary & Collocations",
+  "series": "IELTS Atlas Academic",
+  "description": "Contextual Academic vocabulary development across 12 domains: academic lexis, topic terminology, collocations, word families, formal register, trends, comparisons, processes, cause and effect, argumentation, paraphrasing and Speaking flexibility.",
+  "version": 1,
+  "level": "Developing to Advanced",
+  "band": "5.0–8.0",
+  "skills": [
+    "vocabulary",
+    "reading",
+    "writing",
+    "speaking"
+  ],
+  "objectives": [
+    "Apply verified exact-match B1–C1 Academic collocations and word families accurately",
+    "Maintain formal register across Task 1 data/process descriptions and Task 2 arguments",
+    "Select high-utility words for personal FSRS spaced-repetition review"
+  ],
+  "minutes": 180,
+  "prerequisites": [],
+  "source": "Atlas original",
+  "units": [
+    {
+      "id": "v-academic-core",
+      "title": "Academic Lexis, Collocations & Word Families",
+      "lessons": [
+        {
+          "id": "voc-core-academic",
+          "title": "Core Academic Verbs & Nouns (CEFR B1–B2)",
+          "activities": [
+            {
+              "id": "voc-core-academic-check",
+              "title": "Core Academic Verbs & Nouns (CEFR B1–B2) · Contextual Practice",
+              "skill": "vocabulary",
+              "kind": "vocabulary",
+              "prompt": "Choose the precise Academic verb: Open-access repositories ___ researchers to verify earlier findings independently.",
+              "learn": "Academic writing replaces vague everyday words ('thing', 'get') with precise nominal and verbal lexis such as 'concept', 'achieve', and 'enable' (verified exact-match entries in your Atlas lexicon).",
+              "example": "Vague: The tool helps people do things faster. Academic: The platform enables learners to achieve measurable progress.",
+              "hint": "Look for the formal verb that collocates with 'researchers to compare'.",
+              "explanation": "'Enable + object + to-infinitive' is a core B2 Academic verb structure (verified BlackTim exact match).",
+              "options": [
+                "enable",
+                "make",
+                "let"
+              ],
+              "answers": [
+                "enable"
+              ],
+              "word": "concept"
+            },
+            {
+              "id": "voc-core-academic-apply",
+              "title": "Core Academic Verbs & Nouns (CEFR B1–B2) · Active Usage & FSRS Selection",
+              "skill": "vocabulary",
+              "kind": "reflection",
+              "prompt": "Write two Academic sentences using 'concept' (B2) and 'achieve' (B1), then open either word in Vocabulary to decide whether to add it to your FSRS deck.",
+              "learn": "Use the target vocabulary in your own context, then open the linked Vocabulary entry to review its verified sense and optionally add it to your FSRS cards.",
+              "example": "Vague: The tool helps people do things faster. Academic: The platform enables learners to achieve measurable progress.",
+              "hint": "Look for the formal verb that collocates with 'researchers to compare'.",
+              "explanation": "Self-check: 'Enable + object + to-infinitive' is a core B2 Academic verb structure (verified BlackTim exact match). Verified exact-match provenance is shown inside the Vocabulary explorer.",
+              "word": "concept"
+            }
+          ]
+        },
+        {
+          "id": "voc-topic-terminology",
+          "title": "Topic-Specific Terminology: Environment & Economics (CEFR B2–C1)",
+          "activities": [
+            {
+              "id": "voc-topic-terminology-check",
+              "title": "Topic-Specific Terminology: Environment & Economics (CEFR B2–C1) · Contextual Practice",
+              "skill": "vocabulary",
+              "kind": "vocabulary",
+              "prompt": "Choose the accurate Academic collocation: Urban planners aim to design ___ sustainable transit corridors.",
+              "learn": "High lexical resource scores rely on accurate topic-specific terms ('endangered', 'ecologically', 'economist', 'commodity') used in natural collocations rather than memorised clichés.",
+              "example": "An economist warned that ecologically fragile wetlands face irreversible commercial pressure.",
+              "hint": "Match the adverb modifying the adjective 'sustainable'.",
+              "explanation": "'Ecologically sustainable' is a standard B2 Academic adverb + adjective collocation.",
+              "options": [
+                "ecologically",
+                "economist",
+                "endangered"
+              ],
+              "answers": [
+                "ecologically"
+              ],
+              "word": "ecologically"
+            },
+            {
+              "id": "voc-topic-terminology-apply",
+              "title": "Topic-Specific Terminology: Environment & Economics (CEFR B2–C1) · Active Usage & FSRS Selection",
+              "skill": "vocabulary",
+              "kind": "reflection",
+              "prompt": "Write a short 2-sentence paragraph about environmental policy using 'endangered' and 'ecologically'.",
+              "learn": "Use the target vocabulary in your own context, then open the linked Vocabulary entry to review its verified sense and optionally add it to your FSRS cards.",
+              "example": "An economist warned that ecologically fragile wetlands face irreversible commercial pressure.",
+              "hint": "Match the adverb modifying the adjective 'sustainable'.",
+              "explanation": "Self-check: 'Ecologically sustainable' is a standard B2 Academic adverb + adjective collocation. Verified exact-match provenance is shown inside the Vocabulary explorer.",
+              "word": "ecologically"
+            }
+          ]
+        },
+        {
+          "id": "voc-word-families",
+          "title": "Academic Word Families & Morphological Accuracy",
+          "activities": [
+            {
+              "id": "voc-word-families-check",
+              "title": "Academic Word Families & Morphological Accuracy · Contextual Practice",
+              "skill": "vocabulary",
+              "kind": "vocabulary",
+              "prompt": "Complete the sentence with the correct word-family form: Household solar adoption grew ___ after subsidies took effect.",
+              "learn": "Controlling word families (considerable [adj] / considerably [adv]; achieve [v] / achievement [n]; creative [adj] / creativity [n]) prevents part-of-speech errors in essays.",
+              "example": "Adjective: a considerable rise. Adverb: rose considerably.",
+              "hint": "Identify whether the gap modifies a verb (adverb) or a noun (adjective).",
+              "explanation": "'Grew' is a verb, requiring the adverb 'considerably' (B2 exact match). Note 'considerate' means thoughtful of others — a different meaning.",
+              "options": [
+                "considerable",
+                "considerably",
+                "considerate"
+              ],
+              "answers": [
+                "considerably"
+              ],
+              "word": "considerably"
+            },
+            {
+              "id": "voc-word-families-apply",
+              "title": "Academic Word Families & Morphological Accuracy · Active Usage & FSRS Selection",
+              "skill": "vocabulary",
+              "kind": "reflection",
+              "prompt": "Use both 'considerable' (adjective) and 'considerably' (adverb) accurately in two sentences describing a chart.",
+              "learn": "Use the target vocabulary in your own context, then open the linked Vocabulary entry to review its verified sense and optionally add it to your FSRS cards.",
+              "example": "Adjective: a considerable rise. Adverb: rose considerably.",
+              "hint": "Identify whether the gap modifies a verb (adverb) or a noun (adjective).",
+              "explanation": "Self-check: 'Grew' is a verb, requiring the adverb 'considerably' (B2 exact match). Note 'considerate' means thoughtful of others — a different meaning. Verified exact-match provenance is shown inside the Vocabulary explorer.",
+              "word": "considerably"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v-register-data",
+      "title": "Formal Register, Trends & Comparisons",
+      "lessons": [
+        {
+          "id": "voc-formal-register",
+          "title": "Formal Academic Register & Avoiding Colloquialisms",
+          "activities": [
+            {
+              "id": "voc-formal-register-check",
+              "title": "Formal Academic Register & Avoiding Colloquialisms · Contextual Practice",
+              "skill": "vocabulary",
+              "kind": "vocabulary",
+              "prompt": "Replace the informal phrase 'really good' in: Regular urban green space is [really good] for mental wellbeing.",
+              "learn": "Replace conversational phrases ('really good', 'a lot of', 'get rid of') with formal Academic equivalents ('beneficial', 'substantial', 'abolish').",
+              "example": "Informal: Getting rid of lead paint was really good for kids. Formal: Abolishing lead paint proved highly beneficial for child health.",
+              "hint": "Pick the formal Academic adjective pairing with 'for public health'.",
+              "explanation": "'Beneficial' (B2 exact match) is the formal Academic equivalent of 'really good / helpful'.",
+              "options": [
+                "beneficial",
+                "cheerfully",
+                "cheeky"
+              ],
+              "answers": [
+                "beneficial"
+              ],
+              "word": "beneficial"
+            },
+            {
+              "id": "voc-formal-register-apply",
+              "title": "Formal Academic Register & Avoiding Colloquialisms · Active Usage & FSRS Selection",
+              "skill": "vocabulary",
+              "kind": "reflection",
+              "prompt": "Rewrite this informal sentence in formal Academic register using 'abolish' or 'compulsory': 'Schools shouldn't get rid of music lessons because they're super good.'",
+              "learn": "Use the target vocabulary in your own context, then open the linked Vocabulary entry to review its verified sense and optionally add it to your FSRS cards.",
+              "example": "Informal: Getting rid of lead paint was really good for kids. Formal: Abolishing lead paint proved highly beneficial for child health.",
+              "hint": "Pick the formal Academic adjective pairing with 'for public health'.",
+              "explanation": "Self-check: 'Beneficial' (B2 exact match) is the formal Academic equivalent of 'really good / helpful'. Verified exact-match provenance is shown inside the Vocabulary explorer.",
+              "word": "beneficial"
+            }
+          ]
+        },
+        {
+          "id": "voc-trend-vocabulary",
+          "title": "Trend Descriptions & Precision Adverbs (Task 1)",
+          "activities": [
+            {
+              "id": "voc-trend-vocabulary-check",
+              "title": "Trend Descriptions & Precision Adverbs (Task 1) · Contextual Practice",
+              "skill": "vocabulary",
+              "kind": "vocabulary",
+              "prompt": "Complete the Task 1 sentence: Following the 2019 tariff reform, imported diesel volumes dropped ___.",
+              "learn": "Distinguish magnitude ('drastically', 'considerably', 'marginally') and direction ('downwards', 'decline', 'peak') when summarising numerical data.",
+              "example": "Coal exports fell drastically between 2015 and 2022 before stabilising.",
+              "hint": "Choose the C1 adverb describing a very steep drop.",
+              "explanation": "'Dropped drastically' (C1 exact match) conveys a steep, sharp fall objectively.",
+              "options": [
+                "drastically",
+                "eagerly",
+                "curiously"
+              ],
+              "answers": [
+                "drastically"
+              ],
+              "word": "drastically"
+            },
+            {
+              "id": "voc-trend-vocabulary-apply",
+              "title": "Trend Descriptions & Precision Adverbs (Task 1) · Active Usage & FSRS Selection",
+              "skill": "vocabulary",
+              "kind": "reflection",
+              "prompt": "Write two Task 1 trend sentences using 'drastically' and 'approximately' (B1 exact match).",
+              "learn": "Use the target vocabulary in your own context, then open the linked Vocabulary entry to review its verified sense and optionally add it to your FSRS cards.",
+              "example": "Coal exports fell drastically between 2015 and 2022 before stabilising.",
+              "hint": "Choose the C1 adverb describing a very steep drop.",
+              "explanation": "Self-check: 'Dropped drastically' (C1 exact match) conveys a steep, sharp fall objectively. Verified exact-match provenance is shown inside the Vocabulary explorer.",
+              "word": "drastically"
+            }
+          ]
+        },
+        {
+          "id": "voc-comparison-language",
+          "title": "Comparison & Contrast Language",
+          "activities": [
+            {
+              "id": "voc-comparison-language-check",
+              "title": "Comparison & Contrast Language · Contextual Practice",
+              "skill": "vocabulary",
+              "kind": "vocabulary",
+              "prompt": "Complete the comparison: One hour of high-speed rail travel produces emissions roughly ___ to a short local bus trip.",
+              "learn": "Go beyond 'bigger/smaller' by using precise equivalence and contrast vocabulary: 'equivalent to', 'alternative', 'proportion', 'drawback'.",
+              "example": "The annual output of the new wind farm is roughly equivalent to the electricity demand of 40,000 homes.",
+              "hint": "Choose the C1 adjective meaning equal in value or amount.",
+              "explanation": "'Equivalent to' (C1 exact match) expresses quantitative parity accurately in Academic Writing.",
+              "options": [
+                "equivalent",
+                "alike",
+                "affluent"
+              ],
+              "answers": [
+                "equivalent"
+              ],
+              "word": "equivalent"
+            },
+            {
+              "id": "voc-comparison-language-apply",
+              "title": "Comparison & Contrast Language · Active Usage & FSRS Selection",
+              "skill": "vocabulary",
+              "kind": "reflection",
+              "prompt": "Compare two transport or study options using 'equivalent' and 'alternative'.",
+              "learn": "Use the target vocabulary in your own context, then open the linked Vocabulary entry to review its verified sense and optionally add it to your FSRS cards.",
+              "example": "The annual output of the new wind farm is roughly equivalent to the electricity demand of 40,000 homes.",
+              "hint": "Choose the C1 adjective meaning equal in value or amount.",
+              "explanation": "Self-check: 'Equivalent to' (C1 exact match) expresses quantitative parity accurately in Academic Writing. Verified exact-match provenance is shown inside the Vocabulary explorer.",
+              "word": "equivalent"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v-process-cause",
+      "title": "Process Descriptions, Cause & Effect, Argumentation",
+      "lessons": [
+        {
+          "id": "voc-process-language",
+          "title": "Process & Sequencing Vocabulary (Task 1 Diagrams)",
+          "activities": [
+            {
+              "id": "voc-process-language-check",
+              "title": "Process & Sequencing Vocabulary (Task 1 Diagrams) · Contextual Practice",
+              "skill": "vocabulary",
+              "kind": "vocabulary",
+              "prompt": "Complete the process description: Automated sorting optical scanners separate plastics far more ___ than manual labour.",
+              "learn": "Describe man-made and natural processes clearly using stage verbs ('allocate', 'detect', 'extract') and manner adverbs ('efficiently', 'artificially').",
+              "example": "Sensors detect moisture levels so irrigation pumps distribute water efficiently.",
+              "hint": "Pick the B2 adverb meaning 'without wasting energy or resources'.",
+              "explanation": "'Efficiently' (B2 exact match) describes high-output, low-waste performance in technical processes.",
+              "options": [
+                "efficiently",
+                "anxiously",
+                "boldly"
+              ],
+              "answers": [
+                "efficiently"
+              ],
+              "word": "efficiently"
+            },
+            {
+              "id": "voc-process-language-apply",
+              "title": "Process & Sequencing Vocabulary (Task 1 Diagrams) · Active Usage & FSRS Selection",
+              "skill": "vocabulary",
+              "kind": "reflection",
+              "prompt": "Describe a 3-step recycling or water-filtration process using 'detect' and 'efficiently'.",
+              "learn": "Use the target vocabulary in your own context, then open the linked Vocabulary entry to review its verified sense and optionally add it to your FSRS cards.",
+              "example": "Sensors detect moisture levels so irrigation pumps distribute water efficiently.",
+              "hint": "Pick the B2 adverb meaning 'without wasting energy or resources'.",
+              "explanation": "Self-check: 'Efficiently' (B2 exact match) describes high-output, low-waste performance in technical processes. Verified exact-match provenance is shown inside the Vocabulary explorer.",
+              "word": "efficiently"
+            }
+          ]
+        },
+        {
+          "id": "voc-cause-effect-lexis",
+          "title": "Cause, Consequence & Policy Impact Vocabulary",
+          "activities": [
+            {
+              "id": "voc-cause-effect-lexis-check",
+              "title": "Cause, Consequence & Policy Impact Vocabulary · Contextual Practice",
+              "skill": "vocabulary",
+              "kind": "vocabulary",
+              "prompt": "Complete the Task 2 claim: Neglecting flood-defence maintenance can have ___ consequences for coastal communities.",
+              "learn": "Articulate policy consequences accurately using evaluative Academic lexis: 'disastrous', 'alarming', 'downside', 'drawback', 'dissatisfaction'.",
+              "example": "An alarming decline in pollinator numbers could have disastrous consequences for regional harvests.",
+              "hint": "Choose the C1 adjective describing severe negative consequences.",
+              "explanation": "'Disastrous consequences' (C1 exact match) is a high-precision Academic collocation.",
+              "options": [
+                "disastrous",
+                "delightful",
+                "decorative"
+              ],
+              "answers": [
+                "disastrous"
+              ],
+              "word": "disastrous"
+            },
+            {
+              "id": "voc-cause-effect-lexis-apply",
+              "title": "Cause, Consequence & Policy Impact Vocabulary · Active Usage & FSRS Selection",
+              "skill": "vocabulary",
+              "kind": "reflection",
+              "prompt": "Write a cause-and-effect paragraph sentence using 'drawback' (C1) or 'alarming' (C1).",
+              "learn": "Use the target vocabulary in your own context, then open the linked Vocabulary entry to review its verified sense and optionally add it to your FSRS cards.",
+              "example": "An alarming decline in pollinator numbers could have disastrous consequences for regional harvests.",
+              "hint": "Choose the C1 adjective describing severe negative consequences.",
+              "explanation": "Self-check: 'Disastrous consequences' (C1 exact match) is a high-precision Academic collocation. Verified exact-match provenance is shown inside the Vocabulary explorer.",
+              "word": "disastrous"
+            }
+          ]
+        },
+        {
+          "id": "voc-argumentation-lexis",
+          "title": "Argumentation, Debate & Evaluative Stance",
+          "activities": [
+            {
+              "id": "voc-argumentation-lexis-check",
+              "title": "Argumentation, Debate & Evaluative Stance · Contextual Practice",
+              "skill": "vocabulary",
+              "kind": "vocabulary",
+              "prompt": "Complete the Task 2 opening: Whether national service should be ___ remains a highly ___ issue.",
+              "learn": "Frame Task 2 debates accurately without emotional exaggeration using 'controversial', 'convincing', 'admittedly', 'biased', and 'compulsory'.",
+              "example": "Admittedly, congestion pricing remains controversial, yet the traffic reductions are convincing.",
+              "hint": "Choose the B2 adjective describing a policy that generates strong public disagreement.",
+              "explanation": "'Compulsory' and 'controversial' (both verified B2 exact matches) accurately frame policy debates.",
+              "options": [
+                "compulsory / controversial",
+                "affluent / affordable",
+                "edible / eligible"
+              ],
+              "answers": [
+                "compulsory / controversial"
+              ],
+              "word": "controversial"
+            },
+            {
+              "id": "voc-argumentation-lexis-apply",
+              "title": "Argumentation, Debate & Evaluative Stance · Active Usage & FSRS Selection",
+              "skill": "vocabulary",
+              "kind": "reflection",
+              "prompt": "Write a Task 2 thesis statement using 'controversial' and 'convincing' (C1).",
+              "learn": "Use the target vocabulary in your own context, then open the linked Vocabulary entry to review its verified sense and optionally add it to your FSRS cards.",
+              "example": "Admittedly, congestion pricing remains controversial, yet the traffic reductions are convincing.",
+              "hint": "Choose the B2 adjective describing a policy that generates strong public disagreement.",
+              "explanation": "Self-check: 'Compulsory' and 'controversial' (both verified B2 exact matches) accurately frame policy debates. Verified exact-match provenance is shown inside the Vocabulary explorer.",
+              "word": "controversial"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v-paraphrase-speaking",
+      "title": "Paraphrasing & Speaking Lexical Flexibility",
+      "lessons": [
+        {
+          "id": "voc-paraphrasing-verbs",
+          "title": "Paraphrasing Prompts Without Distorting Meaning",
+          "activities": [
+            {
+              "id": "voc-paraphrasing-verbs-check",
+              "title": "Paraphrasing Prompts Without Distorting Meaning · Contextual Practice",
+              "skill": "vocabulary",
+              "kind": "vocabulary",
+              "prompt": "Choose the closest accurate Academic paraphrase of 'give more public money to rural clinics'.",
+              "learn": "Effective paraphrasing preserves exact scope while replacing wording ('give money to' → 'allocate funding to'; 'problems' → 'drawbacks / dilemmas'). Never swap in an inaccurate synonym.",
+              "example": "Prompt: Governments should spend more money on healthcare. Paraphrase: Public authorities ought to allocate greater funding to healthcare.",
+              "hint": "Choose the C1 verb meaning 'distribute resources for a specific purpose'.",
+              "explanation": "'Allocate' (C1 exact match) accurately paraphrases distributing public funds without changing meaning.",
+              "options": [
+                "allocate greater public funding to rural clinics",
+                "abolish public funding for rural clinics",
+                "bribe rural clinics with public funding"
+              ],
+              "answers": [
+                "allocate greater public funding to rural clinics"
+              ],
+              "word": "allocate"
+            },
+            {
+              "id": "voc-paraphrasing-verbs-apply",
+              "title": "Paraphrasing Prompts Without Distorting Meaning · Active Usage & FSRS Selection",
+              "skill": "vocabulary",
+              "kind": "reflection",
+              "prompt": "Paraphrase this prompt using 'allocate' or 'dilemma': 'Cities face a hard choice about where to spend transport money.'",
+              "learn": "Use the target vocabulary in your own context, then open the linked Vocabulary entry to review its verified sense and optionally add it to your FSRS cards.",
+              "example": "Prompt: Governments should spend more money on healthcare. Paraphrase: Public authorities ought to allocate greater funding to healthcare.",
+              "hint": "Choose the C1 verb meaning 'distribute resources for a specific purpose'.",
+              "explanation": "Self-check: 'Allocate' (C1 exact match) accurately paraphrases distributing public funds without changing meaning. Verified exact-match provenance is shown inside the Vocabulary explorer.",
+              "word": "allocate"
+            }
+          ]
+        },
+        {
+          "id": "voc-speaking-nuance",
+          "title": "Speaking Part 2–3 Precision & Natural Collocation",
+          "activities": [
+            {
+              "id": "voc-speaking-nuance-check",
+              "title": "Speaking Part 2–3 Precision & Natural Collocation · Contextual Practice",
+              "skill": "vocabulary",
+              "kind": "vocabulary",
+              "prompt": "Complete the Speaking Part 3 response: Many young graduates struggle to find ___ accommodation near city-centre workplaces.",
+              "learn": "In Speaking Parts 2 and 3, natural precision ('affordable housing', 'deprived neighbourhood', 'bilingual education', 'commonly') beats stiff memorised templates.",
+              "example": "Speaking Part 3: Finding affordable housing close to university campuses is commonly cited as students' main concern.",
+              "hint": "Select the C1 adjective meaning 'reasonably priced for ordinary people'.",
+              "explanation": "'Affordable accommodation' (C1 exact match) is natural, precise, and idiomatic in IELTS Speaking.",
+              "options": [
+                "affordable",
+                "addictive",
+                "arrogant"
+              ],
+              "answers": [
+                "affordable"
+              ],
+              "word": "affordable"
+            },
+            {
+              "id": "voc-speaking-nuance-apply",
+              "title": "Speaking Part 2–3 Precision & Natural Collocation · Active Usage & FSRS Selection",
+              "skill": "vocabulary",
+              "kind": "reflection",
+              "prompt": "Record or draft a 30-second Speaking Part 3 answer about housing or transport using 'affordable' and 'commonly'.",
+              "learn": "Use the target vocabulary in your own context, then open the linked Vocabulary entry to review its verified sense and optionally add it to your FSRS cards.",
+              "example": "Speaking Part 3: Finding affordable housing close to university campuses is commonly cited as students' main concern.",
+              "hint": "Select the C1 adjective meaning 'reasonably priced for ordinary people'.",
+              "explanation": "Self-check: 'Affordable accommodation' (C1 exact match) is natural, precise, and idiomatic in IELTS Speaking. Verified exact-match provenance is shown inside the Vocabulary explorer.",
+              "word": "affordable"
+            }
+          ]
+        },
+        {
+          "id": "voc-lexical-review-fsrs",
+          "title": "Personalised Lexical Selection & FSRS Review Strategy",
+          "activities": [
+            {
+              "id": "voc-lexical-review-fsrs-check",
+              "title": "Personalised Lexical Selection & FSRS Review Strategy · Contextual Practice",
+              "skill": "vocabulary",
+              "kind": "vocabulary",
+              "prompt": "Complete the Speaking Part 3 summary: ___, both public transit and remote work reduce peak-hour congestion, though in different ways.",
+              "learn": "Do not memorise random word lists. Select high-utility Academic words you actually misread or want to use in Writing/Speaking, inspect verified senses, and add ONLY your chosen words to your FSRS deck.",
+              "example": "High-utility discourse markers like 'essentially', 'evidently', and 'alternatively' transfer across every IELTS topic.",
+              "hint": "Choose the B2 adverb used to summarise the core point of an argument.",
+              "explanation": "'Essentially' (B2 exact match) smoothly signals a concise conceptual summary.",
+              "options": [
+                "Essentially",
+                "Angrily",
+                "Anxiously"
+              ],
+              "answers": [
+                "Essentially"
+              ],
+              "word": "essentially"
+            },
+            {
+              "id": "voc-lexical-review-fsrs-apply",
+              "title": "Personalised Lexical Selection & FSRS Review Strategy · Active Usage & FSRS Selection",
+              "skill": "vocabulary",
+              "kind": "reflection",
+              "prompt": "Name 3 Academic words from this course you want to look up in the Vocabulary explorer and add to your personal FSRS review deck.",
+              "learn": "Use the target vocabulary in your own context, then open the linked Vocabulary entry to review its verified sense and optionally add it to your FSRS cards.",
+              "example": "High-utility discourse markers like 'essentially', 'evidently', and 'alternatively' transfer across every IELTS topic.",
+              "hint": "Choose the B2 adverb used to summarise the core point of an argument.",
+              "explanation": "Self-check: 'Essentially' (B2 exact match) smoothly signals a concise conceptual summary. Verified exact-match provenance is shown inside the Vocabulary explorer.",
+              "word": "essentially"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
