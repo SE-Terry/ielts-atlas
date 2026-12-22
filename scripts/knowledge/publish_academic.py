@@ -7,7 +7,8 @@ is preserved verbatim without expanding GT pathways.
 
 Safety:
 - Targets ONLY explicitly approved local/isolated development databases via --env-file.
-- Refuses any non-loopback host or production database name.
+- Refuses any non-loopback host, and the live database unless ATLAS_APPROVED_DATASET names
+  exactly the version this run computes.
 - Supports --dry-run (default) and --apply, and is idempotent on repeat runs.
 """
 
@@ -17,6 +18,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -27,6 +29,23 @@ import visuals_academic
 
 EXCLUDED_GT_AREAS = {"General Training Reading", "General Training Writing"}
 ALLOWED_LOCAL_HOSTS = {"127.0.0.1", "localhost"}
+# The live database is also on loopback, so the host alone does not tell it apart.
+PRODUCTION_PORT = "55437"
+PRODUCTION_DB = "atlas"
+
+
+def guard_target(conn: dict, target_version: str | None = None) -> None:
+    """Refuse anything but an isolated database, unless the owner approved this exact version."""
+    host, port, dbname = conn.get("host"), str(conn.get("port", "")), conn.get("dbname", "")
+    if host not in ALLOWED_LOCAL_HOSTS or "prod" in dbname.lower():
+        raise ValueError(f"Isolation guard refused target host={host} dbname={dbname}")
+    if port != PRODUCTION_PORT and dbname != PRODUCTION_DB:
+        return
+    approved = os.environ.get("ATLAS_APPROVED_DATASET", "")
+    if not re.fullmatch("[a-f0-9]{64}", approved):
+        raise ValueError("Production needs ATLAS_APPROVED_DATASET set to the approved version")
+    if target_version is not None and target_version != approved:
+        raise ValueError(f"Computed version {target_version} is not the approved {approved}")
 
 # Visually verified answer-key corrections caught during Phase 9.8B independent audit
 # of Cambridge IELTS 19 rendered answer-key scans (PDF p.119, p.122, p.124, p.126).
@@ -153,10 +172,8 @@ def publish_academic_delta(
 
     conf = load_env(env_path)
     conn = conninfo_to_dict(conf["DATABASE_URL"])
-    host = conn.get("host")
     dbname = conn.get("dbname", "")
-    if host not in ALLOWED_LOCAL_HOSTS or "prod" in dbname.lower():
-        raise ValueError(f"Isolation guard refused target host={host} dbname={dbname}")
+    guard_target(conn)
     asset_root = Path(conf["ASSET_ROOT"]).resolve()
     if (knowledge_root / "assets").resolve() != asset_root:
         raise ValueError(
@@ -185,6 +202,8 @@ def publish_academic_delta(
                 sort_keys=True,
             ).encode()
         ).hexdigest()
+
+        guard_target(conn, v)
 
         summary = {
             "mode": "apply" if apply else "dry-run",
