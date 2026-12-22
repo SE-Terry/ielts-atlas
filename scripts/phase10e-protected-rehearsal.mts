@@ -119,8 +119,10 @@ try {
   check("the candidate serves every page's data with the companion off", !bad.length, bad.length ? bad : PAGES.length);
   check("the new parts are closed", (await call("coaching")).status === 503 && (await call("speaking/examiner")).status === 503 && (await call("tutor/status")).body.companion === false);
   const [sec] = await q("select s.id from sections s join blocks b on b.v=s.v and b.section_id=s.id join items i on i.v=b.v and i.group_id=b.id where s.v=(select v from publication) and s.passage is not null and s.source='ielts' group by 1 order by count(*) limit 1");
-  const practice = (await call("practice", { skill: "reading", selection: [{ id: sec.id }] })).body?.id;
-  check("a practice can be done and handed in", (await call(`practice/${practice}/submit`, { kind: "objective", answers: {} })).status < 300);
+  const begun = await call("practice", { skill: "reading", selection: [{ id: sec.id }] });
+  const items = await q("select i.id from items i join blocks b on b.v=i.v and b.id=i.group_id where b.section_id=$1 and i.v=(select v from publication)", [sec.id]);
+  const handed = await call(`practice/${begun.body?.id}/submit`, { kind: "objective", answers: Object.fromEntries(items.map((i) => [i.id, { kind: "text", value: "not sure" }])) });
+  check("a practice can be done and handed in", begun.status < 300 && handed.status < 300, { begun: begun.status, handed: handed.status, why: handed.body?.error });
   await stop();
 
   // Spending that happened outside: once, with its own date, for no learner.
@@ -160,6 +162,8 @@ try {
   await stop();
 
   // The synthetic person leaves; what is left must be what the family had.
+  for (const t of ["submissions", "selections"]) await q(`delete from ${t} where session_id in (select id from practices where owner=$1)`, [person.id]);
+  await q("delete from practices where owner=$1", [person.id]);
   await q('delete from "user" where id=$1', [person.id]);
   const end = changed(before, await digests());
   check("at the end only audit entries and sign-in counters differ from the backup", end.every((t) => ["admin_audit", "auth_attempts", "rateLimit"].includes(t)), end);
