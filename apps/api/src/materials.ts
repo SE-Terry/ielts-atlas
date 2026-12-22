@@ -7,6 +7,9 @@ import { route, limit, one, Problem } from "./routes";
 import * as c from "../../../packages/contracts";
 const { empty, page, byId } = c;
 const section = sql`select s.id,s.source,s.area,s.asset,s.page,s.end_page,s.audio,s.test_id,s.passage,s.transcript is not null has_transcript,
+ array(select n from assets a cross join lateral unnest(a.pages) n where a.id=s.asset and a.v=s.v and a.delivery='pages' and n between s.page and s.end_page order by n) allowed_pages,
+ array(select distinct kind from blocks where v=s.v and section_id=s.id and kind is not null order by kind) kinds,
+ (select count(*)::int from blocks b join items i on i.v=b.v and i.group_id=b.id where b.v=s.v and b.section_id=s.id) positions,
  ((s.passage is not null or s.audio is not null) and exists(select from blocks b where b.section_id=s.id and b.v=s.v) and not exists(select from blocks b where b.section_id=s.id and b.v=s.v and not ready)) ready from sections s`;
 export async function sections(v: string, ids: string[]) {
   const result =
@@ -74,7 +77,7 @@ route(
     } catch {
       throw new Problem(404, "Asset unavailable");
     }
-    res.set({ "Cache-Control": asset.path.startsWith("textbooks/")?"private, no-store":"private, max-age=300", "X-Content-Type-Options": "nosniff" });
+    res.set({ "Cache-Control": rendering || asset.path.startsWith("textbooks/")?"private, no-store":"private, max-age=300", "X-Content-Type-Options": "nosniff" });
     if (rendering) {
       const n = String(q.page);
       const { stdout } = await promisify(execFile)(

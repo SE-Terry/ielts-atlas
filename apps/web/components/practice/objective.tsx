@@ -48,12 +48,13 @@ export function reflow(text: string) {
 }
 
 export function Passage({ section }: { section: PracticeSection }) {
-  const [view, setView] = useState<"text" | "layout" | "pages">(section.passage ? "text" : "pages");
+  const [view, setView] = useState<"text" | "layout" | "pages">(section.passage && !section.source.startsWith("cambridge-") ? "text" : "pages");
   const pages = useMemo(() => {
+    if (section.allowed_pages) return section.allowed_pages;
     const list: number[] = [];
     for (let p = section.page; p <= section.end_page; p++) list.push(p);
     return list;
-  }, [section.page, section.end_page]);
+  }, [section.page, section.end_page, section.allowed_pages]);
   return (
     <div>
       {section.passage ? (

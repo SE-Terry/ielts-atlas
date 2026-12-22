@@ -5,7 +5,7 @@ export function adminTestTarget(value: string | undefined) {
     url.protocol === "postgresql:" &&
     url.host === "127.0.0.1:55472" &&
     url.username === "atlas_test" &&
-    /^\/atlas_6e_(test|dev)$/.test(url.pathname) &&
+    /^\/atlas_(6e_(test|dev)|test_knowledge_admin)$/.test(url.pathname) &&
     !url.search &&
     !url.hash
   )

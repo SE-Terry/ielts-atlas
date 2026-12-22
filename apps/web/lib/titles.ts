@@ -7,6 +7,7 @@ import { groupLabel } from "./practice";
 
 /** "reading-ac-2" → "Academic Reading practice test 2". */
 export function paperName(p: Pick<Paper, "name" | "area">) {
+  if (p.name.startsWith("Cambridge ")) return p.name;
   const n = /(\d+)$/.exec(p.name)?.[1];
   return `${p.area} practice test${n ? ` ${n}` : ""}`;
 }

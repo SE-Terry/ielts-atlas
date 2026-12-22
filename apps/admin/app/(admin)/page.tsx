@@ -4,6 +4,7 @@ import { fmt, useApi } from "@/lib/api";
 import { Card, ErrorBox, Loading, PageHeader, Pill, Stat } from "@/components/ui";
 
 type Overview = {
+  coverage: { candidates: {area:string}[]; sections: {area:string;total:number;missing_assets:number;missing_transcripts:number;review:number}[] };
   users: { learners: number; owners: number; active: number; disabled: number; archived: number; active_week: number };
   recent: { name: string; last: string }[];
   library: { books: number; pdfs: number; pdfs_published: number; recordings: number; recordings_published: number; audio_seconds: number; unpublished: number; pages: number };
@@ -34,6 +35,16 @@ export default function OverviewPage() {
   return (
     <>
       <PageHeader title="Overview" lede="Current figures from the database. Nothing here calls a model." />
+      <Card title="Reading and Listening coverage" className="mb-5">
+        <div className="grid gap-4 sm:grid-cols-3">
+          {d.coverage.sections.map(s => <div key={s.area}>
+            <Link className="font-bold text-primary-ink underline" href={s.area==="Listening"?"/questions/listening":"/questions/reading"}>{s.area}</Link>
+            <p>{d.coverage.candidates.filter(c=>c.area===s.area).length} full paper candidates · {s.total} practice sections</p>
+            <p className="text-sm">{s.review} key or readiness gaps · {s.missing_assets} media gaps{s.area==="Listening" && ` · ${s.missing_transcripts} missing transcripts`}</p>
+          </div>)}
+        </div>
+        <p className="mt-3 text-sm">Candidates require 40 ordered answers. Check source quality before using them in an exam.</p>
+      </Card>
       <Card title="Needs attention" className="mb-5">
         {attention.length ? (
           <ul className="flex flex-col gap-1.5">

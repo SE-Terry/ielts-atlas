@@ -1,3 +1,4 @@
+import { coverage } from "../coverage";
 import { Router } from "express";
 import { z } from "zod";
 import { rows, sql } from "../../../../packages/database";
@@ -45,7 +46,7 @@ handle(overview, "get", "/overview", none, none, async () => {
       (select count(*)::int from assessment_events where stage='retry' and at >= now()-interval '7 days') retries_week,
       round(percentile_cont(0.5) within group (order by extract(epoch from (finished-created))) filter (where finished >= now()-interval '7 days' and status like 'completed%'))::int median_seconds
     from assessment_jobs`);
-  return { users, recent, library, bank, curriculum, mappings, imports, ai };
+  return { users, recent, library, bank, curriculum, mappings, imports, ai, coverage: await coverage(String(bank.version)) };
 });
 
 export const auditLog = Router();
