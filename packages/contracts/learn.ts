@@ -168,3 +168,152 @@ export const bookshelf = z.array(
 );
 export type Book = z.infer<typeof bookshelf>[number];
 export type ReadingPosition = z.infer<typeof readingPosition>;
+
+// Phase 9.5-9.6: Academic Textbook Intelligence contracts (strictly additive)
+export const academicClassification = z.enum([
+  "academic_specific",
+  "shared_ielts",
+  "general_foundation",
+  "general_training_specific",
+]);
+
+export const textbookUnit = z.object({
+  unitKey: z.string(),
+  bookId: learnId,
+  asset: z.string().regex(/^[a-f0-9]{64}$/),
+  unitNumber: z.number().int().nullable(),
+  title: str,
+  printedStartPage: z.number().int().nullable(),
+  printedEndPage: z.number().int().nullable(),
+  pdfStartPage: z.number().int().positive(),
+  pdfEndPage: z.number().int().positive(),
+  academicClassification,
+  skills: strings,
+  learningObjectives: z.array(z.string()),
+  validationState: z.string(),
+  exerciseCount: z.number().int().nonnegative(),
+  completedExerciseCount: z.number().int().nonnegative(),
+  verifiedAudioCount: z.number().int().nonnegative(),
+});
+
+export const verifiedAudioLink = z.object({
+  id: z.string(),
+  audioAsset: z.string().regex(/^[a-f0-9]{64}$/),
+  pdfAsset: z.string().regex(/^[a-f0-9]{64}$/).nullable(),
+  unitKey: z.string().nullable(),
+  pageNumbers: z.array(z.number().int().positive()),
+  discNumber: z.number().int().nullable(),
+  trackNumber: z.string().nullable(),
+  title: z.string(),
+  classification: z.string(),
+  durationSeconds: z.number().nullable(),
+  transcriptProvenance: z.enum(["publisher_verified", "machine_generated", "none"]),
+  transcriptText: z.string().nullable(),
+  confidence: z.number(),
+});
+
+export const textbookExerciseSummary = z.object({
+  id: z.string(),
+  bookId: learnId,
+  asset: z.string().regex(/^[a-f0-9]{64}$/),
+  unitKey: z.string(),
+  section: z.string(),
+  exerciseNumber: z.string(),
+  title: str,
+  pageStart: z.number().int().positive(),
+  pageEnd: z.number().int().positive(),
+  printedPages: z.array(z.number().int().positive()),
+  skill: z.string(),
+  academicRelevance: academicClassification,
+  questionType: z.string(),
+  learningObjective: z.string(),
+  topic: z.string().nullable(),
+  cefrLevel: z.string().nullable(),
+  estimatedMinutes: z.number().int().positive(),
+  interactiveMode: z.enum(["objective", "guided_subjective", "pronunciation_self_review", "reference_only"]),
+  validationState: z.string(),
+  audioCount: z.number().int().nonnegative(),
+  hasDraft: z.boolean(),
+  attemptCount: z.number().int().nonnegative(),
+  lastCorrect: z.boolean().nullable(),
+  lastScoreRaw: z.number().int().nullable(),
+  lastScoreMax: z.number().int().nullable(),
+});
+
+export const textbookExerciseAttempt = z.object({
+  id: z.number().int(),
+  response: z.record(z.string(), z.string()),
+  scoreRaw: z.number().int().nullable(),
+  scoreMax: z.number().int().nullable(),
+  correct: z.boolean().nullable(),
+  feedback: z.record(z.string(), z.unknown()),
+  practiceId: z.uuid().nullable(),
+  created: z.string(),
+});
+
+export const textbookExerciseDetail = textbookExerciseSummary.extend({
+  edition: z.string(),
+  instructions: z.string(),
+  content: z.record(z.string(), z.unknown()),
+  audioRefs: z.array(z.record(z.string(), z.unknown())),
+  transcriptRefs: z.array(z.record(z.string(), z.unknown())),
+  prerequisites: z.array(z.string()),
+  draft: z.record(z.string(), z.string()).nullable(),
+  attempts: z.array(textbookExerciseAttempt),
+});
+
+export const textbookIntelligence = z.object({
+  bookId: learnId,
+  units: z.array(textbookUnit),
+  exercises: z.array(textbookExerciseSummary),
+  verifiedAudio: z.array(verifiedAudioLink),
+  summary: z.object({
+    totalUnits: z.number().int().nonnegative(),
+    verifiedExercises: z.number().int().nonnegative(),
+    completedExercises: z.number().int().nonnegative(),
+    verifiedAudioTracks: z.number().int().nonnegative(),
+    verifiedPageAudioLinks: z.number().int().nonnegative(),
+    objectiveExercises: z.number().int().nonnegative(),
+    guidedSelfReviewExercises: z.number().int().nonnegative(),
+  }),
+});
+
+export const phase7TextbookCatalogItem = z.object({
+  id: z.string(),
+  kind: z.enum(["textbook_exercise", "grammar_lesson", "vocabulary_lesson", "pronunciation_activity", "course_lesson"]),
+  title: z.string(),
+  skill: z.string(),
+  academicRelevance: academicClassification,
+  learningObjective: z.string(),
+  topic: z.string().nullable(),
+  estimatedMinutes: z.number().int().positive(),
+  cefrLevel: z.string().nullable(),
+  prerequisites: z.array(z.string()),
+  bookId: z.string().nullable(),
+  unitKey: z.string().nullable(),
+  exerciseId: z.string().nullable(),
+  courseId: z.string().nullable(),
+  pageStart: z.number().int().nullable(),
+  available: z.boolean(),
+  practiceReady: z.boolean(),
+  interactiveMode: z.string(),
+  href: z.string(),
+});
+
+export const phase7TextbookCatalog = z.object({
+  version: z.string(),
+  academicDirection: z.literal("academic_focused"),
+  counts: z.object({
+    textbookExercises: z.number().int().nonnegative(),
+    grammarLessons: z.number().int().nonnegative(),
+    vocabularyLessons: z.number().int().nonnegative(),
+    pronunciationActivities: z.number().int().nonnegative(),
+    total: z.number().int().nonnegative(),
+  }),
+  items: z.array(phase7TextbookCatalogItem),
+});
+
+export type TextbookIntelligence = z.infer<typeof textbookIntelligence>;
+export type TextbookExerciseDetail = z.infer<typeof textbookExerciseDetail>;
+export type TextbookExerciseSummary = z.infer<typeof textbookExerciseSummary>;
+export type Phase7TextbookCatalog = z.infer<typeof phase7TextbookCatalog>;
