@@ -39,7 +39,7 @@ settings. `EXAM_SYNTHETIC`, `AI_TEST_PROVIDERS` and `EDUCATION_TEST_PIN` must no
 | `AI_ATLAS_VISUAL_CLOUD_ENABLED` | worker | `false` | Atlas pictures and descriptions to Gemini |
 
 The package folder is copied to the private storage beside the textbooks, owned by the service account, folder mode 0500, files 0400. It is outside the
-release directory, the web roots and Git. No site serves it: the API reads it and returns single notes through the learner's permission check.
+release directory, the web roots and Git. Each process checks the whole folder once, when it first needs it; a later change is noticed at the next start, so keep it read-only. No site serves it: the API reads it and returns single notes through the learner's permission check.
 
 ## Production-like rehearsal
 
@@ -154,7 +154,7 @@ Option (b) for all three means at most 1,005 more charts, never pictures and nev
 | Problem | Action | Data |
 |---|---|---|
 | Companion | `COMPANION_ENABLED=false`, restart the two APIs | nothing |
-| Package | unset `EDUCATION_PACKAGE_ROOT`: every note closes at once | nothing |
+| Package | unset `EDUCATION_PACKAGE_ROOT`, restart the two APIs: every note is closed | nothing |
 | Application | `deploy/rollback.sh <directory of a568f827> <authorization>`, run from the new release | see below |
 
 The script stops the sites and both APIs, lets the worker finish, runs `scripts/release-privacy.ts rollback`, and only then switches and starts. If the privacy step fails, everything stays stopped
