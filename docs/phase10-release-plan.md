@@ -33,26 +33,20 @@ settings. `EXAM_SYNTHETIC`, `AI_TEST_PROVIDERS` and `EDUCATION_TEST_PIN` must no
 | `EDUCATION_PACKAGE_ROOT` | learner API, admin API, worker | the read-only private folder | Without it, or if one byte differs, every package row stays closed |
 | `EDUCATION_OFFSETS_FILE` | same | the private corrections file | Also checked against its fingerprint |
 | `COMPANION_ENABLED` | learner API, admin API | `false` | Tutor workspace, coaching and examiner |
+| `COMPANION_USERS` | same | empty | Who gets them once they are on: account ids, or `*`. Empty means nobody |
+| `AI_TUTOR_ENABLED` | learner API | `false`, as today | The tutor itself. It is off for everybody today; the companion needs it on |
 | `AI_PRACTICE_VISUAL_LOCAL_ENABLED` | worker | `false` | Chart data for the local reviewer; each chart also needs an approved row |
 | `AI_ATLAS_VISUAL_CLOUD_ENABLED` | worker | `false` | Atlas pictures and descriptions to Gemini |
 
 The package folder is copied to the private storage beside the textbooks, owned by the service account, folder mode 0500, files 0400. It is outside the
 release directory, the web roots and Git. No site serves it: the API reads it and returns single notes through the learner's permission check.
 
-## Production-like rehearsal (**owner**, before the window)
+## Production-like rehearsal
 
-The isolated rehearsal used synthetic people. This one uses a copy of real data, so it has its own rules.
-
-1. **Approval in writing**, naming the backup, the place and the deletion time (at most 24 hours).
-2. Take a fresh `pg_dump` with `deploy/backup.sh`, record its checksum, and restore it into a new database named `atlas_rehearsal_10e_<date>` in the isolated
-   container, on loopback, with its own password. No service of production knows this database.
-3. Start only loopback servers, with a new `AUTH_SECRET`, `AI_TEST_PROVIDERS` unset and `AI_ENABLED=false`: no provider can be reached. No email, no notification, no worker.
-   Do not sign in as a family member and do not open their texts. Only counts, states and digests are printed.
-4. Run migrations twice, publish twice, compare the digests of every earlier table, start the candidate, stop it, run `scripts/phase10d-rollback.sql`, start
-   `a568f827` and check that it opens a conversation of a synthetic account made for this purpose.
-5. Delete the database, the restored files and the temporary password. Record names, times and checksums. The deletion is checked by listing databases and files.
-
-`scripts/phase10d-rehearsal.sh` refuses a copy with accounts that are not synthetic. That is deliberate; the steps above are run by hand, with a person watching.
+Done once in Phase 10E.1 with `scripts/phase10e-protected-rehearsal.sh`, on a copy of a fresh backup (result: private report). The copy holds real people, so:
+the owner approves it; it lives in the isolated container under the name `atlas_rehearsal_10e_<date>` and only while the script runs; no key, provider, notification or
+worker is connected to it; nobody signs in as a family member; only counts, states and digests are printed; the script removes the copy also after a failure.
+Repeat it if the release commit changes in a way that touches the database.
 
 ## Window
 
@@ -60,22 +54,74 @@ The isolated rehearsal used synthetic people. This one uses a copy of real data,
 |---|---|---|
 | 1 | Fast-forward `main` to the release commit and build a new release directory from `git archive`, frozen lockfile, production `ADMIN_API_INTERNAL_URL` | no preview port in either build |
 | 2 | `node deploy/release-static.mjs <release>` | no error |
-| 3 | Copy the private inputs, verify all fingerprints | equal |
-| 4 | Check: 18 migrations, catalogue `2e8798d6…`, no assessment running | true |
-| 5 | Stop worker, webs, APIs. PostgreSQL keeps running | stopped |
-| 6 | Fresh `pg_dump`, checksum, restore check in the isolated container | table digests equal |
+| 3 | Copy the private inputs, verify all fingerprints, add the settings above | equal |
+| 4 | Check: 18 migrations, catalogue `2e8798d6…`, no assessment running, none waiting | true |
+| 5 | Stop both webs, both APIs, then the worker. PostgreSQL keeps running | stopped |
+| 6 | `deploy/backup.sh`, checksum, `deploy/restore-check.sh` | table digests equal |
 | 7 | `packages/database/migrate.ts` | 20 rows, earlier tables unchanged |
-| 8 | Publish, **only while the earlier release is stopped** (its search has no learner check for these rows), with the production form of `phase10d-publish.ts` (below) | 1,108 written, 20 held out, 43 V1, 22,709 unchanged |
-| 9 | Publish again | 0 written |
-| 10 | Record the Phase 9 test run once in the operational ledger (below) | month total rises once |
-| 11 | Switch `~/atlas/current`; start APIs, webs, worker | health checks pass; index says 23,817 |
-| 12 | Smoke tests, then 15 minutes of observation | no restart, no error, latency as before |
+| 8 | Install the privacy gate (below) | the gate refuses `a568f827` and passes the new release |
+| 9 | Publish with a written authorization (below) | 1,108 written, 20 held out, 43 V1, no chart, 22,709 unchanged |
+| 10 | Publish again | 0 written |
+| 11 | Enter the outside AI spending (below) | the month rises once by the stated amount |
+| 12 | Switch `~/atlas/current`; start APIs, webs, worker | health checks pass; index says 23,817 |
+| 13 | Smoke tests, then 15 minutes of observation | no restart, no error, latency as before |
 
-**Step 8 needs one deliberate change.** The publisher refuses every database that is not isolated. Production needs an explicit, reviewed allowance for exactly one database
-name and fingerprint, added and tested in Phase 10E. It was left out so that nothing in this branch can write to production.
+If a step up to 6 fails, start the earlier release again: nothing has changed. After step 7 the way back is `deploy/rollback.sh`.
 
-**Step 10.** USD 0.310704 was spent in an isolated database and is not in production's ledger. Owner → portal API `POST /api/admin/ai/expenses`, purpose `benchmark`, with one
-fixed entry id. Repeating it records nothing. The 0.134474 already recorded by production must not be entered again.
+### Written authorization
+
+`phase10d-publish.ts`, `ai-expenses.ts` and `release-privacy.ts` refuse every database whose name does not start with `atlas_test_`, `atlas_e2e_` or `atlas_rehearsal_`.
+For any other they need `--authorization <file>`: the owner's own file, mode 600, outside the release and Git, valid for at most 24 hours. There is no setting that switches the check off.
+
+```json
+{ "v": 1, "operation": "publish-education",
+  "database": { "name": "atlas", "system": "<server identity>", "oid": 0 },
+  "release": "<the full release commit>",
+  "inputs": { "catalogue": "…", "education": "…", "offsets": "…", "visualsV1": "…", "visualsV2": "…", "charts": "{\"world_bank_wdi\":\"withheld\",…}", "approver": "none" },
+  "approvedBy": "<who>", "approvedAt": "<UTC>", "expires": "<UTC, at most 24 hours later>" }
+```
+
+| Checked before anything is written | |
+|---|---|
+| Database | name, server identity (`pg_control_system()`) and number (`pg_database.oid`): a restored copy or another server does not match |
+| Release | the name of the release directory, or a checkout without changes |
+| Inputs | every fingerprint, and exactly the chart states and approver that were agreed |
+| Quiet | no other connection to the database, so no service is running |
+| Record | one entry in the administration audit log, and a report file with counts and digests before and after |
+
+A tool that is refused names what does not match, for example `Not authorized: release does not match`. Everything is one transaction; a second run writes nothing.
+
+```
+node --env-file=<.env> --import tsx scripts/phase10d-publish.ts --database atlas \
+  --charts world_bank_wdi=withheld,gapminder=withheld,atlas_illustrative=withheld,atlas_academic=local \
+  --authorization <file> --report <new private file> [--check]
+```
+
+`--charts` states the whole situation: a source that is left out is withdrawn. `--check` does the work and undoes it.
+
+### Privacy gate
+
+The earlier search has no learner check for package rows, and the earlier tutor does not know which conversations must stay on this server. So that this does not depend on somebody remembering:
+
+```
+install -D -m 644 deploy/privacy-gate.mjs ~/atlas/bin/privacy-gate.mjs
+for s in atlas-api atlas-admin-api atlas-assessment-worker; do
+  install -D -m 644 deploy/systemd/privacy-gate.conf ~/.config/systemd/user/$s.service.d/70-privacy-gate.conf; done
+systemctl --user daemon-reload
+```
+
+From then on systemd asks the gate before each of the three starts. It refuses the earlier release on a migrated database until the privacy step has succeeded, refuses Phase 10 after that step
+until `forward` has run, and refuses when it cannot tell.
+
+### Outside AI spending
+
+Money spent in an isolated database is not in production's ledger. The entries file lists each expense with a fixed id, its real date and its evidence; no learner or submission is named.
+
+```
+node --env-file=<.env> --import tsx scripts/ai-expenses.ts --database atlas --entries <file> --actor <owner id> --authorization <file> [--check]
+```
+
+An id is recorded once, however often this runs. What production has recorded itself must not be in the file. The portal's form (`POST /api/admin/ai/expenses`) follows the same rules.
 
 ## Smoke tests
 
@@ -85,26 +131,23 @@ fixed entry id. Repeating it records nothing. The 0.134474 already recorded by p
 * Portal → AI: package `phase10c-edu-v1@a64b1fa17a8f`, companion off, spending limits unchanged.
 * A synthetic learner, removed afterwards, finishes one section and sees no package note of another section.
 
-## Switching on, in this order (**owner**, each step separately)
+## Switching on
 
-1. Real AI benchmark (private proposal, cap USD 1.50).
-2. `COMPANION_ENABLED=true` on both APIs, then one day of observation. The switch is for everyone: `AI_BETA_USERS` limits *all* AI, so using it here would also take the
-   writing and speaking estimates away from the others.
-3. Chart data for the local reviewer: decide per source, then `AI_PRACTICE_VISUAL_LOCAL_ENABLED`.
-4. Anything for Gemini beyond today's rules. Not recommended now.
+See [the activation plan](phase10e-activation-plan.md). Each stage is a separate decision of the owner.
 
 ## Decisions about sources
 
 | Source | Records | State | Options |
 |---|---:|---|---|
-| World Bank data, empirical charts | 962, of which 9 disputed | staged | (a) keep staged, (b) allow the 953 undisputed for the local reviewer |
-| Charts written by Atlas | 52 | staged | (a) keep staged, (b) allow locally |
+| World Bank data (WDI) | 914, of which 9 disputed | withheld | (a) keep, (b) allow the 905 undisputed for the local reviewer |
+| Gapminder data | 48 | withheld | (a) keep, (b) allow locally |
+| Charts written by Atlas | 52 | withheld | (a) keep, (b) allow locally, (c) also the figures to Gemini, with an approver and the learner's consent |
 | `EG.CFT.ACCS.ZS` | 9 | quarantined | stay closed; the contract refuses an approval |
 | Original Atlas maps and processes, V1 | 43 | local after publication | (a) local only, (b) also to Gemini |
 | Official practice pictures | 6 | already allowed to Gemini | no change |
 | Study notes on public sources | 179 | may be used by Gemini if the learner allows cloud | (a) as now, (b) local only |
 
-Option (b) for charts means at most 1,005 more charts, never pictures and never Gemini. **1,048 is the number of undisputed descriptions that exist, not a number that is switched on.**
+Option (b) for all three means at most 1,005 more charts, never pictures and never Gemini. **1,048 is the number of undisputed descriptions that exist, not a number that is switched on.**
 
 ## Rollback
 
@@ -112,12 +155,18 @@ Option (b) for charts means at most 1,005 more charts, never pictures and never 
 |---|---|---|
 | Companion | `COMPANION_ENABLED=false`, restart the two APIs | nothing |
 | Package | unset `EDUCATION_PACKAGE_ROOT`: every note closes at once | nothing |
-| Application | stop the five services, run `scripts/phase10d-rollback.sql`, point `~/atlas/current` at `a568f827`, start | see below |
+| Application | `deploy/rollback.sh <directory of a568f827> <authorization>`, run from the new release | see below |
 
-The rollback script is **required before `a568f827` starts**, because the earlier search has no learner check for package rows, and the earlier tutor does not know which
-conversations must stay on this server. It deletes only the copied rows, rewrites stopped answers into a form the earlier release can show, and marks the private conversations so that they are not sent to Gemini.
-Their text stays readable. Migrations 120 and 130 stay. Conversations, reports, ledger and holdouts stay. Conversations about a
-plan, an exam or an interview open in the earlier release as ordinary conversations. Forward again: stop, run `scripts/phase10d-forward.sql`, publish, start. This was rehearsed with the real `a568f827` build.
+The script stops the sites and both APIs, lets the worker finish, runs `scripts/release-privacy.ts rollback`, and only then switches and starts. If the privacy step fails, everything stays stopped
+and the gate keeps the earlier release from starting. The step needs an authorization `release-rollback` naming the fingerprint of `scripts/phase10d-rollback.sql`. **Write it on the day of the release**, so that it is at hand.
+
+The step deletes only the copied package rows. It rewrites stopped answers into a form the earlier release can show, and marks every answer of a conversation that belongs on this server so that it is not
+sent to Gemini. A partial or failed double assessment that holds a private local review can no longer be merged by Gemini. It counts all texts, reports and spending before and after and refuses if one differs.
+Texts stay readable. Migrations 120 and 130, conversations, reports, ledger and holdouts stay.
+
+The earlier release does not know the table of outside expenses, so its limits do not count them. The step reports the amount; lower `AI_MONTHLY_BUDGET_USD` by it until the month ends.
+
+Forward again: stop, `scripts/release-privacy.ts forward` with its own authorization, publish, start.
 
 Restoring the dump is for disaster recovery only; it discards newer work.
 

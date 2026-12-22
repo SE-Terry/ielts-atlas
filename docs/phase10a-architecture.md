@@ -97,5 +97,6 @@ only.
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `COMPANION_ENABLED` | off | the whole phase |
+| `COMPANION_USERS` | none | who gets it: account ids, or `*`; an account that is not listed gets no tutor while the phase is on |
 | `EDUCATION_PACKAGE_ROOT` | none | folder of the Phase 10C package; must match its manifest and the published catalogue |
 | `COMPANION_SCRIPT_MS` | 0 | delay of scripted replies; test databases only |

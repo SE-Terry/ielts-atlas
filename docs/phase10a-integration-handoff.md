@@ -81,6 +81,5 @@ isolated test container.
 - The examiner does not listen, so follow-up questions do not depend on the answer.
 - No study note has been checked by a person. 218 of 979 know only the section.
 - The accuracy of the current reviewers is not measured; no band is corrected.
-- Rollback: switch `COMPANION_ENABLED` off; that needs no database change. An earlier release works with the migrated tables, except that it
-  does not know the status `cancelled` and cannot open a conversation with a stopped answer. Before going back that far, run
-  `update tutor_messages set status = 'failed', content = 'You stopped this answer.' where status = 'cancelled'`.
+- Rollback: switch `COMPANION_ENABLED` off; that needs no database change. An earlier release may serve the
+  migrated tables only after the privacy step: use `deploy/rollback.sh` (see `docs/phase10-release-plan.md`).

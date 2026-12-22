@@ -49,7 +49,8 @@ Listening: 167 exact and 92 approximate parts of the transcript, 105 known only 
 
 * **V1**: 43 verified descriptions of original maps and processes. The local reviewer gets the data. Gemini gets neither picture nor data.
 * **V2**: 1,014 recovered charts, 9 of them disputed. All are delivered as staged and nothing is imported. To use one, the owner switches on `AI_PRACTICE_VISUAL_LOCAL_ENABLED`
-  *and* a reviewed row for that chart says `processing: "local"`. The disputed nine cannot get that value. V2 never goes to Gemini and never as a picture.
+  *and* publishes its source as `local`. The disputed nine cannot get that value. Only the figures of the 52 charts written by Atlas can also be opened for Gemini, with a named
+  approver, `AI_ATLAS_VISUAL_CLOUD_ENABLED` and the learner's consent; World Bank and Gapminder data never. No V2 picture is ever sent.
 * Two-unit charts state the unit of each axis and warn against comparing across them. A missing value is given as missing, not as zero.
 
 ## Commands
@@ -57,7 +58,7 @@ Listening: 167 exact and 92 approximate parts of the transcript, 105 known only 
 | Purpose | Command |
 |---|---|
 | All suites | `scripts/release-tests.sh` (lanes: api ai admin learning exams companion python) |
-| Publish in isolation, twice for idempotence | `scripts/phase10d-publish.ts --database <atlas_test_…> [--check] [--report file]` |
+| Publish in isolation, twice for idempotence | `scripts/phase10d-publish.ts --database <atlas_test_…> --charts <source>=<state>,… [--check] [--report file]` |
 | Every row for every kind of learner | `scripts/phase10d-retrieval-sweep.ts rows`, then `ranked` (`SHARD=1/3`) |
 | AGY's two guard checks on the combined code | `scripts/retrieval-guard-check.ts`, `scripts/phase10c-security-check.ts` |
 | Positions and prompts | `scripts/phase10d-excerpts.ts`, `scripts/phase10d-visual-prompts.ts` |
@@ -75,9 +76,10 @@ Tools named in the older documents (`scripts/phase10c/`, `scripts/phase10c-publi
 
 ## Rollback
 
-Read this before going back to an earlier release: run `scripts/phase10d-rollback.sql` **first**. The earlier search does not know the gate. The script deletes the
-copied package rows, rewrites stopped answers, and marks the turns of conversations that must stay here, because the earlier release would send them to Gemini. Their text is
-still shown, in the colour of an error. It deletes no conversation. Before Phase 10 serves again, run `scripts/phase10d-forward.sql` and publish. Rehearsed with the released build `a568f82`.
+Go back only with `deploy/rollback.sh`. The earlier search does not know the gate, and the earlier tutor would send conversations to Gemini that must stay here. The script runs the privacy step
+(`scripts/release-privacy.ts rollback`) before the earlier release starts, and `deploy/privacy-gate.mjs` lets systemd refuse that release until the step has succeeded. The step deletes the copied package
+rows, rewrites stopped answers and marks the turns of conversations that stay here. Their text is still shown, in the colour of an error. It deletes no conversation. Before Phase 10 serves again, run
+`scripts/release-privacy.ts forward` and publish. Rehearsed with the released build `a568f82`; details in [the release plan](phase10-release-plan.md).
 
 ## Checking the accuracy of the reviewers later
 
