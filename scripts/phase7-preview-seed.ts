@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { Pool } from "pg";
 
 const db = new URL(String(process.env.DATABASE_URL));
-if (db.host !== "127.0.0.1:55491" || db.username !== "atlas_p7" || !["/atlas_p7_dev", "/atlas_p7_rc"].includes(db.pathname)) throw new Error("Phase 7 development or release-candidate database only");
+if (db.host !== "127.0.0.1:55491" || db.username !== "atlas_p7" || db.pathname !== "/atlas_p7_dev") throw new Error("Phase 7 development database only");
 const api = `http://127.0.0.1:${process.env.API_PORT}`;
 const origin = String(process.env.AUTH_BASE_URL);
 if (!/^http:\/\/127\.0\.0\.1:37\d\d$/.test(origin)) throw new Error("Phase 7 loopback preview only");

@@ -15,7 +15,7 @@ import { addDays, type EngineInput, plan } from "../apps/api/src/learning/engine
 import { loadBooks, loadCandidates, loadCourses } from "../apps/api/src/learning/store";
 
 const db = new URL(String(process.env.DATABASE_URL));
-if (db.host !== "127.0.0.1:55491" || !["/atlas_p7_dev", "/atlas_p7_rc"].includes(db.pathname)) throw new Error("Phase 7 development database only");
+if (db.host !== "127.0.0.1:55491" || db.pathname !== "/atlas_p7_dev") throw new Error("Phase 7 development database only");
 
 const TODAY = new Date().toISOString().slice(0, 10);
 const owner = "phase7-evaluation";

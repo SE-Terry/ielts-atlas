@@ -1,16 +1,18 @@
 # Phase 10 integration handoff
 
-Phase 10 has not started. This page says what an AI examiner and tutor can build on, and what is not true yet.
+Phase 10 has not started. Its work is planned for separate worktrees that all begin at the same verified `main`. This page says what an AI examiner and tutor can build on, and what is not true yet.
 
 ## Production baseline, 2026-12-22
 
 | Item | Value |
 |---|---|
-| Application | `c00079c`, all five services from one release directory. The 9.12.1 corrections below follow after the owner's approval |
+| Application | `a568f82` (Phase 9.12.1), all five services from one release directory. `main` adds only this page and test-script cleanup |
+| Previous release | `c00079c`, kept for rollback. Same database and catalogue, so only the release link changes |
 | Catalogue | `2e8798d663f5e8601f383a3031a9fe6b993f7d20243bb92c4a94b1b4cfc28e85` |
 | Database | 18 migrations, the newest is `110`. 9.12.1 adds none |
 | Models | `gemini-4-hydrogen` in the cloud; `qwen4-35b-a3b` locally with 16k context, and 64k when a prompt needs it; Whisper `small.en` for speech |
 | Limits | USD 2 a day, USD 20 a month, six assessments per learner per day |
+| Test template | `atlas_p9_catalogue` in the test container: this catalogue and all 18 migrations, no accounts. `scripts/phase8-preview.sh` clones it |
 | Access | Learner site public by invitation, registration off. Administration on the tailnet only |
 
 ## Interfaces to build on
@@ -138,5 +140,6 @@ Do not write such rows by hand before this exists. The limits stay at USD 2 a da
 * The public address sometimes does not answer for a few seconds, while the local site does. Four such moments of 2 to 11 seconds were
   recorded on 2026-12-22, one of them before the release. The cause is not known. Logs and timings are kept privately with the release. Investigate
   the path through Vercel and Funnel before changing the application.
+* Copies of production data for rehearsals were removed on 2026-12-22. Start tests from `atlas_p9_catalogue` and delete any new copy the same day.
 * Backups are on the same machine. Losing it would lose the data and every backup.
 * Limits stay at USD 2 a day, USD 20 a month and six assessments per learner per day until the owner changes them.
