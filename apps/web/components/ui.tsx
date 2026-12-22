@@ -48,7 +48,7 @@ export function LinkButton({
   return <Link className={cx(base, variants[variant], size === "sm" && small, className)} {...props} />;
 }
 
-const marks = new Map([["Writing","W"],["Speaking","S"],["Reading","R"],["Listening","L"],["Vocabulary","V"],["Textbooks","TB"],["Courses","CRS"],["Workbook history","WB"],["Progress","PRO"],["Assessments","AI"]]);
+const marks = new Map([["Writing","W"],["Speaking","S"],["Reading","R"],["Listening","L"],["Vocabulary","V"],["Textbooks","TB"],["Courses","CRS"],["Workbook history","WB"],["Progress","PRO"],["Assessments","AI"],["Exams","EX"]]);
 export function PageHeader({
   title,
   lede,

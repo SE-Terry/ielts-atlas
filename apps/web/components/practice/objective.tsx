@@ -356,7 +356,7 @@ function useFlags(session: string): [Set<string>, (id: string) => void] {
   return [flags, toggle];
 }
 
-function QuestionGroup({
+export function QuestionGroup({
   group,
   control,
   answers,
@@ -587,7 +587,7 @@ export const sessionMinutes = suggestedMinutes;
 
 const keyLabels: Record<string, string> = { T: "TRUE", F: "FALSE", NG: "NOT GIVEN", Y: "YES", N: "NO" };
 /** Answer keys abbreviate label answers (T, F, NG); show them as the options the learner saw. */
-function readableKey(answer: string, control: Control) {
+export function readableKey(answer: string, control: Control) {
   const a = answer.trim();
   if (control.kind !== "labels") return a;
   return keyLabels[a.toUpperCase()] ?? a;

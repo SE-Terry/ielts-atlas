@@ -361,6 +361,7 @@ const planKicker: Partial<Record<L.ActivityKind, string>> = {
   textbook_study: "Textbook",
   feedback_review: "Feedback",
   diagnostic: "Placement check",
+  mock_exam: "Mock exam",
 };
 
 /** Today's next planned activity, with its reason. Starting it goes straight to the work. */

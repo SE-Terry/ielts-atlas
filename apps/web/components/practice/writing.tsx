@@ -25,6 +25,7 @@ export function TaskPrompt({
   label,
   priority,
   className,
+  more = [],
 }: {
   body: string;
   asset: string | null;
@@ -32,11 +33,16 @@ export function TaskPrompt({
   label: string;
   priority?: boolean;
   className?: string;
+  /** Further images of the same task, in order. */
+  more?: { asset: string; page: number | null }[];
 }) {
   if (!asset) return <PromptText text={body} className={className} />;
   return (
     <div className={className}>
       <Plate asset={asset} page={page} alt={`${label}: task and visual as printed in the source`} caption="The task as printed in the source. Select to enlarge." priority={priority} />
+      {more.map((m, i) => (
+        <Plate key={`${m.asset}:${m.page}`} asset={m.asset} page={m.page} alt={`${label}: visual ${i + 2} as printed in the source`} caption={`Visual ${i + 2} of this task.`} className="mt-4" />
+      ))}
       <details className="mt-4 rounded-md border border-rule bg-surface">
         <summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-bold">Task text extracted from the image</summary>
         <div className="border-t border-rule px-4 py-3">

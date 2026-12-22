@@ -1,5 +1,7 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 import { ApiError, messageOf } from "@/lib/api";
 import { useSession } from "@/lib/queries";
 import { ObjectiveWorkspace } from "@/components/practice/objective";
@@ -13,6 +15,12 @@ const valid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function SessionView({ id }: { id: string }) {
   const ok = valid.test(id);
   const session = useSession(ok ? id : "invalid");
+  // Exam sections are taken and reviewed as part of their exam.
+  const router = useRouter();
+  const exam = session.data?.exam;
+  useEffect(() => {
+    if (exam) router.replace(`/exams/${exam}`);
+  }, [exam, router]);
   if (!ok || (session.error instanceof ApiError && (session.error.status === 404 || session.error.status === 400)))
     return (
       <main className="mx-auto max-w-xl px-6 py-16">
@@ -23,7 +31,7 @@ export function SessionView({ id }: { id: string }) {
         </LinkButton>
       </main>
     );
-  if (session.isPending)
+  if (session.isPending || exam)
     return (
       <div role="status" aria-label="Loading practice" className="min-h-dvh">
         <div className="h-14 border-b border-rule bg-surface" />

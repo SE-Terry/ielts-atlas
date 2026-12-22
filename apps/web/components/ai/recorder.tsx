@@ -34,6 +34,7 @@ export function Recorder({
   saved,
   onSaved,
   onDeleted,
+  once,
 }: {
   session: string;
   ordinal: number;
@@ -41,6 +42,8 @@ export function Recorder({
   saved?: Recording | null;
   onSaved: (r: Recording) => void;
   onDeleted: () => void;
+  /** Exam conditions: one take. It is saved when it stops and cannot be recorded again. */
+  once?: boolean;
 }) {
   const [state, setState] = useState<State>(saved ? { kind: "saved", recording: saved } : { kind: "idle" });
   const [now, setNow] = useState(Date.now());
@@ -123,6 +126,13 @@ export function Recorder({
     r.start(1000);
     setState({ kind: "recording", started });
   }
+
+  // One take: hand the recording in as soon as it stops. A failed upload waits for the learner.
+  const uploadRef = useRef<() => void>(() => {});
+  uploadRef.current = () => void upload();
+  useEffect(() => {
+    if (once && state.kind === "recorded") uploadRef.current();
+  }, [once, state.kind]);
 
   async function upload() {
     if (state.kind !== "recorded" && state.kind !== "failed") return;
@@ -214,9 +224,11 @@ export function Recorder({
             <Button variant="primary" busy={state.kind === "uploading"} onClick={upload}>
               <Upload aria-hidden className="size-4" /> {state.kind === "failed" ? "Try saving again" : "Save recording"}
             </Button>
-            <Button variant="quiet" disabled={state.kind === "uploading"} onClick={discard}>
-              Record again
-            </Button>
+            {once ? null : (
+              <Button variant="quiet" disabled={state.kind === "uploading"} onClick={discard}>
+                Record again
+              </Button>
+            )}
           </div>
           {state.kind === "failed" ? (
             <p role="alert" className="text-sm text-wrong">
@@ -225,7 +237,7 @@ export function Recorder({
           ) : (
             <p className="text-xs text-ink-muted">
               {state.kind === "recorded" && state.interrupted ? "Recording stopped when you left the page; what you said so far is kept. " : ""}
-              Listen back first. Nothing is uploaded until you save.
+              {once ? "Your answer is being saved." : "Listen back first. Nothing is uploaded until you save."}
             </p>
           )}
         </div>
@@ -235,9 +247,11 @@ export function Recorder({
           {/* biome-ignore lint/a11y/useMediaCaption: the learner's own recording */}
           <audio controls src={`/api/v1/recordings/${state.recording.id}`} className="min-w-0 flex-1" />
           <span className="text-sm text-correct">Saved · {formatClock(Math.round(state.recording.duration))}</span>
-          <Button variant="quiet" size="sm" onClick={remove} aria-label="Delete this recording">
-            <Trash2 aria-hidden className="size-4" />
-          </Button>
+          {once ? null : (
+            <Button variant="quiet" size="sm" onClick={remove} aria-label="Delete this recording">
+              <Trash2 aria-hidden className="size-4" />
+            </Button>
+          )}
         </div>
       ) : null}
     </div>

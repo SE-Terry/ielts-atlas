@@ -60,8 +60,9 @@ function Row({ session }: { session: Practice }) {
   const t = useSessionTitle(session);
   const when = new Date(session.started).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
   const took = session.finished ? formatDuration(Math.round((Date.parse(session.finished) - Date.parse(session.started)) / 1000)) : null;
-  const state =
-    session.status === "in_progress" ? (
+  const state = session.exam ? (
+      <Tag>Part of an exam</Tag>
+    ) : session.status === "in_progress" ? (
       <Tag tone="warn">In progress</Tag>
     ) : session.status === "abandoned" ? (
       <Tag>Withdrawn</Tag>
@@ -71,7 +72,7 @@ function Row({ session }: { session: Practice }) {
   return (
     <FiledRow
       mark={markFor(t.data?.mark ?? session.skill)}
-      href={`/practice/${session.id}`}
+      href={session.exam ? `/exams/${session.exam}` : `/practice/${session.id}`}
       title={
         t.data ? (
           <span className={session.status === "abandoned" ? "text-ink-muted line-through" : undefined}>{t.data.title}</span>

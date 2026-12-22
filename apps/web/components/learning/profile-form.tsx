@@ -227,7 +227,7 @@ function Goal({ d, set }: Part) {
         <div>
           <Label htmlFor={`${id}-m`}>Module</Label>
           <Select id={`${id}-m`} value={d.module ?? ""} onChange={(e) => set({ module: (e.target.value || null) as Draft["module"] })}>
-            <option value="">Not sure yet</option>
+            <option value="">Not sure yet (planned as Academic)</option>
             <option value="Academic">Academic</option>
             <option value="General Training">General Training</option>
           </Select>

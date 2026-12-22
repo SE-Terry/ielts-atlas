@@ -55,6 +55,7 @@ const kindMark: Record<L.ActivityKind, string> = {
   speaking_practice: "S",
   feedback_review: "AI",
   diagnostic: "",
+  mock_exam: "EX",
 };
 const skillMark: Record<L.LearningSkill, string> = {
   reading: "R",
@@ -83,6 +84,7 @@ const startLabel: Partial<Record<L.ActivityKind, string>> = {
   textbook_study: "Open book",
   feedback_review: "Read feedback",
   diagnostic: "Choose a check",
+  mock_exam: "Open exams",
 };
 
 export const dayLabel = (date: string, today: string) => {

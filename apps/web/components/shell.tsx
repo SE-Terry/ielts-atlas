@@ -18,6 +18,7 @@ import {
   NotebookPen,
   Route,
   Settings,
+  Timer,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -37,6 +38,7 @@ const study: Item[] = [
   { href: "/reading", label: "Reading", icon: BookOpen },
   { href: "/listening", label: "Listening", icon: Headphones },
   { href: "/vocabulary", label: "Vocabulary", icon: Languages, badge: "due" },
+  { href: "/exams", label: "Exams", icon: Timer },
 ];
 const resources: Item[] = [
   { href: "/textbooks", label: "Textbooks", icon: BookCopy, hint: "Study pages and listening tracks" },
@@ -222,7 +224,7 @@ function Logo() {
       <span aria-hidden className="relative size-6 rounded-full border-2 border-foil shadow-[0_0_16px_rgb(47_207_156/0.55)]">
         <span className="absolute inset-[4px] rounded-full border border-foil/60" />
       </span>
-      <span className="text-[1.0625rem] font-extrabold tracking-tight text-on-cover @min-[66rem]:@max-[80rem]:sr-only">IELTS Atlas</span>
+      <span className="text-[1.0625rem] font-extrabold tracking-tight text-on-cover @max-[16rem]:sr-only @min-[66rem]:@max-[80rem]:sr-only">IELTS Atlas</span>
     </Link>
   );
 }

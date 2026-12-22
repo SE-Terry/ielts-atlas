@@ -74,6 +74,8 @@ export function ExamHeader({
   tools,
   exitHref,
   mode,
+  modeLabel,
+  leaveLabel = "Leave practice (your answers are kept)",
 }: {
   context: string;
   detail?: string;
@@ -81,13 +83,16 @@ export function ExamHeader({
   tools?: ReactNode;
   exitHref: string;
   mode: ExamMode;
+  /** Replaces "Test conditions" / "Practice mode" where another wording is accurate. */
+  modeLabel?: string;
+  leaveLabel?: string;
 }) {
   return (
     <header className="z-20 grid min-h-14 shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b border-exam-rule bg-exam-surface px-3 py-1.5 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:px-4">
       <div className="col-start-1 row-start-1 min-w-0">
         <p className="truncate text-[0.875rem] font-bold text-exam-ink">{context}</p>
         <p className="truncate text-xs text-exam-muted">
-          {mode === "test" ? "Test conditions" : "Practice mode"}
+          {modeLabel ?? (mode === "test" ? "Test conditions" : "Practice mode")}
           {detail ? ` · ${detail}` : ""}
         </p>
       </div>
@@ -96,7 +101,7 @@ export function ExamHeader({
         {tools}
         <HelpButton />
         <SettingsButton />
-        <Link href={exitHref} className={iconButton} aria-label="Leave practice (your answers are kept)" title="Leave practice (your answers are kept)">
+        <Link href={exitHref} className={iconButton} aria-label={leaveLabel} title={leaveLabel}>
           <LogOut aria-hidden className="size-4" />
           <span className="hidden md:inline">Leave</span>
         </Link>
