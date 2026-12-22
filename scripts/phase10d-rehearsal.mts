@@ -148,8 +148,9 @@ try {
   const undo = readFileSync(join(root, "scripts/phase10d-rollback.sql"), "utf8");
   await pool.query(undo);
   await pool.query(undo); // repeatable
-  // "failed" here is the mark that keeps a turn on this server; its text is still shown (checked below).
-  check("after the rollback step every conversation opens", (await open(3795, who, [a, b, c, d])).join() === "complete,failed,failed,failed", await open(3795, who, [a, b, c, d]));
+  // "failed" here is the mark that keeps a turn on this server; its text is still shown (checked below). All four were
+  // answered by the local model, the first one before Phase 10, so all four are kept.
+  check("after the rollback step every conversation opens", (await open(3795, who, [a, b, c, d])).join() === "failed,failed,failed,failed", await open(3795, who, [a, b, c, d]));
   const turns = await q("select count(*)::int n from tutor_messages where conversation_id=$1 and status='complete'", [d]);
   check("after the rollback step the earlier release would send no turn of a conversation kept here", turns[0].n === 0 && (await call(3795, who, `tutor/conversations/${d}`)).body.messages.every((m: { content: string }) => m.content), { turns: turns[0].n });
   check("after the rollback step the earlier release finds no package row", (await search()) === 0);
