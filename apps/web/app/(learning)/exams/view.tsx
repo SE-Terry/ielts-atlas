@@ -266,7 +266,7 @@ function Adaptive({ mode, busy, disabled, make }: { mode?: ExamMode; busy: boole
       </SectionTitle>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <p className="max-w-prose min-w-0 flex-1 basis-72 text-ink-muted">
-          {mode?.available ? "A short Reading and Listening set aimed at the question types you miss most. It changes from one set to the next as your results change, not while you answer." : (mode?.reason ?? "Not available at the moment.")}
+          {mode?.available ? `Listening and Reading sections with the question types you miss most, and one Writing task${mode.minutes ? `: ${hours(mode.minutes)} in all` : ""}. It changes from one set to the next as your results change, not while you answer.` : (mode?.reason ?? "Not available at the moment.")}
         </p>
         <Button disabled={!mode?.available || disabled} busy={busy} onClick={() => make({ kind: "adaptive", tier: "practice" })}>
           Set up a set for me
