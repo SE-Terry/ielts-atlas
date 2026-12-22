@@ -441,7 +441,7 @@ export function buildReport(
     const matches = pool.filter((a) => a.quote === q || locate(a.quote, q));
     if (!matches.length) return [];
     return [{ ...matches[0], from: [...new Set(matches.flatMap((m) => m.from))] }];
-  });
+  }).filter((a, i, all) => all.findIndex((b) => b.start === a.start && b.end === a.end && b.suggestion === a.suggestion) === i); // two quotes can name one remark
   const missing = (known ?? []).filter((k) => k.severity !== "minor" && !chosen.some((a) => a.start === k.start && a.end === k.end && a.suggestion === k.suggestion));
   const annotations = [...missing.map((k) => ({ ...k, from: [informed as string] })), ...chosen];
   const { average, band } = taskBand(criteria.map((x) => x.band));

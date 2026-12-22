@@ -123,7 +123,7 @@ describe("disagreement and consolidation", () => {
       ],
       summary: "s",
       priorities: ["p"],
-      annotationQuotes: ["outweight", "an invented quote"],
+      annotationQuotes: ["outweight", "an invented quote", "outweight these"],
       disagreements: [],
       limitations: [],
     };
