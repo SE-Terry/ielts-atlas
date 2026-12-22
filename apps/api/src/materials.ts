@@ -87,6 +87,7 @@ route(
         ["-png", "-scale-to", "1600", "-singlefile", "-f", n, "-l", n, checked.file],
         { encoding: "buffer", maxBuffer: 12e6, timeout: 15000 },
       );
+      if (res.destroyed) return; // the reader turned the page while this one was being drawn
       return res.type("png").send(stdout);
     }
     const data = checked.data;

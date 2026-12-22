@@ -89,7 +89,7 @@ for (const r of routes) {
         if (!session) throw new Problem(401, "Authentication required");
         res.status(200);
         const output = await r.execute({ req, res, owner: session.user.id, v: await version() });
-        if (!res.headersSent) res.json(output);
+        if (!res.headersSent && !res.destroyed) res.json(output);
       } catch (e) {
         const problem = e instanceof Problem ? e : new Problem(500, "Internal error");
         if (problem.status === 500)
