@@ -2,7 +2,7 @@
 
 > Superseded by the [unified release plan](phase8-phase9-unified-release-plan.md). Kept as history.
 
-Proposed, not approved. Phase 8 is not deployed.
+Deployed on 2026-12-22 as part of the [unified release](phase8-phase9-unified-release-plan.md). This page is the original plan.
 
 ## Integration order
 

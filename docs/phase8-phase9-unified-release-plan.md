@@ -1,6 +1,7 @@
 # Unified Academic examination and textbook release plan (Phase 9.11)
 
-**Proposed, not approved.** Nothing here has been pushed, merged or deployed. Production is `b4c2bbe`.
+**Deployed on 2026-12-22** as `c00079c` with catalogue `2e8798d6…`. The steps below are kept as the record of the reviewed plan.
+The 113 proposed exam components were imported as evidence only; the owner has not approved any of them yet.
 
 Branch `integration/phase9.11-academic-release` joins the examination engine, the unified Academic
 catalogue and the [Phase 9.10 enrichment](phase9.10-integration-handoff.md). See the
