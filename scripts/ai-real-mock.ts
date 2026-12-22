@@ -7,7 +7,8 @@
  *
  * Spending is bounded before anything is sent: this database's ledger starts with what production
  * has already spent today and this month, and the daily limit is lowered to that plus BENCH_USD
- * (at most 1.00), never above the configured limits. `--check` stops before the first request.
+ * (at most 1.00), never above the configured limits. `--check` stops before the first request;
+ * `--rehearse` runs everything with the scripted reviewers, at no cost.
  */
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
@@ -22,6 +23,7 @@ const out = String(process.env.BENCH_OUT ?? "");
 if (!out.startsWith("/mnt/data/ielts-atlas/")) throw new Error("BENCH_OUT must be a private folder");
 const extra = Math.min(1, Number(process.env.BENCH_USD ?? 1));
 const checkOnly = process.argv.includes("--check");
+const rehearse = process.argv.includes("--rehearse");
 const PORT = 3781;
 const origin = `http://127.0.0.1:${PORT}`;
 const storage = join(out, "storage");
@@ -41,7 +43,7 @@ const before = productionState();
 if (before.open) throw new Error("Production has an assessment in progress: not starting");
 const daily = Math.min(Number(process.env.AI_DAILY_BUDGET_USD ?? 2), before.day + extra);
 Object.assign(process.env, {
-  AI_ENABLED: "true", AI_TEST_PROVIDERS: "none", AI_BETA_USERS: "*", AI_DAILY_BUDGET_USD: String(daily), AI_STORAGE_PATH: storage, EXAM_SYNTHETIC: "true",
+  AI_ENABLED: "true", AI_TEST_PROVIDERS: rehearse ? "scripted" : "none", AI_BETA_USERS: "*", AI_DAILY_BUDGET_USD: String(daily), AI_STORAGE_PATH: storage, EXAM_SYNTHETIC: "true",
   API_PORT: String(PORT), AUTH_BASE_URL: origin, ALLOWED_ORIGINS: origin, ALLOW_SIGNUP: "false", AUTH_SECRET: randomBytes(32).toString("hex"), DATASET_ROOT: "/nonexistent",
 });
 
@@ -210,7 +212,7 @@ await call(`exams/${exam.id}/assess`, {});
 await wait(3000);
 const final = await call(`exams/${exam.id}`);
 const jobs = await q(`
-  select j.id, j.skill, j.status, j.created, j.started, j.finished, r.ordinal, r.prompt->>'task' task, r.prompt->>'part' part, r.words, j.result,
+  select j.id, j.skill, j.status, j.created, (select min(a.started) from assessment_runs a where a.job_id=j.id) started, j.finished, r.ordinal, r.prompt->>'task' task, r.prompt->>'part' part, r.words, j.result,
     (select json_agg(json_build_object('role', a.role, 'provider', a.provider, 'status', a.status, 'attempts', a.attempts, 'model', a.model, 'started', a.started, 'finished', a.finished, 'error', a.error, 'usage', a.usage, 'criteria', a.output->'criteria', 'band', a.output->'estimatedTaskBand') order by a.started nulls last) from assessment_runs a where a.job_id=j.id) runs,
     (select json_agg(json_build_object('stage', e.stage, 'status', e.status, 'at', e.at) order by e.at) from assessment_events e where e.job_id=j.id) events
   from assessment_jobs j join submission_revisions r on r.id=j.revision_id order by j.created`);
@@ -220,7 +222,7 @@ const transcripts = await q("select engine, processing_ms, length(text) characte
 const metrics = await fetch("http://127.0.0.1:11434/api/metrics").then((r) => r.json(), () => []);
 const local = (Array.isArray(metrics) ? metrics : []).filter((m: { timestamp: string }) => Date.parse(m.timestamp) >= zero).map((m: { timestamp: string; model: string; tokens: unknown; duration_ms: number }) => ({ timestamp: m.timestamp, model: m.model, tokens: m.tokens, duration_ms: m.duration_ms }));
 const record = { requested, wallSeconds, modes: modes.capacity, before, after: productionState(), dailyLimit: daily, jobsAfterRequest, jobsAtEnd: jobs.length, speechSeconds: speech.map((s) => s.seconds), timeline, recovery, final: final.results, jobs, usage, attempts, transcripts, local, samples };
-writeFileSync(join(out, "record.json"), JSON.stringify(record, null, 1), { mode: 0o600 });
+writeFileSync(join(out, rehearse ? "rehearsal.json" : "record.json"), JSON.stringify(record, null, 1), { mode: 0o600 });
 const spent = usage.filter((u) => u.status !== "released").reduce((n, u) => n + (u.actual_usd ?? u.reserved_usd ?? 0), 0);
 console.log(JSON.stringify({ wallSeconds, spentUsd: spent, overall: final.results.overall, states: jobs.map((j) => `${j.skill}:${j.status}`) }));
 stop();

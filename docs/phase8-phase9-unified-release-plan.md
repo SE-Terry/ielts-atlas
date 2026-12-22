@@ -1,21 +1,22 @@
-# Unified Academic examination and textbook release plan (Phase 9.9)
+# Unified Academic examination and textbook release plan (Phase 9.11)
 
 **Proposed, not approved.** Nothing here has been pushed, merged or deployed. Production is `b4c2bbe`.
 
-Branch `integration/phase8-phase9-academic-release` joins the examination engine (`5468457`) and the
-unified Academic catalogue (`39b52fd`). See the [handoff](phase8-phase9-integration-handoff.md) for
-what was merged and tested. Exact paths and owner decisions are in the private release report.
+Branch `integration/phase9.11-academic-release` joins the examination engine, the unified Academic
+catalogue and the [Phase 9.10 enrichment](phase9.10-integration-handoff.md). See the
+[handoff](phase8-phase9-integration-handoff.md) for what was merged and tested. Its unpublished history was
+cleaned first; publish only this branch, never `integration/phase8-phase9-academic-release`. Exact paths and owner decisions are in the private release report.
 
 ## What changes in production
 
 | Part | Change |
 |---|---|
 | Database | Three additive migrations: `081` (4 tables), `100` (5 tables), `110` (1 table). No existing table changes |
-| Catalogue | Version `56a9aa10…` → `5c5af0ef…`, Academic only. 32 records and 5 answer-key corrections |
-| Private files | 44 new files in the asset store, named by their SHA-256 |
-| Textbooks | 70 units, 402 recording links (161 stay withheld), 52 exercises |
+| Catalogue | Version `56a9aa10…` → `2e8798d6…`, Academic only. 16 papers, 43 Task 1 visuals and 5 answer-key corrections |
+| Private files | 66 new files (360 MB) in the asset store, named by their SHA-256 |
+| Textbooks | 70 units, 72 exercises, 402 recordings recorded (277 shown next to a page, 125 withheld) |
 | Courses | 7 more course packages (4 → 11) |
-| Exam evidence | 154 reviewed components, 113 of them recommended. **No approval is created** |
+| Exam evidence | 180 reviewed components, 113 of them recommended. **No approval is created** |
 | Applications | Learner API and web, worker, admin API and web, from one release directory |
 
 No change to AI limits, models, Tailscale, Vercel, registration, PostgreSQL settings or other services.
@@ -28,7 +29,7 @@ existing General Training material stays as it is. `EXAM_SYNTHETIC` must not be 
 2. Build in a new release directory from `git archive`: frozen lockfile install, then `pnpm build` with
    the production `ADMIN_API_INTERNAL_URL`. Check that the admin build does not name a preview port.
 3. Run `node deploy/release-static.mjs <release directory>`.
-4. Copy the 44 private files into the production asset store without overwriting, and check every
+4. Copy the 66 private files into the production asset store without overwriting, and check every
    SHA-256. The running release ignores files its catalogue does not name.
 5. Check the ledger is exactly 001–009, 060–062, 070, 071, 080, the catalogue is `56a9aa10…`, and no
    assessment job is active.
@@ -43,13 +44,14 @@ existing General Training material stays as it is. `EXAM_SYNTHETIC` must not be 
 4. Publish the catalogue with `scripts/knowledge/publish_academic.py`: first without `--apply`, and
    compare the target version. Then set `ATLAS_APPROVED_DATASET` to the approved version and use
    `--apply`. The publisher refuses the live database without that exact value. Include
-   `--extra-manifest` for Cambridge 19 Listening Tests 2–4; without it the version differs.
+   `--extra-manifest` for Cambridge 19 Listening Tests 2–4 and `--assembly-manifest` for the readiness
+   list; without them the version differs.
 5. Run `scripts/textbook-intelligence-import.ts --dry-run`, then without the flag. This also publishes
    the course packages.
 6. Run `scripts/exam-key-check.ts`: 62 sections, 880 positions, no differences.
 7. Run `scripts/exam-evidence-import.ts <manifest>`, then with `--apply`. It refuses a changed component.
 8. Switch `~/atlas/current` atomically. Start the APIs, webs and worker in that order, checking health.
-   The worker rebuilds its search index when it starts (22,673 chunks, 369 for local use only).
+   The worker rebuilds its search index when it starts (22,709 chunks, 405 for local use only).
 
 ## Acceptance
 
@@ -74,7 +76,7 @@ ends that approval. Withdrawal works at once for new exams and keeps finished on
 | Catalogue | Set `publication.v` back to `56a9aa10…` and restart the APIs and worker |
 | Only exams | Withdraw the approvals in the portal. No deployment needed |
 
-**Keep migrations 081, 100 and 110** and the 44 files. Rehearsed on a copy with learner history: the
+**Keep migrations 081, 100 and 110** and the 66 files. Rehearsed on a copy with learner history: the
 `b4c2bbe` build and this one each answered 17 of 17 learner requests and planned a week on both
 catalogues, and no practice record changed. An exam section in progress during an application rollback
 loses its timer but keeps its saved answers. Restoring the dump is for disaster recovery only, because
