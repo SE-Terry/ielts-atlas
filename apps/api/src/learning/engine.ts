@@ -92,6 +92,8 @@ export type EngineInput = {
   reports: { id: string; skill: "writing" | "speaking"; at: string; reviewed: boolean; priorities: string[] }[];
   diagnostics: ExamSkill[];
   aiMedian: number | null;
+  /** Phase 8: exam kinds that can be composed from approved material now, and the last one finished. */
+  mocks?: { last: string | null; minutes: Partial<Record<"full" | ExamSkill, number>> };
   locked: Locked[];
 };
 export type PlanItem = {
@@ -678,9 +680,50 @@ export function plan(input: EngineInput): EngineOutput {
     days.push({ date: day, study, budget: study ? minutes : 0, items });
   }
   weeklyCoverage(input, days, prios, timed, current === "A" || p.level === "starting", exclusive, used, constraints);
+  placeMock(input, days, prios, current);
   // Last, because fitting and coverage decide which sessions are required.
   placeTextbooks(input.books, days.flatMap((d) => d.items));
   return { stage: current, stages: list, priorities: prios, programme, constraints, days };
+}
+
+/**
+ * One Academic mock in the exam-preparation stages, never more often than every two weeks (every
+ * week in the last month). Always optional: a mock is hours long and the learner picks the day.
+ * A full mock when one can be composed, otherwise the highest-priority single skill.
+ */
+function placeMock(input: EngineInput, days: EngineDay[], prios: Priority[], current: Stage["id"]) {
+  const { profile: p, mocks } = input;
+  if (!mocks || p.module === "General Training" || (current !== "D" && current !== "E")) return;
+  if (input.locked.some((l) => l.kind === "mock_exam")) return;
+  const left = p.exam ? daysBetween(input.today, p.exam) : null;
+  const gap = left !== null && left <= 30 ? 7 : 14;
+  const due = mocks.last ? addDays(mocks.last.slice(0, 10), gap) : input.today;
+  // Not on the day before the exam or later.
+  const open = days.filter((d) => d.study && d.date >= due && (!p.exam || daysBetween(d.date, p.exam) > 1));
+  if (!open.length) return;
+  const kind = mocks.minutes.full ? "full" : prios.map((x) => x.skill).find((s): s is ExamSkill => s !== "language" && Boolean(mocks.minutes[s]));
+  if (!kind) return;
+  // The lightest day that is left, the earliest when several are equal.
+  const load = (d: EngineDay) => d.items.filter((x) => x.required).reduce((n, x) => n + x.minutes, 0);
+  const day = [...open].sort((a, b) => load(a) - load(b) || a.date.localeCompare(b.date))[0];
+  day.items.push({
+    key: `mock:${kind}`,
+    kind: "mock_exam",
+    skill: kind === "full" ? null : kind,
+    ref: { id: kind },
+    title: kind === "full" ? "Full Academic mock exam" : `Academic ${NAME[kind]} exam`,
+    detail: kind === "full" ? "Listening, Reading, Writing and Speaking, one section at a time" : "Test timing and layout",
+    minutes: mocks.minutes[kind] as number,
+    required: false,
+    mode: "scored",
+    reason: {
+      code: mocks.last ? "mock.again" : "mock.first",
+      text: mocks.last ? `Your last exam was on ${mocks.last.slice(0, 10)}. Another one shows what has changed since.` : "You are in the exam stage and have not taken a mock here yet. It shows how your skills hold up under test timing.",
+      personalized: Boolean(mocks.last),
+    },
+    evidence: [],
+    href: `/exams?kind=${kind}`,
+  });
 }
 
 /**

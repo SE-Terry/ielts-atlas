@@ -4,7 +4,8 @@ import * as c from "../../../../packages/contracts";
 import * as E from "../../../../packages/contracts/exams";
 import { route } from "../routes";
 import { requestAssessment } from "./results";
-import { createExam, detail, endExam, listExams, modes, saveDraft, startComponent, submitComponent } from "./service";
+import { modes } from "./modes";
+import { createExam, detail, endExam, listExams, saveDraft, startComponent, submitComponent } from "./service";
 
 const { empty, sessionId } = c;
 const component = sessionId.extend({ position: z.coerce.number().int().min(0).max(3) });

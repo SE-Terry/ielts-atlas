@@ -11,6 +11,7 @@ import { type Connection, db, rows, sql } from "../../../../packages/database";
 import { activities as courseActivities, type Package } from "../course-package";
 import { Problem } from "../routes";
 import { buildEvidence, type ObjectiveRecord, questionType, type ReportRecord } from "./evidence";
+import { modes } from "../exams/modes";
 import { addDays, type Candidate, type CourseState, DEFAULT_MINUTES, type EngineInput, type EngineOutput, type Locked, plan, type PlanItem, SKILLS } from "./engine";
 import type { BookInfo } from "./programmes";
 
@@ -140,10 +141,11 @@ function describeChanges(a: L.LearningProfile, b: L.LearningProfile): string[] {
 /* ----------------------------------------------------------------- evidence */
 
 export async function loadEvidence(owner: string, profile: L.LearningProfile) {
-  const objective = await rows<{ session: string; skill: "reading" | "listening"; at: string; entity: string; correct: boolean; kind: string | null; prior: number; diagnostic: boolean }>(sql`
+  const objective = await rows<{ session: string; skill: "reading" | "listening"; at: string; entity: string; correct: boolean; kind: string | null; prior: number; diagnostic: boolean; exam: string | null }>(sql`
     select p.id session, p.skill, p.finished::text at, s.entity, (d->>'correct')::boolean correct, b.kind,
       (select count(*)::int from practices p2 join selections s2 on s2.session_id=p2.id where p2.owner=p.owner and s2.entity=s.entity and p2.status='completed' and p2.finished<p.finished) prior,
-      exists(select from learning_diagnostics ld where ld.practice_id=p.id and ld.owner=p.owner) diagnostic
+      exists(select from learning_diagnostics ld where ld.practice_id=p.id and ld.owner=p.owner) diagnostic,
+      (select x.exam_id from exam_components x where x.practice_id=p.id) exam
     from practices p join selections s on s.session_id=p.id and s.ordinal=0 join submissions sub on sub.session_id=p.id
     cross join lateral jsonb_array_elements(sub.result->'details') d
     left join items i on i.v=p.v and i.id=d->>'id' left join blocks b on b.v=i.v and b.id=i.group_id
@@ -151,7 +153,7 @@ export async function loadEvidence(owner: string, profile: L.LearningProfile) {
     order by p.finished limit 4000`);
   const bySession = new Map<string, ObjectiveRecord>();
   for (const r of objective) {
-    const rec = bySession.get(r.session) ?? { session: r.session, skill: r.skill, entity: r.entity, at: r.at, first: r.prior === 0, diagnostic: r.diagnostic, items: [] };
+    const rec = bySession.get(r.session) ?? { session: r.session, skill: r.skill, entity: r.entity, at: r.at, first: r.prior === 0, diagnostic: r.diagnostic, exam: r.exam, items: [] };
     rec.items.push({ type: questionType(r.kind), correct: r.correct });
     bySession.set(r.session, rec);
   }
@@ -203,18 +205,22 @@ function headline(body: string, cue: string | null, topic: string | null, questi
   return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 }
 
-/** Eligible practice resources in the published catalogue for this learner's module (bounded). */
-export async function loadCandidates(owner: string, v: string, module: string | null): Promise<Candidate[]> {
+/**
+ * Eligible practice resources in the published catalogue for this learner's module (bounded).
+ * Academic is the default module: only a learner who chose General Training is offered its Reading and letters.
+ */
+export async function loadCandidates(owner: string, v: string, chosen: string | null): Promise<Candidate[]> {
+  const module = chosen ?? "Academic";
   const out: Candidate[] = [];
   const sections = await rows<{ id: string; area: string; audio: string | null; first: number; last: number; kinds: string[]; duration: number | null; paper: boolean }>(sql`
     select s.id, s.area, s.audio, min(b.first)::int first, max(b.last)::int last, array_agg(b.kind) kinds, a.duration, false paper
     from sections s join blocks b on b.v=s.v and b.section_id=s.id left join assets a on a.v=s.v and a.id=s.audio
     where s.v=${v} and (s.passage is not null or s.audio is not null) and s.test_id is null
-      ${module ? sql`and (s.audio is not null or s.area=${`${module} Reading`})` : sql``}
+      and (s.audio is not null or s.area=${`${module} Reading`})
     group by s.id, s.area, s.audio, a.duration having bool_and(b.ready)
     union all
     select pa.id, pa.area, null, 1, 40, (select array_agg(b.kind) from sections s2 join blocks b on b.v=s2.v and b.section_id=s2.id where s2.v=pa.v and s2.test_id=pa.id), null, true
-    from papers pa where pa.v=${v} and pa.complete ${module ? sql`and pa.area=${`${module} Reading`}` : sql``}`);
+    from papers pa where pa.v=${v} and pa.complete and pa.area=${`${module} Reading`}`);
   for (const s of sections) {
     const types = [...new Set(s.kinds.map(questionType))];
     if (s.audio)
@@ -235,7 +241,7 @@ export async function loadCandidates(owner: string, v: string, module: string | 
     select * from (select p.id, p.skill, p.part, p.area, b.body, p.cue, p.topic, p.questions,
       row_number() over (partition by p.skill, p.part order by md5(p.id || ${owner})) n
       from prompts p join canonical b on b.v=p.v and b.id=p.canonical_id
-      where p.v=${v} and p.ready and (p.skill='speaking' or ${module ? sql`p.module=${module}` : sql`true`})) t where n<=30`);
+      where p.v=${v} and p.ready and (p.skill='speaking' or p.module=${module})) t where n<=30`);
   for (const p of prompts)
     out.push({
       id: p.id,
@@ -328,20 +334,22 @@ export async function loadBooks(owner: string): Promise<BookInfo[]> {
 async function plannerInput(owner: string, v: string, profile: L.LearningProfile, evidence: L.Evidence, today: string, locked: Locked[]): Promise<EngineInput> {
   const tz = profile.timezone ?? "UTC";
   const [candidates, courses, books] = await Promise.all([loadCandidates(owner, v, profile.module), loadCourses(owner), loadBooks(owner)]);
-  const [exposureRows, last, open, vocab, dueOn, pace, durations, reports, diag, ai] = await Promise.all([
+  const [exposureRows, last, open, vocab, dueOn, pace, durations, reports, diag, ai, exams, lastMock] = await Promise.all([
     rows<{ entity: string; count: number; last: string }>(sql`select s.entity, count(*)::int count, max(p.started)::text last from practices p join selections s on s.session_id=p.id where p.owner=${owner} and p.status<>'abandoned' group by s.entity`),
     rows<{ skill: L.ExamSkill; last: string }>(sql`select skill, max(started)::text last from practices where owner=${owner} and status='completed' group by skill`),
-    rows<{ id: string; skill: L.ExamSkill; started: string; entity: string }>(sql`select p.id, p.skill, p.started::text, (select entity from selections where session_id=p.id order by ordinal limit 1) entity from practices p where p.owner=${owner} and p.status='in_progress' and (p.seconds is null or now()<p.started+p.seconds*interval '1 second') and p.started>now()-interval '30 days' order by p.started desc limit 3`),
+    rows<{ id: string; skill: L.ExamSkill; started: string; entity: string }>(sql`select p.id, p.skill, p.started::text, (select entity from selections where session_id=p.id order by ordinal limit 1) entity from practices p where p.owner=${owner} and p.status='in_progress' and not exists(select from exam_components x where x.practice_id=p.id) and (p.seconds is null or now()<p.started+p.seconds*interval '1 second') and p.started>now()-interval '30 days' order by p.started desc limit 3`),
     rows<{ due: number; cards: number }>(sql`select count(*) filter(where not suspended and due<=now())::int due, count(*)::int cards from cards where owner=${owner}`),
     rows<{ day: string; n: number }>(sql`select to_char((due at time zone ${tz})::date,'YYYY-MM-DD') as day, count(*)::int n from cards where owner=${owner} and not suspended and due>now() and due<now()+interval '8 days' group by 1`),
     rows<{ seconds: number | null; n: number }>(sql`select percentile_cont(0.5) within group (order by gap) seconds, count(*)::int n from (select extract(epoch from reviewed-lag(reviewed) over (order by reviewed)) gap from reviews where owner=${owner} and reviewed>now()-interval '60 days') g where gap between 2 and 120`),
-    rows<{ skill: string; minutes: number; n: number }>(sql`select skill, percentile_cont(0.5) within group (order by extract(epoch from finished-started)/60) minutes, count(*)::int n from (select * from practices where owner=${owner} and status='completed' and finished-started<interval '3 hours' order by started desc limit 60) p group by skill`),
+    rows<{ skill: string; minutes: number; n: number }>(sql`select skill, percentile_cont(0.5) within group (order by extract(epoch from finished-started)/60) minutes, count(*)::int n from (select * from practices r where owner=${owner} and status='completed' and not exists(select from exam_components x where x.practice_id=r.id) and finished-started<interval '3 hours' order by started desc limit 60) p group by skill`),
     rows<{ id: string; skill: "writing" | "speaking"; at: string; reviewed: boolean; priorities: string[] | null }>(sql`select j.id, j.skill, coalesce(j.finished,j.updated)::text at,
       exists(select from learning_activities a where a.owner=${owner} and a.kind='feedback_review' and a.ref->>'id'=j.id::text and a.status in ('completed','skipped')) reviewed,
       (select array_agg(x) from jsonb_array_elements_text(case when jsonb_typeof(j.result->'priorities')='array' then j.result->'priorities' else '[]' end) x) priorities
       from assessment_jobs j where j.owner=${owner} and j.status in (${sql.raw(OPEN_ASSESSMENT.map((s) => `'${s}'`).join(","))}) and coalesce(j.finished,j.updated)>now()-interval '14 days' order by j.created desc limit 3`),
     rows<{ skill: L.ExamSkill }>(sql`select distinct skill from learning_diagnostics where owner=${owner} and status='completed'`),
     aiFlags(owner),
+    modes(v),
+    rows<{ at: string | null }>(sql`select max(finished)::text at from exams where owner=${owner} and tier='exam' and status='completed'`),
   ]);
   const writingBands = evidence.competencies.filter((x) => x.skill === "writing" && x.measure?.kind === "ai_band").map((x) => (x.measure as { median: number }).median);
   const titled = new Map(candidates.map((x) => [x.id, x.title]));
@@ -363,6 +371,10 @@ async function plannerInput(owner: string, v: string, profile: L.LearningProfile
     reports: reports.map((r) => ({ ...r, priorities: r.priorities ?? [] })),
     diagnostics: diag.map((d) => d.skill),
     aiMedian: writingBands.length ? writingBands.sort((a, b) => a - b)[writingBands.length >> 1] : null,
+    mocks: {
+      last: lastMock[0]?.at ?? null,
+      minutes: Object.fromEntries(exams.modes.filter((m) => m.tier === "exam" && m.available && m.minutes).map((m) => [m.kind, m.minutes as number])),
+    },
     locked,
   };
 }
@@ -565,6 +577,12 @@ export async function reconcile(owner: string, v: string, from: string, to: stri
       else if (course.enrolled) [status, at] = ["completed", new Date().toISOString()];
     } else if (a.kind === "workbook_review") {
       if (courses.every((c) => c.mistakes === 0)) [status, at] = ["completed", new Date().toISOString()];
+    } else if (a.kind === "mock_exam") {
+      // Any exam of the planned kind counts, wherever it was started from.
+      const [x] = await rows<{ status: string; finished: string | null }>(sql`select status, finished::text from exams where owner=${owner} and tier='exam' and kind=${a.ref.id}
+        and status in ('in_progress','completed') and (created at time zone ${tz})::date>=${a.day}::date order by status='completed' desc, created desc limit 1`);
+      if (x?.status === "completed") [status, at] = ["completed", x.finished];
+      else if (x) status = "in_progress";
     } else if (a.kind === "diagnostic") {
       const [d] = await rows(sql`select 1 from learning_diagnostics where owner=${owner} and started>=${a.day}::date`);
       if (d) [status, at] = ["completed", new Date().toISOString()];
@@ -611,6 +629,8 @@ function hrefOf(a: Pick<ActivityRow, "kind" | "ref">): string | null {
       return `/assessments/${a.ref.id}`;
     case "diagnostic":
       return "/learning/diagnostic";
+    case "mock_exam":
+      return `/exams?kind=${a.ref.id}`;
     case "course_start":
       return `/courses/${a.ref.id}`;
     default:

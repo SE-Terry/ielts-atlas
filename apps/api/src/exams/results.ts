@@ -156,10 +156,13 @@ export function overall(exam: Pick<ExamRow, "tier" | "kind">, parts: E.Component
   if (exam.tier !== "exam" || exam.kind !== "full") return { overall: null, overallState: "not_applicable", overallNote: "Only a full mock examination has an overall estimate." };
   const none = (overallState: E.ExamResults["overallState"], overallNote: string) => ({ overall: null, overallState, overallNote });
   if (parts.some((p) => !p.practice)) return none("incomplete", "Not every section was taken, so there is no overall estimate.");
+  // A raw mark outside the published range never gets a band, so do not promise an overall estimate.
+  const never = parts.filter((p) => !p.band && !p.productive);
+  if (never.length) return none("insufficient", `There is no overall estimate, because ${never.map((p) => NAME[p.skill]).join(" and ")} ${never.length === 1 ? "has" : "have"} no section estimate.`);
   const items = parts.flatMap((p) => p.productive?.items ?? []);
   if (items.some((i) => i.state === "running" || i.state === "waiting")) return none("pending", "The overall estimate appears when every AI estimate has arrived.");
   if (items.some((i) => i.state === "none")) return none("not_requested", "Writing and Speaking have not been assessed, so there is no overall estimate yet.");
-  if (parts.some((p) => !p.band)) return none("insufficient", `There is not enough evidence for an overall estimate: ${parts.filter((p) => !p.band).map((p) => NAME[p.skill]).join(", ")} has no section estimate.`);
+  if (parts.some((p) => !p.band)) return none("insufficient", `There is no overall estimate, because the AI reports did not support a section estimate for ${parts.filter((p) => !p.band).map((p) => NAME[p.skill]).join(" and ")}.`);
   return { overall: overallBand(parts.map((p) => p.band as Range)), overallState: "estimated", overallNote: "Average of the four section estimates, rounded to the nearest half band as IELTS does. This is not an official result." };
 }
 
@@ -214,7 +217,7 @@ export async function requestAssessment(owner: string, id: string) {
   }
 }
 
-/** Every minute: close sections that ran out of time, and send the next waiting answers. */
+/** Every 20 seconds: close sections that ran out of time, and send the next waiting answers. */
 export async function examTick() {
   const { settle } = await import("./service");
   const late = await rows<{ id: string; owner: string }>(sql`select distinct e.id, e.owner from exam_components x join exams e on e.id=x.exam_id where x.status='in_progress' and now()>x.deadline+interval '30 seconds' limit 50`);
@@ -226,7 +229,7 @@ export async function examTick() {
     await sendWaiting(exam, components).catch((err) => log.error({ exam: e.id, reason: err instanceof Error ? err.name : "unknown" }));
   }
 }
-export function startExamTimer(every = 60_000) {
+export function startExamTimer(every = 20_000) {
   let busy = false;
   const t = setInterval(() => {
     if (busy) return;

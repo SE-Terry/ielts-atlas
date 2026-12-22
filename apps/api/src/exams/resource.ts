@@ -20,7 +20,7 @@ export type Issue =
   | "missing_questions"
   | "withdrawn";
 export const ISSUE_TEXT: Record<Issue, string> = {
-  not_ready: "A question group is marked not ready",
+  not_ready: "Marked not ready in the catalogue",
   missing_instructions: "Instructions are missing",
   missing_answer: "An answer key entry is missing",
   numbering: "Question numbers are incomplete or repeated",
@@ -73,6 +73,41 @@ export function syntheticAllowed(url = process.env.DATABASE_URL, flag = process.
     return false;
   }
 }
+
+/** What a reviewer confirms before a component may be used in exam mode. Every statement is required. */
+export const CERTIFICATION_KINDS = ["reading_paper", "reading_section", "listening_paper", "listening_part", "writing_task", "speaking_scenario"] as const;
+export type CertificationKind = (typeof CERTIFICATION_KINDS)[number];
+export const CHECKS: Record<CertificationKind, { id: string; text: string }[]> = {
+  reading_paper: [
+    { id: "original", text: "The three passages and 40 questions belong to one original Academic paper" },
+    { id: "text", text: "Passages and questions were compared with the source pages" },
+    { id: "key", text: "All 40 answers were compared with the published key" },
+  ],
+  reading_section: [
+    { id: "text", text: "The passage and questions were compared with the source pages" },
+    { id: "key", text: "Every answer was compared with the published key" },
+    { id: "numbers", text: "The original question numbers are kept" },
+  ],
+  listening_paper: [
+    { id: "audio", text: "The whole recording was listened to; it matches the questions and is complete" },
+    { id: "key", text: "All 40 answers were compared with the published key" },
+    { id: "transcript", text: "The transcript belongs to this recording" },
+  ],
+  listening_part: [
+    { id: "bounds", text: "The recording starts before the part's instructions and ends after its last answer" },
+    { id: "audio", text: "The whole part was listened to and matches its ten questions" },
+    { id: "key", text: "All ten answers were compared with the published key" },
+  ],
+  writing_task: [
+    { id: "academic", text: "This is an Academic task, not a General Training letter" },
+    { id: "text", text: "The task text is complete and readable" },
+    { id: "visual", text: "For Task 1, the image is the right one and every label is readable" },
+  ],
+  speaking_scenario: [
+    { id: "coherent", text: "Part 3 develops the topic of the Part 2 cue card" },
+    { id: "text", text: "Every question and the cue card are complete" },
+  ],
+};
 
 export const uniq = <T>(xs: T[]) => [...new Set(xs)];
 /** Structural checks for a complete 40-question paper. Pure, exported for tests. */

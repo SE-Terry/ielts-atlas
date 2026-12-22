@@ -117,6 +117,7 @@ export const activityKind = z.enum([
   "speaking_practice",
   "feedback_review",
   "diagnostic",
+  "mock_exam",
 ]);
 export const activityStatus = z.enum(["planned", "in_progress", "completed", "skipped", "deferred", "replaced", "withdrawn"]);
 export const activityRef = z.object({

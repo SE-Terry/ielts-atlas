@@ -92,6 +92,8 @@ export type ObjectiveRecord = {
   at: string;
   first: boolean;
   diagnostic: boolean;
+  /** Phase 8: the exam this session was part of. */
+  exam?: string | null;
   items: { type: QuestionType; correct: boolean }[];
 };
 export type ReportRecord = {
@@ -130,9 +132,9 @@ function practiceRef(r: ObjectiveRecord): EvidenceRef {
   return {
     kind: r.diagnostic ? "diagnostic" : "practice",
     id: r.session,
-    label: `${r.skill === "reading" ? "Reading" : "Listening"} ${r.diagnostic ? "diagnostic" : "practice"}`,
+    label: `${r.skill === "reading" ? "Reading" : "Listening"} ${r.exam ? "exam" : r.diagnostic ? "diagnostic" : "practice"}`,
     at: r.at,
-    href: `/practice/${r.session}`,
+    href: r.exam ? `/exams/${r.exam}` : `/practice/${r.session}`,
   };
 }
 const reportRef = (r: ReportRecord): EvidenceRef => ({

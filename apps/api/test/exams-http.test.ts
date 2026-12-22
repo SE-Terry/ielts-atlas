@@ -70,7 +70,8 @@ describe.skipIf(!enabled)("Phase 8 exams API", () => {
 
   beforeAll(async () => {
     const url = phase8Target(process.env.PHASE8_TEST_DATABASE_URL);
-    admin = new Pool({ connectionString: url.href });
+    // Not the template itself: a template with an open connection cannot be cloned.
+    admin = new Pool({ connectionString: new URL("/postgres", url).href });
     await admin.query(`create database ${database} template atlas_p8_fixture`);
     url.pathname = `/${database}`;
     const assets = mkdtempSync(join(tmpdir(), "atlas-p8-assets-"));
@@ -316,6 +317,21 @@ describe.skipIf(!enabled)("Phase 8 exams API", () => {
     await q("update exams set assess_requested=now() where owner=$1", [id]);
     await results.examTick();
     expect((await q("select count(*)::int n from assessment_jobs where owner=$1", [id]))[0].n).toBe(0);
+  });
+
+  it("plans from Academic material by default, and keeps a General Training learner's choice", async () => {
+    const { loadCandidates } = await import("../src/learning/store");
+    const areas = async (module: string | null) => new Set((await loadCandidates("someone", f.v, module)).filter((x) => x.skill === "writing" || x.paper).map((x) => (x.paper ? x.title : x.detail)));
+    expect([...(await areas(null))].filter((x) => /General/.test(String(x)))).toEqual([]);
+    expect([...(await areas("General Training"))].every((x) => /General/.test(String(x)))).toBe(true);
+    // An exam section never appears as unfinished practice, and its evidence links back to the exam.
+    const e = await create("dan", { kind: "listening", tier: "exam" });
+    const open = await start("dan", e);
+    await call("dan", "learning/profile", { module: "Academic", minutes: 60, onboarding: { status: "completed", step: 5 } }, "PUT");
+    const plan = JSON.stringify(await call("dan", "learning/plan", {}, "POST"));
+    expect(plan).not.toContain(open.active?.practice);
+    expect(plan).not.toMatch(/General Training/);
+    expect(JSON.stringify(await call("dan", "learning/evidence"))).toMatch(/"label":"Reading exam"[^}]*"href":"\/exams\//);
   });
 
   it("leaves General Training practice, history and preferences as they were", async () => {

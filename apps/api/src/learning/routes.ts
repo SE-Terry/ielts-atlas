@@ -150,7 +150,7 @@ route("POST", "learning/activities/:id", byUuid, L.activityAction, L.activityRes
           await db.execute(sql`insert into wb_positions(owner,book,position) values(${owner},${a.ref.id},${JSON.stringify({ resource, page })})
             on conflict (owner,book) do update set position=excluded.position where wb_positions.position='{}'::jsonb`);
         if (a.status === "planned") await set("in_progress");
-      } else if (a.status === "planned") await set("in_progress");
+      } else if (a.kind !== "mock_exam" && a.status === "planned") await set("in_progress"); // a mock starts when its first section does
       break;
     }
     case "complete":

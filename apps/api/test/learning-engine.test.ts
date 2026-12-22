@@ -330,6 +330,18 @@ describe("planner scenarios", () => {
     expect(next?.ref.id).not.toBe(first?.ref.id);
     expect(next?.reason.text).toMatch(/^Added by you/);
   });
+  it("suggests one optional Academic mock in the exam stage, and never for General Training", () => {
+    const exam = { exam: addDays(TODAY, 21), minutes: 60, level: "advanced" as const };
+    const mocks = { last: null, minutes: { full: 165, reading: 60 } };
+    const found = (o: Parameters<typeof input>[0]) => plan(input(o)).days.flatMap((d) => d.items.filter((x) => x.kind === "mock_exam").map((x) => ({ ...x, date: d.date })));
+    expect(found({ profile: exam, mocks })).toEqual([expect.objectContaining({ required: false, ref: { id: "full" }, href: "/exams?kind=full" })]);
+    expect(found({ profile: exam, mocks: { last: null, minutes: { reading: 60 } } })[0]).toMatchObject({ skill: "reading", ref: { id: "reading" } });
+    expect(found({ profile: exam, mocks: { last: null, minutes: {} } })).toEqual([]);
+    expect(found({ profile: { ...exam, module: "General Training" }, mocks })).toEqual([]);
+    expect(found({ profile: { ...exam, exam: null }, mocks })).toEqual([]);
+    // Last month: a week apart.
+    expect(found({ profile: exam, mocks: { ...mocks, last: `${addDays(TODAY, -3)}T09:00:00Z` } })[0].date >= addDays(TODAY, 4)).toBe(true);
+  });
   it("builds empty evidence without inventing anything", () => {
     const ev = buildEvidence({ now: `${TODAY}T00:00:00Z`, objective: [], reports: [], reviews: [], workbook: [], official: null, level: null, target: null });
     expect(ev.competencies.every((c) => c.state === "insufficient" && c.confidence === "none" && c.measure === null)).toBe(true);
