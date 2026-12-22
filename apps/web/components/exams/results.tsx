@@ -109,7 +109,7 @@ function Assess({ exam, assess }: { exam: ExamDetail; assess: ExamResults["asses
             </strong>{" "}
             ready{assess.running ? `, ${assess.running} being assessed` : ""}
             {assess.waiting ? `, ${assess.waiting} waiting to be sent` : ""}.
-            {open && assess.minutes ? ` ${whole ? "Full results" : "The rest"} may take approximately ${assess.minutes[0]}–${assess.minutes[1]} minutes, or longer when the server is busy. You can close this page.` : ""}
+            {open && assess.minutes ? ` Estimated ${whole ? "full assessment" : "remaining"} time: ${assess.minutes[0]}–${assess.minutes[1]} minutes. Evaluation may take longer when the assessment queue is busy. You can safely leave this page and return later.` : ""}
           </>
         ) : (
           <>

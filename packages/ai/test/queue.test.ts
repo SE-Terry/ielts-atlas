@@ -171,6 +171,20 @@ describe("assessment queue", () => {
     expect(await q.failRun(cfg, again, "w1", new ProviderError("local", "timeout", "slow"))).toBe("failed");
   });
 
+  it("tries an unusable local reply once more by itself, and never repeats a paid one", async () => {
+    const id = await newJob();
+    await orch.advance(id, handlers());
+    const { ProviderError } = await import("../types");
+    const paid = must(await q.claim("gemini", 2, "w1", 30));
+    expect(await q.failRun(cfg, paid, "w1", new ProviderError("gemini", "invalid_output", "too long"))).toBe("failed");
+    const free = must(await q.claim("local", 1, "w1", 30));
+    expect(await q.failRun(cfg, free, "w1", new ProviderError("local", "invalid_output", "too long"))).toBe("retry_scheduled");
+    await store.rows(store.sql`update assessment_runs set run_after = now() where id = ${free.id}`);
+    const second = must(await q.claim("local", 1, "w1", 30));
+    expect(second.id).toBe(free.id);
+    expect(await q.failRun(cfg, second, "w1", new ProviderError("local", "invalid_output", "too long"))).toBe("failed");
+  });
+
   it("claims atomically and honours the provider's global concurrency", async () => {
     const a = await newJob("local");
     const b = await newJob("local");

@@ -145,7 +145,11 @@ export function learnerMessage(error: unknown): string {
 /** Record a failed attempt: schedule a retry when it can help, otherwise end the run. */
 export async function failRun(config: AIConfig, run: Run, worker: string, error: unknown) {
   const message = learnerMessage(error);
-  const retryable = error instanceof ProviderError && error.retryable && run.attempts < config.AI_JOB_MAX_ATTEMPTS;
+  // An unusable reply from the local model gets one fresh try by itself: it costs nothing, and
+  // without it the job stops as partial until the learner notices. A cloud reply never does,
+  // because repeating it would spend budget without anyone asking.
+  const again = error instanceof ProviderError && error.kind === "invalid_output" && run.provider === "local" && run.attempts === 1;
+  const retryable = error instanceof ProviderError && (error.retryable || again) && run.attempts < config.AI_JOB_MAX_ATTEMPTS;
   const terminal: RunStatus =
     error instanceof BudgetExceeded ? "skipped" : error instanceof ProviderError && ["auth", "payment", "unsupported"].includes(error.kind) ? "unavailable" : "failed";
   const status: RunStatus = retryable ? "retry_scheduled" : terminal;
