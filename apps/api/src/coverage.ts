@@ -79,7 +79,7 @@ export async function academicReadiness(v:string) {
     join blocks b on b.v=s.v and b.section_id=s.id
     join items i on i.v=s.v and i.group_id=b.id
     where s.v=${v} and s.area='Listening' and s.source='cambridge-19'
-    and s.id ~ '^family-c19-t1-p[1-4]$' and m.duration>=300
+    and s.id ~ '^family-c19-t[1-4]-p[1-4]$' and m.duration>=300
     and s.key_asset=a.id and length(s.transcript)>1500 and s.end_page>=s.page
     and array(select generate_series(s.page,s.end_page)) <@ a.pages
     and not exists(select from catalog_edits e where e.state='published' and (e.entity=s.id or

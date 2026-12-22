@@ -1,6 +1,6 @@
 # Phase 9.8 Academic Integration Handoff for Claude (Phase 8 Examination Engine)
 
-Status: **Early Milestone B Resource Checkpoint Ready** (isolated integration branch; NOT merged to `main` or deployed to production)
+Status: **Unified Phase 9.8 Release Candidate Ready** (isolated integration branch; NOT merged to `main` or deployed to production)
 Date: 2026-12-22
 Producer: Unified Phase 9.8 integration (`integration/phase9-unified-academic`) combining Codex `69264e0` and AGY `c8b7da1` (`main` `b4c2bbe` included)
 
@@ -15,7 +15,7 @@ Producer: Unified Phase 9.8 integration (`integration/phase9-unified-academic`) 
   - AGY Textbook Intelligence & Language Foundations: `c8b7da1` (includes `main` / Phase 7.2 stabilization `b4c2bbe`)
   - Initial non-destructive merge commit: `1b92070` (zero merge conflicts)
 - **Active Academic-Only Development Publication Version (`v`)**:
-  `7d5ac45442095e843438819bad6d7152e4cce981bf9e0b01d44e57081aeefda4`
+  `5c5af0efc385176364683cee330602ed2ab77ea9368c078c03744c80ea76ed82`
 - **Production Base Version Preserved**:
   `56a9aa10d076f3cbb424a7cc6f330057af599208b5d859dc98d807a2ab15fe83`
 - **General Training Isolation**: Newly processed General Training records (`family-gt1`, `family-gt2`, `workplace-leave-v1`) were excluded from this Academic-only delta. Existing production General Training records (`2` GT Reading papers, `16` GT Reading sections, `120` GT Task 1 + `174` GT Task 2 prompts) are preserved verbatim.
@@ -52,16 +52,19 @@ All **760 objective positions** across the 14 Academic Reading papers (560), 4 c
 | `family-l3` | `cambridge-21` | 1,781.0 | 40 / 40 | Native PDF layout |
 | `family-l4` | `cambridge-21` | 1,679.1 | 40 / 40 | Native PDF layout |
 
-### Independent Listening Parts (`4` verified part candidates, `0` approved for randomized assembly)
+### Independent Listening Parts (`16` verified part candidates across Cambridge 19 Tests 1–4; `0` approved for randomized assembly)
 
-- `family-c19-t1-p1` (Part 1, Q1–10, 472.6s), `family-c19-t1-p2` (Part 2, Q11–20, 437.2s), `family-c19-t1-p3` (Part 3, Q21–30, 420.2s, Q29 fixed `FALSE→F`), `family-c19-t1-p4` (Part 4, Q31–40, 414.8s).
-- `certified.assembly` remains **`[]`** (0 approved for cross-paper randomized computer-delivered assembly). *Milestone C will expand verified Cambridge 19 Test 2–4 Listening parts.*
+- **4 verified parts per Part category (`[4, 4, 4, 4]`)**: `family-c19-t1-p1..4`, `family-c19-t2-p1..4`, `family-c19-t3-p1..4`, `family-c19-t4-p1..4` — all **160 / 160 positions** visually verified directly against rendered 180-DPI scans (`cam19-p119, p121, p123, p125`, including `family-c19-t1-p3` Q29 fixed `FALSE → F`).
+- `certified.assembly` remains **`[]`** (0 approved for cross-paper randomized computer-delivered assembly pending separate computer-delivery pause/transition audit and Claude Phase 8 `exam_certifications` grant).
 
-### Academic Writing & Curated Speaking Readiness (Milestone B Checkpoint)
+### Academic Writing & Curated Speaking Readiness
 
-- **Academic Writing Task 1**: `1,048` total (`1,037` ready with verified assets; `12` maps, `14` processes).
+- **Academic Writing Task 1**: `1,064` total (`1,053` ready with verified assets; **`20` distinct maps**, **`22` distinct processes** — including 16 new original IELTS Atlas schematic diagrams in `scripts/knowledge/visuals_academic.py`).
 - **Academic Writing Task 2**: `951` total (`908` ready).
-- **Curated Speaking Scenarios**: `10` verified editorial pairings via `GET /api/v1/speaking/scenarios` (no source-authenticated exam claim). *Milestone C will expand curated scenarios toward 50.*
+- **Curated Speaking Scenarios**: **`50`** coherent editorial practice pairings via `GET /api/v1/speaking/scenarios` (150 unique prompt IDs, zero overlap; explicitly editorial pairings without official source-linked exam claim).
+- **Remaining Cambridge Collection Status**:
+  - **Cambridge 5 (16 FLAC derivatives)**: Kept **WITHHELD** (original MP3s had corrupt MPEG frames `errors=1`, 12–38ms duration deltas, 2006 legacy paper-delivery Section 1–4 format without full spoken-word/transcript audit).
+  - **Cambridge 20**: Staged in inbox (`CAM 20 Reading - Listening (đẹp).pdf` 80p questions-only native text + `Cambridge IELTS 20 Academic.pdf` 184p scanned full edition + 16 M4A tracks); queued for bounded OCR and visual key verification in a future intake cycle.
 
 ---
 

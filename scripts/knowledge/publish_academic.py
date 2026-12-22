@@ -21,8 +21,9 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import publish  # noqa: E402
-import visuals  # noqa: E402
+import publish
+import visuals
+import visuals_academic
 
 EXCLUDED_GT_AREAS = {"General Training Reading", "General Training Writing"}
 ALLOWED_LOCAL_HOSTS = {"127.0.0.1", "localhost"}
@@ -166,6 +167,7 @@ def publish_academic_delta(
     records, corrections_log = apply_verified_corrections(records)
     tables = publish.prepare(knowledge_root, records, write=apply)
     visuals.add_visuals(knowledge_root, tables, write=apply)
+    visuals_academic.add_extra_academic_visuals(knowledge_root, tables, write=apply)
 
     with psycopg.connect(**conn) as db, db.cursor() as cur:
         cur.execute("select pg_advisory_xact_lock(18234)")

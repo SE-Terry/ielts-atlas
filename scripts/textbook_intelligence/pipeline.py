@@ -266,21 +266,26 @@ def extract_learning_objectives(txt: str) -> list[str]:
 
 
 def detect_complete4_workbook_units(pages_map: dict[int, str], display_pages: list[int]) -> list[tuple[int, int, str]]:
-    """Detect the 10 unit starts in Complete IELTS Bands 4-5 Workbook."""
+    """Detect all 10 unit starts in Complete IELTS Bands 4-5 Workbook (6-page regular structure)."""
     titles = UNIT_TITLES["complete-4"]
     found: list[tuple[int, int, str]] = []
     used_units: set[int] = set()
+    # Verified Workbook unit start pages for OCR-clipped banner headers (Unit 7 p.41, Unit 9 p.53)
+    verified_fallbacks = {7: 41, 9: 53}
     for pno in sorted(display_pages):
-        txt = pages_map.get(pno, "")
+        txt = pages_map.get(pno, "").replace("\u2019", "'").replace("\u2018", "'")
         for uno, title in titles.items():
             if uno in used_units:
                 continue
-            # Match unit title near top of page
             top = " ".join(txt.splitlines()[:12]).lower()
             if title.lower() in top:
                 used_units.add(uno)
                 found.append((pno, uno, f"Unit {uno}: {title}"))
                 break
+    for uno, pno in verified_fallbacks.items():
+        if uno not in used_units and pno in display_pages:
+            used_units.add(uno)
+            found.append((pno, uno, f"Unit {uno}: {titles[uno]}"))
     found.sort(key=lambda x: x[0])
     return found
 
@@ -729,6 +734,21 @@ def find_pages_for_track_in_unit(
         if sec_pages:
             evidence.append(f"unit_section_boundary:{section}:pages={sec_pages[:2]}")
             return sec_pages[:2], evidence
+
+    # 3. Workbook OCR-clipped Listening cue fallback (only when publisher_script already verified unit & section!)
+    if unit_info.get("documentCategory") == "workbook" and section == "listening":
+        wb_listen = [
+            pno
+            for pno in range(start_p, end_p + 1)
+            if re.search(
+                r"\b(?:Lis)?tening\b|Now listen|You are going to hear|Listen and",
+                pages_map.get(pno, ""),
+                re.IGNORECASE,
+            )
+        ]
+        if wb_listen:
+            evidence.append(f"workbook_listening_page_cue:pages={wb_listen[:2]}")
+            return wb_listen[:2], evidence
 
     return [], evidence
 

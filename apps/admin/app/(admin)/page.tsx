@@ -13,6 +13,8 @@ type Overview = {
   mappings: { verified: number; probable: number; ambiguous: number; unresolved: number };
   imports: { reviewing: number; running: number; failed: number };
   ai: { queued: number; processing: number; completed_week: number; partial_week: number; failed_week: number; retries_week: number; median_seconds: number | null };
+  textbookIntelligence?: { units: number; interactive_exercises: number; objective_exercises: number; guided_exercises: number; verified_audio: number; verified_page_links: number; audio_review_queue: number; publisher_transcripts: number };
+  retrieval?: { total_chunks: number; local_only_chunks: number; academic_examiner_chunks: number; reading_explanations: number; listening_explanations: number; textbook_chunks: number };
 };
 type Health = { checked: string; services: { id: string; label: string; ok: boolean; detail: string }[] };
 
@@ -110,6 +112,23 @@ export default function OverviewPage() {
           <p className="mt-2 px-2 text-xs text-ink-muted">
             Audio mappings: {d.mappings.verified} verified · {d.mappings.probable} probable · {d.mappings.ambiguous} ambiguous · {d.mappings.unresolved} unresolved
           </p>
+          {d.textbookIntelligence && (
+            <div className="mt-3 border-t border-rule pt-3">
+              <p className="px-2 text-xs font-medium text-ink">
+                Phase 9 Textbook Intelligence: {d.textbookIntelligence.units} verified units · {d.textbookIntelligence.interactive_exercises} interactive exercises ({d.textbookIntelligence.objective_exercises} objective · {d.textbookIntelligence.guided_exercises} guided)
+              </p>
+              <p className="mt-1 px-2 text-xs text-ink-muted">
+                Audio alignment: {d.textbookIntelligence.verified_audio} verified recordings · {d.textbookIntelligence.verified_page_links} verified page links · {d.textbookIntelligence.audio_review_queue} in review queue · {d.textbookIntelligence.publisher_transcripts} publisher transcripts
+              </p>
+            </div>
+          )}
+          {d.retrieval && (
+            <div className="mt-2 border-t border-rule pt-2">
+              <p className="px-2 text-xs text-ink-muted">
+                Retrieval index: {fmt.n(d.retrieval.total_chunks)} chunks ({fmt.n(d.retrieval.local_only_chunks)} local-only) · {d.retrieval.academic_examiner_chunks} Academic examiner · {d.retrieval.reading_explanations} Reading explanations · {d.retrieval.listening_explanations} Listening explanations · {d.retrieval.textbook_chunks} textbook guidance
+              </p>
+            </div>
+          )}
         </Card>
         <Card title="Question bank and courses" actions={<Link className="text-sm text-primary-ink hover:underline" href="/questions/writing">Manage</Link>}>
           <div className="grid grid-cols-3 gap-1 sm:grid-cols-6">

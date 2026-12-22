@@ -46,7 +46,24 @@ handle(overview, "get", "/overview", none, none, async () => {
       (select count(*)::int from assessment_events where stage='retry' and at >= now()-interval '7 days') retries_week,
       round(percentile_cont(0.5) within group (order by extract(epoch from (finished-created))) filter (where finished >= now()-interval '7 days' and status like 'completed%'))::int median_seconds
     from assessment_jobs`);
-  return { users, recent, library, bank, curriculum, mappings, imports, ai, coverage: await coverage(String(bank.version)) };
+  const [textbookIntelligence] = await rows(sql`select
+      (select count(*)::int from wb_textbook_units where validation_state in ('verified','extracted')) units,
+      (select count(*)::int from wb_textbook_exercises where published) interactive_exercises,
+      (select count(*)::int from wb_textbook_exercises where published and interactive_mode='objective') objective_exercises,
+      (select count(*)::int from wb_textbook_exercises where published and interactive_mode<>'objective') guided_exercises,
+      (select count(*)::int from wb_audio_alignments where validation_state='verified') verified_audio,
+      (select coalesce(sum(cardinality(page_numbers)),0)::int from wb_audio_alignments where validation_state='verified') verified_page_links,
+      (select count(*)::int from wb_audio_alignments where validation_state<>'verified') audio_review_queue,
+      (select count(*)::int from wb_audio_alignments where transcript_provenance='publisher_verified') publisher_transcripts`);
+  const [retrieval] = await rows(sql`select
+      count(*)::int total_chunks,
+      count(*) filter (where local_only)::int local_only_chunks,
+      count(*) filter (where kind='examiner_script' and module='Academic')::int academic_examiner_chunks,
+      count(*) filter (where kind='reading_explanation')::int reading_explanations,
+      count(*) filter (where kind='listening_explanation')::int listening_explanations,
+      count(*) filter (where kind='textbook')::int textbook_chunks
+    from knowledge_chunks`);
+  return { users, recent, library, bank, curriculum, mappings, imports, ai, textbookIntelligence, retrieval, coverage: await coverage(String(bank.version)) };
 });
 
 export const auditLog = Router();

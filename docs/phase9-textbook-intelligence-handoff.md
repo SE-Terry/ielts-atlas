@@ -58,6 +58,17 @@ Resources are strictly distinguished by stage: **Detected / Provisional** (unpub
 
 *\*Complete IELTS 4–5's 23 tracks belong to the Workbook audio edition and are aligned to Workbook pages.*
 
+### Phase 9.8 Unified Integration Expansion Update (`integration/phase9-unified-academic`)
+
+After merging with Codex `69264e0` on `integration/phase9-unified-academic` (PostgreSQL `127.0.0.1:55502`, preview ports `3710–3713`):
+
+- **8-page eligibility reconciliation resolved**: Structural intelligence now aligns 100% with live production **`1,081` approved commercial display pages** (`complete-5` +6 `[33,44,52,79,90,93]`, `mindset-1` +1 `[77]`, `mindset-3` +1 `[50]`) without mutating original `staging.json`.
+- **Unit & Workbook audio expansion**: Recovered the remaining 3 Complete IELTS 4–5 Workbook units (Units 2, 7, 9 → **`70` total verified units**), raising verified audio alignments from `232 → 241` recordings and verified page-to-audio relationships from `303 → 316` (leaving `161` honestly withheld in review: 101 Mindset online `Skills ·`/SCORM tracks + 60 unconfirmed/Practice Test/intro tracks).
+- **Verified interactive exercises expanded (`31 → 52`)**: `45` server-scored objective + `7` guided subjective / pronunciation self-review exercises across all 7 volumes (including 4 exercises on the newly reconciled Phase 6E pages). The heuristic provisional inventory (`749`) remains strictly disjoint and unpublished.
+- **Complete IELTS 6.5–7.5 Practice Test page boundary audit**: Corrected Reading range to `p.137–146` and Writing range to `p.147` (Speaking remains `p.148–149`).
+- **Curriculum unique-content audit**: All 11 packages in `wb_courses` (`4` v1 + `4` Academic v2 + `3` Academic Grammar/Vocabulary/Pronunciation) total **`84` unique lessons** (`102` occurrences; 18 v1 reused in v2) and **`167` unique activities** (`218` occurrences; 51 v1 reused in v2 + 116 net-new Academic activities).
+- **Migration `100` dual-order compatibility**: Rehearsed against Claude's `081_phase8_exams.sql` in both orders (`081→100` and `100→081`) with zero collisions (84 identical tables).
+
 ### Representative Complete Pathways Demonstrated End-to-End
 
 1. **Mindset for IELTS Level 2 — Unit 1: The Man-Made Environment** (`mindset-2`, PDF p.9–28, Answer Key p.169–170, Listening Scripts p.183–185): 10 verified interactive exercises spanning Academic Reading (*Antilia* paraphrasing & *Hearst Castle* Exam Skills), Grammar (Present Simple vs Continuous), Academic Writing Task 1 (Trend adjectives/adverbs & UK Housing Bar Chart), Listening (Property enquiry note completion Track 03 & Exam Skills distractors Track 06), Speaking Part 1 extended answers, and Pronunciation (Syllable stress Tracks 09/10).

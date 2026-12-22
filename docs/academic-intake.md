@@ -28,3 +28,11 @@ Keep the earlier Cambridge review and acquisition inputs. Place the supplementar
 ## Retrieval
 
 Run scripts/knowledge/academic_eval.py with a private read-only psql wrapper and output path. Its probes measure labelled metadata and keyword eligibility. Semantic ranking and provider calibration require a separate held-out review. Never infer examiner scores for unlinked scripts. Retain exact official rubric text and current provider policy.
+
+## Phase 9.8 Unified Academic Integration Update
+
+In `integration/phase9-unified-academic` (combining Codex `69264e0` and AGY `c8b7da1`), `scripts/knowledge/publish_academic.py` publishes an Academic-only additive delta that preserves the live production General Training baseline verbatim while excluding newly staged General Training records (`family-gt1`, `family-gt2`, `workplace-leave-v1`).
+
+- `academicReadiness(v)` in `apps/api/src/coverage.ts` retains its exact return contract and intersects `versions.manifest->'verifiedPapers'` for the exact active `v` against `candidateQuery(v)` (preserving automatic certification revocation upon any `catalog_edits` change).
+- Independent source-evidence verification resolved all 128 prior OCR flags across IDP, Cambridge 3, and Cambridge 21, visually audited Cambridge 19 (`p.119, 120, 121, 122, 123, 124, 125, 126`), fixed 5 `FALSE → F` matching-letter key bugs while preserving Codex's `family-ac19-3` Q15–16 fix, and expanded verified Cambridge 19 independent Listening parts to all 16 parts across Tests 1–4 (`certified.assembly` remains `[]`).
+- See `docs/phase9-academic-integration-handoff.md` and `docs/phase9-academic-release-plan.md` for full dataset versions, textbook candidate review verdicts, and the production promotion runbook.

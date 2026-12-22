@@ -145,7 +145,7 @@ def parse_numbered_answers(text: str) -> dict[int, str]:
     while i < len(lines):
         ln = lines[i]
         # Skip section headers
-        if re.match(r"^(?:Reading\s+Passage|Part\s+\d|Section\s+\d|Questions?\s+\d|TEST\s+\d|Answer\s+key|Listening|READING|---RIGHT---)", ln, re.I):
+        if re.match(r"^(?:Reading\s+Passage|Part\s+\d|Section\s+\d|Questions?\s+\d|TEST\s+\d|Answer\s+key|Listening|READING|---RIGHT---)", ln, re.IGNORECASE):
             i += 1
             continue
         # Paired or ranged unordered answers: "21 & 22 IN EITHER ORDER" or "35-37 IN EITHER ORDER"
@@ -158,7 +158,7 @@ def parse_numbered_answers(text: str) -> dict[int, str]:
                 j = i + 1
                 while j < len(lines) and len(vals) < 6:
                     nxt = lines[j]
-                    if re.match(r"^(?:\d{1,2}\s|\d{1,2}\s*(?:&|-|–)|Reading\s+Passage|Part\s+\d|Section\s+\d|---RIGHT---)", nxt, re.I):
+                    if re.match(r"^(?:\d{1,2}\s|\d{1,2}\s*(?:&|-|–)|Reading\s+Passage|Part\s+\d|Section\s+\d|---RIGHT---)", nxt, re.IGNORECASE):
                         break
                     vals.append(nxt)
                     j += 1
@@ -177,7 +177,7 @@ def parse_numbered_answers(text: str) -> dict[int, str]:
                 j = i + 1
                 while j < len(lines):
                     nxt = lines[j]
-                    if re.match(r"^(?:\d{1,2}(?:[.)]?\s|\s*&)|Reading\s+Passage|Part\s+\d|Section\s+\d|Questions?\s+\d|TEST\s+\d|---RIGHT---|If\s+you\s+score|Listening\s+and)", nxt, re.I):
+                    if re.match(r"^(?:\d{1,2}(?:[.)]?\s|\s*&)|Reading\s+Passage|Part\s+\d|Section\s+\d|Questions?\s+\d|TEST\s+\d|---RIGHT---|If\s+you\s+score|Listening\s+and)", nxt, re.IGNORECASE):
                         break
                     # Stop if next line looks like footer page number
                     if re.fullmatch(r"\d{1,3}", nxt):
@@ -254,9 +254,12 @@ def answers_match(db_ans: str, src_ans: str, full_key_text: str, qno: int) -> tu
     if len(db_letters) == 2 and all(ch in src_letters for ch in db_letters):
         return True, "pair_letters_verified"
     # Handle Roman numerals where OCR reads I/l/| or v/V
-    if re.fullmatch(r"[ivx]+", n_db) and re.fullmatch(r"[ivxl1]+", n_src):
-        if n_db == n_src.replace("l", "i").replace("1", "i"):
-            return True, "roman_ocr_normalized"
+    if (
+        re.fullmatch(r"[ivx]+", n_db)
+        and re.fullmatch(r"[ivxl1]+", n_src)
+        and n_db == n_src.replace("l", "i").replace("1", "i")
+    ):
+        return True, "roman_ocr_normalized"
     return False, f"mismatch(db={db_ans!r} vs src={src_ans!r})"
 
 

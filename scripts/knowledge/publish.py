@@ -88,7 +88,7 @@ def check(r, total):
             or part not in range(1, 5)
             or r["source"] != "cambridge-19"
             or len(keys) != 10
-            or r["id"] != f"family-c19-t1-p{part}"
+            or not re.fullmatch(rf"family-c19-t[1-4]-p{part}", r["id"])
             or len(r.get("scriptText", "").strip()) < 1500
         ):
             raise ValueError("Incomplete independent part")
@@ -180,11 +180,19 @@ def prepare(root, records, write):
         if source == "cambridge-19":
             if not part and not paper_range(r):
                 raise ValueError("Unapproved Reading pages")
-            if part and (
-                r["pages"] != [[9, 10], [10, 12], [12, 14], [14, 15]][part - 1]
-                or r["keyPage"] != 119
-            ):
-                raise ValueError("Unapproved Listening pages")
+            if part:
+                c19_listening = {
+                    "t1": ([[9, 10], [10, 12], [12, 14], [14, 15]], 119),
+                    "t2": ([[32, 34], [34, 36], [36, 38], [38, 39]], 121),
+                    "t3": ([[54, 56], [56, 58], [58, 60], [60, 61]], 123),
+                    "t4": ([[77, 78], [78, 80], [80, 82], [82, 83]], 125),
+                }
+                m_t = re.fullmatch(rf"family-c19-(t[1-4])-p{part}", r["id"])
+                if not m_t:
+                    raise ValueError("Unapproved Listening pages")
+                exp_pages, exp_key = c19_listening[m_t.group(1)]
+                if r["pages"] != exp_pages[part - 1] or r["keyPage"] != exp_key:
+                    raise ValueError("Unapproved Listening pages")
         if audio:
             if not re.fullmatch("[a-f0-9]{64}", audio) or audio in docs:
                 raise ValueError("Audio identity")
