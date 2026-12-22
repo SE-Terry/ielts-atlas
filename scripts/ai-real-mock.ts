@@ -22,7 +22,7 @@ const out = String(process.env.BENCH_OUT ?? "");
 if (!out.startsWith("/mnt/data/ielts-atlas/")) throw new Error("BENCH_OUT must be a private folder");
 const extra = Math.min(1, Number(process.env.BENCH_USD ?? 1));
 const checkOnly = process.argv.includes("--check");
-const PORT = 3691;
+const PORT = 3781;
 const origin = `http://127.0.0.1:${PORT}`;
 const storage = join(out, "storage");
 mkdirSync(storage, { recursive: true, mode: 0o700 });
@@ -65,7 +65,7 @@ const TASK1_ANSWER = readFileSync(join(out, "task1.txt"), "utf8").trim();
 const TASK2_ANSWER = readFileSync(join(out, "task2.txt"), "utf8").trim();
 const speech = [1, 2, 3].map((n) => {
   const file = join(out, `speech-${n}.webm`);
-  execFileSync("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", `flite=textfile=${join(out, `speech-${n}.txt`)}:voice=slt`, "-ac", "1", "-ar", "48000", "-c:a", "libopus", "-b:a", "32k", "-y", file]);
+  execFileSync("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", `flite=textfile=${join(out, `speech-${n}.txt`)}:voice=slt,atempo=0.8`, "-ac", "1", "-ar", "48000", "-c:a", "libopus", "-b:a", "32k", "-y", file]);
   return { file, seconds: Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file], { encoding: "utf8" })) };
 });
 console.log(JSON.stringify({ production: before, dailyLimit: daily, monthlyLimit: Number(process.env.AI_MONTHLY_BUDGET_USD), task1: task1.id, speechSeconds: speech.map((s) => Math.round(s.seconds)) }));
@@ -135,6 +135,7 @@ async function sample() {
   previous = now;
 }
 
+if (await fetch(`${origin}/api/v1/health`).then(() => true, () => false)) throw new Error(`Port ${PORT} is in use`);
 let server = await api();
 await login();
 await sample();

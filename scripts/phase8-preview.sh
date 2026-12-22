@@ -28,7 +28,7 @@ case "${1:-}" in
   db)
     if [ "$DB" = atlas_e2e_p99 ]; then
       # The rehearsed catalogue, without a single row that belongs to a person.
-      docker exec atlas-phase7-test psql -XAtq -U atlas_p7 -d postgres -c "drop database if exists $DB with (force)" -c "create database $DB template atlas_p99_rel"
+      docker exec atlas-phase7-test psql -XAtq -U atlas_p7 -d postgres -c "drop database if exists $DB with (force)" -c "create database $DB template ${ATLAS_RELEASE_TEMPLATE:-atlas_p99_rel}"
       docker exec atlas-phase7-test psql -XAtq -v ON_ERROR_STOP=1 -U atlas_p7 -d "$DB" -c 'truncate "user", verification, ai_usage, ai_structured_attempts, admin_audit cascade' -c "do \$\$ begin if exists(select 1 from practices) or exists(select 1 from submission_revisions) or exists(select 1 from exam_certifications) or (select count(*) from wb_courses)=0 or (select count(*) from exam_evidence)=0 then raise 'unexpected rows after the purge'; end if; end \$\$"
     else
       docker exec atlas-phase7-test psql -XAtq -U atlas_p7 -d postgres -c "drop database if exists $DB with (force)" -c "create database $DB template atlas_p8_fixture"
