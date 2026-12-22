@@ -533,10 +533,11 @@ def parse_mindset_scripts(
         buffer = []
 
     # OCR renders the headphone icon in Mindset scripts as noisy glyph runs before the 2-digit track no:
-    # e.g. "2 sE:§02", "1 & 2 §§:5 02", "4 55:5 04", "11 :: : 09", "7 55:E03", "16 and 17 §§:§ 02"
+    # e.g. "2 sE:§02", "1 & 2 §§:5 02", "4 55:5 04", "11 :: : 09", "7 55:E03", "16 and 17 §§:§ 02",
+    # "10 :5 23", "4 l:::::54", "7 IM61", "13 et; 19", "17 aM 57", "SPEAKING ·=4 =-= 25", "-= 4 ¥::E 53"
     track_header_re = re.compile(
-        r"^(?P<ex>(?:\d{1,2}(?:\s*(?:&|and|,)\s*\d{1,2})*)?)\s*"
-        r"(?:[§s5iE=:;•¥!ML\-\._]{1,8}[\w§:;=!¥\-\s\.]{0,5}?)\s*"
+        r"^(?P<ex>(?:(?:SPEAKING|LISTENING)\s+)?(?:-=\s*)?(?:\d{1,2}(?:\s*(?:&|and|,)\s*\d{1,2})*|[Gs])?)\s*"
+        r"(?:[§s5iEl=:;•·¥!ML\-\._\ufffd\?a-zA-Z]{1,12}[\w§:;=!¥\-\s\.\ufffd\?·]{0,8}?)\s*"
         r"(?P<num>(?:[1-7][0-9]|0[1-9]))\s*$"
     )
     unit_re = re.compile(r"^\s*UNIT\s*(\d{1,2})\b", re.IGNORECASE)
@@ -561,26 +562,33 @@ def parse_mindset_scripts(
             current_section = "vocabulary"
             continue
 
-        # Normalize common OCR slip 'os' -> '05' and 'i§:h6' -> '16'
+        # Normalize common OCR slips: 'os' -> '05', 'h4..h9' -> '14..19'
         norm_line = re.sub(r"\bos\s*$", "05", line)
         norm_line = re.sub(r"h([4-9])\s*$", r"1\1", norm_line)
+        if re.match(r"^SPEAKING\b", norm_line, re.IGNORECASE):
+            current_section = "speaking"
         tm = track_header_re.match(norm_line)
-        if tm:
+        if tm and not re.match(r"^(?:UNIT|PAGE|PART|SECTION)\b", norm_line, re.IGNORECASE):
             tnum = int(tm.group("num"))
-            if 1 <= tnum <= 78 and current_unit is not None:
-                flush()
-                current_track = tnum
-                tracks[tnum] = {
-                    "bookId": book_id,
-                    "trackNumber": tnum,
-                    "unitNumber": current_unit,
-                    "section": current_section,
-                    "exerciseRef": tm.group("ex").strip() or None,
-                    "scriptPage": pno,
-                    "transcript": "",
-                    "provenance": "publisher_verified",
-                }
-                continue
+            # Mindset Foundation script page 132 begins directly in Unit 1 before UNIT 2 header
+            effective_unit = current_unit if current_unit is not None else (1 if book_id == "mindset-foundation" else None)
+            if 1 <= tnum <= 78 and effective_unit is not None and len(norm_line) <= 32:
+                # Require non-plain-sentence icon noise (symbols/digits/replacement char) so normal prose lines never match
+                prefix = norm_line[: tm.start("num")]
+                if re.search(r"[§=:;•·¥!\ufffd\?]|(?:^|\s)(?:IM|aM|et;|l:|\d{1,2}\s)", prefix):
+                    flush()
+                    current_track = tnum
+                    tracks[tnum] = {
+                        "bookId": book_id,
+                        "trackNumber": tnum,
+                        "unitNumber": effective_unit,
+                        "section": current_section,
+                        "exerciseRef": tm.group("ex").strip() or None,
+                        "scriptPage": pno,
+                        "transcript": "",
+                        "provenance": "publisher_verified",
+                    }
+                    continue
 
         if current_track is not None:
             buffer.append(line)
@@ -607,7 +615,7 @@ def parse_complete_scripts(
             tracks[current_key]["transcript"] = "\n".join(buffer).strip()
         buffer = []
 
-    cd_re = re.compile(r"\bC[DO0]([12Il])\s*Track\s*(\d{1,2})\b", re.IGNORECASE)
+    cd_re = re.compile(r"\bC[DO0]\s*([12Il])\s*Track\s*(\d{1,2})\b", re.IGNORECASE)
     bare_track_re = re.compile(r"\bTrack\s+0?(\d{1,2})\b", re.IGNORECASE)
     unit_re = re.compile(r"^\s*Unit\s+(\d{1,2})\b", re.IGNORECASE)
 
@@ -753,6 +761,22 @@ def find_pages_for_track_in_unit(
     return [], evidence
 
 
+def track_key(book_id: str, title: str, original_name: str) -> int | tuple[int, int] | None:
+    """The key of a recording in its book's script list: a track number, or (disc, track)."""
+    if title.startswith("Skills ·"):
+        return None
+    if book_id.startswith("mindset-"):
+        m = re.search(r"_(\d{2,3})\.mp3$", original_name, re.IGNORECASE)
+        return int(m.group(1)) if m else None
+    if book_id == "complete-5":
+        m = re.match(r"Audio\s+([12])\s*·\s*\d{2}\s+Track\s+(\d{1,2})", title, re.IGNORECASE)
+        return (int(m.group(1)), int(m.group(2))) if m else None
+    if book_id == "complete-4":
+        m = re.search(r"Track\s+(\d{1,2})", original_name, re.IGNORECASE)
+        return (1, int(m.group(1))) if m else None
+    return None
+
+
 def build_audio_alignments(
     staging: list[dict[str, Any]],
     volumes: list[dict[str, Any]],
@@ -786,6 +810,27 @@ def build_audio_alignments(
             # Proven by OCR: complete-4's 23 tracks (01..23) belong to the Workbook Recording Scripts (WB p.65-73)!
             wb_pmap = all_page_texts[wb_by_book["complete-4"]["asset"]]
             complete_scripts[book_id] = parse_complete_scripts(book_id, wb_pmap, (65, 73))
+
+    # A script is only used when the recording is heard to say it (see speech_check.py).
+    from textbook_intelligence.speech_check import (
+        announced,
+        confirm_scripts,
+        plausible_length,
+    )
+
+    openings = json.loads((DERIVED_ROOT / "curated" / "recording-openings.json").read_text())
+    by_reading = json.loads((DERIVED_ROOT / "curated" / "recordings-compared-by-reading.json").read_text())
+    heard: dict[str, dict[Any, str]] = defaultdict(dict)
+    read: dict[str, set[Any]] = defaultdict(set)
+    for r in staging:
+        key = track_key(r["bookId"], r["title"], r["originalName"]) if r["mime"] != "application/pdf" else None
+        if key is not None:
+            heard[r["bookId"]][key] = openings.get(r["sha256"], "")
+            if r["sha256"] in by_reading:
+                read[r["bookId"]].add(key)
+    for by_book in (mindset_scripts, complete_scripts):
+        for book_id, entries in by_book.items():
+            by_book[book_id] = confirm_scripts(entries, heard[book_id], frozenset(read[book_id]))
 
     alignments: list[dict[str, Any]] = []
     exam_audio_candidates: list[dict[str, Any]] = []
@@ -843,10 +888,26 @@ def build_audio_alignments(
         section: str | None = None
         unit_num: int | None = None
 
+        spoken_unit, spoken_section = announced(openings.get(aid, "")) if book_id in ("complete-4", "complete-5") else (None, None)
+        if script_entry and spoken_unit:
+            # The speaker names the unit. That settles where the recording belongs, whatever the page said.
+            evidence.append(f"spoken_unit:{spoken_unit}")
+            script_entry = {**script_entry, "unitNumber": spoken_unit, "section": spoken_section or script_entry["section"]}
+            if script_entry["speech"] == "unconfirmed":
+                evidence.append("speech_mismatch:script_not_shown")
+                script_entry["speech"] = "not_checked"
+        if script_entry and script_entry["speech"] == "unconfirmed":
+            # The recording says something else: neither the words nor the unit can be trusted.
+            evidence.append(f"speech_mismatch:script_page={script_entry['scriptPage']}")
+            script_entry = None
         if script_entry:
+            evidence.append(f"speech:{script_entry['speech']}")
             unit_num = script_entry.get("unitNumber")
             section = script_entry.get("section")
-            transcript_text = script_entry.get("transcript", "")
+            transcript_text = script_entry.get("transcript", "") if script_entry["speech"] != "not_checked" else ""
+            if transcript_text and not plausible_length(transcript_text, duration):
+                evidence.append(f"script_does_not_fit_recording:{len(transcript_text.split())}_words")
+                transcript_text = ""
             if transcript_text:
                 transcript_provenance = "publisher_verified"
             evidence.append(
@@ -1071,8 +1132,8 @@ def build_verified_interactive_exercises(
 
     from textbook_intelligence.verified_exercises import get_verified_exercise_specs
 
-    specs = get_verified_exercise_specs(sb_by_book, wb_by_book, audio_ref)
-    return specs
+    curated = DERIVED_ROOT / "curated" / "textbook-exercises.json"
+    return get_verified_exercise_specs(curated, sb_by_book, wb_by_book, audio_ref)
 
 
 def build_codex_exam_handoff(
