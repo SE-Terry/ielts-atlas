@@ -402,6 +402,24 @@ describe.skipIf(!enabled)("Phase 7 learning API", () => {
     expect(await position(alice)).toBeUndefined();
   });
 
+  it("a stored textbook session is described from the current reading position, not old wording", async () => {
+    const dora = await login(`dora-${randomUUID().slice(0, 8)}`);
+    await call("learning/profile", { minutes: 30, days: [1, 2, 3, 4, 5, 6, 7] }, "PUT", 200, dora);
+    await call("learning/plan", {}, "POST", 200, dora);
+    const email = (await call("me", undefined, "GET", 200, dora)).email;
+    await store.pool.query(
+      `insert into learning_activities(plan_id, owner, day, position, key, kind, skill, ref, title, detail, minutes, required, mode, reason, version)
+       select id, owner, (now() at time zone 'UTC')::date + 1, 99, 'book:stale', 'textbook_study', null, '{"id":"field-guide"}', 'Study the field guide', 'Continue from your last page', 25, true, 'guided', '{"code":"test","text":"t","personalized":false}', version
+       from learning_plans where owner=(select id from "user" where email=$1)`,
+      [email],
+    );
+    const shown = async () => (await call<LearningPlan>("learning/plan", undefined, "GET", 200, dora)).days.flatMap((d) => d.activities).find((x) => x.title === "Study the field guide");
+    expect((await shown())?.detail).toMatch(/^Opens /);
+    const { rows: [doc] } = await store.pool.query("select metadata->>'id' id, metadata->'pages' pages from wb_resources where book='field-guide' and published and metadata->>'category'<>'audio' limit 1");
+    await call("textbooks/field-guide", { resource: doc.id, page: Number(doc.pages[0]) }, "PUT", 200, dora);
+    expect((await shown())?.detail).toContain(`Continue at page ${doc.pages[0]}`);
+  });
+
   it("suspension denies personalized learning at once; restoring keeps the learner's records", async () => {
     const carol = await login(`carol-${randomUUID().slice(0, 8)}`);
     await call("learning/profile", { minutes: 30, days: [1, 3, 5] }, "PUT", 200, carol);

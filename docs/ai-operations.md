@@ -45,6 +45,6 @@
 - **Procedures:** activation, emergency stop and rollback are in `docs/ai-activation.md`.
 - **Network:** who uses llama-swap and the (not applied) access proposal:
   `reports/phase5.2-network-client-inventory.md`, `reports/phase5.2-network-security.md`.
-  llama-swap listens on all interfaces without keys; 192.168.27.81 is an active client.
+  llama-swap listens on all interfaces without keys; <lan-client> is an active client.
 - **Local model:** routine and long-context entries, and how to switch, are in
   `reports/phase5.1-context-optimization.md` (git-ignored; copy kept on the host).

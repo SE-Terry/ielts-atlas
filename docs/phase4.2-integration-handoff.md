@@ -1,6 +1,6 @@
 # Phase 4.2 integration handoff (for Codex)
 
-Branch: `feat/phase4.2-immersive-frontend`, worktree `/home/terry/Project/ielts-atlas-redesign`, based on
+Branch: `feat/phase4.2-immersive-frontend`, worktree `~/Project/ielts-atlas-redesign`, based on
 `main` at `ff7e22f`. Frontend only: no API, contract, database, migration, worker or provider change.
 
 ## Commits

@@ -9,7 +9,7 @@
 | Admin web | `atlas-admin-web` user service, `next start` on 127.0.0.1:3200 |
 | Admin API | `atlas-admin-api` user service, 127.0.0.1:3201 |
 | Tailnet URL | `https://<machine>.<tailnet>.ts.net:9443`, **tailnet only (Serve, never Funnel)** |
-| Existing routes left alone | :443 (tailnet → 127.0.0.1:18789), :8443 (Funnel → learner web :3000), :10000 (Funnel) |
+| Existing routes left alone | :443 (tailnet), :8443 (Funnel → learner web :3000), :10000 (Funnel) |
 
 Port 9443 is not one of Funnel's ports (443, 8443, 10000), so the admin URL cannot be made public by a stray `funnel` command.
 

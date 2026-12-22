@@ -1,6 +1,6 @@
 # Isolated local Workbook environment
 
-Use the dedicated checkout at /home/terry/Project/ielts-atlas-workbooks. Never source the primary checkout's .env. The running local PostgreSQL 17 container is atlas-workbook-db with volume atlas-workbook-pg and loopback port 55461. Keep separate credentials and auth secrets. Check port availability and docker ps before starting a new stack.
+Use the dedicated checkout at ~/Project/ielts-atlas-workbooks. Never source the primary checkout's .env. The running local PostgreSQL 17 container is atlas-workbook-db with volume atlas-workbook-pg and loopback port 55461. Keep separate credentials and auth secrets. Check port availability and docker ps before starting a new stack.
 
 | Environment file | Database | Web | Nest |
 |---|---|---:|---:|

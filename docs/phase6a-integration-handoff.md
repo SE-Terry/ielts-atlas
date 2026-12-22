@@ -5,7 +5,7 @@ This branch is for local review only. No production migration, deployment, push 
 | Item | Value |
 |---|---|
 | Branch | feat/phase6a-textbook-workbooks |
-| Worktree | /home/terry/Project/ielts-atlas-workbooks |
+| Worktree | ~/Project/ielts-atlas-workbooks |
 | Base on main | 5f6341dc59c542d2cc647cf55beb174989bc9659 |
 | Final implementation | 80698e0 |
 | Final documentation commit | Resolve the branch tip with git rev-parse feat/phase6a-textbook-workbooks. The private final report records the exact hash including this file. |

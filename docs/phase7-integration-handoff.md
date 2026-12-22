@@ -5,7 +5,7 @@
 
 ## Branch
 
-`feat/phase7-adaptive-learning` in worktree `/home/terry/Project/ielts-atlas-learning`, based on
+`feat/phase7-adaptive-learning` in worktree `~/Project/ielts-atlas-learning`, based on
 `3945f03` (an ancestor of `main`; `main` has moved on by 18 commits, including Phase 6D admin and
 `071_active_sessions.sql`). Commits are logical and self-contained; see `git log 3945f03..`.
 

@@ -1,6 +1,6 @@
 # Unified Atlas handoff
 
-Local review only. Branch integration/phase6b-unified-atlas lives at /home/terry/Project/ielts-atlas-integration. The local final report records the handoff hash. Run `git log --first-parent --oneline ff7e22f..HEAD` and `git diff --name-status ff7e22f HEAD` for the exact revision list and file inventory.
+Local review only. Branch integration/phase6b-unified-atlas lives at ~/Project/ielts-atlas-integration. The local final report records the handoff hash. Run `git log --first-parent --oneline ff7e22f..HEAD` and `git diff --name-status ff7e22f HEAD` for the exact revision list and file inventory.
 
 The application baseline ff7e22f and Workbook snapshot 7cd9e79 merged at c1ea8f6. Commit 95ff9b0 adds the private folder importer and libarchive-c. 08667ed handles edition review, OCR and staging. b221e1e adds migration 062, shared types and owned page references. 7b391d0 connects the dashboard, reader, practice links and browser tests. Passport e7d6070 was merged at 45fc21a after checkpoint 78114b9. The reviewed code ends at 2b1739f. See [Passport adapters](phase6b-frontend-integration-contract.md) and the private reports/phase6b.2-final-report.md for the handoff revision. No change to the source branches or production is required for review.
 
