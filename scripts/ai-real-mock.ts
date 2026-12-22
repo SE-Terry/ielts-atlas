@@ -35,7 +35,10 @@ const production = (query: string) =>
 const SPENT = "coalesce(sum(case when status='settled' then actual_usd when status in ('reserved','uncertain') then reserved_usd else 0 end),0)";
 const productionState = () => {
   const [day, month, open] = production(
-    `select (select ${SPENT} from ai_usage where created>=date_trunc('day',now() at time zone 'utc') at time zone 'utc'), (select ${SPENT} from ai_usage where created>=date_trunc('month',now() at time zone 'utc') at time zone 'utc'), (select count(*) from assessment_jobs where finished is null)`,
+    `with bounds as (select date_trunc('day',now(),'UTC') d, date_trunc('month',now(),'UTC') m)
+     select (select ${SPENT} from ai_usage,bounds where created>=d) + (select coalesce(sum(usd),0) from ai_operational_costs,bounds where occurred>=d),
+            (select ${SPENT} from ai_usage,bounds where created>=m) + (select coalesce(sum(usd),0) from ai_operational_costs,bounds where occurred>=m),
+            (select count(*) from assessment_jobs where finished is null)`,
   ).split("|").map(Number);
   return { day, month, open };
 };

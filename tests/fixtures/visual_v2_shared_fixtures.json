@@ -1,0 +1,270 @@
+{
+  "positive": [
+    {
+      "name": "mixed_dual_unit_with_zero_and_null",
+      "record": {
+        "v": 2,
+        "origin": "atlas-practice",
+        "promptId": "synthetic-mixed-001",
+        "canonicalId": "canonical-mixed-001",
+        "version": "1111111111111111111111111111111111111111111111111111111111111111",
+        "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "verifiedBy": "synthetic-fixture",
+        "source": {
+          "dataset": "world_bank_wdi",
+          "version": "wdi-synthetic-v1",
+          "inputSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+          "key": "wdi-synthetic-mixed",
+          "indicators": ["SYN.POWER", "SYN.RENEW"],
+          "classification": "empirical",
+          "attribution": "Synthetic WDI fixture",
+          "notices": ["CC BY-4.0 synthetic test"],
+          "transformations": ["Round to one decimal"]
+        },
+        "policy": {
+          "processing": "staged",
+          "localOnly": true,
+          "cloudImage": false,
+          "cloudStructured": false
+        },
+        "data": {
+          "kind": "mixed",
+          "categories": ["Alpha", "Beta"],
+          "periods": ["2000", "2020"],
+          "panels": [
+            {
+              "id": "panel-0-bar",
+              "kind": "bar",
+              "axes": [{ "id": "value", "unit": "kWh per person", "scale": "linear" }],
+              "series": [
+                {
+                  "label": "Alpha",
+                  "indicator": "SYN.POWER",
+                  "axis": "value",
+                  "unit": "kWh per person",
+                  "points": [
+                    { "category": "Alpha", "period": "2000", "value": 0 },
+                    { "category": "Alpha", "period": "2020", "value": 810.5 }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "panel-1-table",
+              "kind": "table",
+              "axes": [{ "id": "value", "unit": "% of electricity output", "scale": "table_column" }],
+              "series": [
+                {
+                  "label": "Alpha",
+                  "indicator": "SYN.RENEW",
+                  "axis": "value",
+                  "unit": "% of electricity output",
+                  "points": [
+                    { "category": "Alpha", "period": "2000", "value": null },
+                    { "category": "Alpha", "period": "2020", "value": 42.3 }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "quarantined_eg_cft_accs_zs_when_staged",
+      "record": {
+        "v": 2,
+        "origin": "atlas-practice",
+        "promptId": "synthetic-quarantine-001",
+        "canonicalId": "canonical-quarantine-001",
+        "version": "1111111111111111111111111111111111111111111111111111111111111111",
+        "sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+        "verifiedBy": "synthetic-fixture",
+        "source": {
+          "dataset": "world_bank_wdi",
+          "version": "wdi-synthetic-v1",
+          "inputSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+          "key": "wdi-EG.CFT.ACCS.ZS-synthetic",
+          "indicators": ["EG.CFT.ACCS.ZS"],
+          "classification": "empirical",
+          "attribution": "Synthetic WDI clean cooking fixture",
+          "notices": ["CC BY-4.0 vs CC BY-NC 3.0 IGO conflict preserved verbatim"],
+          "transformations": ["Round to one decimal"]
+        },
+        "policy": {
+          "processing": "staged",
+          "localOnly": true,
+          "cloudImage": false,
+          "cloudStructured": false
+        },
+        "data": {
+          "kind": "bar",
+          "categories": ["Alpha"],
+          "periods": ["2000", "2010"],
+          "panels": [
+            {
+              "id": "main",
+              "kind": "bar",
+              "axes": [{ "id": "value", "unit": "% of population", "scale": "linear" }],
+              "series": [
+                {
+                  "label": "Alpha",
+                  "indicator": "EG.CFT.ACCS.ZS",
+                  "axis": "value",
+                  "unit": "% of population",
+                  "points": [
+                    { "category": "Alpha", "period": "2000", "value": 1.0 },
+                    { "category": "Alpha", "period": "2010", "value": 0.0 }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "authored_illustrative_map",
+      "record": {
+        "v": 2,
+        "origin": "atlas-practice",
+        "promptId": "synthetic-map-001",
+        "canonicalId": "canonical-map-001",
+        "version": "1111111111111111111111111111111111111111111111111111111111111111",
+        "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+        "verifiedBy": "synthetic-fixture",
+        "source": {
+          "dataset": "atlas_illustrative",
+          "version": "atlas-gen-v1",
+          "inputSha256": "6666666666666666666666666666666666666666666666666666666666666666",
+          "key": "plan-synthetic",
+          "indicators": [],
+          "classification": "authored_illustrative",
+          "attribution": "Atlas illustrative fixture",
+          "notices": ["Authored illustrative practice data"],
+          "transformations": ["3x3 grid NW to SE"]
+        },
+        "policy": {
+          "processing": "staged",
+          "localOnly": true,
+          "cloudImage": false,
+          "cloudStructured": false
+        },
+        "data": {
+          "kind": "map",
+          "periods": ["1995", "2025"],
+          "relationships": [
+            ["Woods (1995)", "retained_at_NW", "Woods (2025)"],
+            ["Lawn (1995)", "replaced_at_N_by", "Stage (2025)"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "authored_illustrative_process",
+      "record": {
+        "v": 2,
+        "origin": "atlas-practice",
+        "promptId": "synthetic-process-001",
+        "canonicalId": "canonical-process-001",
+        "version": "1111111111111111111111111111111111111111111111111111111111111111",
+        "sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "verifiedBy": "synthetic-fixture",
+        "source": {
+          "dataset": "atlas_illustrative",
+          "version": "atlas-gen-v1",
+          "inputSha256": "6666666666666666666666666666666666666666666666666666666666666666",
+          "key": "process-synthetic",
+          "indicators": [],
+          "classification": "authored_illustrative",
+          "attribution": "Atlas illustrative fixture",
+          "notices": ["Authored illustrative practice data"],
+          "transformations": ["8-stage linear serpentine"]
+        },
+        "policy": {
+          "processing": "staged",
+          "localOnly": true,
+          "cloudImage": false,
+          "cloudStructured": false
+        },
+        "data": {
+          "kind": "process",
+          "stages": ["Collect material", "Clean material", "Pack product"],
+          "direction": "linear: 1->2->3"
+        }
+      }
+    }
+  ],
+  "negative": [
+    {
+      "name": "quarantined_eg_cft_accs_zs_promoted_to_local",
+      "base": "quarantined_eg_cft_accs_zs_when_staged",
+      "patch": { "policy": { "processing": "local", "localOnly": true, "cloudImage": false, "cloudStructured": false } }
+    },
+    {
+      "name": "panel_series_unit_mismatch",
+      "base": "mixed_dual_unit_with_zero_and_null",
+      "mutation": "panel_1_wrong_unit"
+    },
+    {
+      "name": "unknown_axis_reference",
+      "base": "mixed_dual_unit_with_zero_and_null",
+      "mutation": "panel_0_unknown_axis"
+    },
+    {
+      "name": "duplicate_point_coordinates",
+      "base": "mixed_dual_unit_with_zero_and_null",
+      "mutation": "duplicate_point"
+    },
+    {
+      "name": "mixed_with_only_one_panel",
+      "base": "mixed_dual_unit_with_zero_and_null",
+      "mutation": "drop_second_panel"
+    },
+    {
+      "name": "cloud_flag_true_with_local_only_true",
+      "base": "mixed_dual_unit_with_zero_and_null",
+      "patch": { "policy": { "processing": "staged", "localOnly": true, "cloudImage": true, "cloudStructured": false } }
+    },
+    {
+      "name": "cloud_flag_true_without_approved_processing",
+      "base": "mixed_dual_unit_with_zero_and_null",
+      "patch": { "policy": { "processing": "local", "localOnly": false, "cloudImage": false, "cloudStructured": true } }
+    },
+    {
+      "name": "extra_field_forbidden",
+      "base": "mixed_dual_unit_with_zero_and_null",
+      "patch": { "extraField": "nope" }
+    },
+    {
+      "name": "all_zero_sha256_rejected",
+      "base": "mixed_dual_unit_with_zero_and_null",
+      "patch": { "sha256": "0000000000000000000000000000000000000000000000000000000000000000" }
+    },
+    {
+      "name": "padded_label_rejected",
+      "base": "mixed_dual_unit_with_zero_and_null",
+      "patch": { "promptId": " synthetic-mixed-001 " }
+    },
+    {
+      "name": "string_number_coercion_rejected",
+      "base": "mixed_dual_unit_with_zero_and_null",
+      "mutation": "string_point_value"
+    },
+    {
+      "name": "omitted_nullable_value_rejected",
+      "base": "mixed_dual_unit_with_zero_and_null",
+      "mutation": "omit_point_value"
+    },
+    {
+      "name": "illustrative_with_non_empty_indicators_rejected",
+      "base": "authored_illustrative_map",
+      "mutation": "illustrative_add_indicator"
+    },
+    {
+      "name": "empirical_map_without_panels_rejected",
+      "base": "authored_illustrative_map",
+      "mutation": "empirical_map"
+    }
+  ]
+}

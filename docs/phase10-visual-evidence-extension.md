@@ -1,0 +1,27 @@
+# Task 1 visual recovery contract
+
+The standalone contract is `packages/contracts/visual-v2.ts`. Copy the focused commit by cherry-pick onto 10C. No gateway or database dependency. The runnable two-panel example in `packages/contracts/visual-v2.test.ts` uses separate bar and table axes, zero and a missing observation. Validate with `pnpm exec vitest run packages/contracts/visual-v2.test.ts`. The unified AI boundary discriminates on v. Keep strict academic V1 unchanged. Use practice V2 for every recovered record including maps and processes. No migration or routing activation.
+
+## Python and serialization
+
+Mirror the exported Zod shape exactly in Pydantic v2 on 10C.1. Forbid extras and coercion, allow finite JSON numbers including integers, use required nullable fields and model validators matching superRefine. Discriminate by v and data.kind. Serialize camelCase UTF-8 JSON without BOM, duplicate keys, NaN, infinities or omitted nulls. Keep ordered arrays and original labels, signs and displayed precision. Use explicit null for missing values, never zero or interpolation. Keep meaningful zeros. Reject blank or padded labels. Run the same positive and mutated fixtures in both languages. Validate the actual serialized package again in TypeScript.
+
+- Use published promptId and canonicalId, catalogue SHA-256 as version and exact PNG digest as sha256. Record real verifier and method. Input digest pins WDI archive, Gapminder TSV or authored generator. Use a stable dataset release ID or input digest as source.version. Preserve review key, all source indicator codes, provider credits, notices, transformations including scaling, rounding, residuals, seeds and refinements. Authored records use empty indicators and null series indicator.
+- Map multiple to mixed. Emit ordered panels for each displayed component, including same-unit compounds. Give each panel local axis IDs and scale, including logical table value columns or pie shares. Every series names an axis in its panel and repeats its exact unit. For example a bar in kWh per person and a table in percent require separate panels. Points identify category, period or both by exact membership in the declared arrays. Use strings for years. Preserve map period-qualified triples and process stages with explicit edge order in direction.
+- Stage **all 1,014** with processing staged, localOnly true and both cloud flags false. Staging permits no AI, including local. Local processing needs separately documented source and per-resource eligibility. Approved cloud modalities require independent image and structured grants, live source policy, exact immutable resource approval, provider capability and learner consent. Package fields only restrict access. Never use a positive flag to authorize. Keep EG.CFT.ACCS.ZS staged irrespective of other grants, including aliases. Retain conflicting source notices verbatim. Keep Gemini expansion off and the six official routes unchanged.
+
+## Private delta and gates
+
+Produce a separate private directory containing records.json (array sorted by promptId), provenance.json (per-key input, attribution, notices and transformation evidence), validation.json (counts, checks, exceptions), and manifest.json. Require schemaVersion "visual-recovery.v2", packageVersion, catalogueVersion, parentPackageFingerprint, generatorCommit, builtAtUtc, counts by source/kind/policy, inputs and files arrays of {name,bytes,sha256}, and packageFingerprint. Hash exact file bytes. For packageFingerprint use SHA-256 of UTF-8 LF-joined lines without final LF, first schemaVersion, packageVersion, catalogueVersion, parentPackageFingerprint and generatorCommit each on one line, then inputs followed by files each sorted by ASCII name as group|name|bytes|sha256 where group is inputs or files. Exclude manifest itself. Keep artifacts, raw values, credentials and real fixtures outside Git.
+
+Before import pin the independently reviewed digest, reject unsafe paths, rederive counts and validate every row against published prompt, canonical body, kind, review key, original inputs and rendered bytes. Require 914 WDI including 80 dual-unit and nine quarantined, 48 Gapminder and 52 illustrative. Verify all 1,014 unique asset joins, pie totals and units against source. Recompute transformations, document render parity separately. Dry-run only until 10D approval. Existing B importer accepts academic V1 only. A future V2 reader must enforce policy outside the metadata, reject conflicts, skip identical rows and withhold unapproved records from runtime. Use existing JSONB storage only for approved evidence. Never duplicate retrieval rows or change catalogue version.
+
+## Handoff and verification
+
+AGY can use `git cherry-pick 370a097abc66147d125830293952390be0740b43` on the independent 10C.1 branch. Keep C's existing V1 fixtures. The later follow-up exposes `visualEvidence`, `visualV2` and types through `@atlas/contracts/ai` for the integration owner. Run the following in the follow-up checkout when the private records arrive.
+
+```sh
+node --import tsx scripts/phase10d-check-visuals.ts "$PRIVATE/records.json"
+```
+
+This checks shape, counts, staging and identity uniqueness. Separately verify the pinned manifest, one-to-one source joins, exact per-indicator licenses and transformation provenance. A passing inventory alone authorizes no processing. Keep the nine disputed records outside all import batches. The 175 economies refer to selected WDI chart inputs. The filtered raw pool has 176.
