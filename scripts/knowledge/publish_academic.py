@@ -26,6 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import publish
 import visuals
 import visuals_academic
+import visuals_academic_phase910
 
 EXCLUDED_GT_AREAS = {"General Training Reading", "General Training Writing"}
 ALLOWED_LOCAL_HOSTS = {"127.0.0.1", "localhost"}
@@ -91,6 +92,35 @@ VERIFIED_COMPLETE_LISTENING = [
     "family-l3",
     "family-l4",
 ]
+
+
+def link_cam19_complete_listening_papers(tables: dict[str, list]) -> list[str]:
+    """Group the four parts of each Cambridge IELTS 19 Listening test into one paper; the 16 part ids do not change.
+
+    These papers are complete for practice. They are not in VERIFIED_COMPLETE_LISTENING: most of the
+    part recordings stop before the checking time the narrator announces, so using them under strict
+    examination conditions needs a delivery review first.
+    """
+    sec_by_id = {row[0]: idx for idx, row in enumerate(tables["sections"])}
+    linked: list[str] = []
+    for test_no in range(1, 5):
+        part_ids = [f"family-c19-t{test_no}-p{p}" for p in range(1, 5)]
+        if not all(pid in sec_by_id for pid in part_ids):
+            continue
+        first_row = tables["sections"][sec_by_id[part_ids[0]]]
+        source, pdf_sha = first_row[1], first_row[2]
+        paper_id = f"family-c19-l{test_no}"
+        tables["identities"].append((paper_id, "papers"))
+        tables["papers"].append(
+            (paper_id, source, "Listening", pdf_sha, f"Cambridge IELTS 19 Listening Test {test_no}", True)
+        )
+        for pid in part_ids:
+            idx = sec_by_id[pid]
+            row = list(tables["sections"][idx])
+            row[5] = paper_id
+            tables["sections"][idx] = tuple(row)
+        linked.append(paper_id)
+    return linked
 
 
 def apply_verified_corrections(records: list[dict]) -> tuple[list[dict], list[dict]]:
@@ -165,6 +195,8 @@ def publish_academic_delta(
     knowledge_root: Path,
     apply: bool = False,
     extra_manifest: Path | None = None,
+    assembly_manifest: Path | None = None,
+    include_phase910_visuals: bool = True,
 ) -> dict:
     import psycopg
     from psycopg.conninfo import conninfo_to_dict
@@ -175,16 +207,41 @@ def publish_academic_delta(
     dbname = conn.get("dbname", "")
     guard_target(conn)
     asset_root = Path(conf["ASSET_ROOT"]).resolve()
-    if (knowledge_root / "assets").resolve() != asset_root:
-        raise ValueError(
-            f"ASSET_ROOT mismatch: env={asset_root} vs knowledge={knowledge_root / 'assets'}"
-        )
+    asset_root.mkdir(parents=True, exist_ok=True)
+    # Write new derived assets strictly under ASSET_ROOT (never mutating frozen knowledge_root/assets when isolated)
+    same_asset_root = (knowledge_root / "assets").resolve() == asset_root
+    asset_parent = asset_root.parent
+    if asset_parent / "assets" != asset_root:
+        raise ValueError(f"ASSET_ROOT must end in /assets: {asset_root}")
 
     records, excluded_gt = collect_academic_records(knowledge_root, extra_manifest)
     records, corrections_log = apply_verified_corrections(records)
-    tables = publish.prepare(knowledge_root, records, write=apply)
-    visuals.add_visuals(knowledge_root, tables, write=apply)
-    visuals_academic.add_extra_academic_visuals(knowledge_root, tables, write=apply)
+    # Read frozen Codex sources read-only; copy/write into isolated asset_parent if distinct
+    tables = publish.prepare(knowledge_root, records, write=apply and same_asset_root)
+    linked_cam19_listening = link_cam19_complete_listening_papers(tables)
+    visuals.add_visuals(asset_parent, tables, write=apply)
+    visuals_academic.add_extra_academic_visuals(asset_parent, tables, write=apply)
+    p910_visuals_added = (
+        visuals_academic_phase910.add_phase910_academic_visuals(asset_parent, tables, write=apply)
+        if include_phase910_visuals
+        else {"map": 0, "process": 0}
+    )
+
+    listening_bounds: dict[str, dict] = {}
+    assembly_candidates: list[str] = []
+    if assembly_manifest and assembly_manifest.exists():
+        am = json.loads(assembly_manifest.read_text())
+        for item in am.get("parts", []):
+            pid = item["id"]
+            if item.get("recommendedBounds"):
+                listening_bounds[pid] = {
+                    "startMs": item["recommendedBounds"]["startMs"],
+                    "endMs": item["recommendedBounds"]["endMs"],
+                    "deliveryMode": item.get("deliveryMode"),
+                    "assemblyCompatible": bool(item.get("assemblyCompatible")),
+                }
+            if item.get("assemblyCompatible") is True:
+                assembly_candidates.append(pid)
 
     with psycopg.connect(**conn) as db, db.cursor() as cur:
         cur.execute("select pg_advisory_xact_lock(18234)")
@@ -198,7 +255,16 @@ def publish_academic_delta(
 
         v = hashlib.sha256(
             json.dumps(
-                ["academic-only-delta", base, records, tables, corrections_log],
+                [
+                    "academic-only-delta",
+                    base,
+                    records,
+                    tables,
+                    corrections_log,
+                    linked_cam19_listening,
+                    listening_bounds,
+                    assembly_candidates,
+                ],
                 sort_keys=True,
             ).encode()
         ).hexdigest()
@@ -215,6 +281,9 @@ def publish_academic_delta(
             "academicRecordsIncluded": [r["id"] for r in records],
             "generalTrainingRecordsExcluded": excluded_gt,
             "answerKeyCorrectionsApplied": corrections_log,
+            "linkedCam19CompleteListeningPapers": linked_cam19_listening,
+            "phase910VisualsAdded": p910_visuals_added,
+            "listeningAssemblyCandidates": assembly_candidates,
             "deltaCounts": {t: len(entries) for t, entries in tables.items()},
         }
 
@@ -231,6 +300,10 @@ def publish_academic_delta(
             academicOnlyDelta=True,
             excludedGeneralTraining=excluded_gt,
             answerKeyCorrections=corrections_log,
+            listeningPartBounds=listening_bounds,
+            # Structurally suitable parts only. Randomized assembly stays off until the owner approves
+            # parts in exam_certifications, so verifiedPapers.assembly is always empty here.
+            listeningAssemblyCandidates=assembly_candidates,
             verifiedPapers={
                 "reading": VERIFIED_COMPLETE_READING,
                 "listening": VERIFIED_COMPLETE_LISTENING,
@@ -300,17 +373,30 @@ def main() -> None:
         help="Optional path to additional verified Academic review records JSON",
     )
     parser.add_argument(
+        "--assembly-manifest",
+        default=None,
+        help="Optional path to verified Listening part assembly-readiness manifest JSON",
+    )
+    parser.add_argument(
+        "--no-phase910-visuals",
+        action="store_true",
+        help="Leave out the Phase 9.10 original Task 1 visuals",
+    )
+    parser.add_argument(
         "--apply",
         action="store_true",
         help="Apply the Academic-only delta (default is dry-run)",
     )
     args = parser.parse_args()
     extra = Path(args.extra_manifest) if args.extra_manifest else None
+    assembly = Path(args.assembly_manifest) if args.assembly_manifest else None
     result = publish_academic_delta(
         Path(args.env_file),
         Path(args.knowledge_root).resolve(),
         apply=args.apply,
         extra_manifest=extra,
+        assembly_manifest=assembly,
+        include_phase910_visuals=not args.no_phase910_visuals,
     )
     print(json.dumps(result, indent=2))
 
