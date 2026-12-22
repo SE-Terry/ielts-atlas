@@ -23,7 +23,7 @@ log.info({
 // Keep the knowledge index in step with the published catalogue (incremental, cheap when unchanged).
 const [{ stale }] = await rows<{ stale: boolean }>(sql`
   select not exists(select 1 from knowledge_chunks k join publication p on p.v = k.v)
-      or exists(select 1 from knowledge_chunks k join publication p on p.v <> k.v) stale`);
+      or exists(select 1 from knowledge_chunks k join publication p on p.v <> k.v where k.locator not like 'p10c:%') stale`);
 if (stale) log.info({ event: "knowledge-reindexed", ...(await reindex()) });
 
 // Search by meaning: add vectors for new chunks in the background; search falls back to keywords meanwhile.

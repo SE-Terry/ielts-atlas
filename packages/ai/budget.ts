@@ -1,4 +1,5 @@
-import { sql, rows, db } from "../database";
+import { z } from "zod";
+import { sql, rows, db, type Connection } from "../database";
 import type { AIConfig } from "./config";
 import { costUsd } from "./pricing";
 import type { GenerateResult, ProviderError } from "./types";
@@ -13,11 +14,53 @@ export class BudgetExceeded extends Error {
 }
 
 /** Current spend (UTC day and month) for usage reporting. */
-export async function spending() {
-  const [r] = await rows<{ day: number; month: number }>(sql`
-    select (select ${SPENT} from ai_usage where created >= date_trunc('day', now() at time zone 'utc') at time zone 'utc') as day,
-           (select ${SPENT} from ai_usage where created >= date_trunc('month', now() at time zone 'utc') at time zone 'utc') as month`);
+export async function spending(c: Connection = db) {
+  const [r] = await rows<{ day: number; month: number; operational: number }>(
+    sql`
+    with bounds as (select date_trunc('day',now(),'UTC') d, date_trunc('month',now(),'UTC') m)
+    select (select ${SPENT} from ai_usage,bounds where created>=d) + coalesce(sum(usd) filter(where occurred>=d),0)::float8 as day,
+           (select ${SPENT} from ai_usage,bounds where created>=m) + coalesce(sum(usd),0)::float8 as month,
+           coalesce(sum(usd),0)::float8 operational from ai_operational_costs,bounds where occurred>=m`,
+    c,
+  );
   return r;
+}
+
+export const costEntry = z.strictObject({
+  entry: z.uuid(),
+  evidence: z.string().trim().min(1).max(200),
+  expense: z.union([
+    z.strictObject({ reverses: z.uuid() }),
+    z.strictObject({
+      occurred: z.iso.datetime(),
+      provider: z.string().trim().min(1).max(64),
+      purpose: z.enum(["benchmark", "enrichment", "external"]),
+      usd: z.number().positive().max(999999).multipleOf(0.000001),
+    }),
+  ]),
+});
+
+/** An invoice records an incurred liability even when it takes the total over budget. */
+export async function recordExpense(actor: string, input: z.infer<typeof costEntry>) {
+  const { entry, evidence, expense } = costEntry.parse(input);
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(55001)`);
+    const [allowed] = await rows(
+      sql`select 1 from "user" where id=${actor} and role='owner' and status='active' for share`,
+      tx,
+    );
+    if (!allowed) throw new Error("Owner required");
+    const values =
+      "reverses" in expense
+        ? sql`select occurred,provider,-usd,purpose,entry from ai_operational_costs where entry=${expense.reverses} and reverses is null`
+        : sql`select ${expense.occurred}::timestamptz,${expense.provider}::text,${expense.usd}::numeric,${expense.purpose}::text,null::uuid where ${expense.occurred}::timestamptz<=now()`;
+    const [saved] = await rows(
+      sql`insert into ai_operational_costs(entry,evidence,actor,occurred,provider,usd,purpose,reverses)
+      select ${entry},${evidence},${actor},x.* from (${values}) x on conflict do nothing returning entry`,
+      tx,
+    );
+    return { entry, recorded: Boolean(saved) };
+  });
 }
 
 /**
@@ -26,21 +69,26 @@ export async function spending() {
  */
 export async function reserve(
   config: AIConfig,
-  call: { provider: string; model: string; purpose: string; owner?: string | null; jobId?: string | null; estimatedUsd: number },
+  call: {
+    provider: string;
+    model: string;
+    purpose: string;
+    owner?: string | null;
+    jobId?: string | null;
+    estimatedUsd: number;
+  },
 ): Promise<number> {
   return db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(55001)`);
-    const [s] = (
-      await tx.execute<{ day: number; month: number }>(sql`
-      select (select ${SPENT} from ai_usage where created >= date_trunc('day', now() at time zone 'utc') at time zone 'utc') as day,
-             (select ${SPENT} from ai_usage where created >= date_trunc('month', now() at time zone 'utc') at time zone 'utc') as month`)
-    ).rows;
-    if (s.day + call.estimatedUsd > config.AI_DAILY_BUDGET_USD) throw new BudgetExceeded("daily");
-    if (s.month + call.estimatedUsd > config.AI_MONTHLY_BUDGET_USD) throw new BudgetExceeded("monthly");
+    const s = await spending(tx);
+    if (!Number.isFinite(call.estimatedUsd) || call.estimatedUsd < 0) throw new Error("Invalid reservation");
+    const estimate = Math.ceil(call.estimatedUsd * 1e6) / 1e6;
+    if (s.day + estimate > config.AI_DAILY_BUDGET_USD) throw new BudgetExceeded("daily");
+    if (s.month + estimate > config.AI_MONTHLY_BUDGET_USD) throw new BudgetExceeded("monthly");
     const [row] = (
       await tx.execute<{ id: string }>(sql`
       insert into ai_usage(provider,model,purpose,owner,job_id,status,reserved_usd)
-      values(${call.provider},${call.model},${call.purpose},${call.owner ?? null},${call.jobId ?? null},'reserved',${call.estimatedUsd})
+      values(${call.provider},${call.model},${call.purpose},${call.owner ?? null},${call.jobId ?? null},'reserved',${estimate})
       returning id`)
     ).rows;
     return Number(row.id);
@@ -54,20 +102,30 @@ export async function settle(
   call: { provider: string; purpose: string; owner?: string | null; jobId?: string | null; local: boolean },
   result: GenerateResult,
 ) {
-  const actual = costUsd(result.model, result.usage, { local: call.local, overridesJson: config.AI_PRICING_JSON });
+  const actual = costUsd(result.model, result.usage, {
+    local: call.local,
+    overridesJson: config.AI_PRICING_JSON,
+  });
   const u = result.usage;
   if (reservation === null) {
+    if (!call.local) throw new Error("Missing paid reservation");
     await rows(sql`
       insert into ai_usage(provider,model,purpose,owner,job_id,status,actual_usd,input_tokens,output_tokens,thought_tokens,audio_input_tokens,latency_ms,provider_request_id,settled)
       values(${call.provider},${result.modelVersion ?? result.model},${call.purpose},${call.owner ?? null},${call.jobId ?? null},'settled',${actual},
              ${u.inputTokens},${u.outputTokens},${u.thoughtTokens},${u.audioInputTokens},${result.latencyMs},${result.providerRequestId},now())`);
     return actual;
   }
-  await rows(sql`
+  await db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(55001)`);
+    await rows(
+      sql`
     update ai_usage set status='settled', model=${result.modelVersion ?? result.model}, actual_usd=${actual},
       input_tokens=${u.inputTokens}, output_tokens=${u.outputTokens}, thought_tokens=${u.thoughtTokens},
       audio_input_tokens=${u.audioInputTokens}, latency_ms=${result.latencyMs}, provider_request_id=${result.providerRequestId}, settled=now()
-    where id=${reservation}`);
+    where id=${reservation} and status='reserved' and provider=${call.provider} and purpose=${call.purpose}`,
+      tx,
+    );
+  });
   return actual;
 }
 
@@ -75,5 +133,7 @@ export async function settle(
 export async function fail(reservation: number | null, error: ProviderError | Error) {
   if (reservation === null) return;
   const uncertain = "outcomeUnknown" in error && error.outcomeUnknown;
-  await rows(sql`update ai_usage set status=${uncertain ? "uncertain" : "released"}, error=${error.message.slice(0, 500)}, settled=now() where id=${reservation}`);
+  await rows(
+    sql`update ai_usage set status=${uncertain ? "uncertain" : "released"}, error=${error.message.slice(0, 500)}, settled=now() where id=${reservation} and status='reserved'`,
+  );
 }

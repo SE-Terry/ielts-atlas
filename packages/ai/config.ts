@@ -20,6 +20,12 @@ export const aiConfigSchema = z.object({
   AI_ENABLED: flag,
   /** Per-feature switches, each subordinate to AI_ENABLED and to the beta allowlist. */
   AI_WRITING_ENABLED: flag,
+  AI_ATLAS_VISUAL_CLOUD_ENABLED: flag,
+  /**
+   * Recovered chart data of the practice bank (VisualV2) for the reviewer on this server. Off by default.
+   * On, it still needs a reviewed row for each chart. There is no switch that sends it to Google.
+   */
+  AI_PRACTICE_VISUAL_LOCAL_ENABLED: flag,
   AI_SPEAKING_ENABLED: flag,
   AI_TUTOR_ENABLED: flag,
   /** Shows stored AI study notes on vocabulary entries and allows enrichment jobs (never bulk by default). */

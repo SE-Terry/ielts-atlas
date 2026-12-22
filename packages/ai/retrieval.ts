@@ -28,7 +28,12 @@ export type ChunkKind =
   | "dictionary_sense"
   | "reading_explanation"
   | "listening_explanation"
-  | "textbook";
+  | "textbook"
+  | "writing_guidance"
+  | "speaking_coaching"
+  | "grammar_remediation"
+  | "vocabulary_remediation"
+  | "remediation_pattern";
 
 type Draft = {
   source: string;
@@ -505,7 +510,7 @@ export async function reindex() {
     await tx.execute(sql`create temp table keep(id text primary key) on commit drop`);
     for (let i = 0; i < ids.length; i += 2000)
       await tx.execute(sql`insert into keep values ${sql.join(ids.slice(i, i + 2000).map((id) => sql`(${id})`), sql`,`)} on conflict do nothing`);
-    await tx.execute(sql`delete from knowledge_chunks k where not exists (select 1 from keep where keep.id = k.id)`);
+    await tx.execute(sql`delete from knowledge_chunks k where k.locator not like 'p10c:%' and not exists (select 1 from keep where keep.id = k.id)`);
   });
   const [stats] = await rows<{ total: number; local_only: number }>(sql`select count(*)::int total, count(*) filter (where local_only)::int local_only from knowledge_chunks`);
   return { drafted: drafts.length, upserted: inserted, ...stats };
@@ -520,7 +525,15 @@ export type SearchFilters = {
   topic?: string;
   /** For a request that will be sent to an external provider: only cloud-eligible chunks. */
   external: boolean;
+  /** Rows of the educational package (`p10c:`) this learner may use. Without it, none is found. */
+  education?: ReadonlySet<string>;
+  /** Only what the tutor may cite, so that its few places are not taken by rows it must drop afterwards. */
+  tutor?: boolean;
 };
+/** Sources and kinds a tutor answer may use. The package has its own gate. */
+export const tutorMayCite = (external: boolean) => sql`(k.locator like 'p10c:%' or (k.module is not null or k.kind <> 'examiner_script')
+  and ((k.source in ('ielts','idp','cambridge','oewn','openstax') and k.kind in ('band_descriptor','key_criteria','teaching_guide','scoring_guide','dictionary_sense','examiner_script'))
+    or (not ${external} and k.source in ('atlas-academic','commercial-textbook-intel') and k.kind in ('phrase','textbook','reading_explanation','listening_explanation'))))`;
 
 export type Hit = {
   id: string;
@@ -560,6 +573,26 @@ export type SearchOptions = {
   excludeRecords?: string[];
 };
 
+// Apply the same live policy to cached semantic hits and keyword results.
+export function currentChunk(external: boolean) {
+  return sql`exists(select 1 from publication pub where pub.v=k.v)
+    and not exists(select 1 from ai_holdout h where h.record=k.record)
+    and (k.source<>'commercial-textbook-intel' or (
+      exists(select 1 from wb_textbook_units u join wb_resources r on r.v=u.v and r.asset=u.asset and r.published where u.unit_key=k.record
+        and u.validation_state in ('verified','extracted') and u.academic_classification<>'general_training_specific')
+      or exists(select 1 from wb_textbook_exercises ex join wb_resources r on r.v=ex.v and r.asset=ex.asset and r.published where ex.id=k.record
+        and ex.published and ex.eligibility='eligible' and ex.academic_relevance<>'general_training_specific')))
+    ${
+      external
+        ? sql`and not k.local_only and k.source not in ('commercial-textbook-intel','legacy-msg')
+      and exists(select 1 from ai_source_policy pol where pol.source=k.source and pol.cloud_eligible)`
+        : sql``
+    }`;
+}
+
+/** The package's own rows are found only by a caller that says which of them the learner may see. */
+const packaged = (f: SearchFilters) => sql`(k.locator not like 'p10c:%' or ${JSON.stringify([...(f.education ?? [])])}::jsonb ? k.id)`;
+
 export async function search(query: string, filters: SearchFilters, limit = 6, perRecord = 2, options: SearchOptions = {}): Promise<Hit[]> {
   const excluded = new Set(options.excludeRecords ?? []);
   const keep = (h: { record: string }) => !excluded.has(h.record);
@@ -585,7 +618,7 @@ export async function search(query: string, filters: SearchFilters, limit = 6, p
     ? (
         await rows<Hit & { local_only: boolean }>(sql`
           select id, source, record, kind, title, locator, origin, content, checksum, local_only, 0::float8 score
-          from knowledge_chunks where id = any(${`{${missing.join(",")}}`}::text[])`)
+          from knowledge_chunks k where ${currentChunk(filters.external)} and ${packaged(filters)} ${filters.tutor ? sql`and ${tutorMayCite(filters.external)}` : sql``} and id = any(${`{${missing.join(",")}}`}::text[])`)
       ).map(({ local_only, ...h }) => ({ ...h, localOnly: local_only }))
     : [];
   const byId = new Map([...words, ...extra].map((h) => [h.id, h]));
@@ -609,7 +642,7 @@ export async function search(query: string, filters: SearchFilters, limit = 6, p
  * Settings chosen from the evaluation in reports/phase5-retrieval-evaluation.md.
  */
 export type Profile = "assessment_examples" | "assessment_feedback" | "vocabulary" | "general_tutor";
-type ProfileScope = { skill?: string; task?: string; module?: string; criteria?: string[]; external: boolean; excludeRecords?: string[] };
+type ProfileScope = { skill?: string; task?: string; module?: string; criteria?: string[]; external: boolean; excludeRecords?: string[]; education?: ReadonlySet<string> };
 export const PROFILES: Record<Profile, (scope: ProfileScope) => { filters: SearchFilters; perRecord: number; options: SearchOptions }> = {
   // Examiner-marked samples for the same skill and task; never the script being calibrated.
   assessment_examples: (s) => ({
@@ -626,9 +659,20 @@ export const PROFILES: Record<Profile, (scope: ProfileScope) => { filters: Searc
   }),
   // Words by meaning: the embedding ranking leads.
   vocabulary: (s) => ({ filters: { kinds: ["dictionary_sense"], external: s.external }, perRecord: 1, options: { weights: { keyword: 1, meaning: 2 } } }),
-  // Broad, one chunk per source record for diversity; phrases only for local requests.
+  // Broad, one chunk per source record for diversity; local-only chunks (phrases, commercial
+  // textbook/exam explanations, policy-gated Atlas originals) are automatically excluded when external=true.
   general_tutor: (s) => ({
-    filters: { skill: s.skill, task: s.task, module: s.module, kinds: s.external ? ["band_descriptor", "key_criteria", "scoring_guide", "teaching_guide", "examiner_script", "dictionary_sense"] : undefined, external: s.external },
+    filters: {
+      skill: s.skill,
+      task: s.task,
+      module: s.module,
+      kinds: s.external
+        ? ["band_descriptor", "key_criteria", "scoring_guide", "teaching_guide", "examiner_script", "dictionary_sense", "reading_explanation", "listening_explanation", "writing_guidance", "speaking_coaching", "grammar_remediation", "vocabulary_remediation", "remediation_pattern"]
+        : undefined,
+      external: s.external,
+      education: s.education,
+      tutor: true,
+    },
     perRecord: 1,
     options: { weights: { keyword: 1, meaning: 1 }, minSimilarity: 0.4, excludeRecords: s.excludeRecords },
   }),
@@ -640,11 +684,16 @@ export function searchProfile(profile: Profile, query: string, scope: ProfileSco
 }
 
 async function lexical(query: string, filters: SearchFilters, limit: number, perRecord: number, exclude: ReadonlySet<string> = new Set()): Promise<Hit[]> {
-  const where: SQL[] = [sql`true`];
+  const where: SQL[] = [currentChunk(filters.external), packaged(filters)];
   if (filters.external) where.push(sql`not local_only`);
-  if (exclude.size) where.push(sql`not (${JSON.stringify([...exclude])}::jsonb ? record)`);
+  if (filters.tutor) where.push(tutorMayCite(filters.external));
+  if (exclude.size) {
+    const excludeMap = Object.fromEntries([...exclude].map((k) => [k, 1]));
+    where.push(sql`not (${JSON.stringify(excludeMap)}::jsonb ? k.record)`);
+  }
   if (filters.kinds?.length) where.push(sql`kind = any(${`{${filters.kinds.join(",")}}`}::text[])`);
-  if (filters.skill) where.push(sql`skill = ${filters.skill}`);
+  // Grammar and vocabulary lessons of the package serve every productive skill.
+  if (filters.skill) where.push(sql`(skill = ${filters.skill} or k.locator like 'p10c:%' and skill in ('grammar','vocabulary'))`);
   if (filters.task) where.push(sql`(task = ${filters.task} or task is null)`);
   if (filters.module) where.push(sql`(module = ${filters.module} or module is null)`);
   // Unlinked scripts do not establish the module or task. Shared rubric evidence remains eligible.
@@ -670,8 +719,8 @@ async function lexical(query: string, filters: SearchFilters, limit: number, per
 export async function rubricChunks(skill: "writing" | "speaking", task: string | null, external: boolean): Promise<Hit[]> {
   const found = await rows<Hit & { local_only: boolean }>(sql`
     select id, source, record, kind, title, locator, origin, content, checksum, local_only, 1::float8 score
-    from knowledge_chunks
-    where kind in ('band_descriptor','key_criteria') and skill = ${skill}
+    from knowledge_chunks k
+    where ${currentChunk(external)} and kind in ('band_descriptor','key_criteria') and skill = ${skill}
       and (${task}::text is null or task = ${task} or task is null)
       ${external ? sql`and not local_only` : sql``}
     order by kind, locator`);

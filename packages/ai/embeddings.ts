@@ -95,13 +95,13 @@ export async function indexEmbeddings(options: EmbeddingOptions, onProgress?: (d
   return pending.length;
 }
 
-type Entry = { id: string; record: string; kind: string; skill: string | null; task: string | null; module: string | null; topic: string | null; localOnly: boolean };
+type Entry = { id: string; record: string; kind: string; skill: string | null; task: string | null; module: string | null; topic: string | null; localOnly: boolean; packaged: boolean };
 let index: { model: string; loaded: number; entries: Entry[]; vectors: Float32Array; dim: number } | null = null;
 
 async function load(model: string) {
   if (index && index.model === model && Date.now() - index.loaded < 10 * 60_000) return index;
   const found = await rows<Entry & { local_only: boolean; vector: number[] }>(sql`
-    select k.id, k.record, k.kind, k.skill, k.task, k.module, k.topic, k.local_only, e.vector
+    select k.id, k.record, k.kind, k.skill, k.task, k.module, k.topic, k.local_only, k.locator like 'p10c:%' packaged, e.vector
     from knowledge_embeddings e join knowledge_chunks k on k.id = e.chunk_id where e.model = ${model}`);
   const dim = found[0]?.vector.length ?? 0;
   const vectors = new Float32Array(found.length * dim);
@@ -112,7 +112,10 @@ async function load(model: string) {
 
 export type VectorFilters = {
   /** Source records to leave out before ranking. */
-  exclude?: ReadonlySet<string>; kinds?: string[]; skill?: string; task?: string; module?: string; topic?: string; external: boolean };
+  exclude?: ReadonlySet<string>;
+  /** Rows of the educational package that may be ranked. */
+  education?: ReadonlySet<string>;
+  kinds?: string[]; skill?: string; task?: string; module?: string; topic?: string; external: boolean };
 
 /** Chunk ids nearest in meaning to the query, after the same filters as keyword search. */
 export async function nearest(options: EmbeddingOptions, query: string, filters: VectorFilters, limit: number, perRecord: number) {
@@ -124,7 +127,8 @@ export async function nearest(options: EmbeddingOptions, query: string, filters:
     if (filters.external && e.localOnly) return;
     if (filters.exclude?.has(e.record)) return;
     if (filters.kinds?.length && !filters.kinds.includes(e.kind)) return;
-    if (filters.skill && e.skill !== filters.skill) return;
+    if (e.packaged && !filters.education?.has(e.id)) return;
+    if (filters.skill && e.skill !== filters.skill && !(e.packaged && (e.skill === "grammar" || e.skill === "vocabulary"))) return;
     if (filters.task && e.task !== null && e.task !== filters.task) return;
     if (filters.module && e.module !== null && e.module !== filters.module) return;
     if (filters.module === "Academic" && filters.task && e.kind === "examiner_script" && (e.module !== filters.module || e.task !== filters.task)) return;

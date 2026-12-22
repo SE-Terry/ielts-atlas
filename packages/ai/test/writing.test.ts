@@ -282,3 +282,17 @@ describe("calibration notice", () => {
     expect(buildReport(ctx, { gemini: make(8.5), local: make(8.5) }, {}, cons(8.5), []).estimatedTaskBand).toBe(8.5);
   });
 });
+
+describe("reviews written from private material", () => {
+  it("never reach Gemini in the consolidation, also when no local model is left", async () => {
+    const { mayRead } = await import("../assessment/service");
+    const job = (context: object, mode = "dual") => ({ skill: "writing", mode, context }) as unknown as Parameters<typeof mayRead>[1];
+    const reviews = { gemini: "cloud review", local: "read from the chart" }, crosses = { local: "second look" };
+    for (const context of [{ visual: { cloudEligible: false } }, { visual: null, referenceDifferences: ["one private reference"] }]) {
+      expect(mayRead("gemini", job(context), reviews, crosses)).toEqual({ reviews: { gemini: "cloud review" }, crosses: {} });
+      expect(() => mayRead("gemini", job(context), { local: "only this" }, {})).toThrow("private material");
+      expect(mayRead("local", job(context), reviews, crosses)).toEqual({ reviews, crosses });
+    }
+    expect(mayRead("gemini", job({ visual: { cloudEligible: true }, referenceDifferences: [] }), reviews, crosses)).toEqual({ reviews, crosses });
+  });
+});

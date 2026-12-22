@@ -1,3 +1,7 @@
+import { localSlot } from "../workload";
+import { decide } from "../routing";
+import { approvedPage, selectEvidence, type Source } from "./evidence";
+
 import { execFile } from "node:child_process";
 import { readFile as readStored, realpath as realStored } from "node:fs/promises";
 import { resolve as resolveStored, sep as sepStored } from "node:path";
@@ -13,7 +17,7 @@ import { metered } from "../gateway";
 import { event } from "../queue";
 import type { Providers } from "../index";
 import type { Handlers, Job, ReviewProvider } from "../orchestrator";
-import { type Hit, searchProfile } from "../retrieval";
+import { currentChunk, type Hit, searchProfile } from "../retrieval";
 import { officialRubric, rubricRef, rubricText } from "./registry";
 import { generateStructured, jsonSchemaOf } from "../structured";
 import type { Executor } from "../worker";
@@ -47,7 +51,7 @@ type Revision = {
 };
 
 async function revisionOf(job: Job) {
-  const [r] = await rows<Revision>(sql`select id, owner, skill, prompt_id, prompt, response, words from submission_revisions where id = ${job.revision_id}`);
+  const [r] = await rows<Revision>(sql`select id, owner, skill, prompt_id, prompt, response, words from submission_revisions where id = ${job.revision_id} and owner=${job.owner}`);
   return r;
 }
 
@@ -59,7 +63,8 @@ async function visualBytes(asset: string, page: number | null): Promise<{ mime: 
   try {
     const checked = checkedAsset(asset, a.path);
     if (a.delivery === "pages") {
-      const n = String(page ?? a.pages?.[0] ?? 1);
+      if (!page || !a.pages?.includes(page)) return null;
+      const n = String(page);
       const { stdout } = await promisify(execFile)("pdftoppm", ["-png", "-scale-to", "1600", "-singlefile", "-f", n, "-l", n, checked.file], {
         encoding: "buffer",
         maxBuffer: 12e6,
@@ -73,15 +78,54 @@ async function visualBytes(asset: string, page: number | null): Promise<{ mime: 
   }
 }
 
+async function reviewerEvidence(job: Job, ctx: Ctx, which: ReviewProvider, model: string) {
+  const [source] = await rows<Source & { consent: boolean }>(sql`
+    select p.id "promptId",p.v version,p.asset,p.page,p.source origin,pol.cloud_eligible policy,
+      e.sha256 digest,e.metadata,exists(select 1 from "user" u where u.id=e.cloud_approved_by and u.role='owner' and u.status='active') approved,
+      coalesce(j.consent_version='cloud-2026-12-17' and pref.cloud_consent_version=j.consent_version and pref.mode<>'local' and j.mode<>'local',false) consent
+    from assessment_jobs j join submission_revisions r on r.id=j.revision_id and r.owner=j.owner
+    join practices pr on pr.id=r.session_id and pr.owner=j.owner
+    join prompts p on p.id=r.prompt_id and p.v=pr.v join publication pub on pub.v=p.v
+    left join ai_visual_evidence e on e.prompt_id=p.id and e.v=p.v and e.asset=p.asset
+    left join learner_ai_preferences pref on pref.owner=j.owner
+    left join ai_source_policy pol on pol.source=p.source
+    where j.id=${job.id} and j.owner=${job.owner} and p.ready
+      and (p.source<>'atlas-academic' or p.origin in ('original','Atlas original'))
+      and p.area='Academic Writing Task 1'
+      and p.asset=r.prompt->>'asset' and p.source=r.prompt->>'source' and p.page is not distinct from (r.prompt->>'page')::int`);
+  const caps = ctx.providers[which]?.provider.capabilities(model);
+  if (!caps || caps.external !== (which === "gemini"))
+    throw new ProviderError(which, "unsupported", "Inconsistent provider capabilities");
+  const practice = ctx.config.AI_PRACTICE_VISUAL_LOCAL_ENABLED && !caps.external;
+  // The bytes of a practice picture are read only to check that the data belongs to it.
+  const trusted = source && (source.origin === "atlas-academic" || approvedPage(source) || (practice && source.origin === "atlas-practice"));
+  const image = trusted ? await visualBytes(source.asset, source.page) : null;
+  return selectEvidence(source, image, caps, !!source?.consent, ctx.config.AI_ATLAS_VISUAL_CLOUD_ENABLED, practice);
+}
+
 /** Assessment context, computed once per job and shared by both independent reviews. */
 export async function prepareWriting(job: Job, excluded: string[] = []): Promise<WritingContext> {
   const rev = await revisionOf(job);
   // Calibration jobs list the examiner-marked records they must not see (their own published
   // score, and other scored scripts for the same question); learners never set this.
-  const excludedRecords = [...excluded, ...((rev.prompt as { excludeRecords?: string[] }).excludeRecords ?? [])];
-  const task: WritingTask = { module: rev.prompt.module === "General Training" ? "General Training" : "Academic", task: rev.prompt.task === 1 ? 1 : 2 };
+  const blocked = [...excluded, ...((rev.prompt as { excludeRecords?: string[] }).excludeRecords ?? [])];
+  // Hold out every canonical-question sibling and normalized duplicate for evaluation jobs.
+  const related = blocked.length
+    ? await rows<{ id: string }>(sql`
+    select s.id from scripts s join publication pub on pub.v=s.v
+      left join prompts p on p.v=s.v and p.id=s.question_id
+    where p.canonical_id=(select canonical_id from prompts where v=s.v and id=${rev.prompt_id})
+       or lower(regexp_replace(trim(s.answer),'[[:space:]]+',' ','g'))=lower(regexp_replace(trim(${rev.response}),'[[:space:]]+',' ','g'))`)
+    : [];
+  const excludedRecords = [...new Set([...blocked, ...related.map((r) => r.id)])];
+  const task: WritingTask = {
+    module: rev.prompt.module === "General Training" ? "General Training" : "Academic",
+    task: rev.prompt.task === 1 ? 1 : 2,
+  };
   const taskKey = task.task === 1 ? "task1" : "task2";
-  const [policy] = await rows<{ cloud_eligible: boolean }>(sql`select cloud_eligible from ai_source_policy where source = ${rev.prompt.source}`);
+  const [policy] = await rows<{ cloud_eligible: boolean }>(
+    sql`select cloud_eligible from ai_source_policy where source = ${rev.prompt.source}`,
+  );
   const query = `${rev.prompt.question} ${rev.response.slice(0, 600)}`;
   // Mandatory: the official descriptors, by deterministic lookup (never search, never trimmed).
   const rubric = await officialRubric({ skill: "writing", task: task.task, module: task.module });
@@ -89,7 +133,10 @@ export async function prepareWriting(job: Job, excluded: string[] = []): Promise
   // No phrase-bank entries: they are not assessment evidence (retrieval evaluation, 2026-12-17).
   const refs = async (external: boolean) => {
     const scope = { skill: "writing", task: taskKey, module: task.module, external, excludeRecords: excludedRecords };
-    return [...(await searchProfile("assessment_examples", query, scope, 2)), ...(await searchProfile("assessment_feedback", query, scope, 1))];
+    return [
+      ...(await searchProfile("assessment_examples", query, scope, 2)),
+      ...(await searchProfile("assessment_feedback", query, scope, 1)),
+    ];
   };
   const cloud = await refs(true);
   const local = await refs(false);
@@ -102,10 +149,18 @@ export async function prepareWriting(job: Job, excluded: string[] = []): Promise
     question: rev.prompt.question,
     response: rev.response,
     words: rev.words,
-    visual: rev.prompt.asset ? { asset: rev.prompt.asset, mime: "image/png", cloudEligible: policy?.cloud_eligible ?? false } : null,
+    visual: rev.prompt.asset
+      ? {
+          asset: rev.prompt.asset,
+          mime: "image/png",
+          cloudEligible: ["ielts", "idp"].includes(rev.prompt.source) && !!policy?.cloud_eligible,
+        }
+      : null,
     references: { cloud, local },
     referenceDifferences: privateOnly
-      ? [`The local review also used ${privateOnly} private reference item(s) that are never sent to Google, so the two reviewers saw slightly different reference material.`]
+      ? [
+          `The local review also used ${privateOnly} private reference item(s) that are never sent to Google, so the two reviewers saw slightly different reference material.`,
+        ]
       : [],
     excludedRecords,
   };
@@ -113,10 +168,53 @@ export async function prepareWriting(job: Job, excluded: string[] = []): Promise
 
 type Ctx = { config: AIConfig; providers: Providers };
 
-function providerFor({ config, providers }: Ctx, which: ReviewProvider, purpose: "assessment" | "cross_review" | "consolidation", job: Job) {
+function providerFor(
+  { config, providers }: Ctx,
+  which: ReviewProvider,
+  purpose: "assessment" | "cross_review" | "consolidation",
+  job: Job,
+) {
   const p = providers[which];
   if (!p) throw new Error(`${which} provider is not configured`);
-  return metered(config, p.provider, p.limiter, { purpose, owner: job.owner, jobId: job.id });
+  return metered(config, p.provider, p.limiter, {
+    purpose,
+    owner: job.owner,
+    jobId: job.id,
+    authorize: async () => {
+      const [active] = await rows(sql`select 1 from "user" where id=${job.owner} and status='active'`);
+      if (!active) throw new ProviderError(which, "auth", "Account is not active");
+      if (p.provider.capabilities().external !== (which === "gemini"))
+        throw new ProviderError(which, "unsupported", "Provider route mismatch");
+      if (job.skill === "writing" && purpose === "assessment") {
+        const context = job.context as WritingContext;
+        const refs = which === "gemini" ? context.references.cloud : context.references.local;
+        if (refs.length) {
+          const current = await rows(sql`select k.id from knowledge_chunks k where ${currentChunk(which === "gemini")}
+          and k.id in(select jsonb_array_elements_text(${JSON.stringify(refs.map((h) => h.id))}::jsonb))`);
+          if (current.length !== new Set(refs.map((h) => h.id)).size)
+            throw new ProviderError(which, "unsupported", "Assessment references withdrawn");
+        }
+      }
+      if (which !== "gemini") return;
+      if (job.skill === "writing" && (job.context as WritingContext).excludedRecords?.length)
+        throw new ProviderError(which, "unsupported", "Held-out evaluation is local only");
+      if (job.skill === "writing") {
+        const [eligible] =
+          await rows(sql`select 1 from submission_revisions r join practices pr on pr.id=r.session_id and pr.owner=r.owner
+        join publication pub on true join prompts t on t.v=pub.v and t.id=r.prompt_id
+        where r.id=${job.revision_id} and r.owner=${job.owner} and t.ready and t.source=r.prompt->>'source'
+          and (t.source in ('atlas-academic','atlas-practice') or
+            (t.source in ('ielts','idp','general-training','academic-writing-task2') and exists(select 1 from ai_source_policy sp where sp.source=t.source and sp.cloud_eligible))
+            or (${config.AI_TEST_PROVIDERS === "scripted"} and t.source='synthetic-fixture'))`);
+        if (!eligible) throw new ProviderError(which, "unsupported", "Question cannot be sent externally");
+      }
+      const [ok] = await rows(sql`select 1 from assessment_jobs j join learner_ai_preferences pref on pref.owner=j.owner
+      where j.id=${job.id} and j.owner=${job.owner} and j.status<>'cancelled' and j.mode<>'local'
+      and ((j.skill='writing' and pref.mode<>'local' and j.consent_version='cloud-2026-12-17' and j.consent_version=pref.cloud_consent_version)
+      or (j.skill='speaking' and j.consent_version=${AUDIO_CONSENT_VERSION} and j.consent_version=pref.audio_consent_version))`);
+      if (!ok) throw new ProviderError(which, "auth", "Assessment consent unavailable");
+    },
+  });
 }
 
 const settings = (which: ReviewProvider, config: AIConfig) =>
@@ -140,7 +238,7 @@ const stageEvents = (jobId: string, role: string) => (stage: "starting_model" | 
 /** The local provider's exact counter (chat template + tokenizer), when it has one. */
 function counterFor(ctx: Ctx, model?: string): TokenCounter | undefined {
   const p = ctx.providers.local?.provider as { countTokens?: (s: string, m: Message[], model?: string) => Promise<number> } | undefined;
-  return p?.countTokens ? (s, m) => (p.countTokens as (s: string, m: Message[], model?: string) => Promise<number>)(s, m, model) : undefined;
+  return p?.countTokens ? (s, m) => localSlot("assessment",()=> (p.countTokens as (s: string, m: Message[], model?: string) => Promise<number>)(s, m, model)) : undefined;
 }
 
 /**
@@ -217,7 +315,7 @@ export async function fitLocal<T extends { references: { local: Hit[] } }>(
     throw new ProviderError("local", "bad_request", `context_overflow: the official rubric, question and response need ${measured.tokens} prompt tokens; the local model allows ${budget}`);
   const dropped = context.references.local.length - refs.length;
   if (dropped) log.info({ event: "local-references-trimmed", kept: refs.length, dropped, promptTokens: measured.tokens, budget, exact: measured.exact });
-  return { ...build(withRefs(refs)), referencesUsed: refs.length, promptTokens: measured.tokens, exactCount: measured.exact, budget };
+  return { ...build(withRefs(refs)), referenceIds: refs.map((r) => r.id), referencesUsed: refs.length, promptTokens: measured.tokens, exactCount: measured.exact, budget };
 }
 
 async function completedOutputs<T>(jobId: string, prefix: string) {
@@ -230,36 +328,97 @@ export function writingExecutors(ctx: Ctx): Record<"review" | "cross" | "consoli
   return {
     async review(run, job, signal) {
       const which = run.provider as ReviewProvider;
-      const context = job.context as WritingContext;
-      const visual = which === "gemini" && context.visual?.cloudEligible ? await visualBytes(context.visual.asset, null) : null;
+      const base = job.context as WritingContext;
       const s = settings(which, ctx.config);
+      const evidence =
+        base.task.module === "Academic" && base.task.task === 1
+          ? await reviewerEvidence(job, ctx, which, s.model)
+          : null;
+      const visual = evidence?.original;
+      const context = { ...base, structured: evidence?.structured };
       // Gemini keeps the calibrated standard format; the local reviewer may use the concise one.
       const style = which === "local" ? ctx.config.LOCAL_AI_OUTPUT_STYLE : "standard";
       const schema = reviewSchema(style);
-      const { system, messages, model } =
+      const { system, messages, model, referenceIds } =
         which === "local"
-          ? await fitLocalModel(ctx, context, s.maxOutputTokens, (c) => reviewMessages(c, "local", undefined, style), jsonSchemaOf(schema))
-          : { ...reviewMessages(context, which, visual ?? undefined), model: s.model };
+          ? await fitLocalModel(
+              ctx,
+              context,
+              s.maxOutputTokens,
+              (c) => reviewMessages(c, "local", visual ?? undefined, style),
+              jsonSchemaOf(schema),
+            )
+          : {
+              ...reviewMessages(context, which, visual ?? undefined),
+              model: s.model,
+              referenceIds: context.references.cloud.map((h) => h.id),
+            };
       const result = await generateStructured(
         providerFor(ctx, which, "assessment", job),
-        { purpose: "assessment", system, messages, signal, ...s, model, ...(which === "local" ? { onStage: stageEvents(job.id, run.role) } : {}) },
+        {
+          purpose: "assessment",
+          system,
+          messages,
+          signal,
+          ...s,
+          model,
+          ...(which === "local" ? { onStage: stageEvents(job.id, run.role) } : {}),
+        },
         schema,
         ctx.config.AI_MAX_REPAIR_ATTEMPTS,
         { jobId: job.id, role: run.role },
       );
+      if (!visual && !context.structured) result.value.claims = undefined;
       const validated = validateReview(context, result.value);
-      return { output: validated, model: result.model, modelVersion: result.modelVersion, usage: { ...result.usage, repairs: result.repairs, sawVisual: Boolean(visual) } };
+      return {
+        output: validated,
+        model: result.model,
+        modelVersion: result.modelVersion,
+        usage: {
+          ...result.usage,
+          repairs: result.repairs,
+          referenceIds,
+          sawVisual: Boolean(visual),
+          evidence: evidence?.audit,
+        },
+      };
     },
     async cross(run, job, signal) {
       const which = run.provider as ReviewProvider;
       const other: ReviewProvider = which === "gemini" ? "local" : "gemini";
       const context = job.context as WritingContext;
       const reviews = await completedOutputs<ValidatedReview>(job.id, "review");
-      const d = writingDisagreement(reviews as Record<ReviewProvider, ValidatedReview>, ctx.config.AI_DISAGREEMENT_THRESHOLD);
+      const d = writingDisagreement(
+        reviews as Record<ReviewProvider, ValidatedReview>,
+        ctx.config.AI_DISAGREEMENT_THRESHOLD,
+      );
       const s = settings(which, ctx.config);
-      const build = (c: WritingContext) => crossReviewMessages(c, reviews[which] as ValidatedReview, reviews[other] as ValidatedReview, d.reasons, d.criteria);
-      const { system, messages, model } = which === "local" ? await fitLocalModel(ctx, context, 2_500, build, jsonSchemaOf(crossReview)) : { ...build(context), model: s.model };
-      const result = await generateStructured(providerFor(ctx, which, "cross_review", job), { purpose: "cross_review", system, messages, signal, model, maxOutputTokens: which === "local" ? 2_500 : 4_000 }, crossReview, ctx.config.AI_MAX_REPAIR_ATTEMPTS, { jobId: job.id, role: run.role });
+      const build = (c: WritingContext) =>
+        crossReviewMessages(
+          c,
+          reviews[which] as ValidatedReview,
+          reviews[other] as ValidatedReview,
+          d.reasons,
+          d.criteria,
+        );
+      const { system, messages, model } =
+        which === "local"
+          ? await fitLocalModel(ctx, context, 2_500, build, jsonSchemaOf(crossReview))
+          : { ...build(context), model: s.model };
+      const result = await generateStructured(
+        providerFor(ctx, which, "cross_review", job),
+        {
+          purpose: "cross_review",
+          system,
+          messages,
+          signal,
+          model,
+          maxOutputTokens: which === "local" ? 2_500 : 4_000,
+        },
+        crossReview,
+        ctx.config.AI_MAX_REPAIR_ATTEMPTS,
+        { jobId: job.id, role: run.role },
+      );
       // Targeted: criteria outside the dispute keep the reviewer's original band, whatever the model says.
       const own = (reviews[which] as ValidatedReview).criteria;
       const value: CrossReview = {
@@ -267,7 +426,11 @@ export function writingExecutors(ctx: Ctx): Record<"review" | "cross" | "consoli
         criteria: result.value.criteria.map((c) => {
           const original = own.find((o) => o.criterion === c.criterion);
           const locked = d.criteria.length > 0 && !d.criteria.includes(c.criterion) && original;
-          return { ...c, ...(locked ? { band: original.band, changed: false } : {}), evidence: c.evidence.filter((q) => locate(context.response, q)) };
+          return {
+            ...c,
+            ...(locked ? { band: original.band, changed: false } : {}),
+            evidence: c.evidence.filter((q) => locate(context.response, q)),
+          };
         }),
       };
       return { output: value, model: result.model, modelVersion: result.modelVersion, usage: result.usage };
@@ -277,43 +440,109 @@ export function writingExecutors(ctx: Ctx): Record<"review" | "cross" | "consoli
       const context = job.context as WritingContext;
       const reviews = await completedOutputs<ValidatedReview>(job.id, "review");
       const crosses = await completedOutputs<CrossReview>(job.id, "cross");
-      const finals = Object.fromEntries(Object.entries(crosses).map(([p, c]) => [p, Object.fromEntries((c as CrossReview).criteria.map((x) => [x.criterion, x.band]))]));
-      // Consolidation may only send cloud-eligible material to Gemini: reviews and the learner's own text qualify.
-      const build = (c: WritingContext) => consolidationMessages(c, reviews, crosses);
+      const finals = Object.fromEntries(
+        Object.entries(crosses).map(([p, c]) => [
+          p,
+          Object.fromEntries((c as CrossReview).criteria.map((x) => [x.criterion, x.band])),
+        ]),
+      );
+      // Consolidation may only send cloud-eligible material to Gemini. A local review written from private references or
+      // local visual data is not: it stays in the report and out of the request, also when no local model is left.
+      const seen = mayRead(which, job, reviews, crosses);
+      const build = (c: WritingContext) => consolidationMessages(c, seen.reviews, seen.crosses);
       const { system, messages, model } =
-        which === "local" ? await fitLocalModel(ctx, context, 3_000, build, jsonSchemaOf(consolidation)) : { ...build(context), model: ctx.config.GEMINI_RECONCILIATION_MODEL };
+        which === "local"
+          ? await fitLocalModel(ctx, context, 3_000, build, jsonSchemaOf(consolidation))
+          : { ...build(context), model: ctx.config.GEMINI_RECONCILIATION_MODEL };
       const result = await generateStructured(
         providerFor(ctx, which, "consolidation", job),
-        { purpose: "consolidation", system, messages, signal, model, maxOutputTokens: which === "gemini" ? 8_000 : 3_000 },
+        {
+          purpose: "consolidation",
+          system,
+          messages,
+          signal,
+          model,
+          maxOutputTokens: which === "gemini" ? 8_000 : 3_000,
+        },
         consolidation,
         ctx.config.AI_MAX_REPAIR_ATTEMPTS,
         { jobId: job.id, role: run.role },
       );
       const used = which === "gemini" ? context.references.cloud : context.references.local;
-      const report = buildReport(context, reviews, finals, result.value, used.filter((h) => h.kind === "examiner_script" || h.kind === "key_criteria"));
+      const report = buildReport(
+        context,
+        reviews,
+        finals,
+        result.value,
+        used.filter((h) => h.kind === "examiner_script" || h.kind === "key_criteria"),
+      );
+      if (context.task.module === "Academic" && context.task.task === 1) {
+        const received = await rows<{ provider: string; image: boolean; structured: boolean }>(sql`select provider,
+          (usage->>'sawVisual')::boolean image,(usage->'evidence'->>'structured')::boolean structured from assessment_runs
+          where job_id=${job.id} and role like 'review:%' and status='completed' order by provider`);
+        report.limitations.unshift(
+          ...received.map((r) => {
+            const parts = [r.image ? "the original visual" : "", r.structured ? "verified structured data" : ""].filter(
+              Boolean,
+            );
+            return parts.length
+              ? `${r.provider} received ${parts.join(" and ")}. Visual interpretation can be wrong.`
+              : `${r.provider} received text only and could not check visual facts.`;
+          }),
+        );
+      }
       return { output: report, model: result.model, modelVersion: result.modelVersion, usage: result.usage };
     },
   };
+}
+
+/** Never export local visual findings or private retrieval through a second review. The same rule in SQL: `madeHere` in the tutor's contexts. */
+const privateReview = (job: Job) => {
+  const c = job.context as WritingContext;
+  return job.skill === "writing" && job.mode === "dual" && !!(c?.referenceDifferences?.length || (c?.visual && !c.visual.cloudEligible));
+};
+
+/** The reviews and second looks this provider may read to write the report. */
+export function mayRead<R, C>(which: ReviewProvider, job: Job, reviews: Partial<Record<ReviewProvider, R>>, crosses: Partial<Record<ReviewProvider, C>>) {
+  if (which !== "gemini" || !privateReview(job)) return { reviews, crosses };
+  if (!reviews.gemini) throw new ProviderError(which, "unsupported", "The only review was written from private material");
+  return { reviews: { gemini: reviews.gemini } as typeof reviews, crosses: {} as typeof crosses };
 }
 
 /** Orchestrator handlers for Writing jobs. */
 export function writingHandlers(ctx: Ctx): Handlers {
   return {
     async available(job) {
-      const out: ReviewProvider[] = [];
-      if (ctx.providers.gemini && job.mode !== "local") {
-        const [j] = await rows<{ consent_version: string | null }>(sql`select consent_version from assessment_jobs where id = ${job.id}`);
-        if (j?.consent_version) out.push("gemini");
-      }
-      if (ctx.providers.local && job.mode !== "cloud") out.push("local");
-      return out;
+      const [j] = await rows<{ consent_version: string | null }>(
+        sql`select consent_version from assessment_jobs where id = ${job.id}`,
+      );
+      return decide(
+        "writing",
+        { owner: job.owner, subject: job.owner, cloudConsent: !!j?.consent_version, localOnly: job.mode === "local" },
+        {
+          local: ctx.providers.local?.provider.capabilities(),
+          gemini: ctx.providers.gemini?.provider.capabilities(),
+          mode: job.mode,
+        },
+      ).providers;
     },
     prepare: (job) => prepareWriting(job),
     disagreement: (_job, reviews) => {
-      const d = writingDisagreement(reviews as Record<ReviewProvider, ValidatedReview>, ctx.config.AI_DISAGREEMENT_THRESHOLD);
-      return { crossReview: ctx.config.AI_CROSS_REVIEW_ENABLED && ctx.config.AI_MAX_CROSS_REVIEW_ROUNDS > 0 && d.crossReview, reasons: d.reasons };
+      const d = writingDisagreement(
+        reviews as Record<ReviewProvider, ValidatedReview>,
+        ctx.config.AI_DISAGREEMENT_THRESHOLD,
+      );
+      return {
+        crossReview:
+          !privateReview(_job) &&
+          ctx.config.AI_CROSS_REVIEW_ENABLED &&
+          ctx.config.AI_MAX_CROSS_REVIEW_ROUNDS > 0 &&
+          d.crossReview,
+        reasons: d.reasons,
+      };
     },
-    consolidator: (_job, available) => (available.includes("gemini") ? "gemini" : "local"),
+    consolidator: (_job, available) =>
+      privateReview(_job) && available.includes("local") ? "local" : available.includes("gemini") ? "gemini" : "local",
     outcome: (_job, consolidated) => {
       const report = consolidated as WritingReport;
       if (!report.dual) return "partially_completed";
@@ -334,7 +563,7 @@ async function recordingFile(config: AIConfig, relative: string) {
 
 export async function prepareSpeaking(job: Job): Promise<SpeakingContext> {
   const [rev] = await rows<{ prompt: { question: string; part: number; scope: SpeakingContext["scope"] }; audio_id: string | null; response: string }>(
-    sql`select prompt, audio_id, response from submission_revisions where id = ${job.revision_id}`,
+    sql`select prompt, audio_id, response from submission_revisions where id = ${job.revision_id} and owner=${job.owner}`,
   );
   if (!rev.audio_id) throw new Error("No recording for this Speaking assessment");
   const [rec] = await rows<{ duration_s: number }>(sql`select duration_s::float8 from speech_recordings where id = ${rev.audio_id}`);
@@ -479,17 +708,28 @@ export function assessmentHandlers(ctx: Ctx): Handlers {
       if (job.skill !== "speaking") return writing.available(job);
       // A recording goes to Gemini only with recording-specific consent recorded on the job and the
       // server's audio switch on. The Writing consent never counts.
-      const out: ReviewProvider[] = [];
-      if (ctx.providers.gemini && job.mode !== "local" && ctx.config.GEMINI_AUDIO_ENABLED) {
-        const [j] = await rows<{ consent_version: string | null }>(sql`select consent_version from assessment_jobs where id = ${job.id}`);
-        if (j?.consent_version === AUDIO_CONSENT_VERSION) out.push("gemini");
-      }
-      if (ctx.providers.local && job.mode !== "cloud") out.push("local");
-      return out;
+      const [j] = await rows<{ consent_version: string | null }>(
+        sql`select consent_version from assessment_jobs where id=${job.id}`,
+      );
+      const audioConsent = ctx.config.GEMINI_AUDIO_ENABLED && j?.consent_version === AUDIO_CONSENT_VERSION;
+      return decide(
+        "speaking",
+        { owner: job.owner, subject: job.owner, cloudConsent: audioConsent, localOnly: job.mode === "local" },
+        {
+          mode: job.mode,
+          local: ctx.providers.local?.provider.capabilities(),
+          gemini: ctx.providers.gemini?.provider.capabilities(),
+          audioConsent,
+        },
+      ).providers;
     },
-    preRuns: (job) => (job.skill === "speaking" && hasStt(ctx.config) ? [{ role: "transcribe:stt", provider: "stt", detail: "Waiting to transcribe speech" }] : []),
+    preRuns: (job) =>
+      job.skill === "speaking" && hasStt(ctx.config)
+        ? [{ role: "transcribe:stt", provider: "stt", detail: "Waiting to transcribe speech" }]
+        : [],
     prepare: (job) => (job.skill === "speaking" ? prepareSpeaking(job) : prepareWriting(job)),
-    disagreement: (job, reviews) => (job.skill === "speaking" ? { crossReview: false, reasons: [] } : writing.disagreement(job, reviews)),
+    disagreement: (job, reviews) =>
+      job.skill === "speaking" ? { crossReview: false, reasons: [] } : writing.disagreement(job, reviews),
     consolidator: writing.consolidator,
     outcome: (job, consolidated, ok) => {
       if (job.skill !== "speaking") return writing.outcome(job, consolidated, ok);

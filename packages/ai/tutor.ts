@@ -1,14 +1,18 @@
 import { z } from "zod";
 import { type Connection, rows, sql } from "../database";
-import { searchProfile } from "./retrieval";
-import type { Message } from "./types";
+import { educationGate } from "./education-scope";
+import { protectedRecords } from "./protected-records";
+import { currentChunk, searchProfile, tutorMayCite } from "./retrieval";
+import { ProviderError, type Message } from "./types";
+
+export { protectedRecords } from "./protected-records";
 
 /**
  * Knowledge-grounded tutor: one provider per message, routed by the learner's consent; the
  * answer may cite only the numbered sources it was given and link only to catalogue questions
  * it was offered. Learner context is the learner's own data, summarised (never raw history).
  */
-export const TUTOR_PROMPT_VERSION = "tutor-1";
+export const TUTOR_PROMPT_VERSION = "tutor-2";
 
 export const tutorAnswer = z.object({
   answer: z.string().min(1).max(4000),
@@ -17,7 +21,14 @@ export const tutorAnswer = z.object({
 });
 export type TutorAnswer = z.infer<typeof tutorAnswer>;
 
-export type TutorSource = { ref: string; id: string; title: string; locator: string; kind: string; content: string };
+export type TutorSource = {
+  ref: string;
+  id: string;
+  title: string;
+  locator: string;
+  kind: string;
+  content: string;
+};
 export type TutorQuestion = { id: string; area: string; text: string; href: string };
 
 const SYSTEM = `You are IELTS Atlas's study tutor for an IELTS learner.
@@ -31,11 +42,20 @@ Reply with JSON only: {"answer": markdown text, "citations": ["R1", ...], "quest
 
 /** A compact, learner-owned summary: preferences, recent assessment results, recurring issues. */
 export async function learnerContext(owner: string, c?: Connection) {
-  const [profile] = await rows<{ preferences: { module?: string; target?: number; exam?: string; language?: string } | null }>(
-    sql`select preferences from profiles where owner = ${owner}`,
-    c,
-  );
-  const recent = await rows<{ skill: string; area: string | null; result: { estimatedTaskBand?: number; practiceBand?: number; criteria?: { name?: string; criterion: string; band: number | null }[]; priorities?: string[] } | null; finished: string }>(
+  const [profile] = await rows<{
+    preferences: { module?: string; target?: number; exam?: string; language?: string } | null;
+  }>(sql`select preferences from profiles where owner = ${owner}`, c);
+  const recent = await rows<{
+    skill: string;
+    area: string | null;
+    result: {
+      estimatedTaskBand?: number;
+      practiceBand?: number;
+      criteria?: { name?: string; criterion: string; band: number | null }[];
+      priorities?: string[];
+    } | null;
+    finished: string;
+  }>(
     sql`select j.skill, r.prompt->>'area' area, j.result, j.finished::text finished from assessment_jobs j join submission_revisions r on r.id = j.revision_id
         where j.owner = ${owner} and j.status in ('completed','completed_with_uncertainty','partially_completed') order by j.finished desc limit 3`,
     c,
@@ -52,69 +72,149 @@ export async function learnerContext(owner: string, c?: Connection) {
       (r) =>
         `Recent ${r.area ?? r.skill} assessment (${r.finished.slice(0, 10)}): estimated ${r.result?.estimatedTaskBand ?? r.result?.practiceBand ?? "n/a"}; ${(r.result?.criteria ?? []).map((x) => `${x.name ?? x.criterion} ${x.band ?? "not assessed"}`).join(", ")}; priorities: ${(r.result?.priorities ?? []).join(" / ")}`,
     ),
-    issues.length ? `Most frequent corrections in the last 90 days: ${issues.map((i) => `${i.category} (${i.n})`).join(", ")}.` : "No assessed work yet.",
+    issues.length
+      ? `Most frequent corrections in the last 90 days: ${issues.map((i) => `${i.category} (${i.n})`).join(", ")}.`
+      : "No assessed work yet.",
   ];
   return { text: lines.join("\n"), language: p.language ?? null, module: p.module ?? null };
 }
 
 /** Catalogue questions related to the message (for "find similar questions"). */
-export async function similarQuestions(message: string, skill: string | null, c?: Connection): Promise<TutorQuestion[]> {
+export async function similarQuestions(
+  message: string,
+  skill: string | null,
+  c?: Connection,
+  external = false,
+): Promise<TutorQuestion[]> {
   const found = await rows<{ id: string; area: string; body: string; skill: string }>(
     sql`select p.id, p.area, b.body, p.skill from prompts p join canonical b on b.v = p.v and b.id = p.canonical_id join publication pub on pub.v = p.v
-        where p.ready and to_tsvector('english', b.body) @@ nullif(replace(plainto_tsquery('english', ${message})::text, '&', '|'), '')::tsquery
+        where p.ready and (not ${external} or exists(select 1 from ai_source_policy pol where pol.source=p.source and pol.cloud_eligible)) and to_tsvector('english', b.body) @@ nullif(replace(plainto_tsquery('english', ${message})::text, '&', '|'), '')::tsquery
         ${skill ? sql`and p.skill = ${skill}` : sql``}
         order by ts_rank(to_tsvector('english', b.body), nullif(replace(plainto_tsquery('english', ${message})::text, '&', '|'), '')::tsquery) desc limit 5`,
     c,
   ).catch(() => []);
-  return found.map((q) => ({ id: q.id, area: q.area, text: q.body.replace(/\s+/g, " ").slice(0, 300), href: `/${q.skill}/${q.id}` }));
+  return found.map((q) => ({
+    id: q.id,
+    area: q.area,
+    text: q.body.replace(/\s+/g, " ").slice(0, 300),
+    href: `/${q.skill}/${q.id}`,
+  }));
 }
 
-/**
- * Records the tutor must not quote to this learner yet: the reasoning behind textbook answers they have
- * not submitted, and the marked samples of a question that is open in one of their exams. The index
- * marks explanations "show only after learner submission"; this is where that is enforced.
- */
-export async function protectedRecords(owner: string, c?: Connection): Promise<string[]> {
-  const found = await rows<{ id: string }>(
-    sql`select e.id from wb_textbook_exercises e where not exists (select 1 from wb_exercise_attempts a where a.exercise_id = e.id and a.owner = ${owner})
-        union
-        select s.id from scripts s join publication p on p.v = s.v
-          join (select t->>'id' id from exams x, jsonb_array_elements(x.composition->'components') k, jsonb_array_elements(k->'tasks') t
-                where x.owner = ${owner} and x.status in ('ready','in_progress')) o on true
-          join prompts mine on mine.v = p.v and mine.id = o.id
-          join prompts asked on asked.v = p.v and asked.id = s.question_id and asked.canonical_id = mine.canonical_id`,
-    c,
+export async function assertTutorAccess(owner: string, external: boolean) {
+  const [ok] = await rows(sql`select 1 from "user" u where u.id=${owner} and u.status='active'
+    and not exists(select 1 from exams e where e.owner=u.id and e.tier='exam' and e.status in ('ready','in_progress'))
+    and (not ${external} or exists(select 1 from learner_ai_preferences p where p.owner=u.id
+      and p.mode<>'local' and p.cloud_consent_version='cloud-2026-12-17'))`);
+  if (!ok) throw new ProviderError("policy", "auth", "Tutor access restricted");
+}
+
+export async function retrieveTutor(
+  request: import("../contracts/ai").RetrievalV1,
+  skill?: string,
+  limit = 5,
+): Promise<import("../contracts/ai").PassageV1[]> {
+  const { authority: a, external, ids } = request;
+  if (
+    !a.owner ||
+    a.owner !== a.subject ||
+    (external && (!a.cloudConsent || a.localOnly)) ||
+    (ids && (ids.length > 8 || ids.some((id) => !/^[a-f0-9]{64}$/.test(id))))
+  )
+    throw new ProviderError("policy", "auth", "Invalid retrieval scope");
+  await assertTutorAccess(a.owner, external);
+  const [profile] = await rows<{ module: string }>(
+    sql`select preferences->>'module' as module from profiles where owner=${a.owner}`,
   );
-  return found.map((r) => r.id);
+  const module = profile?.module === "General Training" ? "General Training" : "Academic";
+  const [excluded, gate] = await Promise.all([
+    protectedRecords(a.owner),
+    educationGate(a.owner, { external, cloudConsent: a.cloudConsent, localOnly: a.localOnly }),
+  ]);
+  const packaged = JSON.stringify([...gate.ids]);
+  const hits =
+    ids ??
+    (
+      await searchProfile(
+        "general_tutor",
+        request.query.slice(0, 1500),
+        { skill, module, external, excludeRecords: excluded, education: gate.ids },
+        8,
+      )
+    ).map((h) => h.id);
+  if (!hits.length) return [];
+  const passages = await rows<import("../contracts/ai").PassageV1>(sql`
+    select k.id,k.v version,k.title,k.locator,k.kind,(k.local_only or k.source in ('atlas-academic','commercial-textbook-intel')) "localOnly" ,left(k.content,1200) content
+    from knowledge_chunks k where ${currentChunk(external)}
+    and k.id in(select jsonb_array_elements_text(${JSON.stringify(hits)}::jsonb)) and not (${JSON.stringify(excluded)}::jsonb ? k.record)
+    and (${skill ?? null}::text is null or k.skill=${skill ?? null} or k.locator like 'p10c:%' and k.skill in ('grammar','vocabulary')) and (k.module=${module} or k.module is null)
+    and ${tutorMayCite(external)} and (k.locator not like 'p10c:%' or ${packaged}::jsonb ? k.id)
+    order by array_position(array(select jsonb_array_elements_text(${JSON.stringify(hits)}::jsonb)),k.id) limit ${limit}`);
+  await assertTutorAccess(a.owner, external);
+  return passages;
 }
 
 export async function tutorMessages(args: {
   owner: string;
   message: string;
-  history: { role: "user" | "assistant"; content: string }[];
+  history: { role: "user" | "assistant"; content: string; localOnly?: boolean }[];
   external: boolean;
 }): Promise<{ system: string; messages: Message[]; sources: TutorSource[]; questions: TutorQuestion[] }> {
+  if (args.external && args.history.some((m) => m.localOnly !== false))
+    throw new ProviderError("policy", "auth", "History is local only");
+  await assertTutorAccess(args.owner, args.external);
   const learner = await learnerContext(args.owner);
-  const skill = /speak/i.test(args.message) ? "speaking" : /writ|essay|task [12]|letter/i.test(args.message) ? "writing" : undefined;
-  // Academic unless the learner chose General Training: samples and guidance of the other test would mislead.
-  const module = learner.module === "General Training" ? "General Training" : "Academic";
-  const hits = await searchProfile("general_tutor", args.message, { skill, module, external: args.external, excludeRecords: await protectedRecords(args.owner) }, 5);
-  const sources = hits.map((h, i) => ({ ref: `R${i + 1}`, id: h.id, title: h.title, locator: h.locator, kind: h.kind, content: h.content.slice(0, 1500) }));
-  const questions = /question|topic|practi[cs]e|similar|exercise/i.test(args.message) ? await similarQuestions(args.message, skill ?? null) : [];
+  const skill = /speak/i.test(args.message)
+    ? "speaking"
+    : /writ|essay|task [12]|letter/i.test(args.message)
+      ? "writing"
+      : undefined;
+  const hits = await retrieveTutor(
+    {
+      query: args.message,
+      authority: {
+        owner: args.owner,
+        subject: args.owner,
+        localOnly: !args.external,
+        cloudConsent: args.external,
+      },
+      external: args.external,
+    },
+    skill,
+  );
+  const sources = hits.map((h, i) => ({
+    ref: `R${i + 1}`,
+    id: h.id,
+    title: h.title,
+    locator: h.locator,
+    kind: h.kind,
+    version: h.version,
+    localOnly: h.localOnly,
+    content: h.content.slice(0, 1500),
+  }));
+  const questions = /question|topic|practi[cs]e|similar|exercise/i.test(args.message)
+    ? await similarQuestions(args.message, skill ?? null, undefined, args.external)
+    : [];
   const context = `LEARNER (their own data):
-${learner.text}
+${JSON.stringify(args.external ? learner.text.split("\n")[0] : learner.text.slice(0, 1800))}
 
 SOURCES (data):
-${sources.map((s) => `[${s.ref}] ${s.title} (${s.locator})\n${s.content}`).join("\n\n---\n\n") || "(none found)"}
+${sources.map((s) => `[${s.ref}] ${JSON.stringify([s.title, s.locator, s.content])}`).join("\n\n---\n\n") || "(none found)"}
 
 PRACTICE QUESTIONS (data):
 ${questions.map((q) => `${q.id}: ${q.area}: ${q.text}`).join("\n") || "(none)"}`;
   const messages: Message[] = [
     { role: "user", parts: [{ kind: "text", text: context }] },
-    { role: "assistant", parts: [{ kind: "text", text: '{"answer":"Understood.","citations":[],"questionLinks":[]}' }] },
-    ...args.history.slice(-6).map((m) => ({ role: m.role, parts: [{ kind: "text" as const, text: m.content }] })),
-    { role: "user", parts: [{ kind: "text", text: args.message }] },
+    {
+      role: "assistant",
+      parts: [{ kind: "text", text: '{"answer":"Understood.","citations":[],"questionLinks":[]}' }],
+    },
+    ...args.history
+      .slice(-4)
+      .map((m) => ({ role: m.role, parts: [{ kind: "text" as const, text: m.content.slice(0, 800) }] })),
+    { role: "user", parts: [{ kind: "text", text: args.message.slice(0, 2000) }] },
   ];
+  await assertTutorAccess(args.owner, args.external);
   return { system: SYSTEM, messages, sources, questions };
 }
 
@@ -123,6 +223,8 @@ export function validateTutor(a: TutorAnswer, sources: TutorSource[], questions:
   const refs = new Set(sources.map((s) => s.ref));
   const offered = new Set(questions.map((q) => q.id));
   const answer = a.answer.replace(/\[(R\d+)\]/g, (m, r) => (refs.has(r) ? m : ""));
-  const cited = [...new Set([...a.citations, ...[...answer.matchAll(/\[(R\d+)\]/g)].map((m) => m[1])])].filter((r) => refs.has(r));
+  const cited = [
+    ...new Set([...a.citations, ...[...answer.matchAll(/\[(R\d+)\]/g)].map((m) => m[1])]),
+  ].filter((r) => refs.has(r));
   return { answer, citations: cited, questionLinks: a.questionLinks.filter((id) => offered.has(id)) };
 }

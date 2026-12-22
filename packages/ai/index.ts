@@ -6,6 +6,8 @@ import type { AIProvider } from "./types";
 import { scriptedProviders } from "./providers/scripted";
 
 export * from "./types";
+export {decide,tutorEvents} from "./routing";
+export {retrieveTutor} from "./tutor";
 export * from "./config";
 export * from "./structured";
 export * from "./pricing";

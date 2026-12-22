@@ -35,25 +35,31 @@ export function startWorker(options: WorkerOptions) {
   let timer: NodeJS.Timeout | undefined;
 
   async function jobOf(jobId: string) {
-    const [job] = await rows<Job>(sql`select id, owner, revision_id, skill, mode, status, context from assessment_jobs where id = ${jobId}`);
+    const [job] = await rows<Job>(
+      sql`select id, owner, revision_id, skill, mode, status, context from assessment_jobs where id = ${jobId}`,
+    );
     return job;
   }
 
   async function execute(run: Run, controller: AbortController) {
-    const beat = setInterval(async () => {
-      try {
-        if (!(await heartbeat(run.id, id, lease))) controller.abort();
-      } catch (e) {
-        log.warn({ event: "heartbeat-failed", run: run.id, error: String(e) });
-      }
-    }, Math.max(5, lease / 3) * 1000);
+    const beat = setInterval(
+      async () => {
+        try {
+          if (!(await heartbeat(run.id, id, lease))) controller.abort();
+        } catch (e) {
+          log.warn({ event: "heartbeat-failed", run: run.id, error: String(e) });
+        }
+      },
+      Math.max(5, lease / 3) * 1000,
+    );
     try {
       const job = await jobOf(run.job_id);
+      if (stopping || controller.signal.aborted) throw new Error("stopped");
       const kind = run.role.split(":")[0] as keyof WorkerOptions["executors"];
       const executor = options.executors[kind];
       if (!executor) throw new Error(`No executor for ${run.role}`);
       const result = await executor(run, job, controller.signal);
-      if (controller.signal.aborted && stopping) throw new Error("stopped");
+      // Preserve a validated result even if shutdown began while it was arriving.
       await complete(run, id, result.output, result);
     } catch (e) {
       if (stopping) {
@@ -61,15 +67,29 @@ export function startWorker(options: WorkerOptions) {
         await rows(sql`update assessment_runs set status = 'retry_scheduled', lease_owner = null, lease_expires = null, run_after = now(),
                        attempts = greatest(attempts - 1, 0) where id = ${run.id} and lease_owner = ${id}`);
       } else {
-        log.warn({ event: "run-failed", run: run.id, role: run.role, error: e instanceof Error ? e.message.slice(0, 300) : String(e) });
+        log.warn({
+          event: "run-failed",
+          run: run.id,
+          role: run.role,
+          error: e instanceof Error ? e.message.slice(0, 300) : String(e),
+        });
         await failRun(options.config, run, id, e);
       }
     } finally {
       clearInterval(beat);
     }
-    if (!stopping) await advance(run.job_id, options.handlers).catch((e) => log.error({ event: "advance-failed", job: run.job_id, error: String(e) }));
+    if (!stopping)
+      await advance(run.job_id, options.handlers).catch((e) =>
+        log.error({ event: "advance-failed", job: run.job_id, error: String(e) }),
+      );
   }
 
+  let ticking: Promise<void> | undefined;
+  function schedule(delay: number) {
+    timer = setTimeout(() => {
+      ticking = tick();
+    }, delay);
+  }
   let wasPaused = false;
   async function tick() {
     if (stopping) return;
@@ -84,7 +104,13 @@ export function startWorker(options: WorkerOptions) {
         for (let i = mine; i < limit && !stopping; i++) {
           const run = await claim(provider, limit, id, lease);
           if (!run) break;
-          log.info({ event: "run-claimed", run: run.id, role: run.role, job: run.job_id, attempt: run.attempts });
+          log.info({
+            event: "run-claimed",
+            run: run.id,
+            role: run.role,
+            job: run.job_id,
+            attempt: run.attempts,
+          });
           const entry = { controller: new AbortController(), provider, done: Promise.resolve() };
           entry.done = execute(run, entry.controller).finally(() => inflight.delete(run.id));
           inflight.set(run.id, entry);
@@ -93,11 +119,11 @@ export function startWorker(options: WorkerOptions) {
     } catch (e) {
       log.error({ event: "worker-tick-failed", error: e instanceof Error ? e.message : String(e) });
     } finally {
-      if (!stopping) timer = setTimeout(tick, options.pollMs ?? 2000);
+      if (!stopping) schedule(options.pollMs ?? 2000);
     }
   }
 
-  timer = setTimeout(tick, 0);
+  schedule(0);
   log.info({ event: "worker-started", worker: id, limits: options.limits });
 
   return {
@@ -107,7 +133,21 @@ export function startWorker(options: WorkerOptions) {
       stopping = true;
       if (timer) clearTimeout(timer);
       for (const f of inflight.values()) f.controller.abort();
-      await Promise.race([Promise.allSettled([...inflight.values()].map((f) => f.done)), new Promise((r) => setTimeout(r, graceMs))]);
+      const drain = async () => {
+        await ticking;
+        await Promise.allSettled([...inflight.values()].map((f) => f.done));
+      };
+      let timeout: NodeJS.Timeout | undefined;
+      try {
+        await Promise.race([
+          drain(),
+          new Promise((r) => {
+            timeout = setTimeout(r, graceMs);
+          }),
+        ]);
+      } finally {
+        clearTimeout(timeout);
+      }
       log.info({ event: "worker-stopped", worker: id });
     },
   };
