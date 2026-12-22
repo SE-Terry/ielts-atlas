@@ -1,5 +1,7 @@
 # Phase 9.8 Unified Academic Educational Release Plan
 
+> Superseded by the [unified release plan](phase8-phase9-unified-release-plan.md). Kept as history.
+
 Status: **Release Candidate Ready in Isolation (NO production deployment executed)**
 Branch: `integration/phase9-unified-academic`
 Date: 2026-12-22

@@ -1,5 +1,7 @@
 # Phase 8 integration, release and rollback plan
 
+> Superseded by the [unified release plan](phase8-phase9-unified-release-plan.md). Kept as history.
+
 Proposed, not approved. Phase 8 is not deployed.
 
 ## Integration order
