@@ -543,11 +543,11 @@ export type SearchOptions = {
 export async function search(query: string, filters: SearchFilters, limit = 6, perRecord = 2, options: SearchOptions = {}): Promise<Hit[]> {
   const excluded = new Set(options.excludeRecords ?? []);
   const keep = (h: { record: string }) => !excluded.has(h.record);
-  if (!semantic || options.weights?.meaning === 0) return (await lexical(query, filters, limit + excluded.size * perRecord, perRecord)).filter(keep).slice(0, limit);
+  if (!semantic || options.weights?.meaning === 0) return (await lexical(query, filters, limit, perRecord, excluded)).filter(keep);
   const wide = Math.max(limit * 4, 20);
   const [allWords, rawMeaning] = await Promise.all([
-    lexical(query, filters, wide, perRecord),
-    nearest(semantic, query, filters, wide, perRecord).catch((e) => {
+    lexical(query, filters, wide, perRecord, excluded),
+    nearest(semantic, query, { ...filters, exclude: excluded }, wide, perRecord).catch((e) => {
       log.warn({ event: "embedding-search-failed", reason: e instanceof Error ? e.message : String(e) });
       return null;
     }),
@@ -619,9 +619,10 @@ export function searchProfile(profile: Profile, query: string, scope: ProfileSco
   return search(query, p.filters, limit, p.perRecord, p.options);
 }
 
-async function lexical(query: string, filters: SearchFilters, limit: number, perRecord: number): Promise<Hit[]> {
+async function lexical(query: string, filters: SearchFilters, limit: number, perRecord: number, exclude: ReadonlySet<string> = new Set()): Promise<Hit[]> {
   const where: SQL[] = [sql`true`];
   if (filters.external) where.push(sql`not local_only`);
+  if (exclude.size) where.push(sql`not (${JSON.stringify([...exclude])}::jsonb ? record)`);
   if (filters.kinds?.length) where.push(sql`kind = any(${`{${filters.kinds.join(",")}}`}::text[])`);
   if (filters.skill) where.push(sql`skill = ${filters.skill}`);
   if (filters.task) where.push(sql`(task = ${filters.task} or task is null)`);

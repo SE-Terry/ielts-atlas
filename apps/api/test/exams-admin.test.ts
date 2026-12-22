@@ -103,7 +103,7 @@ describe.skipIf(!process.env.PHASE8_TEST_DATABASE_URL)("exam administration", ()
 
   it("checks recording limits and the order of a Speaking scenario", async () => {
     const part = await candidate("listening_part", f.parts[0]);
-    const body = { kind: "listening_part", entity: part.entity, digest: part.digest, checks: ["bounds", "audio", "key"], note: "Listened to the whole part" };
+    const body = { kind: "listening_part", entity: part.entity, digest: part.digest, checks: ["bounds", "audio", "key", "delivery"], note: "Listened to the whole part" };
     await call("POST", "/exams/approvals", { ...body, bounds: { startMs: 0, endMs: Math.round(part.seconds * 1000) + 60_000 } }, 422);
     await call("POST", "/exams/approvals", { ...body, bounds: { startMs: 0, endMs: Math.round(part.seconds * 1000) } });
     const [p1, p2, p3] = f.scenarios[0];
@@ -112,6 +112,56 @@ describe.skipIf(!process.env.PHASE8_TEST_DATABASE_URL)("exam administration", ()
     const { entity } = await call("POST", "/exams/approvals", { ...s, members: [p1, p2, p3] });
     expect(await candidate("speaking_scenario", entity)).toMatchObject({ title: "Harbours", certified: { basis: "editorial" } });
     expect(await mode("speaking")).toMatchObject({ available: true });
+  });
+
+  it("approves an exact list of verified revisions together, or none of them", async () => {
+    const evidence = (c: { kind: string; entity: string; digest: string }, checks: string[], o: Record<string, unknown> = {}) =>
+      q("insert into exam_evidence(kind,entity,digest,v,edition,checks,limitations,recommended,manifest) values($1,$2,$3,$4,'Synthetic edition',$5,$6,$7,'test-manifest')", [c.kind, c.entity, o.digest ?? c.digest, f.v, JSON.stringify(Object.fromEntries(checks.map((k) => [k, { method: "Compared", detail: "Synthetic" }]))), ["Made up for a test"], o.recommended ?? true]);
+    const listening = await candidate("listening_paper", f.listening[0]);
+    const [t1, t2, bare] = [await candidate("writing_task", f.task1[0]), await candidate("writing_task", f.task2[0]), await candidate("writing_task", f.task2[1])];
+    expect(listening).toMatchObject({ evidence: null, complete: true, module: "Shared", outdated: false });
+    expect(await candidate("listening_part", f.parts[1])).toMatchObject({ complete: false });
+    await evidence(listening, ["audio", "key", "transcript"]);
+    await evidence(t1, ["academic", "text", "visual"]);
+    await evidence(t2, ["academic", "text", "visual"], { digest: "0".repeat(64) }); // verified before a correction
+    await evidence(bare, ["academic"]);
+    const before = await q("select count(*)::int n from exam_certifications where revoked is null");
+    const p = await call("GET", "/exams/proposal");
+    expect(p.items.map((i: { entity: string }) => i.entity).sort()).toEqual([listening.entity, t1.entity].sort());
+    expect(p.changed).toBe(1);
+    expect(p.items[0].evidence).toMatchObject({ edition: "Synthetic edition", limitations: ["Made up for a test"], manifest: "test-manifest" });
+    expect(p.opens.find((m: { kind: string }) => m.kind === "listening")).toMatchObject({ now: false, after: true });
+    expect(p.opens.find((m: { kind: string }) => m.kind === "writing")).toMatchObject({ now: false, after: false });
+    expect(await mode("listening")).toMatchObject({ available: false }); // looking approves nothing
+    expect((await candidate("writing_task", t1.entity, "verified"))?.certified).toBeNull();
+    expect(await candidate("writing_task", bare.entity, "verified")).toBeUndefined();
+    expect(await candidate("writing_task", t2.entity)).toMatchObject({ outdated: true, missing: expect.arrayContaining([expect.any(String)]) });
+
+    const pick = (...c: { kind: string; entity: string; digest: string }[]) => c.map(({ kind, entity, digest }) => ({ kind, entity, digest }));
+    const send = (items: unknown[], status: number, count = items.length) => call("POST", "/exams/approvals/batch", { items, count, note: "Approve the test set" }, status);
+    await call("POST", "/exams/approvals/batch", { items: pick(t1), count: 1, note: "x y" }, 401, "");
+    await send(pick(listening, t1), 422, 3); // not the number that was shown
+    await send(pick(listening, listening), 422);
+    await send(pick(listening, bare), 409); // incomplete evidence
+    await send(pick(listening, t2), 409); // evidence for an older revision
+    await send(pick(listening, { ...t1, digest: "1".repeat(64) }), 409);
+    expect(await q("select count(*)::int n from exam_certifications where revoked is null")).toEqual(before); // all or nothing
+
+    expect(await send(pick(listening, t1), 200)).toEqual({ approved: 2 });
+    await send(pick(listening, t1), 409);
+    expect(await mode("listening")).toMatchObject({ available: true });
+    expect(await q("select kind, basis, approved_by, evidence->>'manifest' manifest, digest from exam_certifications where entity=$1", [listening.entity])).toEqual([{ kind: "listening_paper", basis: "editorial", approved_by: "p8-owner", manifest: "test-manifest", digest: listening.digest }]);
+    const [log] = await q("select summary from admin_audit where action='exam.approve_batch' and outcome='success'");
+    expect(log.summary).toMatchObject({ total: 2, items: { listening_paper: [`${listening.entity}@${listening.digest.slice(0, 12)}`] } });
+
+    // A replaced transcript ends the approval and the evidence alike.
+    await q("begin; set local session_replication_role=replica; update sections set transcript=transcript||' changed' where coalesce(test_id,id)='" + listening.entity + "'; commit");
+    const changed = await candidate("listening_paper", listening.entity);
+    expect(changed).toMatchObject({ certified: null, outdated: true });
+    await send(pick(changed), 409);
+    const now = await readiness();
+    expect(now.counts.find((x: { kind: string }) => x.kind === "listening_paper").approved).toBe(0);
+    expect(now.stale.map((x: { entity: string }) => x.entity)).toContain(listening.entity);
   });
 
   it("reports attempts and failures without any learner answers", async () => {

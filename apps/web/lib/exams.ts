@@ -11,7 +11,7 @@ import { backup } from "./practice";
 export const examMessage = (e: unknown) => (e instanceof ApiError && e.status >= 400 && e.status < 500 && e.message ? e.message : messageOf(e));
 
 export const examKeys = { modes: ["exams", "modes"], list: ["exams", "list"], one: (id: string) => ["exams", "one", id] } as const;
-export const useExamModes = () => useQuery({ queryKey: examKeys.modes, queryFn: () => api<E.ExamModes>("exams/modes", { schema: E.examModes }), staleTime: 60_000 });
+export const useExamModes = () => useQuery({ queryKey: examKeys.modes, queryFn: () => api<E.ExamCatalogue>("exams/modes", { schema: E.examCatalogue }), staleTime: 60_000 });
 export const useExams = () => useQuery({ queryKey: examKeys.list, queryFn: () => api<E.ExamSummary[]>(`exams${qs({ limit: 30 })}`, { schema: E.examSummary.array() }) });
 
 /** Polls only while AI estimates are being prepared. */

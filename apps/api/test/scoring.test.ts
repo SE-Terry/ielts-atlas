@@ -18,6 +18,11 @@ it("matches codes, headings and explicit alternatives only", () => {
   expect(grade("T", { kind: "boolean", value: "FALSE" })).toBe(0);
   expect(grade("A", { kind: "unordered", value: ["A", "B"] })).toBe(0);
 });
+it("asks for the whole amount in the corrected Cambridge 19 answer", () => {
+  const q3 = (value: string) => score([{ id: "x", group_id: "g", answer: "3.30 / three thirty / 1/2 / half 3 / three", explanation: null }], { x: { kind: "text", value } }).raw;
+  for (const right of ["3.30", "three thirty", "1/2 3", "½ 3", "half three", "half 3"]) expect(q3(right), right).toBe(1);
+  for (const wrong of ["1", "2", "3", "three", "half"]) expect(q3(wrong), wrong).toBe(0);
+});
 it("distinguishes ordered, unordered and paired positions", () => {
   expect(compareList(["B", "A"], ["A", "B"], true)).toBe(false);
   expect(

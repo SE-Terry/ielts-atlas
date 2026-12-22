@@ -110,7 +110,9 @@ async function load(model: string) {
   return index;
 }
 
-export type VectorFilters = { kinds?: string[]; skill?: string; task?: string; module?: string; topic?: string; external: boolean };
+export type VectorFilters = {
+  /** Source records to leave out before ranking. */
+  exclude?: ReadonlySet<string>; kinds?: string[]; skill?: string; task?: string; module?: string; topic?: string; external: boolean };
 
 /** Chunk ids nearest in meaning to the query, after the same filters as keyword search. */
 export async function nearest(options: EmbeddingOptions, query: string, filters: VectorFilters, limit: number, perRecord: number) {
@@ -120,6 +122,7 @@ export async function nearest(options: EmbeddingOptions, query: string, filters:
   const scored: { i: number; s: number }[] = [];
   idx.entries.forEach((e, i) => {
     if (filters.external && e.localOnly) return;
+    if (filters.exclude?.has(e.record)) return;
     if (filters.kinds?.length && !filters.kinds.includes(e.kind)) return;
     if (filters.skill && e.skill !== filters.skill) return;
     if (filters.task && e.task !== null && e.task !== filters.task) return;

@@ -25,6 +25,8 @@ function alternatives(raw: string): string[] {
   return s
     .replace("07/01/2017", "07§01§2017")
     .replace("a/the", "a§the")
+    // One time of day printed as "3.30 / three thirty / ½ / half 3 / three": the fraction and "half" go with the hour.
+    .replace("1/2 / half 3 / three", "1§2 3/1§2 three/½ 3/½ three/half 3/half three")
     .replace("South African tunneling/tunnelling", "South African tunneling/South African tunnelling")
     .replace("infrared radiation/light", "infrared radiation/infrared light")
     .replace("(the) (public) library/libraries", "(the) (public) library/(the) (public) libraries")

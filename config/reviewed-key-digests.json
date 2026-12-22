@@ -1,0 +1,377 @@
+{
+ "positions": 880,
+ "sections": {
+  "494ac3272d5bf46ad61c1988282c9c19e40fbba959c42c1b764ae8632ea8b4bb": {
+   "source": "idp",
+   "first": 1,
+   "last": 13,
+   "digest": "55c388befec6f097f8e6c354d44185a38be53f0349d6f442307b461ff12a8f99"
+  },
+  "5dd3b8ff527b2beaf177753c17318db798594dfd85946f0a4b802d38c198901c": {
+   "source": "idp",
+   "first": 14,
+   "last": 26,
+   "digest": "14f057e859e16a8cf14dc4435934f593d486edd9ad89b1ebe94e22e0d24e51f5"
+  },
+  "76337c39238e2d4df0996f651c7e2a7723cbbed29efa4d6b05fffbb514cd13e6": {
+   "source": "idp",
+   "first": 28,
+   "last": 40,
+   "digest": "86e92eea173437389aeec754eab7cf000d32192739daa6d7a335673796f18a8f"
+  },
+  "7ab74cc9a6faab26ac520e3f3edca3d38811c601b51089ab49f2590984e07e4c": {
+   "source": "idp",
+   "first": 14,
+   "last": 27,
+   "digest": "cbefaee0750c3b7cb04d6728c303d74b64e41a349da36ceb5da3e32a8dde1407"
+  },
+  "8d591443636d64b377013f1c6ccf7247ae2b961760f7babec4a67d319650daf5": {
+   "source": "idp",
+   "first": 1,
+   "last": 13,
+   "digest": "6234d8735f3ce55c56c01f1ae957ea3822c3d446aa166abda98407f126183007"
+  },
+  "9be4935e07e294271702bce9f4a5e2822ef5956bb2bfc7f0048b29559448c54a": {
+   "source": "idp",
+   "first": 27,
+   "last": 40,
+   "digest": "21b90dbe6ced75fb5acd42eb08691d3c0bf09139020ff4e7e0a528ed82a278c5"
+  },
+  "family-a1-s1": {
+   "source": "cambridge-21",
+   "first": 1,
+   "last": 13,
+   "digest": "6388640db1182a37be13782df579b8b04e51a18e328043a2e580860be956e28e"
+  },
+  "family-a1-s2": {
+   "source": "cambridge-21",
+   "first": 14,
+   "last": 26,
+   "digest": "5c2a5f1f4b4b03ee88448239c6faf1f3207e05c6ebc2afcbb343739ffeecfe17"
+  },
+  "family-a1-s3": {
+   "source": "cambridge-21",
+   "first": 27,
+   "last": 40,
+   "digest": "888cf8b84d2ada1fd3260edd116ddc80d59431cab21f95d7fad3cd960776cde3"
+  },
+  "family-a2-s1": {
+   "source": "cambridge-21",
+   "first": 1,
+   "last": 13,
+   "digest": "82a5896a3f094ada677bea2e292b13f15783983dc5e68bcc6cc652bc1741fc28"
+  },
+  "family-a2-s2": {
+   "source": "cambridge-21",
+   "first": 14,
+   "last": 26,
+   "digest": "99bc1afa727399e3fb49cbf94bcbe30d4f3dd6f5be22adefed085cf6967af9cb"
+  },
+  "family-a2-s3": {
+   "source": "cambridge-21",
+   "first": 27,
+   "last": 40,
+   "digest": "c259904fd914d9fe6ddda241453ee6abf55b8b4e25074c7e1d1a30bce8ef8941"
+  },
+  "family-a3-s1": {
+   "source": "cambridge-21",
+   "first": 1,
+   "last": 13,
+   "digest": "2c64da44a891f32dd6709a5358337ea056e64434d376264695573ab85c7c6c05"
+  },
+  "family-a3-s2": {
+   "source": "cambridge-21",
+   "first": 14,
+   "last": 26,
+   "digest": "bb4b60b2cf233121349d386bdb0c026c071f342749afd21b202fd2df3c3d6603"
+  },
+  "family-a3-s3": {
+   "source": "cambridge-21",
+   "first": 27,
+   "last": 40,
+   "digest": "b0068d7f5f30bf00c2ce975dcfb8e2445eac92333bae33e23c71cdd7c91f3d2a"
+  },
+  "family-a4-s1": {
+   "source": "cambridge-21",
+   "first": 1,
+   "last": 13,
+   "digest": "6b2f3065da8f0be75b79ef97df722ff69b92fbfdaa962ce120e3950d9e76da49"
+  },
+  "family-a4-s2": {
+   "source": "cambridge-21",
+   "first": 14,
+   "last": 26,
+   "digest": "bc4c95bf6ec4fc38f854ea3b80a6fd603ac231ab32a3f5f4a72db8997ec8dd4a"
+  },
+  "family-a4-s3": {
+   "source": "cambridge-21",
+   "first": 27,
+   "last": 40,
+   "digest": "f428930ff328f82d60aa2781bab3e947c1e6804f46bb2555acb3450ac63340a8"
+  },
+  "family-ac19-1-s1": {
+   "source": "cambridge-19",
+   "first": 1,
+   "last": 13,
+   "digest": "c47a352892041beebb183985171a4c51b7186a77fb5fe9bfa994a7fb408490d4"
+  },
+  "family-ac19-1-s2": {
+   "source": "cambridge-19",
+   "first": 14,
+   "last": 26,
+   "digest": "f01f832e70a2ffed48387b1aca94dfe6f0ee1bb40506286dd326d50915ad3d44"
+  },
+  "family-ac19-1-s3": {
+   "source": "cambridge-19",
+   "first": 27,
+   "last": 40,
+   "digest": "d96fd1c72628f3ae25a711330a15b8610971621d5dfb7d87f57874f24516c7e4"
+  },
+  "family-ac19-2-s1": {
+   "source": "cambridge-19",
+   "first": 1,
+   "last": 13,
+   "digest": "bc94a96f71ffae3af52db3fd9d6a664438f89c60ac387f4973092cde4dfdbdc8"
+  },
+  "family-ac19-2-s2": {
+   "source": "cambridge-19",
+   "first": 14,
+   "last": 26,
+   "digest": "0464e6608aa06565df6b8794e58681d0918ada8196d296bd5ff94cde33c0188a"
+  },
+  "family-ac19-2-s3": {
+   "source": "cambridge-19",
+   "first": 27,
+   "last": 40,
+   "digest": "8abcfc0cac3d643c40375efe9ff5028a54a4db39f6564354fc2a76d0921a5554"
+  },
+  "family-ac19-3-s1": {
+   "source": "cambridge-19",
+   "first": 1,
+   "last": 13,
+   "digest": "fc9816eb2f762a8cafd758b4159e6f9933e0b54be2efc96c0967891804af4476"
+  },
+  "family-ac19-3-s2": {
+   "source": "cambridge-19",
+   "first": 14,
+   "last": 26,
+   "digest": "45c670e5d535aa4be52c825ad30a9b4da99149d62aad30e0ff4e26d6ef02494c"
+  },
+  "family-ac19-3-s3": {
+   "source": "cambridge-19",
+   "first": 27,
+   "last": 40,
+   "digest": "e8848b852645e8d0d639cb216beda31b394874d402736a88ae75e771d26248b7"
+  },
+  "family-ac19-4-s1": {
+   "source": "cambridge-19",
+   "first": 1,
+   "last": 13,
+   "digest": "9dacd2615a1ee0e6900263de3d627421f3cb0256042550353b10169aa3ea2e63"
+  },
+  "family-ac19-4-s2": {
+   "source": "cambridge-19",
+   "first": 14,
+   "last": 26,
+   "digest": "51a76903af370f7b6301484b2bfb137f1accaeb921b1a3fada954c29a27c6f89"
+  },
+  "family-ac19-4-s3": {
+   "source": "cambridge-19",
+   "first": 27,
+   "last": 40,
+   "digest": "2629ce9196a8c962194d1f48107aa595c3dfb9d5700e239e1c5024d8cd480261"
+  },
+  "family-ac3-1-s1": {
+   "source": "cambridge-3",
+   "first": 1,
+   "last": 14,
+   "digest": "c624931073acc0cbc8c93035acc4894df363ac94e7288e124dd1e08846e231ef"
+  },
+  "family-ac3-1-s2": {
+   "source": "cambridge-3",
+   "first": 15,
+   "last": 28,
+   "digest": "4dd5a4eb4db317baf14338b15df9b1013fd443f1cf2c9ad50c83b6acbc2c0f57"
+  },
+  "family-ac3-1-s3": {
+   "source": "cambridge-3",
+   "first": 29,
+   "last": 40,
+   "digest": "c89d846417f8af726958922b7587d6212326ed99f7e7ca793d7530f276f3986b"
+  },
+  "family-ac3-2-s1": {
+   "source": "cambridge-3",
+   "first": 1,
+   "last": 13,
+   "digest": "87f53c30fc5a950d087d56f2b0f4ec91b1e8c0b92def52a84ed2669f08dffd3e"
+  },
+  "family-ac3-2-s2": {
+   "source": "cambridge-3",
+   "first": 14,
+   "last": 28,
+   "digest": "ef0173136c7acade187679159ceef8f8437ede879e0d45b731b2ec0d193efa7a"
+  },
+  "family-ac3-2-s3": {
+   "source": "cambridge-3",
+   "first": 29,
+   "last": 40,
+   "digest": "0c45da83078f733210f73c5a1a4ec0d5ea4efc372cd12b7e09b284706c288a75"
+  },
+  "family-ac3-3-s1": {
+   "source": "cambridge-3",
+   "first": 1,
+   "last": 12,
+   "digest": "6ac32e3be42e0478ce8518c4d7f3cb195a48a4a7f8f46996531a025dd208bab7"
+  },
+  "family-ac3-3-s2": {
+   "source": "cambridge-3",
+   "first": 13,
+   "last": 25,
+   "digest": "65cc164db2be889ae78c4d9ffddd8e052acde88b3255a780ed9c02c8335bf12c"
+  },
+  "family-ac3-3-s3": {
+   "source": "cambridge-3",
+   "first": 26,
+   "last": 40,
+   "digest": "2608cf825703cecf8722aded6a18953ed7e16252aab6cb61d67d7974077d995b"
+  },
+  "family-ac3-4-s1": {
+   "source": "cambridge-3",
+   "first": 1,
+   "last": 13,
+   "digest": "9229ff8cf308c87c4f6b2086c086e807d064ddd733946e7c4fe31404c12241a9"
+  },
+  "family-ac3-4-s2": {
+   "source": "cambridge-3",
+   "first": 14,
+   "last": 27,
+   "digest": "3469a3c9638be2814435e414f5b17923df6806c4920d31a9e71a05653d7f783b"
+  },
+  "family-ac3-4-s3": {
+   "source": "cambridge-3",
+   "first": 28,
+   "last": 40,
+   "digest": "3ccb76a2f0de435d34abaf6f429cc16000ea67ff2b4037393cb424632b3ff343"
+  },
+  "family-c19-t1-p1": {
+   "source": "cambridge-19",
+   "first": 1,
+   "last": 10,
+   "digest": "a0ced797b1c6e4f5d180a660e67f7ab67c61d06d89da6cf40c63338dae572cac"
+  },
+  "family-c19-t1-p2": {
+   "source": "cambridge-19",
+   "first": 11,
+   "last": 20,
+   "digest": "e86454398edbab11a1cd418f143e32b82aebd9b596e4146ff8542c9231232a98"
+  },
+  "family-c19-t1-p3": {
+   "source": "cambridge-19",
+   "first": 21,
+   "last": 30,
+   "digest": "cd2ec2c0b4f83cacbeeb970bfceb55d550650299f9d954e60a8712e602b1ef3a"
+  },
+  "family-c19-t1-p4": {
+   "source": "cambridge-19",
+   "first": 31,
+   "last": 40,
+   "digest": "c6d6ec7fbe6abcadd0c6f48d23cbccb9ef7c874f8cef38e2211def2e53cc9ad7"
+  },
+  "family-c19-t2-p1": {
+   "source": "cambridge-19",
+   "first": 1,
+   "last": 10,
+   "digest": "b66d7bf6028a30fddb2479f37579eadabc244a71b7f9af21efcdce319a316687"
+  },
+  "family-c19-t2-p2": {
+   "source": "cambridge-19",
+   "first": 11,
+   "last": 20,
+   "digest": "fc0d32d64dcf2444004a72e27b3324964e436ce98b2410dcfbcbc424960dd58b"
+  },
+  "family-c19-t2-p3": {
+   "source": "cambridge-19",
+   "first": 21,
+   "last": 30,
+   "digest": "178b5a8ab447034e46fdebb624092bcea69fd52e1bb0a598fc003a4909ae344e"
+  },
+  "family-c19-t2-p4": {
+   "source": "cambridge-19",
+   "first": 31,
+   "last": 40,
+   "digest": "7fb86506a233df8daddeffbbee5a77228c884f88d302be30a7f66aa47a02f129"
+  },
+  "family-c19-t3-p1": {
+   "source": "cambridge-19",
+   "first": 1,
+   "last": 10,
+   "digest": "cac4eee6de407abc2bfec99ab3c92d5739e0f68f3b643952a541fa838befa576"
+  },
+  "family-c19-t3-p2": {
+   "source": "cambridge-19",
+   "first": 11,
+   "last": 20,
+   "digest": "55897c7bbcc91ae21dcec28da85308460a3e51fcb9e4ed01de70210675344fec"
+  },
+  "family-c19-t3-p3": {
+   "source": "cambridge-19",
+   "first": 21,
+   "last": 30,
+   "digest": "e56fc96197e9a0e28dc8a2e7ea2ab3b58180f23ae1db8205da1c071cfec65df8"
+  },
+  "family-c19-t3-p4": {
+   "source": "cambridge-19",
+   "first": 31,
+   "last": 40,
+   "digest": "c46589a9c8e71d5f88add7a2cf39edcad8db984fbaeabb13f62cf42e175421ac"
+  },
+  "family-c19-t4-p1": {
+   "source": "cambridge-19",
+   "first": 1,
+   "last": 10,
+   "digest": "432524431c23b8189821e22e12ca7fac49238d54f1eaa057ff5ba3d9ac23e56a"
+  },
+  "family-c19-t4-p2": {
+   "source": "cambridge-19",
+   "first": 11,
+   "last": 20,
+   "digest": "1d3ab3cd746dba632e3ced46b0ac8bc5a246d43a8d32951a4f7cfd0e87f454a4"
+  },
+  "family-c19-t4-p3": {
+   "source": "cambridge-19",
+   "first": 21,
+   "last": 30,
+   "digest": "6c59cd16813fe72756b43dd09056e9ac6200cd44feaf2b3212e57d250c531895"
+  },
+  "family-c19-t4-p4": {
+   "source": "cambridge-19",
+   "first": 31,
+   "last": 40,
+   "digest": "2a262ef10d4ac6103955fe595aa2cd4c9f291309c51be8a56bd3d72581a26168"
+  },
+  "family-l1": {
+   "source": "cambridge-21",
+   "first": 1,
+   "last": 40,
+   "digest": "769f8f31a77e75ef27f9334b437ba4ad38551b79b519df1a78626cd1bed863c1"
+  },
+  "family-l2": {
+   "source": "cambridge-21",
+   "first": 1,
+   "last": 40,
+   "digest": "8450bf201b2d4ecf89f687744fb29e6872da55c60f2b1445e3016c2521f8ea4e"
+  },
+  "family-l3": {
+   "source": "cambridge-21",
+   "first": 1,
+   "last": 40,
+   "digest": "4e9c02ff881adc580d7cd864bfef91d1c0ed4eb43e3e6f83c61bb10c0a69f8b9"
+  },
+  "family-l4": {
+   "source": "cambridge-21",
+   "first": 1,
+   "last": 40,
+   "digest": "6b2aa2a15d19c25be6a9ce0a95020e08382fef1b888e7fe6b73bd9cace4ce515"
+  }
+ }
+}

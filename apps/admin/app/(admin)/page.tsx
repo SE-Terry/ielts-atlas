@@ -4,6 +4,7 @@ import { fmt, useApi } from "@/lib/api";
 import { Card, ErrorBox, Loading, PageHeader, Pill, Stat } from "@/components/ui";
 
 type Overview = {
+  approved: Record<string, number>;
   coverage: { academic: Record<string,number>; candidates: {area:string}[]; sections: {area:string;total:number;missing_assets:number;missing_transcripts:number;review:number}[] };
   users: { learners: number; owners: number; active: number; disabled: number; archived: number; active_week: number };
   recent: { name: string; last: string }[];
@@ -40,7 +41,7 @@ export default function OverviewPage() {
       <PageHeader title="Overview" lede="Current figures from the database. Nothing here calls a model." />
       <Card title="Reading and Listening coverage" className="mb-5">
         <h2 className="mb-2 font-bold">Academic practice · published catalogue</h2>
-        <p>{a.reading} Reading and {a.listening} Listening papers await exam review. Certified for exams · {a.certifiedReading} Reading · {a.certifiedListening} Listening.</p>
+        <p>Compared with their sources: {a.certifiedReading} of {a.reading} Reading papers and {a.certifiedListening} of {a.listening} Listening tests. Approved by you for exams: {d.approved.reading_paper ?? 0} Reading, {d.approved.listening_paper ?? 0} Listening, {d.approved.writing_task ?? 0} Writing tasks, {d.approved.speaking_scenario ?? 0} Speaking scenarios. <Link className="font-bold text-primary-ink underline" href="/exams">Review and approve</Link></p>
         <p>{a.parts} independent Listening parts · {a.scenarios} Speaking scenarios · {a.maps} maps · {a.processes} processes · {a.repeated} repeated Task 1 references</p>
         <p className="mb-4 text-sm">Gap to 20 practice papers per skill · {Math.max(0,20-a.reading)} Reading · {Math.max(0,20-a.listening)} Listening</p>
         <div className="grid gap-4 sm:grid-cols-2">

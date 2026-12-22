@@ -69,6 +69,25 @@ export async function similarQuestions(message: string, skill: string | null, c?
   return found.map((q) => ({ id: q.id, area: q.area, text: q.body.replace(/\s+/g, " ").slice(0, 300), href: `/${q.skill}/${q.id}` }));
 }
 
+/**
+ * Records the tutor must not quote to this learner yet: the reasoning behind textbook answers they have
+ * not submitted, and the marked samples of a question that is open in one of their exams. The index
+ * marks explanations "show only after learner submission"; this is where that is enforced.
+ */
+export async function protectedRecords(owner: string, c?: Connection): Promise<string[]> {
+  const found = await rows<{ id: string }>(
+    sql`select e.id from wb_textbook_exercises e where not exists (select 1 from wb_exercise_attempts a where a.exercise_id = e.id and a.owner = ${owner})
+        union
+        select s.id from scripts s join publication p on p.v = s.v
+          join (select t->>'id' id from exams x, jsonb_array_elements(x.composition->'components') k, jsonb_array_elements(k->'tasks') t
+                where x.owner = ${owner} and x.status in ('ready','in_progress')) o on true
+          join prompts mine on mine.v = p.v and mine.id = o.id
+          join prompts asked on asked.v = p.v and asked.id = s.question_id and asked.canonical_id = mine.canonical_id`,
+    c,
+  );
+  return found.map((r) => r.id);
+}
+
 export async function tutorMessages(args: {
   owner: string;
   message: string;
@@ -77,7 +96,9 @@ export async function tutorMessages(args: {
 }): Promise<{ system: string; messages: Message[]; sources: TutorSource[]; questions: TutorQuestion[] }> {
   const learner = await learnerContext(args.owner);
   const skill = /speak/i.test(args.message) ? "speaking" : /writ|essay|task [12]|letter/i.test(args.message) ? "writing" : undefined;
-  const hits = await searchProfile("general_tutor", args.message, { skill, external: args.external }, 5);
+  // Academic unless the learner chose General Training: samples and guidance of the other test would mislead.
+  const module = learner.module === "General Training" ? "General Training" : "Academic";
+  const hits = await searchProfile("general_tutor", args.message, { skill, module, external: args.external, excludeRecords: await protectedRecords(args.owner) }, 5);
   const sources = hits.map((h, i) => ({ ref: `R${i + 1}`, id: h.id, title: h.title, locator: h.locator, kind: h.kind, content: h.content.slice(0, 1500) }));
   const questions = /question|topic|practi[cs]e|similar|exercise/i.test(args.message) ? await similarQuestions(args.message, skill ?? null) : [];
   const context = `LEARNER (their own data):

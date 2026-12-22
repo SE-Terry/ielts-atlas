@@ -1,11 +1,11 @@
 "use client";
-import type { ExamKind, ExamMode, ExamModes, ExamSkill, ExamSummary, ExamTier } from "@atlas/contracts/exams";
+import type { ExamCapacity, ExamKind, ExamMode, ExamModes, ExamSkill, ExamSummary, ExamTier } from "@atlas/contracts/exams";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { examMessage, useCreateExam, useExamModes, useExams } from "@/lib/exams";
 import { messageOf } from "@/lib/api";
 import { useLearningProfile, useSaveLearningProfile } from "@/lib/learning";
-import { FILL, hours, MARK, SHAPE, SKILL, TIMING } from "@/components/exams/shared";
+import { capacityNotes, FILL, hours, MARK, SHAPE, SKILL, TIMING } from "@/components/exams/shared";
 import { FiledRow } from "@/components/shelf";
 import { Button, Failure, Label, LinkButton, Notice, PageHeader, RowsSkeleton, SectionTitle, Select, Tag, cx } from "@/components/ui";
 
@@ -58,7 +58,7 @@ export function Exams({ kind, skill, type }: { kind?: string; skill?: string; ty
         <RowsSkeleton label="Loading exams" />
       ) : (
         <div className="space-y-12">
-          <Full tier={tier} setTier={setTier} mode={find("full")} anyExam={anyExam} highlighted={kind === "full"} busy={busy("full")} make={make} />
+          <Full tier={tier} setTier={setTier} mode={find("full")} capacity={data.capacity} anyExam={anyExam} highlighted={kind === "full"} busy={busy("full")} make={make} />
           {create.error ? (
             <p role="alert" className="-mt-6 rounded-xl border border-wrong/40 bg-wrong-tint px-4 py-3 text-ink">
               {examMessage(create.error)}
@@ -125,7 +125,9 @@ function resumeText(e: ExamSummary) {
 }
 
 /** The full test drawn to time: each section is as wide as it is long. */
-function Full({ tier, setTier, mode, anyExam, highlighted, busy, make }: { tier: ExamTier; setTier: (t: ExamTier) => void; mode?: ExamMode; anyExam: boolean; highlighted: boolean; busy: boolean; make: Make }) {
+function Full({ tier, setTier, mode, capacity, anyExam, highlighted, busy, make }: { tier: ExamTier; setTier: (t: ExamTier) => void; mode?: ExamMode; capacity: ExamCapacity; anyExam: boolean; highlighted: boolean; busy: boolean; make: Make }) {
+  const notes = capacityNotes(capacity, { writing: 2, speaking: 3 });
+  const total = [0, 1].map((i) => 2 * capacity.minutes.writing[i] + 3 * capacity.minutes.speaking[i]);
   return (
     <section aria-labelledby="full" className="cover overflow-hidden rounded-2xl px-5 py-6 text-on-cover shadow-raised sm:px-8 sm:py-8">
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
@@ -181,6 +183,18 @@ function Full({ tier, setTier, mode, anyExam, highlighted, busy, make }: { tier:
               : (mode?.reason ?? "Not available at the moment.")}
         </p>
       </div>
+      {mode?.available ? (
+        <div className="mt-5 max-w-[75ch] border-t border-cover-line pt-4 text-sm text-on-cover-muted">
+          <p>
+            Reading and Listening are marked as soon as you hand them in. Writing and Speaking are assessed by AI afterwards, about {total[0]}–{total[1]} minutes for all five answers.
+          </p>
+          {notes.lines.map((n) => (
+            <p key={n} className={cx("mt-1", notes.short && "text-on-cover")}>
+              {n}
+            </p>
+          ))}
+        </div>
+      ) : null}
     </section>
   );
 }

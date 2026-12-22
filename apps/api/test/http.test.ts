@@ -1,5 +1,6 @@
 import { testTarget } from "../../../packages/database/test-target";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { Pool } from "pg";
 import { randomUUID } from "node:crypto";
@@ -241,12 +242,13 @@ it("protects objective answers, serves authorized pages and byte ranges", async 
 }, 20000);
 it("provisions through the local operator CLI and revokes login on logout", async () => {
   const email = "operator-test@example.test";
-  const result = spawnSync(
-    process.execPath,
-    ["--import", "tsx", "packages/database/provision.ts", email, "Local"],
-    { input: password, env: { ...process.env, DATABASE_URL: url.href, ALLOW_SIGNUP: "false" } },
-  );
-  expect(result.status).toBe(0);
+  // Not spawnSync: this process is also the server. Blocked for longer than its keep-alive timeout
+  // (5 s, easily reached on a busy machine), it would close the connection the next request reuses.
+  const cli = spawn(process.execPath, ["--import", "tsx", "packages/database/provision.ts", email, "Local"], {
+    env: { ...process.env, DATABASE_URL: url.href, ALLOW_SIGNUP: "false" }, stdio: ["pipe", "ignore", "inherit"],
+  });
+  cli.stdin.end(password);
+  expect((await once(cli, "exit"))[0]).toBe(0);
   const request = await fetch(`${base}/api/auth/sign-in/email`, {
     method: "POST",
     headers: { origin, "content-type": "application/json" },

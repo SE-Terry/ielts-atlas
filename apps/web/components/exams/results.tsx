@@ -10,7 +10,7 @@ import { flatten, Passage, readableKey } from "@/components/practice/objective";
 import { TaskPrompt } from "@/components/practice/writing";
 import { ShelfMark } from "@/components/shelf";
 import { Button, LinkButton, Notice, PageHeader, SectionTitle, Tag, cx } from "@/components/ui";
-import { bandText, MARK, PROVENANCE, SKILL, TIMING } from "./shared";
+import { bandText, capacityNotes, MARK, PROVENANCE, SKILL, TIMING } from "./shared";
 
 export function Results({ exam, results }: { exam: ExamDetail; results: ExamResults }) {
   const when = exam.finished ? new Date(exam.finished).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : null;
@@ -91,6 +91,10 @@ function Assess({ exam, assess }: { exam: ExamDetail; assess: ExamResults["asses
   const open = assess.running + assess.waiting;
   const p = prefs.data;
   const speaking = exam.components.some((x) => x.skill === "speaking");
+  const whole = exam.kind === "full";
+  const to = { writing: 0, speaking: 0 };
+  for (const r of exam.results?.components ?? []) if (r.skill === "writing" || r.skill === "speaking") to[r.skill] += r.productive?.items.filter((i) => i.state === "none").length ?? 0;
+  const room = capacityNotes(assess.capacity, to);
   return (
     <section className="mt-6 rounded-2xl border border-rule bg-surface-raised px-5 py-5 shadow-1 sm:px-6" aria-labelledby="assess">
       <h2 id="assess" className="text-lg font-extrabold tracking-tight text-ink">
@@ -99,12 +103,13 @@ function Assess({ exam, assess }: { exam: ExamDetail; assess: ExamResults["asses
       <p role="status" className="mt-1 max-w-prose text-ink-muted">
         {assess.requested ? (
           <>
+            {open && whole ? "Your mock is submitted. Writing and Speaking assessments are being processed. " : ""}
             <strong className="text-ink">
               {assess.done} of {assess.total}
             </strong>{" "}
             ready{assess.running ? `, ${assess.running} being assessed` : ""}
             {assess.waiting ? `, ${assess.waiting} waiting to be sent` : ""}.
-            {open && assess.minutes ? ` About ${assess.minutes[0]}–${assess.minutes[1]} more minutes of assessment work. You can close this page.` : ""}
+            {open && assess.minutes ? ` ${whole ? "Full results" : "The rest"} may take approximately ${assess.minutes[0]}–${assess.minutes[1]} minutes, or longer when the server is busy. You can close this page.` : ""}
           </>
         ) : (
           <>
@@ -129,8 +134,13 @@ function Assess({ exam, assess }: { exam: ExamDetail; assess: ExamResults["asses
               Change in Settings
             </Link>
           </p>
-          <Button variant="primary" className="mt-4" busy={action.isPending} disabled={action.isPending} onClick={() => action.mutate({ path: "assess" })}>
-            Assess {assess.total === 1 ? "my answer" : `all ${assess.total} answers`}
+          {room.lines.map((n) => (
+            <p key={n} className={cx("mt-2 max-w-prose text-sm", room.short ? "text-ink" : "text-ink-muted")}>
+              {n}
+            </p>
+          ))}
+          <Button variant="primary" className="mt-4" busy={action.isPending} disabled={action.isPending} onClick={() => action.mutate({ path: "assess", body: room.short ? { partly: true } : {} })}>
+            {room.short ? (assess.capacity.remaining ? `Assess ${assess.capacity.remaining} now, the rest later` : "Assess them when my allowance allows") : `Assess ${assess.total === 1 ? "my answer" : `all ${assess.total} answers`}`}
           </Button>
         </>
       ) : null}

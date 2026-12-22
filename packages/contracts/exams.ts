@@ -15,7 +15,7 @@ export const examTiming = z.enum(["strict", "timed", "untimed"]);
 export const examStatus = z.enum(["ready", "in_progress", "completed", "cancelled"]);
 export const componentStatus = z.enum(["waiting", "in_progress", "submitted", "expired", "skipped", "withdrawn"]);
 /** Where a component comes from. Never collapsed into one "official" label. */
-export const provenance = z.enum(["certified_paper", "assembled", "awaiting_review", "practice_set", "synthetic"]);
+export const provenance = z.enum(["certified_paper", "assembled", "curated_scenario", "awaiting_review", "practice_set", "synthetic"]);
 export const questionTypeId = z.enum(["headings", "verification", "matching", "completion", "short_answer", "choice", "labelling"]);
 
 export const examCreate = z.strictObject({
@@ -48,6 +48,31 @@ export const examModes = z.object({
   combine: z.object({ exam: z.array(examSkill), practice: z.array(examSkill) }),
   types: z.array(z.object({ skill: z.enum(["reading", "listening"]), type: questionTypeId, name: z.string(), questions: z.number().int(), groups: z.number().int() })),
 });
+
+/** What is left of the learner's AI assessment allowance, shown before work is queued. Never an amount of money. */
+export const examCapacity = z.object({
+  writing: z.boolean(),
+  speaking: z.boolean(),
+  /** Assessments allowed in any 24 hours, used so far, and promised to exams already handed in. */
+  limit: z.number().int(),
+  used: z.number().int(),
+  reserved: z.number().int(),
+  remaining: z.number().int(),
+  maxPending: z.number().int(),
+  /** When the oldest used assessment stops counting. Null when none was used. */
+  nextFree: z.string().nullable(),
+  /** Assessments of any learner already queued or running on this server. They go first. */
+  ahead: z.number().int(),
+  /** Minutes for one assessment. The server works through them one after another. */
+  minutes: z.object({ writing: z.tuple([z.number(), z.number()]), speaking: z.tuple([z.number(), z.number()]) }),
+  /** `limited`: the shared cloud budget is used up, so the local reviewer works alone for now. */
+  cloud: z.enum(["ready", "limited", "not_used"]),
+});
+export type ExamCapacity = z.infer<typeof examCapacity>;
+export const examCatalogue = examModes.extend({ capacity: examCapacity });
+export type ExamCatalogue = z.infer<typeof examCatalogue>;
+/** Ask for AI estimates. `partly` confirms that only some answers fit today's allowance. */
+export const examAssess = z.strictObject({ partly: z.boolean().optional() });
 
 const bandRange = z.object({ low: z.number(), high: z.number() });
 export const componentSummary = z.object({
@@ -167,6 +192,7 @@ export const examResults = z.object({
     /** Minutes for the work still open, from the server's configured per-assessment estimate. */
     minutes: z.tuple([z.number().int(), z.number().int()]).nullable(),
     note: z.string().nullable(),
+    capacity: examCapacity,
   }),
   recommendations: z.array(z.object({ text: z.string(), href: z.string(), skill: examSkill })),
 });

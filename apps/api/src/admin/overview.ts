@@ -2,6 +2,7 @@ import { coverage } from "../coverage";
 import { Router } from "express";
 import { z } from "zod";
 import { rows, sql } from "../../../../packages/database";
+import { poolFor } from "../exams/pool";
 import { handle, none } from "./http";
 
 /** One query batch of real counts for the admin Overview. No model calls, no probes. */
@@ -63,7 +64,14 @@ handle(overview, "get", "/overview", none, none, async () => {
       count(*) filter (where kind='listening_explanation')::int listening_explanations,
       count(*) filter (where kind='textbook')::int textbook_chunks
     from knowledge_chunks`);
-  return { users, recent, library, bank, curriculum, mappings, imports, ai, textbookIntelligence, retrieval, coverage: await coverage(String(bank.version)) };
+  // Counted by the exam engine, so an approval of an older revision is not included.
+  const pool = await poolFor(String(bank.version));
+  const live = (l: { issues: unknown[]; certified: { basis: string } | null }[]) => l.filter((x) => !x.issues.length && x.certified?.basis === "editorial").length;
+  const approved = {
+    reading_paper: live(pool.papers.filter((x) => x.skill === "reading")), listening_paper: live(pool.papers.filter((x) => x.skill === "listening")),
+    writing_task: live(pool.tasks), speaking_scenario: live(pool.scenarios),
+  };
+  return { approved, users, recent, library, bank, curriculum, mappings, imports, ai, textbookIntelligence, retrieval, coverage: await coverage(String(bank.version)) };
 });
 
 export const auditLog = Router();

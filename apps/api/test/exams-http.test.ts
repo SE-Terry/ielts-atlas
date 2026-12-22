@@ -77,7 +77,7 @@ describe.skipIf(!enabled)("Phase 8 exams API", () => {
     const assets = mkdtempSync(join(tmpdir(), "atlas-p8-assets-"));
     Object.assign(process.env, {
       DATABASE_URL: url.href, ASSET_ROOT: assets, ALLOW_SIGNUP: "true", EXAM_SYNTHETIC: "true", AI_ENABLED: "true", AI_TEST_PROVIDERS: "scripted", AI_WRITING_ENABLED: "true",
-      AI_SPEAKING_ENABLED: "true", SPEAKING_AUDIO_ENABLED: "true", GEMINI_AUDIO_ENABLED: "true", AI_BETA_USERS: "*", AI_USER_MAX_PENDING_ASSESSMENTS: "2", AI_USER_DAILY_ASSESSMENT_LIMIT: "6",
+      AI_SPEAKING_ENABLED: "true", AI_TUTOR_ENABLED: "true", SPEAKING_AUDIO_ENABLED: "true", GEMINI_AUDIO_ENABLED: "true", AI_BETA_USERS: "*", AI_USER_MAX_PENDING_ASSESSMENTS: "2", AI_USER_DAILY_ASSESSMENT_LIMIT: "6",
       AI_STORAGE_PATH: mkdtempSync(join(tmpdir(), "atlas-p8-storage-")),
     });
     store = await import("../../../packages/database");
@@ -88,7 +88,7 @@ describe.skipIf(!enabled)("Phase 8 exams API", () => {
     results = await import("../src/exams/results");
     await app.listen(0, "127.0.0.1");
     base = await app.getUrl();
-    for (const n of ["ann", "ben", "cat", "dan", "eve", "gil"]) await login(n);
+    for (const n of ["ann", "ben", "cat", "dan", "eve", "gil", "hal", "ivy"]) await login(n);
   });
   afterAll(async () => {
     store?.pool.on("error", () => {});
@@ -237,6 +237,7 @@ describe.skipIf(!enabled)("Phase 8 exams API", () => {
     expect((await speak("gil", practice, 0, 700)).status).toBe(409); // closed
     await call("gil", "me/ai", { mode: "dual", cloudConsent: true }, "PUT");
     await call("gil", "me/ai/audio", { audioConsent: true }, "PUT");
+    expect((await call("gil", "exams/modes")).capacity).toMatchObject({ writing: true, speaking: true, limit: 6, used: 0, reserved: 0, remaining: 6, maxPending: 2 });
     const jobs = async () => (await q("select count(*)::int n from assessment_jobs where owner=$1", [me]))[0].n;
     [r] = await Promise.all([1, 2, 3].map(() => call<ExamDetail>("gil", `exams/${e.id}/assess`, {}, "POST")));
     expect(await jobs()).toBe(2); // two pending at most, however often it is pressed
@@ -256,6 +257,69 @@ describe.skipIf(!enabled)("Phase 8 exams API", () => {
     await call("gil", `exams/${e.id}/assess`, {}, "POST");
     expect(await jobs()).toBe(5);
   });
+
+  it("says so before a mock would exceed the learner's allowance, and sends the rest only when asked", async () => {
+    const me = await ownerOf("hal");
+    await call("hal", "me/ai", { mode: "dual", cloudConsent: true }, "PUT");
+    const written = async () => {
+      const e = await create("hal", { kind: "writing", tier: "exam" });
+      await start("hal", e);
+      return submit("hal", e, 0, { kind: "written", responses: [essay(160), essay(260)] });
+    };
+    const jobs = async () => (await q("select count(*)::int n from assessment_jobs where owner=$1", [me]))[0].n;
+    const spent: ExamDetail[] = [];
+    for (let i = 0; i < 2; i++) {
+      const e = await written();
+      await call("hal", `exams/${e.id}/assess`, {}, "POST");
+      await finishJobs(me, 6);
+      spent.push(e);
+    }
+    // One more used elsewhere leaves room for a single assessment, and the next mock needs two.
+    const extra = await written();
+    await q("update assessment_jobs set created=now()-interval '2 days' where owner=$1 and id=(select min(id::text)::uuid from assessment_jobs where owner=$1)", [me]);
+    expect((await call("hal", "exams/modes")).capacity).toMatchObject({ used: 3, remaining: 3 });
+    await call("hal", `exams/${extra.id}/assess`, {}, "POST");
+    await finishJobs(me, 6);
+    const last = await written();
+    expect(last.results?.assess).toMatchObject({ requested: false, total: 2, capacity: { used: 5, remaining: 1 } });
+    const refused = await call("hal", `exams/${last.id}/assess`, {}, "POST", 409);
+    expect(JSON.stringify(refused)).toContain("needs 2 AI assessments and you have 1 left of 6");
+    expect(await jobs()).toBe(6); // nothing was queued, and nothing was promised
+    expect((await q("select assess_requested from exams where id=$1", [last.id]))[0].assess_requested).toBeNull();
+    const partly = await call<ExamDetail>("hal", `exams/${last.id}/assess`, { partly: true }, "POST");
+    expect(partly.results).toMatchObject({ overallState: "not_applicable", assess: { running: 1, waiting: 1 } });
+    expect(partly.results?.assess.note).toMatch(/do not fit in your allowance/);
+    expect(await jobs()).toBe(7);
+    await finishJobs(me, 6);
+    await results.examTick();
+    expect(await jobs()).toBe(7); // the allowance still holds for the automatic part
+    await q("update assessment_jobs set created=now()-interval '2 days' where owner=$1", [me]);
+    await results.examTick();
+    await results.examTick();
+    expect(await jobs()).toBe(8); // each answer once, however often the queue is looked at
+  });
+
+  it("keeps the tutor out of a running examination and away from protected answers", async () => {
+    const e = await create("ivy", { kind: "writing", tier: "exam" });
+    await start("ivy", e);
+    const blocked = await call("ivy", "tutor/messages", { message: "How do I answer this task?" }, "POST", 409);
+    expect(JSON.stringify(blocked)).toContain("while a section of your mock exam is running");
+    expect(await q("select 1 from tutor_messages m join tutor_conversations c on c.id=m.conversation_id where c.owner=$1", [await ownerOf("ivy")])).toEqual([]);
+
+    const { protectedRecords } = await import("../../../packages/ai/tutor");
+    const task = e.components[0] && (await q("select composition from exams where id=$1", [e.id]))[0].composition.components[0].tasks[1].id;
+    await q("insert into scripts select (jsonb_populate_record(null::scripts, $1::jsonb)).*", [JSON.stringify({ v: f.v, id: "p99-script", question_id: task, ...(await blankScript()) })]);
+    const [ivy, ben] = [await ownerOf("ivy"), await ownerOf("ben")];
+    expect(await protectedRecords(ivy)).toContain("p99-script");
+    expect(await protectedRecords(ben)).not.toContain("p99-script");
+    await submit("ivy", e, 0, { kind: "written", responses: [essay(160), essay(260)] });
+    expect(await protectedRecords(ivy)).not.toContain("p99-script"); // handed in: the sample may be discussed
+  });
+  /** Values for the required columns of a marked script that this test does not care about. */
+  async function blankScript() {
+    const cols = await q("select column_name c, data_type t from information_schema.columns where table_name='scripts' and is_nullable='NO' and column_default is null and column_name not in ('v','id','question_id')");
+    return Object.fromEntries(cols.map(({ c, t }) => [c, /int|numeric|double|real/.test(t) ? 1 : t === "ARRAY" ? [] : t === "jsonb" ? {} : t === "boolean" ? false : "synthetic"]));
+  }
 
   it("gives no Speaking estimate when nobody heard the recordings", async () => {
     const { criteria } = results;
@@ -321,7 +385,7 @@ describe.skipIf(!enabled)("Phase 8 exams API", () => {
 
   it("plans from Academic material by default, and keeps a General Training learner's choice", async () => {
     const { loadCandidates } = await import("../src/learning/store");
-    const areas = async (module: string | null) => new Set((await loadCandidates("someone", f.v, module)).filter((x) => x.skill === "writing" || x.paper).map((x) => (x.paper ? x.title : x.detail)));
+    const areas = async (module: string | null) => new Set((await loadCandidates("someone", f.v, module)).filter((x) => x.skill === "writing" || (x.skill === "reading" && x.paper)).map((x) => (x.paper ? x.title : x.detail)));
     expect([...(await areas(null))].filter((x) => /General/.test(String(x)))).toEqual([]);
     expect([...(await areas("General Training"))].every((x) => /General/.test(String(x)))).toBe(true);
     // An exam section never appears as unfinished practice, and its evidence links back to the exam.

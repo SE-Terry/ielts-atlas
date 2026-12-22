@@ -10,12 +10,12 @@ import { log, rows, sql } from "../../../../packages/database";
 import { preferences, startAssessment } from "../assessments";
 import { Problem } from "../routes";
 import { questionType } from "../learning/evidence";
-import { nearestHalf, overallBand, type Range, rawToBand, writingBand } from "./format";
+import { capacity } from "./capacity";
+import { MIN_WORDS, nearestHalf, overallBand, type Range, rawToBand, writingBand } from "./format";
 import type { Component } from "./generate";
 import { type ComponentRow, content, entityIds, type ExamRow, loadExam, type Summary, withdrawnIds } from "./service";
 
 const NAME: Record<E.ExamSkill, string> = { listening: "Listening", reading: "Reading", writing: "Writing", speaking: "Speaking" };
-const MIN_WORDS = 20; // the existing assessment service refuses anything shorter
 type Report = { estimatedTaskBand?: number; pronunciationEvidence?: string; criteria?: { criterion: string; name?: string; band: number | null }[] } | null;
 type Job = { id: string; session: string; ordinal: number; status: string; result: Report };
 const DONE = ["completed", "completed_with_uncertainty"];
@@ -99,7 +99,7 @@ function productiveBand(l: Linked): { band: Range | null; note: string } {
 
 export async function results(exam: ExamRow, components: ComponentRow[]): Promise<E.ExamResults> {
   const linked = await link(exam, components);
-  const prefs = await preferences(exam.owner);
+  const [prefs, room] = await Promise.all([preferences(exam.owner), capacity(exam.owner, exam.id)]);
   const out: E.ComponentResult[] = [];
   for (const row of components) {
     const x = exam.composition.components[row.position];
@@ -147,7 +147,10 @@ export async function results(exam: ExamRow, components: ComponentRow[]): Promis
   const assess: E.ExamResults["assess"] = {
     available: available && count("none", "waiting") > 0, requested: exam.assess_requested !== null, total: links.filter((k) => !["nothing", "short"].includes(k.state)).length,
     done: count("done", "partial"), running: count("running"), waiting: count("waiting"), minutes,
-    note: !available && count("none", "waiting") ? "AI assessment is not available for your account on this server." : count("waiting") ? `Up to ${prefs.limits.maxPending} answers are assessed at a time and ${prefs.limits.dailyAssessments} a day. The rest are sent automatically.` : null,
+    note: !available && count("none", "waiting") ? "AI assessment is not available for your account on this server."
+      : count("waiting") > room.remaining ? `${count("waiting") - room.remaining} of these answers do not fit in your allowance of ${room.limit} assessments in 24 hours. They are sent automatically as it frees up, so the full results will take longer.`
+        : count("waiting") ? `Up to ${prefs.limits.maxPending} answers are assessed at a time. The rest are sent automatically.` : null,
+    capacity: room,
   };
   return { components: out, ...overall(exam, out), assess, recommendations: recommend(out) };
 }
@@ -205,9 +208,16 @@ export async function sendWaiting(exam: ExamRow, components: ComponentRow[]): Pr
   return null;
 }
 
-export async function requestAssessment(owner: string, id: string) {
+export async function requestAssessment(owner: string, id: string, partly = false) {
   const { exam, components } = await loadExam(owner, id);
   if (exam.status !== "completed") throw new Problem(409, "Finish the exam before asking for an assessment");
+  if (!exam.assess_requested && !partly) {
+    // Say so before anything is queued. Nothing is lost: the learner can still ask for all of them.
+    const room = await capacity(owner, id);
+    const need = (await link(exam, components)).flatMap((l) => l.links.filter((k) => k.state === "none" && (l.x.skill === "writing" ? room.writing : room.speaking))).length;
+    if (need > room.remaining)
+      throw new Problem(409, `This needs ${need} AI assessments and you have ${room.remaining} left of ${room.limit} in 24 hours. Confirm to send what fits now; the rest are sent automatically as your allowance frees up.`);
+  }
   await rows(sql`update exams set assess_requested=coalesce(assess_requested,now()) where id=${id} and owner=${owner}`);
   const stopped = await sendWaiting({ ...exam, assess_requested: "now" }, components);
   // Limits only slow the queue down. Anything else (consent, availability) means nothing can be sent.

@@ -55,3 +55,5 @@ export function overallBand(parts: Range[]): Range | null {
   const mean = (k: "low" | "high") => nearestHalf(parts.reduce((n, p) => n + p[k], 0) / 4);
   return { low: mean("low"), high: mean("high") };
 }
+/** The assessment service refuses anything shorter. */
+export const MIN_WORDS = 20;

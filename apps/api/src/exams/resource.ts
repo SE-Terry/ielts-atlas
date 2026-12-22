@@ -89,7 +89,7 @@ export const CHECKS: Record<CertificationKind, { id: string; text: string }[]> =
     { id: "numbers", text: "The original question numbers are kept" },
   ],
   listening_paper: [
-    { id: "audio", text: "The whole recording was listened to; it matches the questions and is complete" },
+    { id: "audio", text: "The whole recording was checked from start to end; it matches the questions and is complete" },
     { id: "key", text: "All 40 answers were compared with the published key" },
     { id: "transcript", text: "The transcript belongs to this recording" },
   ],
@@ -97,6 +97,8 @@ export const CHECKS: Record<CertificationKind, { id: string; text: string }[]> =
     { id: "bounds", text: "The recording starts before the part's instructions and ends after its last answer" },
     { id: "audio", text: "The whole part was listened to and matches its ten questions" },
     { id: "key", text: "All ten answers were compared with the published key" },
+    // Mixing parts of different tests is only as good as the joins: this has to be heard, not computed.
+    { id: "delivery", text: "It was played in the exam screen next to parts of other tests, and no instruction, pause or answer is lost at the joins" },
   ],
   writing_task: [
     { id: "academic", text: "This is an Academic task, not a General Training letter" },
@@ -126,4 +128,5 @@ export function paperIssues(skill: "reading" | "listening", sections: Section[])
 
 /** Digest of an ordered set of component digests. */
 export const hashOf = (parts: string[]) => (parts.length === 1 ? parts[0] : createHash("sha256").update(parts.join("\n")).digest("hex"));
-
+/** A Speaking scenario is identified by its three prompts, in order. */
+export const scenarioId = (members: string[]) => `scenario-${hashOf(members).slice(0, 24)}`;

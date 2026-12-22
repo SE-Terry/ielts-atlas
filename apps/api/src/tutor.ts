@@ -53,6 +53,10 @@ route("DELETE", "tutor/conversations/:id", byId, c.empty, byId, async ({ owner, 
 route("POST", "tutor/messages", c.empty, ask, detail, async ({ owner, q }) => {
   const prefs = await preferences(owner);
   if (!prefs.tutor) notAvailable(owner, "The AI tutor");
+  // An examination is taken alone. The clock check keeps an abandoned section from closing the tutor.
+  const [sitting] = await rows(sql`select 1 from exams e join exam_components x on x.exam_id = e.id
+    where e.owner = ${owner} and e.tier = 'exam' and e.status = 'in_progress' and x.status = 'in_progress' and x.deadline > now() limit 1`);
+  if (sitting) throw new Problem(409, "The tutor is closed while a section of your mock exam is running. Ask again when you have handed it in.");
   const useCloud = prefs.cloudConsent && prefs.mode !== "local" && Boolean(providers.gemini);
   const provider = useCloud ? providers.gemini : providers.local;
   if (!provider) throw new Problem(503, "No AI model is available for the tutor");

@@ -230,8 +230,9 @@ function speaking(req: Request, ctx: Context, pick: Picker): Component | Reason 
     detail: `Parts 1 to 3${topic ? `, ${topic}` : ""}`, seconds, paper: null, sections: [], tasks: [],
     speaking: { scenario, topic, origin, parts: members.map((m) => ({ id: m.id, part: m.part, digest: m.digest, seconds: FORMAT.speaking.parts[m.part - 1].seconds, prepare: FORMAT.speaking.parts[m.part - 1].prepare })) },
   });
-  const ready = pick.sort(ctx.pool.scenarios.filter(approved), (s) => [s.id, ...s.members.map((m) => m.id)]);
-  if (ready.length) return build(ready[0].members, ready[0].topic, ready[0].id, ready[0].origin, label(ready[0].certified, ready[0].origin === "source" ? "certified_paper" : "assembled"));
+  // Practice may also use a curated scenario that is still waiting for approval. Either way it is labelled as curated.
+  const ready = pick.sort(ctx.pool.scenarios.filter(req.tier === "exam" ? approved : practiceReady), (s) => [s.id, ...s.members.map((m) => m.id)], (s) => (approved(s) ? 0 : 1));
+  if (ready.length) return build(ready[0].members, ready[0].topic, ready[0].id, ready[0].origin, label(ready[0].certified, ready[0].origin === "source" ? "certified_paper" : "curated_scenario"));
   if (req.tier === "exam") return { code: "speaking_not_approved", skill: "speaking", text: "No complete Speaking scenario (Parts 1 to 3) is approved for examinations yet." };
   // Practice: a cue card with a discussion filed under the same topic by the same source.
   const usable = ctx.pool.speaking.filter((s) => !s.issues.length);

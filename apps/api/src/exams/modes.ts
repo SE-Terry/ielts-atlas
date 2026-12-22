@@ -4,6 +4,7 @@ import { typeName } from "../learning/evidence";
 import { FORMAT } from "./format";
 import { type Component, type Context, generate } from "./generate";
 import { poolFor } from "./pool";
+import type { Pool } from "./resource";
 
 const MODES: { kind: E.ExamKind; tiers: E.ExamTier[] }[] = [
   { kind: "full", tiers: ["exam", "practice"] },
@@ -14,8 +15,9 @@ const MODES: { kind: E.ExamKind; tiers: E.ExamTier[] }[] = [
   { kind: "adaptive", tiers: ["practice"] },
 ];
 /** Availability is decided by the generator itself, so a mode is offered only when it can be composed. */
-export async function modes(v: string): Promise<E.ExamModes> {
-  const pool = await poolFor(v);
+export const modes = async (v: string): Promise<E.ExamModes> => modesOf(await poolFor(v));
+/** The same answer for any pool: the admin portal also asks what a proposed approval would open. */
+export function modesOf(pool: Pool): E.ExamModes {
   const ctx: Context = { pool, exposure: {}, recentVisuals: [], needs: [] };
   const list: E.ExamMode[] = [];
   for (const m of MODES)

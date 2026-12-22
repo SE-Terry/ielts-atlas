@@ -7,7 +7,8 @@
  */
 import { type Connection, db, rows, sql } from "../../../../packages/database";
 import { questionType } from "../learning/evidence";
-import { type Certified, type Basis, hashOf, type Issue, type Paper, paperIssues, type Pool, type Scenario, type Section, type SpeakingPrompt, SYNTHETIC_SOURCE, syntheticAllowed, type Task, uniq } from "./resource";
+import { scenarios as curated } from "../scenarios";
+import { type Certified, type Basis, hashOf, type Issue, type Paper, paperIssues, type Pool, type Scenario, scenarioId, type Section, type SpeakingPrompt, SYNTHETIC_SOURCE, syntheticAllowed, type Task, uniq } from "./resource";
 
 type Cert = { id: string; kind: string; entity: string; digest: string; members: string[]; topic: string | null; origin: "source" | "editorial"; bounds: Section["bounds"]; basis: Basis };
 const sha = (x: ReturnType<typeof sql>) => sql`encode(sha256(convert_to(${x},'UTF8')),'hex')`;
@@ -114,15 +115,22 @@ export async function loadPool(v: string, tx: Connection = db, synthetic = synth
     }
   }
   const bySpeaking = new Map(speaking.map((s) => [s.id, s]));
-  const scenarios = certs
-    .filter((c) => c.kind === "speaking_scenario")
-    .map((c): Scenario => {
-      const members = c.members.map((id) => bySpeaking.get(id)).filter((x): x is SpeakingPrompt => Boolean(x));
-      const issues: Issue[] = members.flatMap((m) => m.issues);
-      if (members.length !== 3 || members.some((m, i) => m.part !== i + 1)) issues.push("structure");
-      const digest = hashOf(members.map((m) => m.digest));
-      return { id: c.entity, topic: c.topic, origin: c.origin, members, digest, issues: uniq(issues), certified: digest === c.digest ? slim(c) : null };
-    });
+  // Approved scenarios, then the curated pairings that nobody has approved yet. The id depends only on
+  // the three prompts, so a curated scenario keeps its identity when it is approved or withdrawn.
+  const wanted = new Map<string, { topic: string | null; origin: Scenario["origin"]; members: string[] }>();
+  for (const c of certs) if (c.kind === "speaking_scenario") wanted.set(c.entity, { topic: c.topic, origin: c.origin, members: c.members });
+  for (const s of curated) {
+    const id = scenarioId(s.ids);
+    if (!wanted.has(id) && s.ids.some((m) => bySpeaking.has(m))) wanted.set(id, { topic: s.topic, origin: "editorial", members: s.ids });
+  }
+  const scenarios = [...wanted].map(([id, s]): Scenario => {
+    const members = s.members.map((m) => bySpeaking.get(m)).filter((x): x is SpeakingPrompt => Boolean(x));
+    const issues: Issue[] = members.flatMap((m) => m.issues);
+    if (members.length !== 3 || members.some((m, i) => m.part !== i + 1)) issues.push("structure");
+    if (gone.has(id)) issues.push("withdrawn");
+    const digest = hashOf(members.map((m) => m.digest));
+    return { id, topic: s.topic, origin: s.origin, members, digest, issues: uniq(issues), certified: slim(cert("speaking_scenario", id, digest)) };
+  });
   return { v, papers, sections, tasks, speaking, scenarios };
 }
 

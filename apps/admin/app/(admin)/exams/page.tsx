@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Button, Card, Check, cx, Dialog, Empty, ErrorBox, Field, Input, Loading, Notice, PageHeader, Pager, Pill, Select, Status, Table, Textarea, td, th } from "@/components/ui";
 import { api, fmt, qs, useApi, useWrite } from "@/lib/api";
 
@@ -22,7 +22,16 @@ type Readiness = {
   counts: { kind: Kind; total: number; ready: number; approved: number; synthetic: number; issues: { text: string; n: number }[] }[];
   stale: { id: string; kind: Kind; entity: string; created: string }[];
 };
-type Candidate = { kind: Kind; entity: string; title: string; detail: string; digest: string; issues: string[]; certified: { id: string; basis: string } | null; seconds: number | null; review: { bank: string; id: string }[] };
+type Evidence = { edition: string; verified: string; manifest: string; limitations: string[]; recommended: boolean; checks: { id: string; text: string; method: string | null; detail: string | null }[] };
+type Candidate = {
+  kind: Kind; entity: string; title: string; detail: string; digest: string; issues: string[]; certified: { id: string; basis: string } | null; seconds: number | null; review: { bank: string; id: string }[];
+  version: string; module: string; complete: boolean; evidence: Evidence | null; outdated: boolean; missing: string[];
+};
+type Proposal = {
+  version: string; manifests: string[]; items: Candidate[]; changed: number;
+  opens: { kind: string; now: boolean; after: boolean; reason: string | null }[];
+  combine: { now: string[]; after: string[] };
+};
 type Checks = { id: string; text: string }[];
 type Activity = {
   totals: { kind: string; tier: string; n: number; completed: number; open: number }[];
@@ -47,6 +56,7 @@ export default function ExamsPage() {
           <Counts data={ready.data} />
         </>
       )}
+      <ProposalPart />
       <Candidates />
       <ActivityPart />
     </>
@@ -158,6 +168,7 @@ function Candidates() {
           {(id) => (
             <Select id={id} value={state} onChange={(e) => pick(setState)(e.target.value)}>
               <option value="open">Waiting for review</option>
+              <option value="verified">Verified, waiting for your decision</option>
               <option value="approved">Approved</option>
               <option value="blocked">Not usable yet</option>
               <option value="all">All</option>
@@ -189,10 +200,12 @@ function Candidates() {
                   <td className={td}>
                     <span className="font-semibold">{c.title}</span>
                     <span className="block text-xs text-ink-muted">{c.detail}{c.seconds ? ` · ${fmt.duration(c.seconds)}` : ""}</span>
-                    <span className="block font-mono text-xs text-ink-muted" title={c.entity}>{c.entity.slice(0, 24)}</span>
+                    <span className="block text-xs text-ink-muted">{c.module === "Shared" ? "Academic and General Training" : "Academic"} · {c.complete ? "Complete" : "One part, not a whole paper"}</span>
+                    <span className="block font-mono text-xs text-ink-muted" title={`${c.entity}\nRevision ${c.digest}\nCatalogue ${c.version}`}>{c.entity.slice(0, 24)} · rev. {c.digest.slice(0, 8)}</span>
+                    <Record c={c} />
                   </td>
                   <td className={td}>
-                    {c.issues.length ? <Pill tone="bad">Not usable</Pill> : c.certified ? <Pill tone={c.certified.basis === "synthetic" ? "info" : "good"} dot>{c.certified.basis === "synthetic" ? "Synthetic approval" : "Approved"}</Pill> : <Pill tone="warn">Not reviewed</Pill>}
+                    {c.issues.length ? <Pill tone="bad">Not usable</Pill> : c.certified ? <Pill tone={c.certified.basis === "synthetic" ? "info" : "good"} dot>{c.certified.basis === "synthetic" ? "Synthetic approval" : "Approved"}</Pill> : c.evidence && !c.missing.length ? <Pill tone="info" dot>Verified, not approved</Pill> : <Pill tone="warn">{c.outdated ? "Changed since it was verified" : "Not reviewed"}</Pill>}
                     {c.issues.map((i) => <span key={i} className="mt-1 block text-xs text-ink-muted">{i}</span>)}
                   </td>
                   <td className={cx(td, "text-xs")}>
@@ -219,6 +232,102 @@ function Candidates() {
   );
 }
 
+/** What was verified, how, and what is still open. Verification is not approval. */
+function Record({ c, open }: { c: Candidate; open?: boolean }) {
+  if (!c.evidence) return null;
+  return (
+    <details className="mt-1 text-xs" open={open}>
+      <summary className="cursor-pointer text-primary-ink underline">Verification record<span className="sr-only"> of {c.title}</span></summary>
+      <dl className="mt-1 grid max-w-2xl gap-1.5 text-ink-muted">
+        <div><dt className="font-semibold text-ink">Edition and source</dt><dd>{c.evidence.edition}</dd></div>
+        {c.evidence.checks.map((x) => (
+          <div key={x.id}>
+            <dt className="font-semibold text-ink">{x.text}</dt>
+            <dd>{x.method ? `${x.method}. ${x.detail ?? ""}` : "Not recorded."}</dd>
+          </div>
+        ))}
+        {c.evidence.limitations.length ? <div><dt className="font-semibold text-ink">Limitations</dt><dd>{c.evidence.limitations.join(" ")}</dd></div> : null}
+      </dl>
+    </details>
+  );
+}
+
+/** The recommended set as one decision. Nothing is approved until the owner confirms the exact list. */
+function ProposalPart() {
+  const p = useApi<Proposal>(["exams", "proposal"], "/exams/proposal");
+  const [off, setOff] = useState<string[]>([]);
+  const [confirm, setConfirm] = useState(false);
+  const [done, setDone] = useState<number | null>(null);
+  if (p.isPending) return <div className="mt-6"><Loading /></div>;
+  if (p.isError) return <div className="mt-6"><ErrorBox error={p.error} retry={() => p.refetch()} /></div>;
+  const { items, opens, combine, changed } = p.data;
+  const key = (c: Candidate) => `${c.kind}:${c.entity}`;
+  const chosen = items.filter((c) => !off.includes(key(c)));
+  const kinds = KINDS.filter(([k]) => items.some((c) => c.kind === k));
+  return (
+    <section aria-labelledby="proposal-h" className="mt-6">
+      <h2 id="proposal-h" className="text-lg font-bold">Recommended for approval</h2>
+      <p className="mb-3 max-w-3xl text-sm text-ink-muted">These exact revisions were compared with their sources and are ready for your decision. The record of each comparison is below. Verified material stays closed to exams until you approve it.</p>
+      {done !== null ? <div className="mb-3"><Notice>{done} {done === 1 ? "revision" : "revisions"} approved for exams.</Notice></div> : null}
+      {changed ? <div className="mb-3"><Notice tone="warn">{changed} verified {changed === 1 ? "revision has" : "revisions have"} changed since, and cannot be approved from here.</Notice></div> : null}
+      {!items.length ? <Empty title="Nothing is waiting for a decision" /> : (
+        <>
+          {kinds.map(([kind, name]) => {
+            const list = items.filter((c) => c.kind === kind);
+            const on = list.filter((c) => !off.includes(key(c))).length;
+            return (
+              <details key={kind} className="mb-2 rounded-lg border border-rule bg-surface-raised p-3">
+                <summary className="cursor-pointer font-semibold">{name}: {on} of {list.length} selected</summary>
+                <ul className="mt-2 divide-y divide-rule">
+                  {list.map((c) => (
+                    <li key={c.entity} className="py-2 text-sm">
+                      <Check label={`${c.title} (${c.evidence?.edition ?? c.detail})`} checked={!off.includes(key(c))} onChange={(e) => setOff(e.target.checked ? off.filter((x) => x !== key(c)) : [...off, key(c)])} />
+                      <span className="ml-7 block font-mono text-xs text-ink-muted" title={`${c.entity}\nRevision ${c.digest}`}>{c.entity.slice(0, 32)} · rev. {c.digest.slice(0, 8)}</span>
+                      <div className="ml-7"><Record c={c} /></div>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            );
+          })}
+          <p className="mt-3 text-sm">
+            <strong>Approving all of them opens:</strong> {opens.filter((m) => m.after && !m.now).map((m) => EXAM[m.kind] ?? m.kind).join(", ") || "nothing new"}{combine.after.length > combine.now.length ? `, and combinations of ${combine.after.join(", ")}` : ""}.
+            {opens.some((m) => !m.after) ? ` Still closed: ${opens.filter((m) => !m.after).map((m) => `${EXAM[m.kind] ?? m.kind} (${m.reason})`).join(" ")}` : ""} Listening tests mixed from parts of different recordings stay closed.
+          </p>
+          <Button variant="primary" className="mt-3" disabled={!chosen.length} onClick={() => { setDone(null); setConfirm(true); }}>Approve {chosen.length} {chosen.length === 1 ? "revision" : "revisions"}…</Button>
+        </>
+      )}
+      {confirm ? <Batch chosen={chosen} close={(n) => { setConfirm(false); if (n) setDone(n); }} /> : null}
+    </section>
+  );
+}
+function Batch({ chosen, close }: { chosen: Candidate[]; close: (approved?: number) => void }) {
+  const [note, setNote] = useState("");
+  const write = useWrite((json: Record<string, unknown>) => api("/exams/approvals/batch", { method: "POST", json }), refresh);
+  const n = chosen.length;
+  const send = () => write.mutate({ items: chosen.map(({ kind, entity, digest }) => ({ kind, entity, digest })), count: n, note }, { onSuccess: () => close(n) });
+  return (
+    <Dialog open onClose={() => close()} title={`Approve ${n} ${n === 1 ? "revision" : "revisions"} for exams?`} wide footer={<><Button onClick={() => close()}>Cancel</Button><Button variant="primary" disabled={note.trim().length < 3} busy={write.isPending} onClick={send}>Approve {n}</Button></>}>
+      <div className="flex flex-col gap-4 text-sm">
+        <p>Learners can then get this material under test conditions, with band estimates. You can withdraw any single approval later. All of these are approved together, or none is.</p>
+        {/* biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling list must be reachable by keyboard */}
+        <section className="max-h-72 overflow-y-auto rounded-lg border border-rule p-3" tabIndex={0} aria-label="Revisions to approve">
+          {KINDS.filter(([k]) => chosen.some((c) => c.kind === k)).map(([k, name]) => (
+            <Fragment key={k}>
+              <h3 className="mt-2 font-semibold first:mt-0">{name} ({chosen.filter((c) => c.kind === k).length})</h3>
+              <ul className="text-xs">
+                {chosen.filter((c) => c.kind === k).map((c) => <li key={c.entity}>{c.title}, {c.evidence?.edition} <span className="font-mono text-ink-muted">{c.entity.slice(0, 16)} · {c.digest.slice(0, 8)}</span></li>)}
+              </ul>
+            </Fragment>
+          ))}
+        </section>
+        <Field label="Why you approve them">{(id) => <Textarea id={id} rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />}</Field>
+        <ErrorBox error={write.error} />
+      </div>
+    </Dialog>
+  );
+}
+
 function useApproval(close: () => void) {
   const write = useWrite((json: Record<string, unknown>) => api("/exams/approvals", { method: "POST", json }), refresh);
   return { write, send: (json: Record<string, unknown>) => write.mutate(json, { onSuccess: close }) };
@@ -236,8 +345,9 @@ function Statement({ checks, done, setDone, note, setNote }: { checks: Checks; d
   );
 }
 function Approve({ c, checks, close }: { c: Candidate; checks: Checks; close: () => void }) {
-  const [done, setDone] = useState<string[]>([]);
-  const [note, setNote] = useState("");
+  // Checks that are on record are filled in; the owner confirms them and adds only what is missing.
+  const [done, setDone] = useState<string[]>(c.evidence?.checks.filter((x) => x.method).map((x) => x.id) ?? []);
+  const [note, setNote] = useState(c.evidence ? `Based on the verification record ${c.evidence.manifest}` : "");
   const [from, setFrom] = useState("0");
   const [to, setTo] = useState(String(Math.floor(c.seconds ?? 0)));
   const { write, send } = useApproval(close);
@@ -247,6 +357,7 @@ function Approve({ c, checks, close }: { c: Candidate; checks: Checks; close: ()
     <Dialog open onClose={close} title={`Approve ${c.title}`} wide footer={<><Button onClick={close}>Cancel</Button><Button variant="primary" disabled={!ok} busy={write.isPending} onClick={() => send({ kind: c.kind, entity: c.entity, digest: c.digest, checks: done, note, ...(part ? { bounds: { startMs: Math.round(Number(from) * 1000), endMs: Math.round(Number(to) * 1000) } } : {}) })}>Approve for exams</Button></>}>
       <div className="flex flex-col gap-4 text-sm">
         <p className="text-ink-muted">{c.detail}. Learners can then get it under test conditions.</p>
+        <Record c={c} open />
         {part ? (
           <div className="grid grid-cols-2 gap-3">
             <Field label="Starts at (seconds)">{(id) => <Input id={id} type="number" min={0} step="0.1" value={from} onChange={(e) => setFrom(e.target.value)} />}</Field>
