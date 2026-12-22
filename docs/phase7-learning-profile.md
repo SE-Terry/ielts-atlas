@@ -18,7 +18,7 @@ so they are not duplicated; the API merges both into `L.LearningProfile`.
 | `sessionMinutes` | optional cap for one sitting | caps textbook blocks |
 | `unavailable` | dates | treated as rest days |
 | `style` | `mixed` · `textbook` · `practice` | guided strand on/off, textbook required or optional |
-| `emphasis` | `balanced` · `vocabulary` · `exam` | vocabulary weight; timed practice |
+| `emphasis` | `balanced` · `vocabulary` · `focus` | vocabulary weight; `focus` = only the focus skills are required |
 | `focus` | skills the learner asked to focus on | +1 weight, reason says "You asked to focus on …" |
 | `series` | `auto` · `mindset` · `complete` · `atlas` | book series preference |
 | `startingResource` | chosen book/course, or null for "Let Atlas suggest" | overrides the recommendation |

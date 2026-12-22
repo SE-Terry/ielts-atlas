@@ -1,7 +1,7 @@
 # Phase 7 — Integration handoff
 
-For whoever integrates Phase 7 (Codex or a person). Nothing here has been merged, pushed, deployed
-or applied to production.
+> **Superseded.** Phase 7 was integrated on `integration/phase7-unified-release`. See
+> [phase7-release-plan.md](phase7-release-plan.md) for the release. This page records the original handoff.
 
 ## Branch
 

@@ -24,8 +24,18 @@ target. Series preference (Mindset, Complete, Atlas) and style (textbook-led) ar
 A book whose pages are not readable in Atlas is **never the primary suggestion**. It is listed as an
 alternative marked "Not available here yet", and a companion Atlas course covering similar ground
 is suggested instead ("… is not available to read here yet; its companion programme covers similar
-ground"). In the current catalogue, Mindset for IELTS and Complete IELTS are listed but not
-readable, so Atlas courses lead.
+ground"). 
+
+Since Phase 6F the Mindset and Complete student books are published in the authenticated library, so
+they can lead. The plan uses only facts in the catalogue:
+
+* **Unit starts** come from the reviewed `sections` map (page → "Unit N"), limited to pages that exist.
+* **Week's first session** of an unopened book opens at the first unit start. Starting it saves that
+  reading position only if the learner has none. Later sessions continue from the saved page.
+* **Audio** is described from the count of published audio. Complete IELTS Bands 6.5–7.5 audio is
+  withheld, and the plan says none is available here.
+* Exercises printed inside pages are not marked or checked, and the plan says so. No objectives,
+  exercises or answers are inferred.
 
 ## Wording rules
 

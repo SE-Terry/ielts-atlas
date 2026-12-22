@@ -53,6 +53,18 @@ Then required items are fitted into the learner's minutes, minus any locked work
 day; anything that does not fit stays visible as **optional**. Rest days and unavailable dates carry
 no required work; missed days carry no penalty and are not "made up".
 
+### Weekly Writing and Speaking
+
+After the days are filled, `weeklyCoverage()` makes sure each study week has at least one Writing and
+one Speaking activity where time permits (reason code `coverage.weekly`). In order, it promotes an
+optional item that fits, adds one that fits, or makes a repeated Reading, Listening, textbook or
+course item optional to make room. Foundation learners get the short forms (Writing Task 1, Speaking
+Part 1). If nothing fits, the task is listed as optional and the plan states why. It never exceeds
+the learner's daily minutes, uses no randomness beyond the plan seed, and makes no AI call.
+
+With emphasis `focus` ("Only my focus skills") other skills carry no required practice, and coverage
+applies only to Writing or Speaking when they are in focus.
+
 Practice selection (`choose`) prefers question types the evidence marks as needing work, avoids
 items done recently and items already used in the week, and is seeded so results are stable.
 
