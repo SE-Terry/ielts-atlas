@@ -1,12 +1,104 @@
 import { WorkbookExercise } from "../resources/workbook";
 import type { Activity, Workbook } from "@atlas/contracts";
+import { Mic, RotateCcw, Square } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { type SaveState, SaveStatus } from "@/components/practice/chrome";
-import { Button, Input, Label, Select } from "@/components/ui";
+import { Button, Input, Label, Select, Tag } from "@/components/ui";
 import { ApiError, assetUrl, messageOf } from "@/lib/api";
 import { draftKey, useWorkbookChange } from "@/lib/learn";
 import { backup } from "@/lib/practice";
 import { Feedback, Outcome } from "./shared";
+
+function WorkbookPronunciationMic() {
+  const [state, setState] = useState<"idle" | "unsupported" | "denied" | "recording" | "recorded">("idle");
+  const [url, setUrl] = useState<string | null>(null);
+  const [mobile, setMobile] = useState(false);
+  const recRef = useRef<MediaRecorder | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    setMobile(
+      /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+        (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)),
+    );
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") setState("unsupported");
+    return () => {
+      for (const t of streamRef.current?.getTracks() ?? []) t.stop();
+    };
+  }, []);
+
+  async function start() {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      streamRef.current = stream;
+      const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"].find((t) => MediaRecorder.isTypeSupported(t));
+      const rec = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 32_000 } : undefined);
+      chunksRef.current = [];
+      rec.ondataavailable = (e) => {
+        if (e.data.size) chunksRef.current.push(e.data);
+      };
+      rec.onstop = () => {
+        for (const t of stream.getTracks()) t.stop();
+        const blob = new Blob(chunksRef.current, { type: rec.mimeType || "audio/webm" });
+        if (url) URL.revokeObjectURL(url);
+        setUrl(URL.createObjectURL(blob));
+        setState("recorded");
+      };
+      recRef.current = rec;
+      rec.start(500);
+      setState("recording");
+    } catch {
+      setState("denied");
+    }
+  }
+
+  return (
+    <div className="my-4 space-y-2 rounded-xl border border-rule bg-surface-raised p-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-sm font-bold text-ink">Pronunciation recording &amp; playback</span>
+        <Tag tone="plain">Guided self-review only</Tag>
+      </div>
+      <p className="text-xs text-ink-muted">
+        Record locally to listen back and compare stress, rhythm and clarity. Speech-to-text is never treated as an authoritative pronunciation score.
+      </p>
+      {state === "unsupported" && (
+        <p className="text-xs text-ink-muted">This browser cannot record audio. Practise aloud and write self-review notes below.</p>
+      )}
+      {state === "denied" && (
+        <p className="text-xs text-ink-muted">Microphone permission was denied. Allow access or use written self-review notes.</p>
+      )}
+      {(state === "idle" || state === "denied") && (
+        <Button type="button" size="sm" onClick={start}>
+          <Mic aria-hidden className="size-4" /> Record aloud
+        </Button>
+      )}
+      {mobile && state === "idle" && (
+        <p className="max-w-prose text-xs text-ink-muted">
+          Recording on phones and tablets is experimental: it has not yet been checked on a physical device. If it does not work, use a computer or write notes instead. Keep this page open while recording.
+        </p>
+      )}
+      {state === "recording" && (
+        <div className="flex items-center gap-3">
+          <span className="text-sm font-bold text-warn">Recording…</span>
+          <Button type="button" size="sm" variant="primary" onClick={() => recRef.current?.stop()}>
+            <Square aria-hidden className="size-4" /> Stop
+          </Button>
+        </div>
+      )}
+      {state === "recorded" && url && (
+        <div className="space-y-2">
+          {/* biome-ignore lint/a11y/useMediaCaption: learner's own local pronunciation practice playback */}
+          <audio controls src={url} className="w-full" />
+          <Button type="button" size="sm" variant="quiet" onClick={() => setState("idle")}>
+            <RotateCcw aria-hidden className="size-4" /> Record again
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
 
 function Answer({
   activity,
@@ -180,6 +272,7 @@ export function Exercise({
             />
           </>
         )}
+        {(activity.skill === "pronunciation" || activity.kind === "speaking") && <WorkbookPronunciationMic />}
         <details className="my-3">
           <summary className="cursor-pointer py-2 font-bold text-primary-ink">Hint</summary>
           <p>{activity.hint}</p>

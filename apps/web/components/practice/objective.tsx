@@ -48,12 +48,13 @@ export function reflow(text: string) {
 }
 
 export function Passage({ section }: { section: PracticeSection }) {
-  const [view, setView] = useState<"text" | "layout" | "pages">(section.passage ? "text" : "pages");
+  const [view, setView] = useState<"text" | "layout" | "pages">(section.passage && !section.source.startsWith("cambridge-") ? "text" : "pages");
   const pages = useMemo(() => {
+    if (section.allowed_pages) return section.allowed_pages;
     const list: number[] = [];
     for (let p = section.page; p <= section.end_page; p++) list.push(p);
     return list;
-  }, [section.page, section.end_page]);
+  }, [section.page, section.end_page, section.allowed_pages]);
   return (
     <div>
       {section.passage ? (
@@ -386,7 +387,7 @@ export function QuestionGroup({
       <details className="group mb-3 border border-exam-rule bg-exam-surface" open={!collapsed}>
         <summary className="flex min-h-10 cursor-pointer items-center px-3 text-sm font-bold text-exam-muted marker:content-none">
           <span className="group-open:hidden">Show instructions and items</span>
-          <span className="hidden group-open:inline">Instructions and items, as printed in the source</span>
+          <span className="hidden group-open:inline">Instructions and questions</span>
         </summary>
         <Markable block={`group:${group.id}`} className="whitespace-pre-line border-t border-exam-rule px-3 py-3 text-[0.9375rem] leading-relaxed text-exam-ink">
           {tidySource(group.instructions_and_items)}

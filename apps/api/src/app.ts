@@ -12,6 +12,7 @@ import "./catalog";
 import "./materials";
 import "./workbooks";
 import "./textbooks";
+import "./textbook-intelligence";
 import "./practice";
 import "./personal";
 import "./assessments";

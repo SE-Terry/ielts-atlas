@@ -232,6 +232,18 @@ async function apply(tx: Connection, v: string, e: { id: string; kind: EditKind;
       await tx.execute(sql`delete from scripts where v=${v} and question_id=${e.entity}`);
       await tx.execute(sql`delete from prompts where v=${v} and id=${e.entity}`);
     } else if (e.kind === "section") {
+      // Remove only pages exclusive to this practice. Keep adjacent papers and history intact.
+      await tx.execute(sql`update papers set complete=false where v=${v} and id=(select test_id from sections where v=${v} and id=${e.entity})`);
+      await tx.execute(sql`update assets a set delivery='blocked' from sections s
+        where s.v=${v} and s.id=${e.entity} and a.v=s.v and a.id=s.audio
+          and not exists(select from sections x where x.v=s.v and x.id<>s.id and x.audio=a.id)
+          and not exists(select from prompts p where p.v=s.v and p.audio=a.id)`);
+      await tx.execute(sql`update assets a set pages=array(select n from unnest(a.pages) n
+          where n not between s.page and s.end_page or exists(select from sections x where x.v=s.v
+            and x.id<>s.id and x.asset=a.id and n between x.page and x.end_page)
+          or exists(select from prompts p where p.v=s.v and p.asset=a.id and p.page=n))
+        from sections s where s.v=${v} and s.id=${e.entity} and a.v=s.v and a.id=s.asset and a.delivery='pages'`);
+      await tx.execute(sql`update assets set delivery='blocked' where v=${v} and delivery='pages' and cardinality(pages)=0`);
       await tx.execute(sql`delete from items where v=${v} and group_id in (select id from blocks where v=${v} and section_id=${e.entity})`);
       await tx.execute(sql`delete from blocks where v=${v} and section_id=${e.entity}`);
       await tx.execute(sql`delete from sections where v=${v} and id=${e.entity}`);

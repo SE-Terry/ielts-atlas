@@ -1,4 +1,6 @@
 "use client";
+import {useQuery} from "@tanstack/react-query";
+import {StartButton} from "@/components/catalog/start";
 import * as c from "@atlas/contracts";
 import type { Prompt } from "@atlas/contracts";
 import { Search, Shuffle } from "lucide-react";
@@ -16,6 +18,7 @@ const LIMIT = 20;
 const keys = ["q", "part", "topic", "ready"] as const;
 
 export function SpeakingBank() {
+  const linked = useQuery({queryKey:["speaking-scenarios"],queryFn:()=>api<{topic:string;ids:string[]}[]>("speaking/scenarios",{schema:c.scenarios})});
   const { values, set, offset } = useUrlState(keys);
   const ready = values.ready || "true";
   const list = useQuestions("speaking", {
@@ -42,6 +45,11 @@ export function SpeakingBank() {
         lede="Part 1, 2 and 3 prompts. Practice is text only: say your answer aloud, then write notes. Nothing is recorded or scored."
         actions={<FullTest />}
       />
+      {linked.data?.length ? <section className="mb-6 space-y-2" aria-label="Linked practice">
+        <h2 className="font-bold">Practise three parts on one topic</h2>
+        <p className="text-sm text-ink-muted">Atlas grouped these independent prompts by theme.</p>
+        <div className="flex flex-wrap gap-2">{linked.data.map(s=><StartButton key={s.topic} label={s.topic} variant="secondary" body={{skill:"speaking",selection:s.ids.map(id=>({id}))}}/>)}</div>
+      </section> : null}
       <search><form onSubmit={(e) => e.preventDefault()} className="mb-6 grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <div>
           <Label htmlFor={`${id}-q`}>Search prompts</Label>

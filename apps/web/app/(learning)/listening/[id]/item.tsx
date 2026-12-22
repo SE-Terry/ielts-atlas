@@ -20,12 +20,12 @@ export function ListeningItem({ id }: { id: string }) {
     <>
       <PageHeader
         back={{ href: "/listening", label: "Listening" }}
-        title="Listening exercise"
+        title={s.source==="cambridge-19"?`Cambridge 19 · Test 1 · Part ${s.id.slice(-1)}`:s.source==="cambridge-21"?`Cambridge 21 · Listening ${s.id.slice(-1)}`:"Listening exercise"}
         lede={`Questions ${s.groups[0]?.first ?? "?"}–${s.groups.at(-1)?.last ?? "?"}${s.has_transcript ? " · transcript after submitting" : ""}`}
         actions={
           <>
             <SaveButton id={s.id} label="this exercise" />
-            {s.ready && s.audio ? <StartButton body={{ skill: "listening", selection: [{ id: s.id }] }} testMinutes={40} /> : null}
+            {s.ready && s.audio ? <StartButton body={{ skill: "listening", selection: [{ id: s.id }] }} testMinutes={s.source.startsWith("cambridge-")?undefined:40} /> : null}
           </>
         }
       />

@@ -12,7 +12,7 @@ import { MoreFilters } from "@/components/filters";
 import { Empty, Failure, Input, Label, PageHeader, Pager, RowsSkeleton, Select, Tag } from "@/components/ui";
 
 const LIMIT = 20;
-const keys = ["q", "module", "task", "theme", "type", "ready", "samples"] as const;
+const keys = ["q", "module", "task", "theme", "type", "visual", "ready", "samples"] as const;
 
 export function WritingBank() {
   const { values, set, offset } = useUrlState(keys);
@@ -22,6 +22,7 @@ export function WritingBank() {
     module: values.module || undefined,
     task: values.task || undefined,
     theme: values.theme || undefined,
+    visual: values.visual || undefined,
     type: values.type || undefined,
     ready: ready === "all" ? undefined : ready,
     samples: values.samples || undefined,
@@ -49,7 +50,7 @@ export function WritingBank() {
           title="No writing questions match"
           action={
             filtered ? (
-              <button type="button" className="text-sm font-bold text-primary-ink underline underline-offset-4" onClick={() => set({ q: null, module: null, task: null, theme: null, type: null, samples: null })}>
+              <button type="button" className="text-sm font-bold text-primary-ink underline underline-offset-4" onClick={() => set({ q: null, module: null, task: null, theme: null, type: null, visual: null, samples: null })}>
                 Clear filters
               </button>
             ) : undefined
@@ -126,10 +127,10 @@ function Filters({
           <Input id={`${id}-q`} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="e.g. public transport" className="pl-9" />
         </div>
       </div>
-      <MoreFilters active={[values.module, values.task, values.theme, values.type].filter(Boolean).length}>
+      <MoreFilters active={[values.module, values.task, values.theme, values.type, values.visual].filter(Boolean).length}>
       <div>
         <Label htmlFor={`${id}-m`}>Module</Label>
-        <Select id={`${id}-m`} value={values.module} onChange={(e) => set({ module: e.target.value })}>
+        <Select id={`${id}-m`} value={values.module} onChange={(e) => set({ module: e.target.value, visual: null })}>
           <option value="">Both</option>
           <option value="Academic">Academic</option>
           <option value="General Training">General Training</option>
@@ -137,7 +138,7 @@ function Filters({
       </div>
       <div>
         <Label htmlFor={`${id}-t`}>Task</Label>
-        <Select id={`${id}-t`} value={values.task} onChange={(e) => set({ task: e.target.value })}>
+        <Select id={`${id}-t`} value={values.task} onChange={(e) => set({ task: e.target.value, visual: null })}>
           <option value="">Task 1 and 2</option>
           <option value="1">Task 1</option>
           <option value="2">Task 2</option>
@@ -163,6 +164,13 @@ function Filters({
               {t}
             </option>
           ))}
+        </Select>
+      </div>
+      <div>
+        <Label htmlFor={`${id}-visual`}>Task 1 visual</Label>
+        <Select id={`${id}-visual`} value={values.visual} onChange={(e) => set(e.target.value ? {visual:e.target.value, task:"1", module:"Academic"} : {visual:null})}>
+          <option value="">Any visual</option>
+          {Object.entries({line:"Line graph",bar:"Bar chart",pie:"Pie chart",table:"Table",multiple:"Mixed charts",map:"Map",process:"Process"}).map(([v,label])=><option key={v} value={v}>{label}</option>)}
         </Select>
       </div>
       </MoreFilters>

@@ -1,8 +1,16 @@
 "use client";
-import { type Book, bookshelf, type ReadingPosition, readingPosition } from "@atlas/contracts";
+import {
+  type Book,
+  bookshelf,
+  type ReadingPosition,
+  readingPosition,
+  type TextbookIntelligence,
+  textbookIntelligence,
+} from "@atlas/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, Bookmark } from "lucide-react";
+import { ArrowRight, Bookmark, CheckCircle2, Headphones, PlayCircle, Sparkles } from "lucide-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { api, messageOf } from "@/lib/api";
 import { coursePath, sessionPath, useCourses } from "@/lib/learn";
@@ -22,7 +30,26 @@ import {
   RowsSkeleton,
   SectionTitle,
   Select,
+  Tag,
 } from "./ui";
+
+function useTextbookIntelligence(id: string) {
+  return useQuery({
+    queryKey: ["textbook-intelligence", id],
+    queryFn: ({ signal }) =>
+      api<TextbookIntelligence>(`textbooks/${id}/intelligence`, {
+        signal,
+        schema: textbookIntelligence,
+      }),
+  });
+}
+
+const RELEVANCE_TAG: Record<string, string> = {
+  academic_specific: "Academic",
+  shared_ielts: "Shared IELTS",
+  general_foundation: "Foundation",
+  general_training_specific: "General Training",
+};
 
 const key = ["textbooks"];
 export function useShelf() {
@@ -147,7 +174,13 @@ export function Textbooks({ id, reader }: { id?: string; reader?: boolean }) {
 }
 
 function Study({ book: b, reader }: { book: Book; reader?: boolean }) {
+  const searchParams = useSearchParams();
+  const requestedAsset = searchParams.get("asset");
+  const requestedPageRaw = searchParams.get("page");
+  const requestedPage = requestedPageRaw ? Number(requestedPageRaw) : null;
+
   const state = useCourses();
+  const intel = useTextbookIntelligence(b.id);
   const course = state.data?.courses.find((c) => c.id === b.programme);
   const session = state.data?.sessions.find((s) => s.course === course?.id && s.active);
   const docs = b.resources
@@ -156,13 +189,18 @@ function Study({ book: b, reader }: { book: Book; reader?: boolean }) {
   const audio = b.resources.filter((r) => r.mime.startsWith("audio/"));
   const [track, setTrack] = useState("");
 
-  const [doc, setDoc] = useState(b.position.resource);
+  const [doc, setDoc] = useState(
+    (requestedAsset && docs.some((d) => d.id === requestedAsset) ? requestedAsset : null) ??
+      b.position.resource,
+  );
   const selected = docs.find((r) => r.id === doc) ?? docs[0];
   const reading = reader && selected;
   const page =
-    selected?.id === b.position.resource && selected?.pages.includes(b.position.page ?? 0)
-      ? b.position.page
-      : ((selected && b.position.documents?.[selected.id]?.page) ?? selected?.pages[0]);
+    requestedPage && selected?.pages.includes(requestedPage)
+      ? requestedPage
+      : selected?.id === b.position.resource && selected?.pages.includes(b.position.page ?? 0)
+        ? b.position.page
+        : ((selected && b.position.documents?.[selected.id]?.page) ?? selected?.pages[0]);
   const recordings = selected?.linkedAudio?.[String(page)] ?? [];
   const context = selected?.id + "-" + page;
   const activeTrack =
@@ -170,6 +208,10 @@ function Study({ book: b, reader }: { book: Book; reader?: boolean }) {
     audio.find((r) => recordings.includes(r.id)) ??
     audio[0];
   const mapped = reading && activeTrack && recordings.includes(activeTrack.id);
+  const activeAlignment = intel.data?.verifiedAudio.find((a) => a.audioAsset === activeTrack?.id);
+  const pageExercises = (intel.data?.exercises ?? []).filter(
+    (e) => selected && e.asset === selected.id && page && page >= e.pageStart && page <= e.pageEnd,
+  );
   const practice = (
     <nav className="flex flex-wrap gap-3 text-sm" aria-label="Related practice">
       {["Reading", "Listening", "Writing", "Speaking"].map((skill) => (
@@ -218,7 +260,7 @@ function Study({ book: b, reader }: { book: Book; reader?: boolean }) {
                   ISBN {selected.editionIsbn} · PDF page numbers · Student study pages only
                 </p>
               )}
-              <Reader key={selected.id} book={b} file={selected} />
+              <Reader key={selected.id} book={b} file={selected} initialPage={requestedPage} />
             </>
           ) : (
             <>
@@ -253,15 +295,156 @@ function Study({ book: b, reader }: { book: Book; reader?: boolean }) {
                   {!audio.length && "No audio is available."}
                 </p>
               </div>
+              {intel.data && intel.data.units.length > 0 && (
+                <section className="space-y-4">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <SectionTitle>Academic units &amp; interactive exercises</SectionTitle>
+                    <p className="text-xs text-ink-muted tabular-nums">
+                      {intel.data.summary.totalUnits} units · {intel.data.summary.verifiedExercises} verified interactive{" "}
+                      {intel.data.summary.verifiedExercises === 1 ? "exercise" : "exercises"} ·{" "}
+                      {intel.data.summary.verifiedAudioTracks} verified audio tracks
+                    </p>
+                  </div>
+                  <ol className="space-y-3">
+                    {intel.data.units.map((u) => {
+                      const unitExs = intel.data.exercises.filter((e) => e.unitKey === u.unitKey);
+                      return (
+                        <li key={u.unitKey} className="overflow-hidden rounded-2xl border border-rule bg-surface shadow-1">
+                          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule bg-surface-sunk/60 px-4 py-3">
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <h3 className="font-extrabold tracking-tight text-ink">{u.title}</h3>
+                                <Tag tone="accent">
+                                  {RELEVANCE_TAG[u.academicClassification] ?? u.academicClassification}
+                                </Tag>
+                              </div>
+                              <p className="mt-0.5 text-xs text-ink-muted tabular-nums">
+                                PDF p.{u.pdfStartPage}–{u.pdfEndPage}
+                                {u.printedStartPage ? ` (Printed p.${u.printedStartPage}–${u.printedEndPage ?? u.printedStartPage})` : ""}
+                                {" · "}
+                                {u.exerciseCount > 0
+                                  ? `${u.completedExerciseCount}/${u.exerciseCount} interactive done`
+                                  : "Reader study available"}
+                                {u.verifiedAudioCount > 0 ? ` · ${u.verifiedAudioCount} verified tracks` : ""}
+                              </p>
+                            </div>
+                            <LinkButton
+                              size="sm"
+                              href={`${path(b)}/reader?asset=${u.asset}&page=${u.pdfStartPage}`}
+                            >
+                              Open in reader
+                            </LinkButton>
+                          </div>
+                          {unitExs.length > 0 && (
+                            <ul className="divide-y divide-rule">
+                              {unitExs.map((ex) => (
+                                <li
+                                  key={ex.id}
+                                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 hover:bg-surface-hover"
+                                >
+                                  <div className="min-w-0 flex-1">
+                                    <p className="font-bold text-ink">{ex.title}</p>
+                                    <p className="text-xs text-ink-muted">
+                                      Ex {ex.exerciseNumber} · p.{ex.pageStart} · {ex.skill} · ~{ex.estimatedMinutes} min
+                                      {ex.attemptCount > 0 && ex.lastScoreMax !== null
+                                        ? ` · Last score ${ex.lastScoreRaw}/${ex.lastScoreMax}`
+                                        : ex.attemptCount > 0
+                                          ? " · Submitted for self-review"
+                                          : ex.hasDraft
+                                            ? " · Draft saved"
+                                            : ""}
+                                    </p>
+                                  </div>
+                                  <LinkButton
+                                    size="sm"
+                                    variant={ex.attemptCount === 0 ? "primary" : "secondary"}
+                                    href={`${path(b)}/exercises/${ex.id}`}
+                                  >
+                                    {ex.attemptCount > 0 ? (
+                                      <>
+                                        <CheckCircle2 aria-hidden className="size-4" /> Review
+                                      </>
+                                    ) : ex.hasDraft ? (
+                                      "Resume"
+                                    ) : (
+                                      <>
+                                        <PlayCircle aria-hidden className="size-4" /> Start
+                                      </>
+                                    )}
+                                  </LinkButton>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </section>
+              )}
               <Companion book={b} />
             </>
           )}
         </div>
         <aside className="min-w-0 space-y-6 [overflow-wrap:anywhere]">
+          {reading && page && (
+            <section className="space-y-3 rounded-2xl border border-rule bg-surface p-4 shadow-1">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="flex items-center gap-1.5 text-sm font-extrabold text-ink">
+                  <Sparkles aria-hidden className="size-4 text-textbook-ink" />
+                  Page {page} exercises
+                </h2>
+                <Tag tone={pageExercises.length ? "ready" : "plain"}>
+                  {pageExercises.length ? `${pageExercises.length} verified` : "Reader page"}
+                </Tag>
+              </div>
+              {pageExercises.length > 0 ? (
+                <ul className="space-y-2.5">
+                  {pageExercises.map((ex) => (
+                    <li key={ex.id} className="rounded-xl border border-rule bg-surface-raised p-3">
+                      <p className="text-sm font-bold text-ink">{ex.title}</p>
+                      <p className="mt-0.5 text-xs text-ink-muted">
+                        {ex.skill} · ~{ex.estimatedMinutes} min
+                        {ex.audioCount > 0 ? " · Verified audio" : ""}
+                      </p>
+                      <div className="mt-2">
+                        <LinkButton
+                          size="sm"
+                          variant={ex.attemptCount === 0 ? "primary" : "secondary"}
+                          href={`${path(b)}/exercises/${ex.id}`}
+                        >
+                          {ex.attemptCount > 0
+                            ? "Review previous attempt"
+                            : ex.hasDraft
+                              ? "Resume exercise"
+                              : "Start verified exercise"}
+                        </LinkButton>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-xs text-ink-muted">
+                  No verified interactive exercise is mapped to page {page} yet. Normal textbook reading, bookmarks, and notes remain available.
+                </p>
+              )}
+            </section>
+          )}
           {reading && audio.length > 0 && (
-            <p className="text-sm text-ink-muted" role="status">
-              {mapped ? "Recording for page " + page : "Book audio · Choose a recording"}
-            </p>
+            <div className="space-y-1">
+              <p className="flex items-center gap-1.5 text-sm font-bold text-ink" role="status">
+                <Headphones aria-hidden className="size-4 text-listening-ink" />
+                {mapped ? `Verified audio for page ${page}` : "Book audio · Choose a recording"}
+              </p>
+              {activeAlignment && (
+                <p className="text-xs text-ink-muted">
+                  {activeAlignment.classification.replace(/_/g, " ")} ·{" "}
+                  {activeAlignment.transcriptProvenance === "publisher_verified"
+                    ? "Publisher-verified transcript"
+                    : "Audio recording"}
+                </p>
+              )}
+            </div>
           )}
           {audio.length > 1 && (
             <div>
@@ -283,18 +466,26 @@ function Study({ book: b, reader }: { book: Book; reader?: boolean }) {
             </div>
           )}
           {activeTrack &&
-            [activeTrack].map((r) => (
-              <div key={r.id}>
-                <p className="mb-2 font-bold [overflow-wrap:anywhere]">{r.title}</p>
-                <AudioPlayer asset={r.id} label={r.title} />
-                {r.transcript && (
-                  <details>
-                    <summary className="cursor-pointer py-3 font-bold text-primary-ink">Transcript</summary>
-                    {r.transcript}
-                  </details>
-                )}
-              </div>
-            ))}
+            [activeTrack].map((r) => {
+              const transcript = r.transcript ?? activeAlignment?.transcriptText ?? null;
+              return (
+                <div key={r.id}>
+                  <p className="mb-2 font-bold [overflow-wrap:anywhere]">{r.title}</p>
+                  <AudioPlayer asset={r.id} label={r.title} />
+                  {transcript && (
+                    <details>
+                      <summary className="cursor-pointer py-3 font-bold text-primary-ink">
+                        Transcript
+                        {activeAlignment?.transcriptProvenance === "publisher_verified"
+                          ? " (Publisher-verified)"
+                          : ""}
+                      </summary>
+                      <p className="whitespace-pre-wrap font-serif text-sm leading-6">{transcript}</p>
+                    </details>
+                  )}
+                </div>
+              );
+            })}
           {course && (
             <section className="space-y-2 border-y border-rule py-4">
               <SectionTitle>Related Atlas course</SectionTitle>
@@ -410,11 +601,24 @@ function Companion({ book: b }: { book: Book }) {
     </form>
   );
 }
-function Reader({ book: b, file }: { book: Book; file: Book["resources"][number] }) {
+function Reader({
+  book: b,
+  file,
+  initialPage,
+}: {
+  book: Book;
+  file: Book["resources"][number];
+  initialPage?: number | null;
+}) {
   const save = usePosition(b.id);
   const saved = b.position.resource === file.id ? b.position : (b.position.documents?.[file.id] ?? {});
   const pages = file.pages;
-  const page = saved.page && pages.includes(saved.page) ? saved.page : pages[0];
+  const page =
+    initialPage && pages.includes(initialPage)
+      ? initialPage
+      : saved.page && pages.includes(saved.page)
+        ? saved.page
+        : pages[0];
   const index = pages.indexOf(page);
   const marks = saved.marks ?? [];
   const marked = marks.includes(page);

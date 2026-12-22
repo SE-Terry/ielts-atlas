@@ -1,6 +1,6 @@
 /**
  * Optional placement diagnostics (Phase 7). A diagnostic is an ordinary practice session from the
- * verified question bank, run by the existing practice engine and scored with the official key.
+ * verified question bank, run by the existing practice engine and scored with the source key.
  * It is marked as a diagnostic so its results count as diagnostic evidence. No band is derived
  * from it. Writing and Speaking diagnostics never request AI feedback themselves: the learner
  * decides on the practice page, through the existing assessment flow and its limits.
@@ -78,8 +78,8 @@ export async function diagnosticsFor(owner: string, v: string): Promise<L.Diagno
     const variety = (types: QuestionType[]) => new Set(types.filter((t) => t !== "other")).size;
     const item = [...pool].sort((a, b) => variety(b.types) - variety(a.types) || a.id.localeCompare(b.id))[0] ?? null;
     const why = {
-      reading: "One passage with several question types, scored with its official answer key. It shows which question types to practise; it is not a test score.",
-      listening: "One recording with its questions, scored with the official key. Audio plays as in ordinary practice; answers and the transcript appear only after you submit.",
+      reading: "One passage with several question types, scored with its reviewed answer key. It shows which question types to practise; it is not a test score.",
+      listening: "One recording with its questions, scored with the source key. Audio plays as in ordinary practice; answers and the transcript appear only after you submit.",
       writing: ai.writing
         ? "One Task 2 response. After submitting you can choose to request AI feedback, as with any Writing practice (Estimated assessment time: 5–15 minutes)."
         : "One Task 2 response, saved for your own review. AI feedback is not available for your account, so the diagnostic records only that you completed it.",

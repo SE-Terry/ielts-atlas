@@ -131,7 +131,11 @@ export const sense = z.object({
   confirmed: z.boolean().optional(),
 });
 export const paper = z.object({ id, area: text, source: id, asset: id, name: text, complete: z.boolean() });
+export const scenarios = z.array(z.object({ topic:text,ids:z.array(id).length(3) }));
 export const section = z.object({
+  kinds: strings.optional(),
+  positions: integer.optional(),
+  allowed_pages: z.array(integer).optional(),
   id,
   source: id,
   asset: id,

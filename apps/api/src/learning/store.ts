@@ -224,7 +224,7 @@ export async function loadCandidates(owner: string, v: string, chosen: string | 
   for (const s of sections) {
     const types = [...new Set(s.kinds.map(questionType))];
     if (s.audio)
-      out.push({ id: s.id, skill: "listening", title: `Listening · ${String(s.kinds[0] ?? "exercise").replace(/^Listening Sample Task\s*[–-]\s*/, "")}`, detail: `Questions ${s.first}–${s.last}`, minutes: s.duration ? Math.max(6, Math.round((s.duration / 60) * 1.5 + 3)) : DEFAULT_MINUTES.listening, types });
+      out.push({ id: s.id, skill: "listening", paper: s.first===1 && s.last===40, title: s.first===1 && s.last===40 ? "Listening · full paper" : `Listening · ${String(s.kinds[0] ?? "exercise").replace(/^Listening Sample Task\s*[–-]\s*/, "")}`, detail: `Questions ${s.first}–${s.last}`, minutes: s.duration ? Math.max(6, Math.round((s.duration / 60) * 1.5 + 3)) : DEFAULT_MINUTES.listening, types });
     else
       out.push({
         id: s.id,
@@ -239,8 +239,11 @@ export async function loadCandidates(owner: string, v: string, chosen: string | 
   // Prompts: ready ones only, a deterministic per-learner sample so the dashboard never loads the whole bank.
   const prompts = await rows<{ id: string; skill: "writing" | "speaking"; part: number; area: string; body: string; cue: string | null; topic: string | null; questions: string[] | null }>(sql`
     select * from (select p.id, p.skill, p.part, p.area, b.body, p.cue, p.topic, p.questions,
-      row_number() over (partition by p.skill, p.part order by md5(p.id || ${owner})) n
-      from prompts p join canonical b on b.v=p.v and b.id=p.canonical_id
+      row_number() over (partition by p.skill, p.part order by
+        case when p.module='Academic' and p.part=1 then p.visual_rank else 1 end,
+        md5(p.id || ${owner})) n
+      from (select q.*,row_number() over (partition by q.module,q.skill,q.part,q.visual order by md5(q.id || ${owner})) visual_rank
+        from prompts q where q.v=${v} and q.ready) p join canonical b on b.v=p.v and b.id=p.canonical_id
       where p.v=${v} and p.ready and (p.skill='speaking' or p.module=${module})) t where n<=30`);
   for (const p of prompts)
     out.push({

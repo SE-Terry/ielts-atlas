@@ -4,6 +4,7 @@ import { fmt, useApi } from "@/lib/api";
 import { Card, ErrorBox, Loading, PageHeader, Pill, Stat } from "@/components/ui";
 
 type Overview = {
+  coverage: { academic: Record<string,number>; candidates: {area:string}[]; sections: {area:string;total:number;missing_assets:number;missing_transcripts:number;review:number}[] };
   users: { learners: number; owners: number; active: number; disabled: number; archived: number; active_week: number };
   recent: { name: string; last: string }[];
   library: { books: number; pdfs: number; pdfs_published: number; recordings: number; recordings_published: number; audio_seconds: number; unpublished: number; pages: number };
@@ -12,6 +13,8 @@ type Overview = {
   mappings: { verified: number; probable: number; ambiguous: number; unresolved: number };
   imports: { reviewing: number; running: number; failed: number };
   ai: { queued: number; processing: number; completed_week: number; partial_week: number; failed_week: number; retries_week: number; median_seconds: number | null };
+  textbookIntelligence?: { units: number; interactive_exercises: number; objective_exercises: number; guided_exercises: number; verified_audio: number; verified_page_links: number; audio_review_queue: number; publisher_transcripts: number };
+  retrieval?: { total_chunks: number; local_only_chunks: number; academic_examiner_chunks: number; reading_explanations: number; listening_explanations: number; textbook_chunks: number };
 };
 type Health = { checked: string; services: { id: string; label: string; ok: boolean; detail: string }[] };
 
@@ -21,6 +24,7 @@ export default function OverviewPage() {
   if (o.isPending) return <Loading />;
   if (o.isError) return <ErrorBox error={o.error} retry={() => o.refetch()} />;
   const d = o.data;
+  const a = d.coverage.academic;
   const attention = [
     d.users.disabled ? { text: `${d.users.disabled} disabled account(s)`, href: "/users?status=disabled" } : null,
     d.bank.pending_edits ? { text: `${d.bank.pending_edits} question bank edit(s) not yet published`, href: "/questions/revision" } : null,
@@ -34,6 +38,23 @@ export default function OverviewPage() {
   return (
     <>
       <PageHeader title="Overview" lede="Current figures from the database. Nothing here calls a model." />
+      <Card title="Reading and Listening coverage" className="mb-5">
+        <h2 className="mb-2 font-bold">Academic practice · published catalogue</h2>
+        <p>{a.reading} Reading and {a.listening} Listening papers await exam review. Certified for exams · {a.certifiedReading} Reading · {a.certifiedListening} Listening.</p>
+        <p>{a.parts} independent Listening parts · {a.scenarios} Speaking scenarios · {a.maps} maps · {a.processes} processes · {a.repeated} repeated Task 1 references</p>
+        <p className="mb-4 text-sm">Gap to 20 practice papers per skill · {Math.max(0,20-a.reading)} Reading · {Math.max(0,20-a.listening)} Listening</p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {d.coverage.sections.filter(s=>s.area!=="General Training Reading").map(s => <div key={s.area}>
+            <Link className="font-bold text-primary-ink underline" href={s.area==="Listening"?"/questions/listening":"/questions/reading"}>{s.area}</Link>
+            <p>{d.coverage.candidates.filter(c=>c.area===s.area).length} full paper candidates · {s.total} practice sections</p>
+            <p className="text-sm">{s.review} key or readiness gaps · {s.missing_assets} media gaps{s.area==="Listening" && ` · ${s.missing_transcripts} missing transcripts`}</p>
+          </div>)}
+        </div>
+        <details className="mt-3"><summary>General Training archive</summary>
+          <Link className="underline" href="/questions/reading">{d.coverage.sections.find(s=>s.area==="General Training Reading")?.total ?? 0} Reading sections</Link>
+        </details>
+        <p className="mt-3 text-sm">Candidates require 40 ordered answers. Check source quality before using them in an exam.</p>
+      </Card>
       <Card title="Needs attention" className="mb-5">
         {attention.length ? (
           <ul className="flex flex-col gap-1.5">
@@ -91,6 +112,23 @@ export default function OverviewPage() {
           <p className="mt-2 px-2 text-xs text-ink-muted">
             Audio mappings: {d.mappings.verified} verified · {d.mappings.probable} probable · {d.mappings.ambiguous} ambiguous · {d.mappings.unresolved} unresolved
           </p>
+          {d.textbookIntelligence && (
+            <div className="mt-3 border-t border-rule pt-3">
+              <p className="px-2 text-xs font-medium text-ink">
+                Phase 9 Textbook Intelligence: {d.textbookIntelligence.units} verified units · {d.textbookIntelligence.interactive_exercises} interactive exercises ({d.textbookIntelligence.objective_exercises} objective · {d.textbookIntelligence.guided_exercises} guided)
+              </p>
+              <p className="mt-1 px-2 text-xs text-ink-muted">
+                Audio alignment: {d.textbookIntelligence.verified_audio} verified recordings · {d.textbookIntelligence.verified_page_links} verified page links · {d.textbookIntelligence.audio_review_queue} in review queue · {d.textbookIntelligence.publisher_transcripts} publisher transcripts
+              </p>
+            </div>
+          )}
+          {d.retrieval && (
+            <div className="mt-2 border-t border-rule pt-2">
+              <p className="px-2 text-xs text-ink-muted">
+                Retrieval index: {fmt.n(d.retrieval.total_chunks)} chunks ({fmt.n(d.retrieval.local_only_chunks)} local-only) · {d.retrieval.academic_examiner_chunks} Academic examiner · {d.retrieval.reading_explanations} Reading explanations · {d.retrieval.listening_explanations} Listening explanations · {d.retrieval.textbook_chunks} textbook guidance
+              </p>
+            </div>
+          )}
         </Card>
         <Card title="Question bank and courses" actions={<Link className="text-sm text-primary-ink hover:underline" href="/questions/writing">Manage</Link>}>
           <div className="grid grid-cols-3 gap-1 sm:grid-cols-6">

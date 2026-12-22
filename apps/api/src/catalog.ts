@@ -1,3 +1,5 @@
+import { speakingScenarios } from "./scenarios";
+import { candidateQuery } from "./coverage";
 import { z } from "zod";
 import { sql, rows } from "../../../packages/database";
 import * as c from "../../../packages/contracts";
@@ -17,7 +19,7 @@ select v version,manifest->'counts' entities,
 (select count(*)::int from vocabulary where v=${v} and status='exact_match') exact,
 (select sum(cardinality(questions)+(cue is not null)::int)::int from prompts where v=${v}) individual_questions,
 (select count(*)::int from papers where v=${v} and complete and area like '%Reading') complete_reading,
-(select count(*)::int from papers where v=${v} and complete and area='Listening') complete_listening from versions where v=${v}`),
+(select count(*)::int from (${candidateQuery(v)}) eligible where area='Listening') complete_listening from versions where v=${v}`),
 );
 route(
   get,
@@ -174,3 +176,6 @@ route(get, "vocabulary/:id/senses", byId, page, z.array(c.sense), ({ v, p, q }) 
     sql`select r.*,coalesce(e.sense_id=r.id,false) confirmed from candidates x join vocabulary e on e.id=x.entry and e.v=x.v join (${sense}) r on r.v=x.v and r.id=x.sense where x.v=${v} and x.entry=${p.id} order by confirmed desc,r.id ${limit(q)}`,
   ),
 );
+
+// Editorial topic matches across independent prompts. Only opaque IDs travel with code.
+route(get,"speaking/scenarios",empty,empty,c.scenarios, ({v}) => speakingScenarios(v));

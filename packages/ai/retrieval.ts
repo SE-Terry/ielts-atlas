@@ -24,7 +24,10 @@ export type ChunkKind =
   | "teaching_guide"
   | "examiner_script"
   | "phrase"
-  | "dictionary_sense";
+  | "dictionary_sense"
+  | "reading_explanation"
+  | "listening_explanation"
+  | "textbook";
 
 type Draft = {
   source: string;
@@ -172,38 +175,241 @@ export async function draftChunks(): Promise<Draft[]> {
   for (const row of assessment) if (!row.topic.endsWith("band-descriptors")) drafts.push(...assessmentDrafts(row));
   drafts.push(...(await registryDrafts()));
 
-  // Examiner-marked scripts with machine-readable text: the answer, the published band and comments.
-  const scripts = await rows<{ id: string; source: string; answer: string; comments: string | null; score: number | null; area: string | null; question: string | null; permission: string | null }>(sql`
-    select s.id, s.source, s.answer, s.comments, s.score::float8 score, p.area, b.body question, src.permission
+  // Examiner-marked scripts & verified Academic examiner commentaries:
+  // Provenance is derived strictly from linked prompts OR verified official Academic PDF filenames
+  // (never invented; ambiguous unlinked scripts remain module=null and excluded from Academic retrieval).
+  const scripts = await rows<{
+    id: string;
+    source: string;
+    answer: string | null;
+    comments: string | null;
+    score: number | null;
+    area: string | null;
+    module: string | null;
+    part: number | null;
+    question: string | null;
+    filename: string | null;
+    page: number | null;
+    permission: string | null;
+  }>(sql`
+    select s.id, s.source, s.answer, s.comments, s.score::float8 score, p.area, p.module, p.part,
+           b.body question, d.filename, s.page, src.permission
     from scripts s join publication pub on pub.v = s.v
     left join prompts p on p.v = s.v and p.id = s.question_id
     left join canonical b on b.v = p.v and b.id = p.canonical_id
+    left join documents d on d.v = s.v and d.asset = s.asset
     left join sources src on src.v = s.v and src.id = s.source
-    where s.answer is not null`);
+    where nullif(trim(coalesce(s.answer, '')), '') is not null
+       or (p.module = 'Academic' and nullif(trim(coalesce(s.comments, '')), '') is not null)`);
   const seen = new Set<string>();
   for (const s of scripts) {
+    const ansText = (s.answer ?? "").trim();
+    const comText = (s.comments ?? "").trim();
+    const dedupBasis = ansText || comText;
+    if (!dedupBasis) continue;
     // The source has duplicate copies of some scripts; index each text once.
-    const key = sha(s.answer.replace(/\s+/g, " ").trim());
+    const key = sha(dedupBasis.replace(/\s+/g, " ").trim());
     if (seen.has(key)) continue;
     seen.add(key);
-    const task = s.area ? (/Task 1/.test(s.area) ? "task1" : "task2") : null;
+
+    // Resolve module & task strictly from linked prompt or verified official Academic PDF filename
+    let resolvedModule: string | null =
+      s.module ?? (s.area?.startsWith("General") ? "General Training" : s.area?.startsWith("Academic") ? "Academic" : null);
+    let task: string | null = s.part === 1 ? "task1" : s.part === 2 ? "task2" : s.area ? (/Task 1/.test(s.area) ? "task1" : "task2") : null;
+    const fname = (s.filename ?? "").toLowerCase();
+    if (!resolvedModule && fname.includes("academic_writing_task_1")) {
+      resolvedModule = "Academic";
+      task = "task1";
+    } else if (!resolvedModule && fname.includes("ielts-academic-writing-example-responses-to-parts-1-and-2")) {
+      resolvedModule = "Academic";
+      // Verified PDF layout: p.2-3 are Task 1 (children's travel chart); p.4-5 are Task 2 essays
+      if (s.page === 2 || s.page === 3) task = "task1";
+      else if (s.page === 4 || s.page === 5) task = "task2";
+    }
+    const labelArea = s.area ?? (resolvedModule && task ? `${resolvedModule} Writing ${task === "task1" ? "Task 1" : "Task 2"}` : "Writing");
     drafts.push({
       source: s.source,
       record: s.id,
       kind: "examiner_script",
       skill: "writing",
-      module: s.area?.startsWith("General") ? "General Training" : s.area?.startsWith("Academic") ? "Academic" : null,
+      module: resolvedModule,
       task,
       criteria: task === "task1" ? WRITING_TASK1 : WRITING_TASK2,
-      locator: "script",
-      title: `Examiner-marked ${s.area ?? "Writing"} script${s.score != null ? `, published band ${s.score}` : ""}`,
-      content: [s.question ? `Question: ${tidyPdfText(s.question)}` : null, `Candidate answer:\n${s.answer.trim()}`, s.comments ? `Examiner comments:\n${s.comments.trim()}` : null]
+      locator: ansText ? "script" : "examiner-commentary",
+      title: `Examiner-marked ${labelArea} ${ansText ? "script" : "commentary"}${s.score != null ? `, published band ${s.score}` : ""}`,
+      content: [
+        s.question ? `Question: ${tidyPdfText(s.question)}` : null,
+        ansText ? `Candidate answer:\n${ansText}` : "Provenance: Official IELTS examiner commentary (candidate script handwritten in source PDF).",
+        comText ? `Examiner comments:\n${comText}` : null,
+      ]
         .filter(Boolean)
         .join("\n\n"),
       permission: s.permission,
-      quality: 1.4,
+      quality: ansText ? 1.4 : 1.25,
     });
   }
+
+  // Controlled post-submission Reading & Listening explanations + Textbook intelligence (local-only by policy).
+  // Never exposes raw commercial text or active-exam answer keys to external cloud providers.
+  const hasTextbookTables = await rows<{ ok: boolean }>(
+    sql`select to_regclass('wb_textbook_units') is not null and to_regclass('wb_textbook_exercises') is not null ok`,
+  );
+  if (hasTextbookTables[0]?.ok) {
+    const units = await rows<{
+      unit_key: string;
+      book_id: string;
+      title: string;
+      academic_classification: string;
+      skills: string[];
+      learning_objectives: string[];
+      printed_start_page: number;
+      printed_end_page: number;
+    }>(sql`
+      select unit_key, book_id, title, academic_classification, skills, learning_objectives,
+             printed_start_page, printed_end_page
+      from wb_textbook_units
+      where validation_state in ('verified', 'extracted')
+        and academic_classification <> 'general_training_specific'`);
+    for (const u of units) {
+      const seriesLabel = u.book_id.startsWith("mindset") ? "Mindset for IELTS" : "Complete IELTS";
+      drafts.push({
+        source: "commercial-textbook-intel",
+        record: u.unit_key,
+        kind: "textbook",
+        skill: u.skills[0] ?? null,
+        module: "Academic",
+        topic: u.title,
+        locator: `unit:pp.${u.printed_start_page}-${u.printed_end_page}`,
+        title: `${seriesLabel} (${u.book_id}) · ${u.title}`,
+        content: [
+          `Volume: ${seriesLabel} (${u.book_id})`,
+          `Unit: ${u.title} (printed pages ${u.printed_start_page}-${u.printed_end_page})`,
+          `Academic relevance: ${u.academic_classification}`,
+          `Skills covered: ${u.skills.join(", ") || "integrated academic skills"}`,
+          u.learning_objectives.length ? `Learning objectives:\n- ${u.learning_objectives.join("\n- ")}` : null,
+        ]
+          .filter(Boolean)
+          .join("\n"),
+        quality: 1.1,
+      });
+    }
+
+    const exercises = await rows<{
+      id: string;
+      book_id: string;
+      unit_key: string;
+      title: string;
+      skill: string;
+      question_type: string;
+      topic: string | null;
+      cefr_level: string | null;
+      learning_objective: string | null;
+      answer_spec: { source?: string; items?: Record<string, { explanation?: string }> };
+    }>(sql`
+      select id, book_id, unit_key, title, skill, question_type, topic, cefr_level,
+             learning_objective, answer_spec
+      from wb_textbook_exercises
+      where published = true and eligibility = 'eligible'
+        and academic_relevance <> 'general_training_specific'`);
+    for (const ex of exercises) {
+      const explanations = Object.entries(ex.answer_spec?.items ?? {})
+        .map(([k, val]) => (val?.explanation ? `Item ${k}: ${val.explanation}` : null))
+        .filter((x): x is string => Boolean(x));
+      if (ex.skill === "reading" && explanations.length) {
+        drafts.push({
+          source: "commercial-textbook-intel",
+          record: ex.id,
+          kind: "reading_explanation",
+          skill: "reading",
+          module: "Academic",
+          topic: ex.topic,
+          cefr: ex.cefr_level,
+          locator: "post-submission-explanation",
+          title: `Post-submission Reading explanation · ${ex.title} (${ex.question_type})`,
+          content: [
+            `Provenance: Atlas-authored post-submission rationale grounded in ${ex.answer_spec?.source ?? ex.book_id}.`,
+            ex.learning_objective ? `Learning objective: ${ex.learning_objective}` : null,
+            `Question type: ${ex.question_type} (headings, matching, TFNG/YNNG, paraphrase evidence).`,
+            "Post-submission rationales (show only after learner submission):",
+            ...explanations,
+          ]
+            .filter(Boolean)
+            .join("\n"),
+          quality: 1.15,
+        });
+      } else if (ex.skill === "listening" && explanations.length) {
+        drafts.push({
+          source: "commercial-textbook-intel",
+          record: ex.id,
+          kind: "listening_explanation",
+          skill: "listening",
+          module: "Academic",
+          topic: ex.topic,
+          cefr: ex.cefr_level,
+          locator: "post-submission-explanation",
+          title: `Post-submission Listening explanation · ${ex.title} (${ex.question_type})`,
+          content: [
+            `Provenance: Atlas-authored post-submission rationale grounded in ${ex.answer_spec?.source ?? ex.book_id}.`,
+            ex.learning_objective ? `Learning objective: ${ex.learning_objective}` : null,
+            `Question type: ${ex.question_type} (distractor recognition, self-correction, paraphrase & spelling precision).`,
+            "Post-submission rationales (show only after learner submission):",
+            ...explanations,
+          ]
+            .filter(Boolean)
+            .join("\n"),
+          quality: 1.15,
+        });
+      } else if (ex.learning_objective) {
+        drafts.push({
+          source: "commercial-textbook-intel",
+          record: ex.id,
+          kind: "textbook",
+          skill: ex.skill,
+          module: "Academic",
+          topic: ex.topic,
+          cefr: ex.cefr_level,
+          locator: "exercise-guidance",
+          title: `Textbook ${ex.skill} guidance · ${ex.title}`,
+          content: [
+            `Volume: ${ex.book_id} (${ex.unit_key})`,
+            `Skill: ${ex.skill} · Topic: ${ex.topic ?? "Academic IELTS"}`,
+            `Learning objective: ${ex.learning_objective}`,
+          ].join("\n"),
+          quality: 1.0,
+        });
+      }
+    }
+  }
+
+  // Original Atlas post-submission Reading & Listening strategy guides (clearly tagged original Atlas provenance)
+  drafts.push(
+    {
+      source: "atlas-academic",
+      record: "atlas-reading-explanation-guide-v1",
+      kind: "reading_explanation",
+      skill: "reading",
+      module: "Academic",
+      topic: "Academic Reading explanations",
+      locator: "post-submission-guide",
+      title: "Atlas Academic Reading post-submission evidence guide (headings, TFNG, summary completion)",
+      content:
+        "Provenance: Original IELTS Atlas post-submission explanation guide. For Matching Headings questions, identify the central thesis of each paragraph rather than isolated matching keywords. For TRUE/FALSE/NOT GIVEN, FALSE requires direct contradiction in the passage whereas NOT GIVEN means the claim cannot be verified either way. Always link the correct answer to the exact paraphrased evidence sentence in the passage after submission.",
+      quality: 1.2,
+    },
+    {
+      source: "atlas-academic",
+      record: "atlas-listening-explanation-guide-v1",
+      kind: "listening_explanation",
+      skill: "listening",
+      module: "Academic",
+      topic: "Academic Listening explanations",
+      locator: "post-submission-guide",
+      title: "Atlas Academic Listening post-submission evidence guide (distractors, signposting, spelling)",
+      content:
+        "Provenance: Original IELTS Atlas post-submission explanation guide. IELTS Listening frequently introduces a distractor followed by a speaker self-correction ('actually', 'wait, no', 'instead'). Verify word limits ('ONE WORD AND/OR A NUMBER'), plural endings, and exact transcript segment evidence only after permitted submission.",
+      quality: 1.2,
+    },
+  );
 
   // Bilingual Task 2 idea phrases (private Legacy MsG material: local only by policy).
   const phrases = await rows<{ id: string; topic: string | null; phrase: string; issue: string | null; meaning: string }>(sql`
@@ -394,7 +600,7 @@ export const PROFILES: Record<Profile, (scope: ProfileScope) => { filters: Searc
   // Official guidance only (no phrase bank, no dictionary, and no descriptors: assessments
   // already carry the full rubric from the registry); meaning matches must be close.
   assessment_feedback: (s) => ({
-    filters: { skill: s.skill, task: s.task, criteria: s.criteria, kinds: ["key_criteria", "scoring_guide", "teaching_guide"], external: s.external },
+    filters: { skill: s.skill, task: s.task, module: s.module, criteria: s.criteria, kinds: ["key_criteria", "scoring_guide", "teaching_guide"], external: s.external },
     perRecord: 2,
     options: { weights: { keyword: 1.5, meaning: 1 }, minSimilarity: 0.5, excludeRecords: s.excludeRecords },
   }),
@@ -402,7 +608,7 @@ export const PROFILES: Record<Profile, (scope: ProfileScope) => { filters: Searc
   vocabulary: (s) => ({ filters: { kinds: ["dictionary_sense"], external: s.external }, perRecord: 1, options: { weights: { keyword: 1, meaning: 2 } } }),
   // Broad, one chunk per source record for diversity; phrases only for local requests.
   general_tutor: (s) => ({
-    filters: { skill: s.skill, kinds: s.external ? ["band_descriptor", "key_criteria", "scoring_guide", "teaching_guide", "examiner_script", "dictionary_sense"] : undefined, external: s.external },
+    filters: { skill: s.skill, task: s.task, module: s.module, kinds: s.external ? ["band_descriptor", "key_criteria", "scoring_guide", "teaching_guide", "examiner_script", "dictionary_sense"] : undefined, external: s.external },
     perRecord: 1,
     options: { weights: { keyword: 1, meaning: 1 }, minSimilarity: 0.4, excludeRecords: s.excludeRecords },
   }),
@@ -420,6 +626,9 @@ async function lexical(query: string, filters: SearchFilters, limit: number, per
   if (filters.skill) where.push(sql`skill = ${filters.skill}`);
   if (filters.task) where.push(sql`(task = ${filters.task} or task is null)`);
   if (filters.module) where.push(sql`(module = ${filters.module} or module is null)`);
+  // Unlinked scripts do not establish the module or task. Shared rubric evidence remains eligible.
+  if (filters.module === "Academic" && filters.task)
+    where.push(sql`(kind <> 'examiner_script' or (module = 'Academic' and task = ${filters.task}))`);
   if (filters.topic) where.push(sql`(topic = ${filters.topic} or topic is null)`);
   const criteria = `{${(filters.criteria ?? []).join(",")}}`;
   const found = await rows<Hit & { local_only: boolean }>(sql`

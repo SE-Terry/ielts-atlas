@@ -197,10 +197,21 @@ describe("catalogue revisions", () => {
     const body = `${orig.body} [edited in integration test]`;
     expect((await owner.req("POST", "/catalog-edits", { op: "update", kind: "prompt", entity: pid, changes: { body } })).status).toBe(200);
     expect((await owner.req("POST", "/catalog-edits", { op: "update", kind: "prompt", entity: pid, changes: { notAField: 1 } })).status).toBe(400);
+    const [section] = await rows<{id:string; asset:string; page:number; test_id:string}>(sql`
+      select id,asset,page,test_id from sections where v=${before} and test_id is not null order by id limit 1`);
+    expect((await owner.req("POST","/catalog-edits",{op:"withdraw",kind:"section",entity:section.id,note:"Isolated withdrawal check"})).status).toBe(200);
     const pub = await owner.req("POST", "/catalog-revision/publish", {});
     expect(pub.status).toBe(200);
     const after = (await owner.req("GET", "/catalog-revision")).json.v as string;
     expect(after).not.toBe(before);
+    const [removed] = await rows(sql`select
+      exists(select from sections where v=${before} and id=${section.id}) historical,
+      exists(select from sections where v=${after} and id=${section.id}) published,
+      exists(select from papers where v=${after} and id=${section.test_id} and complete) complete,
+      exists(select from assets where v=${after} and id=${section.asset} and ${section.page}=any(pages)) exposed`);
+    expect(removed).toEqual({historical:true,published:false,complete:false,exposed:false});
+    const coverage = (await owner.req("GET","/overview")).json.coverage;
+    expect(coverage.candidates.some((c:{id:string})=>c.id===section.test_id)).toBe(false);
     const [now] = await rows<{ body: string }>(sql`select c.body from prompts p join canonical c on c.v=p.v and c.id=p.canonical_id where p.v=${after} and p.id=${pid}`);
     expect(now.body).toBe(body);
     const [old] = await rows<{ body: string }>(sql`select c.body from prompts p join canonical c on c.v=p.v and c.id=p.canonical_id where p.v=${before} and p.id=${pid}`);
