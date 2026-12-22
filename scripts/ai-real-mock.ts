@@ -197,7 +197,7 @@ for (;;) {
       server = await api();
       await login();
       const again = (await call(`exams/${exam.id}`)).results;
-      recovery.apiRestart = { t: entry.t, sameResultAfterReload: JSON.stringify([again.overallState, again.components]) === seen };
+      recovery.apiRestart = { t: entry.t, sameResultAfterReload: JSON.stringify([again.overallState, again.components]) === seen, before: r.assess.done, after: again.assess.done };
     }
   }
   if (jobs.length === 5 && jobs.every((j) => FINAL.includes(j.status))) break;
