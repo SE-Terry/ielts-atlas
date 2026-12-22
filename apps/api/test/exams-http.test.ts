@@ -88,7 +88,7 @@ describe.skipIf(!enabled)("Phase 8 exams API", () => {
     results = await import("../src/exams/results");
     await app.listen(0, "127.0.0.1");
     base = await app.getUrl();
-    for (const n of ["ann", "ben", "cat", "dan", "eve", "gil", "hal", "ivy"]) await login(n);
+    for (const n of ["ann", "ben", "cat", "dan", "eve", "gil", "hal", "ivy", "jan"]) await login(n);
   });
   afterAll(async () => {
     store?.pool.on("error", () => {});
@@ -297,6 +297,54 @@ describe.skipIf(!enabled)("Phase 8 exams API", () => {
     await results.examTick();
     await results.examTick();
     expect(await jobs()).toBe(8); // each answer once, however often the queue is looked at
+  });
+
+  it("shows no overall for a mock with unfinished assessments, resumes it without paying twice, and says when the budget is used up", async () => {
+    const me = await ownerOf("jan");
+    await call("jan", "me/ai", { mode: "dual", cloudConsent: true }, "PUT");
+    await call("jan", "me/ai/audio", { audioConsent: true }, "PUT");
+    // The day's cloud budget is nearly spent by someone else: told before starting, not afterwards.
+    await q("insert into ai_usage(provider,model,purpose,status,reserved_usd,actual_usd,settled) values('gemini','test','test','settled',1.95,1.95,now())");
+    expect((await call("jan", "exams/modes")).capacity).toMatchObject({ cloud: "limited", remaining: 6 });
+    await q("delete from ai_usage where model='test' and purpose='test'");
+    expect((await call("jan", "exams/modes")).capacity).toMatchObject({ cloud: "ready" });
+
+    const e = await create("jan", { kind: "full", tier: "exam" });
+    for (const n of [0, 1]) await submit("jan", e, n, await answers(await start("jan", e, n), 30));
+    await start("jan", e, 2);
+    await submit("jan", e, 2, { kind: "written", responses: [essay(160), essay(260)] });
+    const s = await start("jan", e, 3);
+    for (const n of [0, 1, 2]) expect((await speak("jan", s.active?.practice as string, n, 310 + n * 50)).status).toBe(201);
+    await submit("jan", e, 3, { kind: "written", responses: ["", "", ""] });
+    await call("jan", `exams/${e.id}/assess`, {}, "POST");
+    // The first answer: one reviewer done, the cloud reviewer skipped for the budget. The second: failed.
+    const [one, two] = await q("select id from assessment_jobs where owner=$1 order by created", [me]);
+    await q("delete from assessment_runs where job_id=any($1)", [[one.id, two.id]]);
+    await q("insert into assessment_runs(job_id,role,provider,status,attempts,finished) values($1,'review:local','local','completed',1,now()),($1,'review:gemini','gemini','skipped',0,now()),($2,'review:local','local','failed',3,now()),($2,'review:gemini','gemini','completed',1,now())", [one.id, two.id]);
+    await q("update assessment_jobs set status='partially_completed', finished=now(), result=$2 where id=$1", [one.id, JSON.stringify({ estimatedTaskBand: 6, criteria: [] })]);
+    await q("update assessment_jobs set status='failed', finished=now() where id=$1", [two.id]);
+    for (let i = 0; i < 3; i++) {
+      await results.examTick();
+      await finishJobs(me, 6);
+    }
+    let r = await call<ExamDetail>("jan", `exams/${e.id}`);
+    expect(r.results).toMatchObject({ overall: null, overallState: "insufficient", assess: { done: 4, running: 0, waiting: 0, total: 5 } });
+    expect(r.results?.overallNote).toContain("2 AI assessments did not finish");
+    expect(r.results?.components.slice(0, 2).every((x) => x.band)).toBe(true); // objective results stand
+    const jobs = async () => (await q("select count(*)::int n from assessment_jobs where owner=$1", [me]))[0].n;
+    expect(await jobs()).toBe(5); // no new job replaces an unfinished one by itself
+
+    for (const j of [one, two]) await call("jan", `assessments/${j.id}/retry`, {}, "POST");
+    const runs = await q("select j.id, r.role, r.status, r.attempts from assessment_runs r join assessment_jobs j on j.id=r.job_id where j.id=any($1) and r.role like 'review:%' order by j.created, r.role", [[one.id, two.id]]);
+    expect(runs.map((x) => [x.role, x.status])).toEqual([["review:gemini", "pending"], ["review:local", "completed"], ["review:gemini", "completed"], ["review:local", "pending"]]);
+    r = await call("jan", `exams/${e.id}`);
+    expect(r.results).toMatchObject({ overall: null, overallState: "pending", assess: { running: 2 } });
+    // finishJobs stands in for the worker, which would pick up only the two pending reviews.
+    await q("update assessment_jobs set status='queued' where id=any($1)", [[one.id, two.id]]);
+    await finishJobs(me, 6);
+    r = await call("jan", `exams/${e.id}`);
+    expect(r.results).toMatchObject({ overallState: "estimated", overall: { low: 6.5, high: 6.5 }, assess: { done: 5 } });
+    expect(await jobs()).toBe(5);
   });
 
   it("keeps the tutor out of a running examination and away from protected answers", async () => {

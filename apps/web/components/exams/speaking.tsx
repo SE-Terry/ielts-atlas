@@ -28,7 +28,8 @@ export function SpeakingExam({ exam, active, clock, refresh }: Workspace) {
   const [place, talk] = String(draft.progress.current ?? "0").split(":");
   const at = Math.min(Math.max(0, Number(place) || 0), parts.length - 1);
   const part = parts[at];
-  const audio = Boolean(useAIPreferences().data?.speakingAudio);
+  const ai = useAIPreferences();
+  const audio = Boolean(ai.data?.speakingAudio);
   const recordings = useRecordings(active.practice, audio);
   const recorded = (i: number) => (recordings.data ?? []).find((r) => r.ordinal === i) ?? null;
   const [confirming, setConfirming] = useState(false);
@@ -56,7 +57,7 @@ export function SpeakingExam({ exam, active, clock, refresh }: Workspace) {
           </section>
           <section aria-label="Your answer" className="space-y-5" key={`answer-${at}`}>
             {ready ? (
-              audio ? (
+              ai.isPending ? null : audio ? (
                 recordings.isPending ? null : (
                   <div>
                     <h2 className="mb-2 text-sm font-bold text-exam-ink">Record your answer</h2>

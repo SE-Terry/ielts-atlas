@@ -201,7 +201,7 @@ function Candidates() {
                     <span className="font-semibold">{c.title}</span>
                     <span className="block text-xs text-ink-muted">{c.detail}{c.seconds ? ` · ${fmt.duration(c.seconds)}` : ""}</span>
                     <span className="block text-xs text-ink-muted">{c.module === "Shared" ? "Academic and General Training" : "Academic"} · {c.complete ? "Complete" : "One part, not a whole paper"}</span>
-                    <span className="block font-mono text-xs text-ink-muted" title={`${c.entity}\nRevision ${c.digest}\nCatalogue ${c.version}`}>{c.entity.slice(0, 24)} · rev. {c.digest.slice(0, 8)}</span>
+                    <span className="block font-mono text-xs text-ink-muted" title={c.entity}>{c.entity.slice(0, 24)} · <span title={`Revision ${c.digest} in catalogue ${c.version}`}>rev. {c.digest.slice(0, 8)}</span></span>
                     <Record c={c} />
                   </td>
                   <td className={td}>

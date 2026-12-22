@@ -165,6 +165,8 @@ export function overall(exam: Pick<ExamRow, "tier" | "kind">, parts: E.Component
   const items = parts.flatMap((p) => p.productive?.items ?? []);
   if (items.some((i) => i.state === "running" || i.state === "waiting")) return none("pending", "The overall estimate appears when every AI estimate has arrived.");
   if (items.some((i) => i.state === "none")) return none("not_requested", "Writing and Speaking have not been assessed, so there is no overall estimate yet.");
+  const unfinished = items.filter((i) => i.state === "failed" || i.state === "partial").length;
+  if (unfinished) return none("insufficient", `There is no overall estimate yet, because ${unfinished === 1 ? "one AI assessment" : `${unfinished} AI assessments`} did not finish. Open the report and try again; finished parts are not assessed a second time.`);
   if (parts.some((p) => !p.band)) return none("insufficient", `There is no overall estimate, because the AI reports did not support a section estimate for ${parts.filter((p) => !p.band).map((p) => NAME[p.skill]).join(" and ")}.`);
   return { overall: overallBand(parts.map((p) => p.band as Range)), overallState: "estimated", overallNote: "Average of the four section estimates, rounded to the nearest half band as IELTS does. This is not an official result." };
 }

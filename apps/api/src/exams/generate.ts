@@ -156,7 +156,7 @@ function objective(skill: "reading" | "listening", req: Request, ctx: Context, p
     return {
       code: `${skill}_not_approved`, skill,
       text: waiting
-        ? `${waiting} complete ${NAME[skill]} ${waiting === 1 ? "paper is" : "papers are"} waiting for content review. None is approved for examinations yet.`
+        ? `${waiting} complete ${NAME[skill]} ${waiting === 1 ? "paper is" : "papers are"} waiting for approval. None can be used under test conditions yet.`
         : `There is no complete ${NAME[skill]} paper in the library yet.`,
     };
   }

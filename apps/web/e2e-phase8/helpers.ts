@@ -2,11 +2,11 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { type Browser, expect, type Page } from "@playwright/test";
 
 export type Who = "learner" | "mobile" | "general" | "other" | "finisher" | "owner";
-export const SHOTS = new URL("../../../reports/phase8-shots/", import.meta.url).pathname;
+export const SHOTS = new URL(`../../../reports/${process.env.ATLAS_SHOTS ?? "phase8-shots"}/`, import.meta.url).pathname;
 mkdirSync(SHOTS, { recursive: true });
 
 export function account(who: Who): { email: string; password: string } {
-  const lines = readFileSync(new URL("../e2e/.auth/p8-learners.json", import.meta.url), "utf8").trim().split("\n");
+  const lines = readFileSync(new URL(`../e2e/.auth/${process.env.ATLAS_LEARNERS ?? "p8-learners.json"}`, import.meta.url), "utf8").trim().split("\n");
   const found = lines.map((l) => JSON.parse(l)).find((l) => l.who === who);
   if (!found) throw new Error("Run scripts/phase8-preview.sh db first");
   return found;
