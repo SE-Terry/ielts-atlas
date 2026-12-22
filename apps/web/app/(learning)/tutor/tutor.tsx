@@ -411,7 +411,7 @@ function Writing({ m, live, local, waiting, onStop, stopping }: { m: TutorMessag
         <p className="max-w-prose text-sm text-ink-muted">
           {stage === "queued" ? `The AI on this server marks assessments first${waiting ? `, and ${waiting} ${waiting === 1 ? "is" : "are"} ahead of you` : ""}. ` : ""}
           The whole answer appears at once, when its sources have been checked.
-          {local ? " On this server that can take a few minutes. You can leave this page; the answer will be here when you come back." : ""}
+          {local ? " On this server that usually takes 3 to 15 minutes, longer after an assessment. You can leave this page; the answer will be here when you come back." : ""}
         </p>
       )}
     </div>
