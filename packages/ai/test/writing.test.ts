@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { taskBand } from "../assessment/rubric";
-import { buildReport, type Consolidation, locate, reviewMessages, validateReview, type WritingContext, type WritingReview, writingDisagreement } from "../assessment/writing";
+import { buildReport, consolidationMessages, type Consolidation, locate, reviewMessages, validateReview, type WritingContext, type WritingReview, writingDisagreement } from "../assessment/writing";
 
 const response = `Governments should invest in public transport. Rural areas often has few passengers, so buses are rarely used.
 
@@ -34,6 +34,37 @@ function review(bands: [number, number, number, number], extra: Partial<WritingR
     ...extra,
   };
 }
+
+describe("a visual only one reviewer knew", () => {
+  const text = "Latvia's rate fell from 10 to 7. Hungary had 17 deaths per 1,000. Japan was the only country with a decline. This figure rise later. It went down a lot.";
+  const visual: WritingContext = { ...ctx, task: { module: "Academic", task: 1 }, response: text };
+  const make = (annotations: WritingReview["annotations"]) => {
+    const r = review([6, 6, 6, 6], { annotations });
+    return validateReview(visual, { ...r, criteria: r.criteria.map((c, i) => (i ? { ...c, evidence: [] } : { ...c, criterion: "task_achievement", evidence: [] })) });
+  };
+  const note = (category: "task" | "grammar", quote: string, suggestion: string, severity: "minor" | "moderate" | "major" = "major") => ({ category, quote, suggestion, explanation: "e", severity });
+  const local = make([note("task", "Latvia's rate fell from 10 to 7", "Latvia's rate rose from 7 to 10"), note("task", "Hungary had 17 deaths", "Hungary had 13 deaths"), note("task", "It went down a lot", "It fell", "minor")]);
+  const gemini = make([note("task", "Japan was the only country with a decline", "Japan and Latvia declined"), note("grammar", "rate fell from 10 to 7", "rate has fallen from 10 to 7"), note("grammar", "This figure rise", "This figure rose")]);
+  const picked: Consolidation = {
+    criteria: ["task_achievement", "coherence_cohesion", "lexical_resource", "grammatical_range_accuracy"].map((criterion) => ({ criterion, band: 6, agreement: "agreed" as const, basis: "b" })),
+    summary: "s", priorities: ["p"], annotationQuotes: ["Japan was the only country with a decline", "rate fell from 10 to 7", "This figure rise"], disagreements: [], limitations: [],
+  };
+  const said = (informed: "gemini" | "local" | null) => buildReport(visual, { gemini, local }, {}, picked, [], informed).annotations.map((a) => a.suggestion);
+
+  it("shows that reviewer's corrections of the facts, chosen or not, and not the other's guesses", () => {
+    expect(said("local")).toEqual(expect.arrayContaining(["Latvia's rate rose from 7 to 10", "Hungary had 13 deaths", "This figure rose"]));
+    expect(said("local")).not.toContain("Japan and Latvia declined");
+    expect(said("local")).not.toContain("rate has fallen from 10 to 7"); // good grammar, wrong fact
+    expect(said("local")).not.toContain("It fell"); // a minor remark stays the consolidator's choice
+  });
+  it("changes nothing when both or neither knew it", () => expect(said(null)).toContain("Japan and Latvia declined"));
+  it("tells the consolidator who had the content", () => {
+    const prompt = (informed: "local" | null, reviews: object = { gemini, local }) => JSON.stringify(consolidationMessages(visual, reviews, {}, informed).messages);
+    expect(prompt("local")).toContain("Only the local examiner had the verified content");
+    expect(prompt(null)).not.toContain("verified content");
+    expect(prompt("local", { gemini })).not.toContain("verified content"); // a private review is not mentioned to Gemini
+  });
+});
 
 describe("task band", () => {
   it("averages equally weighted criteria and rounds to the nearest half band, ties up", () => {

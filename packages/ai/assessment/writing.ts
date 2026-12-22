@@ -3,7 +3,7 @@ import type { Hit } from "../retrieval";
 import type { Message } from "../types";
 import { CRITERION_NAMES, isBand, RUBRIC_VERSION, taskBand, taskFocus, WRITING_CRITERIA, type WritingTask } from "./rubric";
 
-export const WRITING_PROMPT_VERSION = "writing-review-5";
+export const WRITING_PROMPT_VERSION = "writing-review-6";
 
 const band = z.number().refine(isBand, "must be a whole or half band from 0 to 9");
 const quote = z.string().min(2).max(400);
@@ -237,9 +237,10 @@ Return JSON: criteria (exactly 4: criterion, band, changed, justification, evide
   return { system: SYSTEM, messages: [{ role: "user", parts: [{ kind: "text", text }] }] };
 }
 
-export function consolidationMessages(ctx: WritingContext, reviews: Partial<Record<"gemini" | "local", WritingReview>>, crosses: Partial<Record<"gemini" | "local", CrossReview>>): { system: string; messages: Message[] } {
+export function consolidationMessages(ctx: WritingContext, reviews: Partial<Record<"gemini" | "local", WritingReview>>, crosses: Partial<Record<"gemini" | "local", CrossReview>>, informed: "gemini" | "local" | null = null): { system: string; messages: Message[] } {
+  const facts = informed && Object.keys(reviews).length === 2 && reviews[informed] ? `Only the ${informed} examiner had the verified content of the visual. For what the visual shows, use only that examiner's corrections and state the correct values. The other examiner was guessing: do not repeat its assumptions about figures, units, trends or stages.\n` : "";
   const text = `No visual is attached at this stage. Attribute visual claims only to reviewers with evidence. Preserve uncertainty.
-Write the consolidated report from the examiners' reviews below.
+${facts}Write the consolidated report from the examiners' reviews below.
 - For each criterion choose a band that the quoted evidence supports. It must lie between the lowest and highest band the examiners gave (after their second look, when there was one). Never average blindly; never pick one examiner without evidence.
 - Mark each criterion "agreed" (same band), "resolved" (different first, now settled on evidence) or "unresolved" (still a real disagreement; say what in disagreements).
 - annotationQuotes: choose the most useful annotations by their exact quote; drop any an examiner rejected with a good reason.
@@ -409,6 +410,8 @@ export function buildReport(
   finals: Partial<Record<"gemini" | "local", Record<string, number>>>,
   c: Consolidation,
   usedReferences: Hit[],
+  /** The only reviewer that had the picture or its verified content, if there was exactly one. */
+  informed: "gemini" | "local" | null = null,
 ): WritingReport {
   const expected = WRITING_CRITERIA[ctx.task.task];
   const providers = Object.keys(reviews) as ("gemini" | "local")[];
@@ -426,12 +429,21 @@ export function buildReport(
     }
     return { criterion: id, name: CRITERION_NAMES[id], band: value, agreement, basis: chosen?.basis ?? "", providerBands: bands };
   });
-  const pool = providers.flatMap((p) => (reviews[p] as ValidatedReview).annotations.map((a) => ({ ...a, from: [p] })));
-  const annotations = c.annotationQuotes.flatMap((q) => {
+  // One reviewer knew the figures and the other did not: the first decides what is said about them. Its corrections of the
+  // content are always shown, and the other's are left out: a guess that sounds right would teach the learner a wrong fact.
+  const known = providers.length === 2 && informed ? (reviews[informed]?.annotations.filter((a) => a.category === "task") ?? []) : null;
+  const guess = (p: string, a: ValidatedReview["annotations"][number]) =>
+    known !== null && p !== informed && (a.category === "task" || (/\d/.test(a.suggestion) && known.some((k) => k.start < a.end && a.start < k.end)));
+  const pool = providers
+    .flatMap((p) => (reviews[p] as ValidatedReview).annotations.filter((a) => !guess(p, a)).map((a) => ({ ...a, from: [p] as string[] })))
+    .sort((a, b) => Number(b.from[0] === informed) - Number(a.from[0] === informed));
+  const chosen = c.annotationQuotes.flatMap((q) => {
     const matches = pool.filter((a) => a.quote === q || locate(a.quote, q));
     if (!matches.length) return [];
     return [{ ...matches[0], from: [...new Set(matches.flatMap((m) => m.from))] }];
   });
+  const missing = (known ?? []).filter((k) => k.severity !== "minor" && !chosen.some((a) => a.start === k.start && a.end === k.end && a.suggestion === k.suggestion));
+  const annotations = [...missing.map((k) => ({ ...k, from: [informed as string] })), ...chosen];
   const { average, band } = taskBand(criteria.map((x) => x.band));
   return {
     kind: "writing",

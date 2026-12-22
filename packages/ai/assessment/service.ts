@@ -449,7 +449,14 @@ export function writingExecutors(ctx: Ctx): Record<"review" | "cross" | "consoli
       // Consolidation may only send cloud-eligible material to Gemini. A local review written from private references or
       // local visual data is not: it stays in the report and out of the request, also when no local model is left.
       const seen = mayRead(which, job, reviews, crosses);
-      const build = (c: WritingContext) => consolidationMessages(c, seen.reviews, seen.crosses);
+      const received = context.task.module === "Academic" && context.task.task === 1
+        ? await rows<{ provider: ReviewProvider; image: boolean; structured: boolean }>(sql`select provider,
+          (usage->>'sawVisual')::boolean image,(usage->'evidence'->>'structured')::boolean structured from assessment_runs
+          where job_id=${job.id} and role like 'review:%' and status='completed' order by provider`)
+        : [];
+      const [informed, another] = received.filter((r) => r.image || r.structured);
+      const only = informed && !another ? informed.provider : null;
+      const build = (c: WritingContext) => consolidationMessages(c, seen.reviews, seen.crosses, only);
       const { system, messages, model } =
         which === "local"
           ? await fitLocalModel(ctx, context, 3_000, build, jsonSchemaOf(consolidation))
@@ -475,11 +482,9 @@ export function writingExecutors(ctx: Ctx): Record<"review" | "cross" | "consoli
         finals,
         result.value,
         used.filter((h) => h.kind === "examiner_script" || h.kind === "key_criteria"),
+        only,
       );
-      if (context.task.module === "Academic" && context.task.task === 1) {
-        const received = await rows<{ provider: string; image: boolean; structured: boolean }>(sql`select provider,
-          (usage->>'sawVisual')::boolean image,(usage->'evidence'->>'structured')::boolean structured from assessment_runs
-          where job_id=${job.id} and role like 'review:%' and status='completed' order by provider`);
+      if (received.length) {
         report.limitations.unshift(
           ...received.map((r) => {
             const parts = [r.image ? "the original visual" : "", r.structured ? "verified structured data" : ""].filter(
