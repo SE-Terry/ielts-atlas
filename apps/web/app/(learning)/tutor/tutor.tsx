@@ -283,13 +283,13 @@ function Title({ conversation }: { conversation: TutorDetail }) {
   const router = useRouter();
   const field = useRef<HTMLInputElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
+  const renamed = useRef(false);
   useEffect(() => {
     if (renaming) field.current?.select();
+    else if (renamed.current) opener.current?.focus(); // the button is back on the page only now, however long that took
+    renamed.current = renaming;
   }, [renaming]);
-  const close = () => {
-    setRenaming(false);
-    requestAnimationFrame(() => opener.current?.focus());
-  };
+  const close = () => setRenaming(false);
   return (
     <div>
       {renaming ? (
