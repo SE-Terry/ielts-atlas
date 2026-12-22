@@ -9,10 +9,22 @@ type Job = { id: string; skill: string; mode: string; status: string; created: s
 type Usage = {
   day: number;
   month: number;
+  operational: number;
   limits: { daily: number; monthly: number };
   editable: boolean;
   daily: { day: string; provider: string; usd: number; calls: number; failed: number; latency_ms: number | null; input_tokens: number; output_tokens: number }[];
   runs: { provider: string; status: string; n: number; avg_seconds: number | null; p90_seconds: number | null }[];
+};
+type Companion = { studyNotes: { configured: boolean; version: string | null };
+  days: number;
+  enabled: boolean;
+  tutorEnabled: boolean;
+  examinerEnabled: boolean;
+  dailyLimit: number;
+  tutor: { answered: number; failed: number; stopped: number; writing: number; queued: number; withoutModel: number; local: number; cloud: number; medianSeconds: number | null; slowSeconds: number | null };
+  errors: { reason: string; n: number }[];
+  interviews: { mode: string; started: number; finished: number }[];
+  decisions: { decision: string; n: number }[];
 };
 type Providers = {
   enabled: boolean;
@@ -45,6 +57,48 @@ function Meter({ label, spent, limit }: { label: string; spent: number; limit: n
   );
 }
 
+const seconds = (n: number | null) => (n === null ? "—" : n < 90 ? `${Math.round(n)} s` : `${(n / 60).toFixed(1)} min`);
+
+/** Is the tutor on and does it answer? Counts and times only; conversations cannot be opened from the portal. */
+function CompanionCard() {
+  const q = useApi<Companion>(["ai-companion"], "/ai/companion", { refetchInterval: 30_000 });
+  const d = q.data;
+  return (
+    <Card title="Learning companion" className="mt-5">
+      {q.isPending ? (
+        <Loading />
+      ) : q.isError || !d ? (
+        <ErrorBox error={q.error} />
+      ) : (
+        <div className="flex flex-col gap-4 text-sm">
+          <p className="flex flex-wrap gap-1">
+            <Pill tone={d.tutorEnabled ? "good" : "neutral"}>tutor {d.tutorEnabled ? "on" : "off"}</Pill>
+            <Pill tone={d.enabled ? "good" : "neutral"}>record context and coaching {d.enabled ? "on" : "off"}</Pill>
+            <Pill tone={d.enabled && d.examinerEnabled ? "good" : "neutral"}>Speaking examiner {d.enabled && d.examinerEnabled ? "on" : "off"}</Pill>
+          </p>
+          <div className="grid grid-cols-2 gap-1 sm:grid-cols-4">
+            <Stat label={`Answered (${d.days} days)`} value={fmt.n(d.tutor.answered)} />
+            <Stat label="Failed" value={fmt.n(d.tutor.failed)} />
+            <Stat label="Stopped by the learner" value={fmt.n(d.tutor.stopped)} />
+            <Stat label="Being written now" value={`${d.tutor.writing}${d.tutor.queued ? ` (${d.tutor.queued} waiting)` : ""}`} />
+            <Stat label="Usual time" value={seconds(d.tutor.medianSeconds)} />
+            <Stat label="Slowest tenth" value={seconds(d.tutor.slowSeconds)} />
+            <Stat label="Local / Gemini" value={`${d.tutor.local} / ${d.tutor.cloud}`} />
+            <Stat label="Without a model" value={fmt.n(d.tutor.withoutModel)} />
+          </div>
+          <p className={d.studyNotes.configured && !d.studyNotes.version ? "text-wrong" : undefined}>
+            Study notes: {d.studyNotes.version ? `package ${d.studyNotes.version}` : d.studyNotes.configured ? "the configured package was refused. Its files, manifest or catalogue version do not match" : "no package configured"}.
+          </p>
+          {d.errors.length ? <p>Reasons for failed answers: {d.errors.map((e) => `${e.reason.replaceAll("_", " ")} ${e.n}`).join(", ")}.</p> : null}
+          <p className="text-ink-muted">
+            Interviews: {d.interviews.length ? d.interviews.map((i) => `${i.mode === "guided" ? "guided" : "mock"} ${i.finished} of ${i.started} finished`).join(", ") : "none"}. Suggestions: {d.decisions.length ? d.decisions.map((x) => `${x.n} ${x.decision}`).join(", ") : "none decided"}. Limit: {d.dailyLimit} questions a day for each learner. Questions, answers and recordings are not shown here.
+          </p>
+        </div>
+      )}
+    </Card>
+  );
+}
+
 export default function AiPage() {
   const [status, setStatus] = useState("");
   const [offset, setOffset] = useState(0);
@@ -65,6 +119,7 @@ export default function AiPage() {
           ) : (
             <div className="flex flex-col gap-3">
               <Meter label="Today" spent={usage.data.day} limit={usage.data.limits.daily} />
+              <p>Operational expenses included this month · {fmt.usd(usage.data.operational ?? 0)}</p>
               <Meter label="This month" spent={usage.data.month} limit={usage.data.limits.monthly} />
               <p className="text-xs text-ink-muted">Limits are server settings (AI_DAILY_BUDGET_USD and AI_MONTHLY_BUDGET_USD in the AI environment file) and are not editable here.</p>
               {totals ? (
@@ -151,6 +206,8 @@ export default function AiPage() {
           )}
         </Card>
       </div>
+
+      <CompanionCard />
 
       <section aria-labelledby="jobs-h" className="mt-6">
         <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
