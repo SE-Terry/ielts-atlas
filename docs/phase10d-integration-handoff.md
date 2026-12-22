@@ -51,6 +51,8 @@ Listening: 167 exact and 92 approximate parts of the transcript, 105 known only 
 * **V2**: 1,014 recovered charts, 9 of them disputed. All are delivered as staged and nothing is imported. To use one, the owner switches on `AI_PRACTICE_VISUAL_LOCAL_ENABLED`
   *and* publishes its source as `local`. The disputed nine cannot get that value. Only the figures of the 52 charts written by Atlas can also be opened for Gemini, with a named
   approver, `AI_ATLAS_VISUAL_CLOUD_ENABLED` and the learner's consent; World Bank and Gapminder data never. No V2 picture is ever sent.
+* If only one reviewer had the visual or its data, the report shows all its corrections of the content and none of the other's guesses (`buildReport` in
+  `packages/ai/assessment/writing.ts`). The merging model does not decide this.
 * Two-unit charts state the unit of each axis and warn against comparing across them. A missing value is given as missing, not as zero.
 
 ## Commands

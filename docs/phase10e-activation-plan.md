@@ -30,8 +30,19 @@ At least one day of normal use. All of these must hold:
 1. In `.env` of both APIs: `COMPANION_ENABLED=true`, `COMPANION_USERS=<id>[,<id>]`; in the learner API also `AI_TUTOR_ENABLED=true`. Begin with the owner alone.
 2. Restart the two APIs. The worker is not involved.
 3. Check with a listed and an unlisted account. **An unlisted account keeps everything it has today and gets no tutor at all**, not even the earlier one, which is off today as well.
-4. Tell the pilot learners what the pages say: questions about commercial textbooks and private notes are answered only by the model on this server, which can take several minutes.
+4. Tell the pilot learners what the pages say: questions about commercial textbooks and private notes are answered only by the model on this server, which usually takes 3 to 15 minutes.
    Ordinary questions go to Gemini only if the learner has allowed it.
+
+What the real models needed once, in Phase 10E.1 (one run, not a guarantee):
+
+| | Time | Cost |
+|---|---|---|
+| Tutor, Gemini | 4 to 11 seconds; the whole answer appears at once | about USD 0.004 |
+| Tutor on this server, model loaded | about 3 minutes | – |
+| Tutor on this server, model not loaded | 12 minutes, 7 of them loading | – |
+| Tutor on this server, an assessment before it | 15 minutes | – |
+| Writing, two reviewers | 15 to 17 minutes; two at once, 23 and 28 | USD 0.04 (Task 1) to 0.10 (Task 2 with a second look) |
+| Speaking, one short part | 13 minutes beside an essay | USD 0.04 |
 
 Watch for one week: waiting time of assessments while the tutor is used, answers without a source, stopped answers, spending per day.
 
