@@ -10,7 +10,7 @@ import { activities as courseActivities, type Package } from "../course-package"
 import { startPractice } from "../practice";
 import { one, Problem, route } from "../routes";
 import type { ExamSkill } from "../../../../packages/contracts/learning";
-import { addDays, daysBetween, single, weekday } from "./engine";
+import { addDays, daysBetween, placeTextbooks, single, weekday } from "./engine";
 import { diagnosticsFor, startDiagnostic } from "./diagnostics";
 import { readinessFor, weeklyReviewFor } from "./review";
 import {
@@ -18,6 +18,7 @@ import {
   ensure,
   getPlan,
   HORIZON,
+  loadBooks,
   loadEvidence,
   loadProfile,
   MATERIAL,
@@ -50,6 +51,9 @@ async function planView(owner: string, v: string): Promise<L.LearningPlan> {
   if (!row)
     return { exists: false, paused: false, version: 0, created: null, today, stage: null, stages: [], priorities: [], programme: null, constraints: [], days: [], revisions: [], next: null };
   const list = (await activitiesFor(owner, addDays(today, -7), addDays(today, HORIZON - 1))).map(present);
+  // Stored wording can be older than the learner's reading position; describe the book as it is now.
+  const reading = list.filter((a) => a.kind === "textbook_study" && ["planned", "in_progress"].includes(a.status));
+  if (reading.length) placeTextbooks(await loadBooks(owner), reading);
   const revisions = await rows<{ version: number; created: string; trigger: string; summary: string[] }>(
     sql`select version, created::text, trigger, summary from learning_plan_revisions where plan_id=${row.id} order by version desc limit 20`,
   );
@@ -133,13 +137,17 @@ route("POST", "learning/activities/:id", byUuid, L.activityAction, L.activityRes
           await db.execute(sql`update wb_sessions set current=${first.id}, updated=now() where id=${s.id} and owner=${owner}`);
         href = `/workbook/${s.id}`;
         if (a.status === "planned") await set("in_progress");
-      } else if (a.kind === "textbook_study" && a.ref.id && a.ref.resource && a.ref.page) {
-        // First visit only: open the reader at the verified unit start. An existing reading
-        // position is never replaced. The document must still be published in this book.
-        const [doc] = await rows(sql`select 1 from wb_resources r where r.book=${a.ref.id} and r.published and r.metadata->>'id'=${a.ref.resource}
-          and r.metadata->'pages' @> ${JSON.stringify([a.ref.page])}::jsonb`);
+      } else if (a.kind === "textbook_study" && a.ref.id) {
+        // First visit only: open the reader at the verified unit start (the planned one, else the
+        // book's first). An existing reading position is never replaced. The document must still
+        // be published in this book.
+        const book = a.ref.page ? undefined : (await loadBooks(owner)).find((b) => b.id === a.ref.id);
+        const resource = a.ref.resource ?? book?.resource;
+        const page = a.ref.page ?? book?.units?.[0]?.page;
+        const [doc] = resource && page ? await rows(sql`select 1 from wb_resources r where r.book=${a.ref.id} and r.published and r.metadata->>'id'=${resource}
+          and r.metadata->'pages' @> ${JSON.stringify([page])}::jsonb`) : [];
         if (doc)
-          await db.execute(sql`insert into wb_positions(owner,book,position) values(${owner},${a.ref.id},${JSON.stringify({ resource: a.ref.resource, page: a.ref.page })})
+          await db.execute(sql`insert into wb_positions(owner,book,position) values(${owner},${a.ref.id},${JSON.stringify({ resource, page })})
             on conflict (owner,book) do update set position=excluded.position where wb_positions.position='{}'::jsonb`);
         if (a.status === "planned") await set("in_progress");
       } else if (a.status === "planned") await set("in_progress");

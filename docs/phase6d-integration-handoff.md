@@ -1,6 +1,6 @@
 # Phase 6D: integration handoff (for Codex)
 
-Branch `feat/phase6d-private-admin-portal`, worktree `/home/terry/Project/ielts-atlas-admin`. All commits are local: nothing was pushed, merged or deployed, and no production database, service, Funnel or Vercel setting was touched.
+Branch `feat/phase6d-private-admin-portal`, worktree `~/Project/ielts-atlas-admin`. All commits are local: nothing was pushed, merged or deployed, and no production database, service, Funnel or Vercel setting was touched.
 
 ## What to merge
 

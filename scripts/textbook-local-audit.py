@@ -12,7 +12,7 @@ from pypdf.errors import PyPdfError
 from ielts_kb.acquisition.textbook_import import AUDIO
 from ielts_kb.acquisition.textbook_media import audio, pdf_info
 
-PROJECT = Path("/home/terry/Project/ielts-atlas")
+PROJECT = Path.home() / "Project" / "ielts-atlas"
 ROOTS = [PROJECT / d for d in ("Legacy MsG", "data", "exports")] + [
     Path("/mnt/data/ielts-atlas/textbooks")
 ]

@@ -31,6 +31,23 @@ test("security headers and crawler policy are served", async ({ request }) => {
   expect(await (await request.get("/robots.txt")).text()).toContain("Disallow: /");
 });
 
+test("no page is kept by a shared cache; hashed files are", async ({ request }) => {
+  for (const path of ["/login", "/login?next=%2Fhistory", "/", "/learning", "/no-such-page"]) {
+    const res = await request.get(path, { maxRedirects: 0 });
+    const cache = res.headers()["cache-control"] ?? "";
+    expect(cache, path).not.toMatch(/s-maxage|immutable|max-age=[1-9]/);
+    if (res.status() === 200) expect(cache, path).toMatch(/no-store/);
+  }
+  const html = await (await request.get("/login")).text();
+  const files = [...new Set(html.match(/\/_next\/static\/[^"\\ ]+\.(?:js|css)/g))];
+  expect(files.length).toBeGreaterThan(2);
+  for (const file of files) {
+    const res = await request.get(file);
+    expect(res.status(), file).toBe(200);
+    expect(res.headers()["cache-control"], file).toContain("immutable");
+  }
+});
+
 test("shared links expose only generic server-rendered branding without a session", async ({ browser, baseURL }) => {
   const site = "https://ieltsatlas.vercel.app";
   const title = "IELTS Atlas — Your Passport to IELTS Success";

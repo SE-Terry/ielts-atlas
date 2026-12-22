@@ -1,6 +1,6 @@
 # Private Admin Portal integration boundaries
 
-An independent feat/phase6d-private-admin-portal checkout already exists at /home/terry/Project/ielts-atlas-admin. Coordinate against its latest committed contracts. Phase 6B.2 adds no admin listener, endpoint or migration.
+An independent feat/phase6d-private-admin-portal checkout already exists at ~/Project/ielts-atlas-admin. Coordinate against its latest committed contracts. Phase 6B.2 adds no admin listener, endpoint or migration.
 
 Keep apps/admin and its API private behind Tailscale Serve only. Require an independent owner session and server-side owner authorization on every operation. Keep secrets, cookies, origins and route registrations separate from learner services. No public Funnel or Vercel routing. Never enable public registration.
 

@@ -52,7 +52,7 @@ uv run ielts-kb textbooks validate
 Use the existing checkout and the private directory below. Place only legitimately obtained files authorized for local storage and technical validation under import/. Put them in a folder named for the volume when filenames are ambiguous. No renaming of individual tracks is needed. Use mindset-foundation, mindset-1, mindset-2, mindset-3, complete-4, complete-5 or complete-6. Keep teacher files and standalone keys out. Never overwrite a file in place. Copy a replacement to a new name because immutable originals, objects and serving references can share an inode.
 
 ```sh
-cd /home/terry/Project/ielts-atlas-workbooks
+cd ~/Project/ielts-atlas-workbooks
 export TEXTBOOK_ROOT=/mnt/data/ielts-atlas/textbooks
 install -d -m 700 "$TEXTBOOK_ROOT/import" "$TEXTBOOK_ROOT/manifests"
 uv run --offline ielts-kb textbooks discover

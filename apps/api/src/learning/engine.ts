@@ -400,29 +400,38 @@ function skillPractice(input: EngineInput, skill: ExamSkill, day: string, used: 
 }
 
 /**
- * Where a textbook study block opens, from verified data only: the learner's saved page, else the
- * first verified unit start of the main document, else the reader's first page. Audio is mentioned
- * only as available or not; nothing is claimed about exercises inside the pages.
+ * Where textbook sessions open, from verified data only. Applied after a week is fully arranged,
+ * and again whenever a stored plan is shown, so the wording always matches the reader:
+ *   - a saved page: "Continue at page N". Only real reading progress ever says "continue";
+ *   - an unopened book: sessions up to and including the first required one open at the first
+ *     verified unit start; later ones say they follow it. Each carries the unit start, so any of
+ *     them opens correctly if the learner begins there.
+ * `sessions` must be in day order. Audio is mentioned only as available or not; nothing is claimed
+ * about exercises inside the pages.
  */
-function textbookTarget(book: BookInfo, first: boolean): Pick<PlanItem, "ref" | "title" | "detail"> {
-  const units = book.units ?? [];
-  const unitAt = (page: number) => units.filter((u) => u.page <= page).at(-1);
-  const audio = book.audio === undefined ? "" : book.audio > 0 ? " · audio in the reader" : " · no audio available for this book here";
-  if (book.page && book.resource) {
-    const u = unitAt(book.page);
-    return { ref: { id: book.id }, title: `Study ${book.title}`, detail: `Continue at page ${book.page}${u ? ` (${u.label})` : ""}${audio}` };
+export function placeTextbooks<T extends Pick<PlanItem, "kind" | "ref" | "detail" | "required">>(books: BookInfo[], sessions: T[]) {
+  for (const book of books) {
+    const own = sessions.filter((x) => x.kind === "textbook_study" && x.ref.id === book.id);
+    if (!own.length) continue;
+    const units = book.units ?? [];
+    const audio = book.audio === undefined ? "" : book.audio > 0 ? " · audio in the reader" : " · no audio available for this book here";
+    const page = book.page;
+    if ((page && book.resource) || book.started) {
+      const unit = page ? units.filter((u) => u.page <= page).at(-1) : undefined;
+      const text = page && book.resource ? `Continue at page ${page}${unit ? ` (${unit.label})` : ""}` : "Continue where you left off";
+      for (const x of own) {
+        x.ref = { id: book.id };
+        x.detail = text + audio;
+      }
+      continue;
+    }
+    const start = book.resource ? units[0] : undefined;
+    const starter = Math.max(0, own.findIndex((x) => x.required));
+    for (const [i, x] of own.entries()) {
+      x.ref = start && book.resource ? { id: book.id, resource: book.resource, page: start.page } : { id: book.id };
+      x.detail = (i > starter ? "Follows your first session in this book" : start ? `Opens at ${start.label}, page ${start.page}` : "Opens in the textbook reader") + audio;
+    }
   }
-  if (book.started) return { ref: { id: book.id }, title: `Study ${book.title}`, detail: `Continue where you left off${audio}` };
-  // Later sessions in the same week continue from wherever the first one stops.
-  if (!first) return { ref: { id: book.id }, title: `Study ${book.title}`, detail: `Continue from your last page${audio}` };
-  const start = units[0];
-  if (start && book.resource)
-    return {
-      ref: { id: book.id, resource: book.resource, page: start.page },
-      title: `Study ${book.title}`,
-      detail: `Opens at ${start.label}, page ${start.page}${audio}`,
-    };
-  return { ref: { id: book.id }, title: `Study ${book.title}`, detail: `Opens in the textbook reader${audio}` };
 }
 
 /* ---------------------------------------------------------------------- plan */
@@ -469,7 +478,6 @@ export function plan(input: EngineInput): EngineOutput {
   }
 
   let firstStudy = true;
-  let bookPlanned = input.locked.some((l) => l.kind === "textbook_study");
   let rotIndex = 0;
   for (let i = 0; i < input.horizon; i++) {
     const day = addDays(input.today, i);
@@ -578,7 +586,9 @@ export function plan(input: EngineInput): EngineOutput {
             key: `book:${book.id}`,
             kind: "textbook_study",
             skill: null,
-            ...textbookTarget(book, !bookPlanned),
+            ref: { id: book.id },
+            title: `Study ${book.title}`,
+            detail: null,
             minutes: Math.min(DEFAULT_MINUTES.textbook, p.sessionMinutes ?? DEFAULT_MINUTES.textbook),
             required: p.style === "textbook",
             mode: "guided",
@@ -586,7 +596,6 @@ export function plan(input: EngineInput): EngineOutput {
             evidence: [],
             href: `/textbooks/${book.id}/reader`,
           });
-        if (book && prim.available && (i % 2 === 0 || p.style === "textbook")) bookPlanned = true;
       }
       // 5. The day's skill practice (weighted rotation).
       // When the rotation's activity does not fit what is left of a short day, the next skill in
@@ -669,6 +678,8 @@ export function plan(input: EngineInput): EngineOutput {
     days.push({ date: day, study, budget: study ? minutes : 0, items });
   }
   weeklyCoverage(input, days, prios, timed, current === "A" || p.level === "starting", exclusive, used, constraints);
+  // Last, because fitting and coverage decide which sessions are required.
+  placeTextbooks(input.books, days.flatMap((d) => d.items));
   return { stage: current, stages: list, priorities: prios, programme, constraints, days };
 }
 

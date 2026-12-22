@@ -2,6 +2,11 @@ import type { Metadata, Viewport } from "next";
 import { Providers } from "@/components/providers";
 import "./globals.css";
 
+// Every page depends on the visitor (session, redirect target) and on this build's hashed files, so
+// no page HTML may be kept by a shared cache. A prerendered page would be sent with a one-year
+// s-maxage, which the public front door honours. Hashed files under /_next/static stay immutable.
+export const dynamic = "force-dynamic";
+
 // Shared links always describe the site, even when a learner shares a private route.
 const site = "https://ieltsatlas.vercel.app/";
 const title = "IELTS Atlas — Your Passport to IELTS Success";
