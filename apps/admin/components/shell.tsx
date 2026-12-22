@@ -16,6 +16,7 @@ import {
   ShieldCheck,
   Sun,
   Users,
+  Timer,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -33,6 +34,7 @@ const groups: { label?: string; items: { href: string; label: string; icon: type
     items: [
       { href: "/textbooks", label: "Textbooks and audio", icon: BookOpen },
       { href: "/questions/writing", label: "Question bank", icon: ClipboardList, match: "/questions" },
+      { href: "/exams", label: "Exams", icon: Timer },
       { href: "/courses", label: "Courses and Workbook", icon: GraduationCap },
       { href: "/imports", label: "Import Centre", icon: FileUp },
     ],

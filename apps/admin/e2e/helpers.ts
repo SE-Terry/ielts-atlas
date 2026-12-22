@@ -35,6 +35,7 @@ export const pages = [
   ["questions-reading", "/questions/reading"],
   ["questions-vocabulary", "/questions/vocabulary"],
   ["questions-revision", "/questions/revision"],
+  ["exams", "/exams"],
   ["courses", "/courses"],
   ["course", "/courses/synthetic-course"],
   ["imports", "/imports"],

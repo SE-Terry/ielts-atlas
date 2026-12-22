@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { api, fmt, qs, useApi, useWrite } from "@/lib/api";
 import { KindTabs } from "@/components/kind-tabs";
@@ -37,7 +37,8 @@ export default function QuestionsPage() {
   const [q, setQ] = useState("");
   const [area, setArea] = useState("");
   const [offset, setOffset] = useState(0);
-  const [open, setOpen] = useState<string | null>(null);
+  // ?item= opens one record directly, for links from exam approvals.
+  const [open, setOpen] = useState<string | null>(useSearchParams().get("item"));
   const [creating, setCreating] = useState(false);
   const list = useApi<List>(["catalog", kind, q, area, offset], `/catalog/${kind}${qs({ q, area, offset, limit: 50 })}`);
   const name = kinds.find(([k]) => k === kind)?.[1] ?? kind;

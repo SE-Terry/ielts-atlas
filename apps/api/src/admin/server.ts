@@ -5,6 +5,7 @@ import { ai } from "./ai";
 import { adminAuth } from "./auth";
 import { catalog } from "./catalog";
 import { courses } from "./courses";
+import { exams } from "./exams";
 import { adminEnv } from "./env";
 import { handle, none } from "./http";
 import { imports, resumeImports } from "./imports";
@@ -77,7 +78,7 @@ export function adminApp() {
   const json = express.json({ limit: "2mb" });
   api.use((req, res, next) => (req.method === "PUT" && /^\/imports\/[^/]+\/files\//.test(req.path) ? next() : json(req, res, next)));
   api.use(imports);
-  for (const r of [me, overview, users, textbooks, catalog, courses, ai, system, auditLog]) api.use(r);
+  for (const r of [me, overview, users, textbooks, catalog, courses, exams, ai, system, auditLog]) api.use(r);
   app.use("/api/admin", api);
   app.use("/api/admin", (_req, res) => {
     res.status(404).json({ status: 404, error: "Not found" });
