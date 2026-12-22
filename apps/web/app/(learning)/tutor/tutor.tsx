@@ -19,10 +19,10 @@ const SUGGESTIONS = [
   "Why did my last essay get this estimated band?",
   "Explain the grammar corrections from my last essay in Vietnamese.",
   "Find Writing Task 2 questions similar to my last one.",
-  "Which official band descriptor covers linking words?",
+  "What is the difference between Band 6 and Band 7 for Coherence and Cohesion?",
 ];
 /** Google Gemini gets no summary of the learner's reports, so it is not offered a question about them without a report. */
-const GENERAL = ["What makes a clear overview in Writing Task 1?", "How can I link my ideas without too many linking words?", "Find Writing Task 2 questions about cities.", "Which official band descriptor covers linking words?"];
+const GENERAL = ["What makes a clear overview in Writing Task 1?", "How can I link my ideas without too many linking words?", "Find Writing Task 2 questions about cities.", "What is the difference between Band 6 and Band 7 for Coherence and Cohesion?"];
 const MARK: Record<ContextCard["type"], string> = { assessment: "AI", practice: "R", exam: "EX", word: "V", textbook: "TB", workbook: "WB", interview: "S", plan: "PLAN" };
 
 export function Tutor() {
