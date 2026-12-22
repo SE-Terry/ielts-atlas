@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { SQL } from "drizzle-orm";
 import { db, log, rows, sql } from "../database";
+import { ACADEMIC_LANGUAGE_NOTES } from "./academic-language";
 import { CRITERION_NAMES } from "./assessment/rubric";
 import { type EmbeddingOptions, nearest } from "./embeddings";
 
@@ -410,6 +411,25 @@ export async function draftChunks(): Promise<Draft[]> {
       quality: 1.2,
     },
   );
+
+  // Original Atlas notes on academic language: search guidance, never vocabulary cards.
+  for (const n of ACADEMIC_LANGUAGE_NOTES)
+    drafts.push({
+      source: "atlas-academic",
+      record: n.id,
+      kind: "phrase",
+      skill: n.skill,
+      module: "Academic",
+      task: n.task,
+      criteria: n.criteria,
+      topic: n.topic,
+      cefr: n.cefr,
+      locator: "language-note",
+      origin: "atlas_original",
+      title: n.title,
+      content: n.content,
+      quality: 0.9,
+    });
 
   // Bilingual Task 2 idea phrases (private Legacy MsG material: local only by policy).
   const phrases = await rows<{ id: string; topic: string | null; phrase: string; issue: string | null; meaning: string }>(sql`
