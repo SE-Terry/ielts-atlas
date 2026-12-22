@@ -84,19 +84,21 @@ def test_admin_dry_run_validates_and_separate_store_preserves_library(tmp_path):
 
 def test_instruction_review_requires_matching_page_and_exact_block():
     import hashlib
+
     import pytest
+
     from ielts_kb.acquisition.textbooks import Entry, record
 
     text = "Answers in questions 6 to 10"
-    item = Entry.model_validate(dict(
-        id="lesson", title="Lesson", source="local.pdf", sha256="b" * 64,
-        isbn=None, bookId="test", category="student-book", reviewer="operator",
-        rightsEvidence="Synthetic exercise", rightsReviewed=True,
-        studentMaterialOnly=True, allowExtraction=True, allowDisplay=True,
-        contentReviewed=True, displayPages=[1],
-        instructionReviews={"1": [hashlib.sha256(text.encode()).hexdigest()]},
-    ))
+    item = Entry.model_validate({
+        "id": "lesson", "title": "Lesson", "source": "local.pdf", "sha256": "b" * 64,
+        "isbn": None, "bookId": "test", "category": "student-book", "reviewer": "operator",
+        "rightsEvidence": "Synthetic exercise", "rightsReviewed": True,
+        "studentMaterialOnly": True, "allowExtraction": True, "allowDisplay": True,
+        "contentReviewed": True, "displayPages": [1],
+        "instructionReviews": {"1": [hashlib.sha256(text.encode()).hexdigest()]},
+    })
     for wrong in ["Answers", "Answer key", "Answers and scripts"]:
-        page = dict(page=1, ocrRequired=False, blocks=[dict(kind="restricted", text=wrong)])
+        page = {"page": 1, "ocrRequired": False, "blocks": [{"kind": "restricted", "text": wrong}]}
         with pytest.raises(ValueError, match="restricted"):
-            record(Path("."), item, Path("unused"), dict(pageCount=1, pages=[page]))
+            record(Path("."), item, Path("unused"), {"pageCount": 1, "pages": [page]})

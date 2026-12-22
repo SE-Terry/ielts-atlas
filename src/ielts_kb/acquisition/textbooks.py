@@ -8,9 +8,9 @@ from datetime import UTC, datetime
 from hashlib import file_digest, sha256
 from pathlib import Path
 from tempfile import NamedTemporaryFile, TemporaryDirectory
-from uuid import UUID
 from typing import Literal
 from urllib.parse import urlsplit
+from uuid import UUID
 
 import httpx
 import typer
