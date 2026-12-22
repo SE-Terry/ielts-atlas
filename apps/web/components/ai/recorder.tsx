@@ -16,11 +16,11 @@ type State =
   | { kind: "failed"; blob: Blob; url: string; seconds: number; reason: string }
   | { kind: "saved"; recording: Recording };
 
-const stopTracks = (s: MediaStream | null) => {
+export const stopTracks = (s: MediaStream | null) => {
   for (const t of s?.getTracks() ?? []) t.stop();
 };
 
-const TYPES = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
+export const TYPES = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
 
 /**
  * Records an answer in the browser and uploads it to private storage. Nothing leaves the

@@ -503,3 +503,17 @@ html {
 .exam-passage p + p {
   margin-top: 0.9em;
 }
+
+/* The examiner's seal: rings open outwards while a question is read aloud. */
+@keyframes atlas-seal {
+  50% {
+    transform: scale(1.07) rotate(4deg);
+  }
+}
+.seal-ring {
+  transform-origin: 60px 60px;
+}
+.seal-speaking .seal-ring {
+  animation: atlas-seal 1.6s var(--ease-in-out) infinite;
+  animation-delay: calc(var(--i, 0) * 140ms);
+}

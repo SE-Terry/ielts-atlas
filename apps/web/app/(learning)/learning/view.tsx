@@ -2,6 +2,8 @@
 import type { learning as L } from "@atlas/contracts";
 import { CalendarPlus, Pause, Play, RefreshCw } from "lucide-react";
 import Link from "next/link";
+import { AskTutor } from "@/components/companion/ask";
+import { NextStep } from "@/components/companion/next-step";
 import { useId, useState } from "react";
 import {
   ActivityRow,
@@ -198,6 +200,8 @@ function PlanBody({ plan }: { plan: L.LearningPlan }) {
               </div>
             </section>
           ) : null}
+          <NextStep />
+          <AskTutor about={{ type: "plan", id: "current" }} label="Talk about my plan" />
           <Focus plan={plan} />
           {plan.programme ? (
             <section aria-labelledby="programme">

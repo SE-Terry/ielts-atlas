@@ -8,6 +8,8 @@ import { examMessage, useExamAction } from "@/lib/exams";
 import { AudioPlayer } from "@/components/practice/audio";
 import { flatten, Passage, readableKey } from "@/components/practice/objective";
 import { TaskPrompt } from "@/components/practice/writing";
+import { MockReview } from "@/components/companion/mock-review";
+import { useCompanion } from "@/lib/companion";
 import { ShelfMark } from "@/components/shelf";
 import { Button, LinkButton, Notice, PageHeader, SectionTitle, Tag, cx } from "@/components/ui";
 import { bandText, capacityNotes, MARK, PROVENANCE, SKILL, TIMING } from "./shared";
@@ -15,6 +17,7 @@ import { bandText, capacityNotes, MARK, PROVENANCE, SKILL, TIMING } from "./shar
 export function Results({ exam, results }: { exam: ExamDetail; results: ExamResults }) {
   const when = exam.finished ? new Date(exam.finished).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : null;
   const four = exam.kind === "full";
+  const companion = useCompanion();
   return (
     <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
       <PageHeader
@@ -42,7 +45,8 @@ export function Results({ exam, results }: { exam: ExamDetail; results: ExamResu
         </p>
       </section>
       {results.assess.total > 0 ? <Assess exam={exam} assess={results.assess} /> : null}
-      {results.recommendations.length ? (
+      {companion.on ? <MockReview exam={exam.id} /> : null}
+      {!companion.on && results.recommendations.length ? (
         <section className="mt-10" aria-labelledby="next">
           <SectionTitle id="next">What to work on next</SectionTitle>
           <ul className="divide-y divide-rule">

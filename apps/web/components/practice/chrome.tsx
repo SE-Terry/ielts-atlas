@@ -1,7 +1,7 @@
 "use client";
 import { AlertTriangle, Check, CloudOff, Loader2, Timer, X } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { formatClock } from "@/lib/practice";
 import { Button, cx } from "@/components/ui";
 
@@ -128,6 +128,7 @@ export function ConfirmDialog({
   title,
   children,
   confirm,
+  cancel = "Keep working",
   busy,
   onConfirm,
   onClose,
@@ -136,11 +137,14 @@ export function ConfirmDialog({
   title: string;
   children: ReactNode;
   confirm: string;
+  cancel?: string;
   busy?: boolean;
   onConfirm: () => void;
   onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  // A page can hold several of these: each needs its own name.
+  const titleId = useId();
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
@@ -151,17 +155,17 @@ export function ConfirmDialog({
     <dialog
       ref={ref}
       onClose={onClose}
-      aria-labelledby="confirm-title"
+      aria-labelledby={titleId}
       className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-lg border border-rule bg-surface p-0 text-ink shadow-raised backdrop:bg-cover/60"
     >
       <div className="p-6">
-        <h2 id="confirm-title" className=" text-xl font-extrabold tracking-tight">
+        <h2 id={titleId} className=" text-xl font-extrabold tracking-tight">
           {title}
         </h2>
         <div className="mt-3 text-ink-muted">{children}</div>
         <div className="mt-6 flex flex-wrap justify-end gap-2">
           <Button onClick={onClose} disabled={busy}>
-            Keep working
+            {cancel}
           </Button>
           <Button variant="primary" onClick={onConfirm} busy={busy} disabled={busy}>
             {confirm}

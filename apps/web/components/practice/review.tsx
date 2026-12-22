@@ -3,6 +3,7 @@ import type { PracticeDetail, Productive, Script } from "@atlas/contracts";
 import Link from "next/link";
 import { useQuestion, useSamples } from "@/lib/queries";
 import { formatDuration } from "@/lib/practice";
+import { AskTutor } from "@/components/companion/ask";
 import { LinkButton, Notice, PageHeader, SectionTitle, Tag } from "@/components/ui";
 import { AssessmentRequest, SpeakingAssessmentRequest } from "@/components/ai/request";
 import { useAIPreferences, useRecordings } from "@/lib/queries";
@@ -29,7 +30,12 @@ export function SessionReview({ session, expired }: { session: PracticeDetail; e
             {seconds !== null ? ` · ${formatDuration(seconds)}` : ""}
           </span>
         }
-        actions={<LinkButton href={skillHome[session.skill]}>Practise again</LinkButton>}
+        actions={
+          <>
+            {session.status === "completed" && session.submission?.result ? <AskTutor about={{ type: "practice", id: session.id }} label="Ask about these results" /> : null}
+            <LinkButton href={skillHome[session.skill]}>Practise again</LinkButton>
+          </>
+        }
       />
       {expired ? (
         <div className="mb-6">

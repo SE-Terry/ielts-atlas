@@ -3,6 +3,7 @@ import type { Course, LearnNote, Workbook as Session } from "@atlas/contracts";
 import { ArrowLeft, ArrowRight, CircleCheck, RotateCcw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { AskTutor } from "@/components/companion/ask";
 import { Button, cx, Empty, Failure, Label, LinkButton, Notice, PageHeader, Select } from "@/components/ui";
 import { messageOf, qs } from "@/lib/api";
 import { courseFor, coursePath, draftKey, outline, useCourses, useWorkbookChange } from "@/lib/learn";
@@ -164,6 +165,7 @@ function Workspace({ course, session, notes }: { course: Course; session: Sessio
               <p className="text-sm text-ink-muted">Open a word to add it to your review deck.</p>
             </section>
           ) : null}
+          <AskTutor key={`ask-${activity.id}`} about={{ type: "workbook", id: session.id, activity: activity.id }} label="Ask about this activity" size="sm" />
           {activity.practice && <RelatedPractice key={activity.id} activity={activity} session={session} />}
           <div className="flex flex-wrap gap-2 border-t border-rule pt-4">
             <WorkbookLinks />

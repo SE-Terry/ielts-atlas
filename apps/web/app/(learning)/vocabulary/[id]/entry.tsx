@@ -4,6 +4,7 @@ import { ApiError, messageOf } from "@/lib/api";
 import { useDeck, useEntry, useEntrySenses, useLearn, useSources, useSuspend, useVocabularyEnrichment } from "@/lib/queries";
 import { SaveButton } from "@/components/bookmark";
 import { VocabNav, matchLabel } from "@/components/vocab-nav";
+import { AskTutor } from "@/components/companion/ask";
 import { Button, Empty, Failure, LinkButton, Notice, PageHeader, SectionTitle, Skeleton, Tag } from "@/components/ui";
 import Link from "next/link";
 
@@ -37,6 +38,7 @@ export function Entry({ id }: { id: string }) {
         lede={[e.part_of_speech, e.guideword?.toLowerCase(), `CEFR ${e.level}`].filter(Boolean).join(" · ")}
         actions={
           <>
+            <AskTutor about={{ type: "word", id: e.id }} label="Ask about this word" />
             <SaveButton id={e.id} label={e.word} />
             {deck.isPending ? null : active ? (
               <Button busy={suspend.isPending} onClick={() => suspend.mutate(e.id)}>

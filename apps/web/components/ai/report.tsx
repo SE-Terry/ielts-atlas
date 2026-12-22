@@ -3,6 +3,8 @@ import type { AssessmentDetail } from "@atlas/contracts";
 import Link from "next/link";
 import { useId, useRef, useState } from "react";
 import { useAssessmentReviews } from "@/lib/queries";
+import { claimsOf } from "@/lib/evidence";
+import { Claims, ReviewEvidence } from "@/components/ai/evidence";
 import { Failure, Notice, SectionTitle, Skeleton, Tag, cx } from "@/components/ui";
 
 type Annotation = {
@@ -80,6 +82,7 @@ export function AssessmentReport({ assessment }: { assessment: AssessmentDetail 
   return (
     <div className="space-y-8">
       <AIDisclosure skill={assessment.skill} />
+      <ReviewEvidence disclosure={assessment.disclosure} skill={assessment.skill} area={assessment.area} />
       <div role="tablist" aria-label="Assessment views" className="inline-flex max-w-full flex-wrap gap-1 rounded-2xl border border-rule bg-surface-sunk p-1">
         {tabs.map((t) => (
           <button
@@ -372,7 +375,7 @@ function ProviderReview({
   response,
   provider,
 }: {
-  review: (Report & { model?: string; rejectedQuotes?: string[] }) | undefined;
+  review: (Report & { model?: string; rejectedQuotes?: string[]; claims?: unknown }) | undefined;
   cross: CrossReview | undefined;
   response: string;
   provider: "gemini" | "local";
@@ -411,6 +414,7 @@ function ProviderReview({
           })}
         </ul>
       </section>
+      <Claims claims={claimsOf(review.claims)} />
       <Annotated response={response} annotations={review.annotations} />
       {review.rejectedQuotes?.length ? (
         <p className="text-sm text-ink-muted">
@@ -704,7 +708,7 @@ function AIDisclosure({ skill }: { skill: string }) {
       <p className="text-ink-muted">
         {skill === "speaking"
           ? SPEAKING_CALIBRATION_NOTICE
-          : "In testing, AI estimates matched examiners well at lower bands but were often lower for strong writing, so a strong answer may deserve a higher band than shown."}{" "}
+          : "In an early test with 16 examiner-marked scripts, AI estimates were often lower than the examiner for strong writing. The current reviewers have not been measured yet."}{" "}
         <Link href="/assessments/methodology" className="text-primary-ink underline underline-offset-4">
           How estimates are made and their limits
         </Link>

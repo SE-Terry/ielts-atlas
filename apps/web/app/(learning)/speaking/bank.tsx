@@ -7,11 +7,12 @@ import { Search, Shuffle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { api, messageOf, qs } from "@/lib/api";
-import { useCoverage, useQuestions, useStartSession } from "@/lib/queries";
+import { useAIPreferences, useCoverage, useQuestions, useStartSession } from "@/lib/queries";
 import { promptHeadline } from "@/lib/titles";
 import { useUrlState } from "@/lib/url";
 import { SaveButton, useSaved } from "@/components/bookmark";
 import { FiledRow, markFor } from "@/components/shelf";
+import { ExaminerInvite } from "@/components/speaking/lobby";
 import { Button, Empty, Failure, Input, Label, PageHeader, Pager, RowsSkeleton, Select, Tag } from "@/components/ui";
 
 const LIMIT = 20;
@@ -19,6 +20,7 @@ const keys = ["q", "part", "topic", "ready"] as const;
 
 export function SpeakingBank() {
   const linked = useQuery({queryKey:["speaking-scenarios"],queryFn:()=>api<{topic:string;ids:string[]}[]>("speaking/scenarios",{schema:c.scenarios})});
+  const audio = Boolean(useAIPreferences().data?.speakingAudio);
   const { values, set, offset } = useUrlState(keys);
   const ready = values.ready || "true";
   const list = useQuestions("speaking", {
@@ -42,9 +44,10 @@ export function SpeakingBank() {
     <>
       <PageHeader
         title="Speaking"
-        lede="Part 1, 2 and 3 prompts. Practice is text only: say your answer aloud, then write notes. Nothing is recorded or scored."
+        lede={audio ? "Part 1, 2 and 3 prompts. Say your answer aloud, then record it or write notes." : "Part 1, 2 and 3 prompts. Practice is text only: say your answer aloud, then write notes. Nothing is recorded or scored."}
         actions={<FullTest />}
       />
+      <ExaminerInvite />
       {linked.data?.length ? <section className="mb-6 space-y-2" aria-label="Linked practice">
         <h2 className="font-bold">Practise three parts on one topic</h2>
         <p className="text-sm text-ink-muted">Atlas grouped these independent prompts by theme.</p>

@@ -36,7 +36,7 @@ test("practice-only tests are not counted as waiting for approval, and the pictu
   await learner.goto("/exams");
   await expect(learner.getByText(/8 complete Listening/)).toHaveCount(0);
   await learner.goto("/assessments/methodology");
-  await expect(learner.getByText(/neither reviewer sees it/)).toBeVisible();
+  await expect(learner.getByText(/The local model never receives the picture. Gemini receives it only for a few official sample tasks. Each report says what each reviewer was given/)).toBeVisible();
   expect((await new AxeBuilder({ page: learner }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]);
   await learner.screenshot({ path: `${SHOTS}methodology.png`, fullPage: true });
   await learner.context().close();

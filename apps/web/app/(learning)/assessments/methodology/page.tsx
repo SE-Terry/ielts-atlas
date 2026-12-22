@@ -74,7 +74,11 @@ export default function Page() {
         </section>
 
         <section aria-labelledby="writing" className="space-y-3">
-          <SectionTitle id="writing">How close Writing estimates were in testing</SectionTitle>
+          <SectionTitle id="writing">How close Writing estimates were in an early test</SectionTitle>
+          <p className="font-bold">
+            These figures describe the reviewers as they were on 18 December 2026. The current ones have not been measured against examiners, so
+            their accuracy is not known.
+          </p>
           <p>
             We compared AI estimates with the published examiner bands of 16 official example scripts (Academic and General Training, Task 1 and
             Task 2) that the AI had not seen. A negative number means the AI gave a lower band than the examiner.
@@ -84,10 +88,11 @@ export default function Page() {
           <p>
             Over all 16 scripts, Gemini was on average 0.9 bands lower than the examiner and the local model 0.7 bands lower (one local review did
             not complete). The estimates were close for scripts marked 5.5 or below and were lower for stronger scripts.{" "}
-            <strong>If your writing is strong, an examiner may well give a higher band than your estimate.</strong>
+            <strong>If your writing is strong, an examiner may well give a higher band than your estimate.</strong> The combined estimate was no
+            closer to the examiner than the single ones.
           </p>
           <p className="text-ink-muted">
-            16 scripts is a small sample: these figures show a tendency, not a precise correction, so we do not adjust the estimates. When the two
+            16 scripts is a small sample: these figures show a tendency, not a precise correction, so no band is corrected automatically. When the two
             reviewers agree, that is not proof that the estimate is right; in testing they often agreed with each other and both differed from the
             examiner.
           </p>
@@ -108,9 +113,9 @@ export default function Page() {
             <li>One task is not your Writing band, and one answer is not your Speaking band.</li>
             <li>
               For Academic Task 1, do not rely on the reviewers to check your facts against the chart, map or process. The local model never
-              receives the picture. Gemini receives it only for a few official sample tasks; for all other tasks, including the original Atlas
-              maps and processes, neither reviewer sees it. A reviewer without the picture is told to judge your language and organisation and to
-              report the facts as not checked. Compare your figures and details with the picture yourself.
+              receives the picture. Gemini receives it only for a few official sample tasks. Each report says what each reviewer was given: the original picture, Atlas&apos;s data about it as text, or neither. Being given it does not mean it was read
+              correctly, and data as text is not the same as seeing the picture. Older reports do not record this. Compare your figures and details
+              with the picture yourself.
             </li>
             <li>AI can miss mistakes or flag correct language. Use the feedback to practise, and check doubtful points with a teacher.</li>
           </ul>

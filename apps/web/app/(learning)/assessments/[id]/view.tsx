@@ -5,6 +5,7 @@ import { ApiError, messageOf } from "@/lib/api";
 import { isOpenAssessment, useAssessment, useAssessmentAction } from "@/lib/queries";
 import { AssessmentProgress } from "@/components/ai/progress";
 import { AssessmentReport, clockOf } from "@/components/ai/report";
+import { AskTutor } from "@/components/companion/ask";
 import { Button, Empty, Failure, LinkButton, Notice, PageHeader, Skeleton, Tag } from "@/components/ui";
 import { STATUS } from "../list";
 
@@ -47,6 +48,7 @@ export function AssessmentView({ id }: { id: string }) {
         }
         actions={
           <>
+            {["completed", "completed_with_uncertainty", "partially_completed"].includes(d.status) ? <AskTutor about={{ type: "assessment", id: d.id }} label="Ask about this feedback" /> : null}
             {d.retryable ? (
               <Button busy={action.isPending} onClick={() => action.mutate({ id: d.id, action: "retry" }, { onSuccess: () => a.refetch() })}>
                 Retry unfinished reviews

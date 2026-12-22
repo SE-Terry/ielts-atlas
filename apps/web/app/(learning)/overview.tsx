@@ -1,5 +1,6 @@
 "use client";
 import { BookReviews, ResumeReading, useShelf } from "@/components/textbooks";
+import { NextStep } from "@/components/companion/next-step";
 import { CourseShortcut } from "@/components/learn/courses";
 import * as c from "@atlas/contracts";
 import type { AssessmentSummary, Card, Coverage, Overview as OverviewData, Practice, Preferences, SkillProgress } from "@atlas/contracts";
@@ -118,6 +119,7 @@ export function Overview() {
           <div className="mt-12 grid gap-x-10 gap-y-12 lg:grid-cols-[minmax(0,1.55fr)_minmax(19rem,1fr)]">
             <QuestionBank />
             <aside className="flex flex-col gap-12">
+              <NextStep evidenceOnly />
               <TodayPlan />
               <CourseShortcut /><ResumeReading /><BookReviews />
               <DuePanel due={due} cards={cards} loading={vocab.isPending} />

@@ -13,9 +13,9 @@ test("tutor: ask a question, get a cited answer in the background, accessible", 
   await expect(page.getByText("scripted tutor answer", { exact: false })).toBeVisible({ timeout: 30_000 });
   // The invented citation [R99] was removed by validation.
   await expect(page.getByText("[R99]")).toHaveCount(0);
-  await expect(page.getByText("AI study help, not official IELTS advice", { exact: false })).toBeVisible();
+  await expect(page.getByText("This is AI advice, not official IELTS advice.", { exact: false })).toBeVisible();
   // The conversation is listed and can be reopened.
-  await expect(page.getByRole("navigation", { name: "Conversations" }).getByRole("button", { name: /official band descriptor/ })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Conversations" }).getByRole("link", { name: /official band descriptor/ })).toBeVisible();
   const a11y = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
   expect(a11y.violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
 });

@@ -1,4 +1,5 @@
 "use client";
+import { AskLink } from "@/components/companion/ask";
 import type { PracticeDetail, PracticeSection } from "@atlas/contracts";
 import { useQueryClient } from "@tanstack/react-query";
 import { BookOpenText, Check, FileText, X as Cross } from "lucide-react";
@@ -529,7 +530,14 @@ export function ObjectiveReview({ session }: { session: PracticeDetail }) {
                         )}
                       </td>
                       <td className="py-2.5 pr-3">{input ?? <span className="text-ink-muted">—</span>}</td>
-                      <td className="whitespace-pre-line py-2.5 pr-3">{readableKey(d?.answer ?? "", controlFor(item.group))}</td>
+                      <td className="py-2.5 pr-3">
+                        <span className="whitespace-pre-line">{readableKey(d?.answer ?? "", controlFor(item.group))}</span>
+                        {d && !d.correct && session.status === "completed" ? (
+                          <AskLink about={{ type: "practice", id: session.id, item: item.id }} of={`${item.number}`} className="ml-3">
+                            Explain
+                          </AskLink>
+                        ) : null}
+                      </td>
                     </tr>
                     {d?.explanation ? (
                       <tr className="border-b border-rule">

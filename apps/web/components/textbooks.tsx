@@ -1,4 +1,5 @@
 "use client";
+import { AskTutor } from "@/components/companion/ask";
 import {
   type Book,
   bookshelf,
@@ -387,6 +388,7 @@ function Study({ book: b, reader }: { book: Book; reader?: boolean }) {
           )}
         </div>
         <aside className="min-w-0 space-y-6 [overflow-wrap:anywhere]">
+          {reading && page ? <AskTutor key={page} about={{ type: "textbook", id: b.id, page }} label="Ask about this page" size="sm" /> : null}
           {reading && page && (
             <section className="space-y-3 rounded-2xl border border-rule bg-surface p-4 shadow-1">
               <div className="flex items-center justify-between gap-2">

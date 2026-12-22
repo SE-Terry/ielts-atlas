@@ -51,7 +51,7 @@ test("writing: request AI feedback, follow progress, read the dual review", asyn
   await expect(ready).toBeVisible({ timeout: 60_000 });
   // The disclosure opens every report, and links to the methodology.
   await expect(page.getByText("This assessment is an AI-generated learning estimate, not an official IELTS examiner score.")).toBeVisible();
-  await expect(page.getByText("often lower for strong writing", { exact: false })).toBeVisible();
+  await expect(page.getByText("often lower than the examiner for strong writing. The current reviewers have not been measured yet.", { exact: false })).toBeVisible();
   await expect(page.getByRole("link", { name: "How estimates are made and their limits" })).toHaveAttribute("href", "/assessments/methodology");
   await expect(page.getByRole("tab", { name: "Consolidated review" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByText("Resolved on evidence").filter({ visible: true })).toBeVisible();
