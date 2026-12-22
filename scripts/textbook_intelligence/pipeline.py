@@ -285,6 +285,27 @@ def detect_complete4_workbook_units(pages_map: dict[int, str], display_pages: li
     return found
 
 
+# Authoritative Phase 6E display-page reconciliation:
+# Phase 6B staging.json excluded 8 instructional pages that were subsequently approved in Phase 6E
+# and published in live production wb_resources (total 1,081 commercial pages, vs 1,073 in staging.json).
+# We reconcile display pages strictly in memory (or via approved-pages-override.json exported from DB)
+# without ever mutating the original staging.json file.
+PHASE6E_RECONCILED_DISPLAY_PAGES: dict[str, list[int]] = {
+    "complete-5": [33, 44, 52, 79, 90, 93],
+    "mindset-1": [77],
+    "mindset-3": [50],
+}
+
+
+def load_approved_pages_override() -> dict[str, list[int]]:
+    """Load optional DB-exported approved display-page list (asset -> sorted pages)."""
+    override_path = DERIVED_ROOT / "structure" / "approved-pages-override.json"
+    if override_path.exists():
+        raw = json.loads(override_path.read_text())
+        return {str(k): sorted(int(p) for p in v) for k, v in raw.items()}
+    return {}
+
+
 def build_structural_intelligence(
     staging: list[dict[str, Any]], overlays: dict[str, dict[int, dict[str, Any]]]
 ) -> tuple[list[dict[str, Any]], dict[str, dict[int, str]], dict[str, list[dict[str, Any]]]]:
@@ -292,6 +313,7 @@ def build_structural_intelligence(
     volumes_out: list[dict[str, Any]] = []
     all_page_texts: dict[str, dict[int, str]] = {}
     units_by_asset: dict[str, list[dict[str, Any]]] = {}
+    approved_override = load_approved_pages_override()
 
     pdfs = [r for r in staging if r["mime"] == "application/pdf"]
     pdfs.sort(key=lambda r: (r["bookId"], 0 if r["category"] == "student-book" else 1))
@@ -304,7 +326,11 @@ def build_structural_intelligence(
         offset = spec.get("workbookPrintedOffset", -1) if is_wb else spec["printedOffset"]
         info = json.loads(Path(r["extractionPath"]).read_text())
         overlay = overlays.get(asset, {})
-        display_pages: list[int] = sorted(int(p) for p in r.get("displayPages", []))
+        if asset in approved_override:
+            display_pages: list[int] = sorted(int(p) for p in approved_override[asset])
+        else:
+            extra_pages = [] if is_wb else PHASE6E_RECONCILED_DISPLAY_PAGES.get(book_id, [])
+            display_pages = sorted({int(p) for p in r.get("displayPages", [])} | set(extra_pages))
         display_set = set(display_pages)
         pages_map: dict[int, str] = {}
         page_index_map: list[dict[str, Any]] = []

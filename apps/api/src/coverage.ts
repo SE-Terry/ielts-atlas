@@ -60,10 +60,15 @@ export async function coverage(v: string) {
   } };
 }
 
-// The service returns catalogue candidates only. Mock approval requires a separate
-// editorial decision for this exact revision. No such grants exist yet.
+// The service returns catalogue candidates and revision-pinned verified pools.
+// Certification requires an explicit version-bound verification record in versions.manifest
+// (verifiedPapers) AND zero intervening catalog_edits on the paper's sections, blocks or items.
+// Randomized cross-paper assembly remains empty until separately approved.
 export async function academicReadiness(v:string) {
-  const [{active}] = await rows<{active:boolean}>(sql`select exists(select 1 from publication where v=${v}) active`);
+  const [{active, verified}] = await rows<{active:boolean; verified:{reading?:string[];listening?:string[];assembly?:string[]}|null}>(
+    sql`select exists(select 1 from publication where v=${v}) active,
+      (select manifest->'verifiedPapers' from versions where v=${v}) verified`
+  );
   if (!active) throw new Error("Publication changed");
   const papers = await rows<{area:string;id:string;sections:string[]}>(candidateQuery(v));
   const parts = await rows(sql`
@@ -90,7 +95,24 @@ export async function academicReadiness(v:string) {
       ((a.delivery='file' and a.mime like 'image/%') or (a.delivery='pages' and p.page=any(a.pages)))))
     and not exists(select from catalog_edits e where e.entity=p.id and e.state='published')`);
   const scenarios=await speakingScenarios(v);
-  return {v, reading:papers.filter(x=>x.area==="Academic Reading"), readingAssembly:[],
-    listening:papers.filter(x=>x.area==="Listening"),parts,writing1:writing.filter(x=>x.part===1),
-    writing2:writing.filter(x=>x.part===2),scenarios, certified:{reading:[],listening:[],assembly:[]}};
+  const reading = papers.filter(x=>x.area==="Academic Reading");
+  const listening = papers.filter(x=>x.area==="Listening");
+  const verRead = new Set(verified?.reading ?? []);
+  const verList = new Set(verified?.listening ?? []);
+  const verAsm = new Set(verified?.assembly ?? []);
+  return {
+    v,
+    reading,
+    readingAssembly:[],
+    listening,
+    parts,
+    writing1:writing.filter(x=>x.part===1),
+    writing2:writing.filter(x=>x.part===2),
+    scenarios,
+    certified:{
+      reading: reading.filter(x=>verRead.has(x.id)),
+      listening: listening.filter(x=>verList.has(x.id)),
+      assembly: parts.filter((x:any)=>verAsm.has(x.id)),
+    },
+  };
 }
