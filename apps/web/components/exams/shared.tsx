@@ -33,7 +33,7 @@ export function capacityNotes(c: ExamCapacity, needed: { writing: number; speaki
   const off = [needed.writing && !c.writing ? "Writing" : "", needed.speaking && !c.speaking ? "Speaking" : ""].filter(Boolean);
   const need = (c.writing ? needed.writing : 0) + (c.speaking ? needed.speaking : 0);
   const lines: string[] = [];
-  if (off.length) lines.push(`AI assessment of ${off.join(" and ")} is not available for your account, so ${off.length > 1 ? "they get" : "it gets"} no estimate.`);
+  if (off.length) lines.push(`AI assessment of ${off.join(" and ")} is not available at the moment, so ${off.length > 1 ? "they get" : "it gets"} no estimate.`);
   if (!need) return { short: false, lines };
   const short = need > c.remaining;
   lines.push(

@@ -262,12 +262,11 @@ function Desk({ conversation, context, contextError, contextPending, about, stat
             <Send aria-hidden className="size-4" /> Ask
           </Button>
           <p id={`${inputId}-by`} className="min-w-0 flex-1 basis-56 text-xs text-ink-muted">
-            {local ? "The AI on this server answers. Your question stays here." : "Google Gemini answers (you allowed this in Settings)."}
+            {local ? `The AI on this server answers${canAllow ? ", usually in 3 to 15 minutes" : ""}. Your question stays here.` : "Google Gemini answers (you allowed this in Settings)."}
             {status.companion && !used ? ` ${status.remaining} ${status.remaining === 1 ? "question" : "questions"} left today.` : ""}
             {canAllow ? (
               <>
                 {" "}
-                That usually takes minutes.{" "}
                 <Link href="/settings#ai" className="text-primary-ink underline underline-offset-4">
                   Allow Google Gemini for quick answers
                 </Link>

@@ -216,7 +216,7 @@ function AISettings() {
       {both && !p.cloudConsent ? <TutorDisclosure /> : null}
       {p.cloudConsent ? (
         <Button busy={save.isPending} onClick={() => save.mutate({ mode: "local", cloudConsent: false })}>
-          Use the local reviewer only (stop sending work to Google)
+          Stop sending work to Google
         </Button>
       ) : both ? (
         <div className="space-y-3">
