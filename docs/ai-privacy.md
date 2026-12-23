@@ -2,14 +2,19 @@
 
 - **Default local.** A learner's work goes to Google only after they choose a cloud mode and
   accept the disclosure (consent version and time are stored; the job records the version).
+- **Tutor questions are named in the notice (2026-12-23).** The first notice, `cloud-2026-12-17`,
+  covered Writing answers only. It stays valid for the cloud reviewer. A tutor question goes to
+  Gemini only after the learner agreed to `cloud-2026-12-23`. Until then, and always for private
+  material, the model on this server answers. That every learner has the features is not a consent.
 - **Recordings need their own consent (Phase 5.2).** Agreeing to send Writing answers never
   covers voice recordings. Before any recording is sent, the learner must accept the recording
   disclosure (version `audio-2026-12-19`, stored with its time in `learner_ai_preferences`;
   withdrawn in Settings). The job stores the version; the worker re-checks it before calling
   Gemini. A learner can also keep any single recording local. Local-only Speaking sends neither
   audio nor transcript to Google, and its report says it is one local reviewer, not a consensus.
-- **What Gemini receives:** the question, the learner's response or recording, the official
-  rubric, cloud-eligible references, and for consolidation the two reviews. Never: account
+- **What Gemini receives:** for an assessment the question, the learner's response or recording, the
+  official rubric, cloud-eligible references, and for consolidation the two reviews; for the tutor
+  the question, that conversation, cloud-eligible passages and the record asked about. Never: account
   details, passwords, sessions, other learners' data, unrelated history, private files, Legacy MsG
   content or other local-only sources (default-deny source policy, enforced in SQL, in the
   vector filter and after fusion).

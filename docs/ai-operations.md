@@ -22,11 +22,12 @@
 
 ## Controls (Phase 5.1)
 
-- **Who can use AI:** `AI_BETA_USERS` in `.env.ai` (comma-separated user ids; `*` = everyone;
-  empty = nobody), plus one switch per feature (`AI_WRITING_ENABLED`, `AI_SPEAKING_ENABLED`,
+- **Who can use AI:** every active learner (`AI_BETA_USERS=*`, `COMPANION_USERS=*`; new accounts
+  need nothing), plus one switch per feature (`AI_WRITING_ENABLED`, `AI_SPEAKING_ENABLED`,
   `AI_TUTOR_ENABLED`, `AI_VOCABULARY_ENRICHMENT_ENABLED`, `AI_DUAL_REVIEW_ENABLED`).
-  `AI_ENABLED=false` is the kill switch. The API enforces all of them: 403 = not in the
-  beta, 503 = switched off. Restart `atlas-api` and `atlas-assessment-worker` after editing.
+  `AI_ENABLED=false` is the kill switch. The API enforces all of them: 403 = not on
+  the list, which cannot happen with `*`; 503 = switched off. Restart `atlas-api`, `atlas-admin-api`
+  and `atlas-assessment-worker` after editing.
 - **Queue:** `node --env-file=.env --env-file-if-exists=.env.ai --import tsx scripts/ai-control.ts status|pause|resume|cancel-open --yes`.
   Pausing stops new runs from being claimed; running ones finish.
 - **Spend:** `AI_DAILY_BUDGET_USD` / `AI_MONTHLY_BUDGET_USD` are reserved atomically before

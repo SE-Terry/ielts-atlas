@@ -47,7 +47,7 @@ Listening: 167 exact and 92 approximate parts of the transcript, 105 known only 
 
 ## Task 1 data
 
-* **V1**: 43 verified descriptions of original maps and processes. The local reviewer gets the data. Gemini gets neither picture nor data.
+* **V1**: 43 verified descriptions of original maps and processes. The local reviewer gets the data while `AI_PRACTICE_VISUAL_LOCAL_ENABLED` is on (since `5bebf93`; before, publishing was enough). Gemini gets neither picture nor data.
 * **V2**: 1,014 recovered charts, 9 of them disputed. All are delivered as staged and nothing is imported. To use one, the owner switches on `AI_PRACTICE_VISUAL_LOCAL_ENABLED`
   *and* publishes its source as `local`. The disputed nine cannot get that value. Only the figures of the 52 charts written by Atlas can also be opened for Gemini, with a named
   approver, `AI_ATLAS_VISUAL_CLOUD_ENABLED` and the learner's consent; World Bank and Gapminder data never. No V2 picture is ever sent.

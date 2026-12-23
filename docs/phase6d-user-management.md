@@ -27,5 +27,5 @@ Study history (practices, submissions, assessments, recordings, word cards, revi
 - **Last owner.** Demoting, disabling, archiving or deleting the last active owner is refused. Owners cannot demote or disable themselves.
 - **No self-promotion.** The learner auth API does not expose `role` or `status`. Admin schemas reject unknown fields.
 - **Passwords.** Stored only as Better Auth hashes in `account.password`. Temporary passwords never reach logs or the audit.
-- **AI access.** Shown read-only. The allowlist (`AI_BETA_USERS`) and feature flags live in `.env.ai`.
+- **AI access.** Every active learner has it, a new account at once. The page shows it; the switches for the whole server live in `.env.ai`.
 - **Bootstrap.** `pnpm admin:owner <email>` promotes one existing account once and refuses when an active owner exists. There are no default administrator credentials.

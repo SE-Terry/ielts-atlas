@@ -1,8 +1,8 @@
-# AI activation, beta access and emergency procedures (production)
+# AI switches and emergency procedures (production)
 
-Phase 5.1 activates AI as a **controlled beta**: each feature has its own switch, and only
-accounts on an allowlist can use any of them. Everything is enforced by the API; the web app
-only hides entry points.
+Since 2026-12-23 every active learner has every switched-on feature: see [AI features](ai-capabilities.md).
+Each feature has a switch for the whole server. Everything is enforced by the API; the web app only
+hides entry points. The controlled beta of Phase 5.1 is over.
 
 ## Switches (`.env.ai`, read by the API and the worker at start)
 
@@ -18,17 +18,16 @@ only hides entry points.
 | `AI_TUTOR_ENABLED` | No new tutor messages (503); the Tutor link is hidden. |
 | `AI_VOCABULARY_ENRICHMENT_ENABLED` | AI study notes hidden; `scripts/ai-enrich-vocabulary.ts` refuses to run. |
 | `AI_DUAL_REVIEW_ENABLED` | New assessments use one reviewer (local when available) instead of two. |
-| `AI_BETA_USERS` | Comma-separated user ids allowed to use AI; `*` = everyone; empty = nobody. Others get 403 and see the app exactly as before (Phase 4). |
+| `AI_BETA_USERS` | **`*` in production: everyone, later accounts too.** Empty = nobody. Account ids would limit AI to those accounts and leave out every new one. |
+| `COMPANION_ENABLED`, `COMPANION_USERS` (`.env`) | Tutor workspace, coaching, examiner and guided Speaking. `true` and `*` in production. |
+| `AI_PRACTICE_VISUAL_LOCAL_ENABLED` | The local reviewer no longer gets descriptions of Atlas maps and processes. |
 | `GEMINI_ENABLED` | No cloud processing: new jobs get the local reviewer only. Gemini runs queued before the change wait until Gemini is back (or cancel those jobs). |
 | `LOCAL_AI_ENABLED` | No local model: Gemini only (for learners with consent). |
 | `LOCAL_AI_MODEL`, `LOCAL_AI_CONTEXT_TOKENS` | Which llama-swap model the worker uses and its context window (see `reports/phase5.1-context-optimization.md`). |
 | `LOCAL_AI_OUTPUT_STYLE` | `standard` or `concise` local Writing review format. |
 
-Changing `.env.ai` takes effect after `systemctl --user restart atlas-api atlas-assessment-worker`
+Changing `.env.ai` takes effect after `systemctl --user restart atlas-api atlas-admin-api atlas-assessment-worker`
 (seconds; the worker hands running jobs back to the queue on SIGTERM and they resume).
-
-Find a learner's id without printing personal data:
-`docker exec ielts-atlas-postgres-1 psql -U atlas -d atlas -Atc "select id from \"user\" where email = '<email>'"`.
 
 ## Queue controls (no restart): `scripts/ai-control.ts`
 
@@ -63,7 +62,7 @@ Run as `node --env-file=.env --env-file-if-exists=.env.ai --import tsx scripts/a
 ## Speaking (Phase 5.2)
 
 Activate: `AI_SPEAKING_ENABLED=true`, `SPEAKING_AUDIO_ENABLED=true`, `GEMINI_AUDIO_ENABLED=true`
-(keep `AI_BETA_USERS` as is), restart `atlas-api atlas-assessment-worker`. Learners still choose,
+restart `atlas-api atlas-assessment-worker`. Learners still choose,
 per account, whether recordings may go to Google (separate consent), and can keep any recording
 local. Phones and tablets show an "experimental" notice until a physical iPhone test passes
 (`reports/phase5.2-mobile-compatibility.md`).
@@ -98,5 +97,5 @@ Prompts that cannot fit 16k move to the 64k entry automatically (a model reload,
 The procedure actually followed, with measured results, is in
 `reports/phase5.1-activation-report.md` (machine-specific, not in Git). Summary of the order:
 backup and verified restore → migrations 003–008 → rubric import → build → service units
-(worker installed) → restart API/web → non-AI checks → llama-swap profile → Writing beta for
-the allowlist → production smoke test → monitoring.
+(worker installed) → restart API/web → non-AI checks → llama-swap profile → Writing for chosen
+accounts → production smoke test → monitoring. The limit to chosen accounts ended on 2026-12-23.

@@ -4,8 +4,9 @@ A local archive of seven public BlackTim Notion databases for IELTS practice. Th
 
 ## Web app
 
-IELTS Atlas has a private web app for study: question banks, Writing, Speaking (text only), Reading and Listening practice with real answer-key scoring, a vocabulary explorer with spaced-repetition review, a library, history and progress. It runs on this machine and is shared only inside the owner's Tailscale network.
+IELTS Atlas has a private web app for study: question banks, Writing, Speaking, Reading and Listening practice with real answer-key scoring, a vocabulary explorer with spaced-repetition review, a library, history and progress. It runs on this machine for one family: accounts are made by the owner, registration is closed, and the owner's portal is reachable only inside the owner's Tailscale network.
 
+- [AI features and who has them](docs/ai-capabilities.md)
 - [Development](docs/development.md): commands, test account, end-to-end tests
 - [Frontend](docs/frontend.md): routes, data flow, practice lifecycle
 - [Architecture](docs/architecture.md): how the browser, web server, API and database connect

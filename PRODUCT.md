@@ -8,7 +8,7 @@ web
 
 ## Users
 
-A small group of independent IELTS candidates: the operator and a few family members or friends whose accounts the operator provisions by hand. They study alone, without a teacher, and most are aiming for high bands. Long sessions (essays, reading papers, listening) happen on a laptop or desktop; short sessions (vocabulary review, a speaking cue card, checking what is due) happen on a phone. Every device reaches the app privately over the operator's Tailscale tailnet.
+A small group of independent IELTS candidates: the operator and a few family members or friends whose accounts the operator provisions by hand. They study alone, without a teacher, and most are aiming for high bands. Long sessions (essays, reading papers, listening) happen on a laptop or desktop; short sessions (vocabulary review, a speaking cue card, checking what is due) happen on a phone. Learners reach the app at one public address and sign in; the operator's portal is on the operator's Tailscale tailnet only.
 
 ## Product Purpose
 
@@ -16,7 +16,7 @@ IELTS Atlas is a self-hosted study workspace built on a locally curated knowledg
 
 ## Positioning
 
-The catalog is real, versioned and honest about its own gaps. Every count comes from the live import. Incomplete material (for example Academic Task 1 prompts whose visual is missing) is labelled as such and never offered as normal practice. Objective scores come from a deterministic scorer against published keys. Writing and Speaking practice is stored, not scored; learners in the AI beta can ask for an AI assessment, which gives clearly labelled estimated bands with evidence, limitations and the calibration findings, never presented as an official IELTS score. No synthetic progress.
+The catalog is real, versioned and honest about its own gaps. Every count comes from the live import. Incomplete material (for example Academic Task 1 prompts whose visual is missing) is labelled as such and never offered as normal practice. Objective scores come from a deterministic scorer against published keys. Writing and Speaking practice is stored, not scored; every learner can ask for an AI assessment, which gives clearly labelled estimated bands with evidence, limitations and the calibration findings, never presented as an official IELTS score. No synthetic progress.
 
 ## Operating Context
 
@@ -29,10 +29,10 @@ The catalog is real, versioned and honest about its own gaps. Every count comes 
 ## Capabilities and Constraints
 
 - Real backend: NestJS on loopback, PostgreSQL, Zod contracts in `packages/contracts`. The frontend consumes those contracts and adds no second auth or scheduling system.
-- Speaking is text-only. There is no audio recording, upload, transcription or AI service.
+- Every active learner has the same features, the AI ones included (`docs/ai-capabilities.md`); only the owner administers. Speaking can be recorded, transcribed and assessed, and practised with an examiner made of prepared questions and the browser's voice.
 - Reading and Listening question groups keep their source layout as text; the API supplies numbered answer positions and source page numbers but not structured options. Interactive controls are only offered where the structure is unambiguous (True/False/Not Given, Yes/No/Not Given); every other position is a typed answer next to the source text and page image.
 - Vocabulary entries may have a confirmed dictionary sense, probable or multiple candidates, or none. Only confirmed senses are presented as definitions.
-- The app is private: tailnet only, never Funnel or the public internet. The repository is public, so no data, screenshots with learner data, or secrets are committed.
+- The app is private: only accounts the operator made can sign in, registration is off. The learner site has a public address; the portal is tailnet only, never Funnel. The repository is public, so no data, screenshots with learner data, or secrets are committed.
 
 ## Brand Commitments
 
@@ -53,7 +53,7 @@ The catalog is real, versioned and honest about its own gaps. Every count comes 
 2. Truth over polish: show what exists, label what is incomplete, never invent scores, bands or content; label every AI estimate as an estimate.
 3. One next action: every screen makes the most useful next step obvious, especially resuming unfinished work.
 4. Calm under time: practice surfaces stay quiet; time and save state are visible but never alarming.
-5. Same app everywhere: desktop for long work, phone for short work, one origin over the tailnet.
+5. Same app everywhere: desktop for long work, phone for short work, one origin.
 
 ## Accessibility & Inclusion
 

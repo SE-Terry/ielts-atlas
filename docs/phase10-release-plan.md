@@ -1,11 +1,13 @@
 # Phase 10E release plan: AI learning companion
 
-**Prepared, not executed.** Nothing here has been done in production. Each step marked **owner** needs a separate approval. Exact private
-values and counts are in the private readiness report.
+**Done on 2026-12-23** with release `616e79a`: the window below ran once, in 72 seconds, with the companion switched off. Four more releases the same day needed no migration:
+`5bebf93` (the 43 descriptions of Atlas pictures wait for `AI_PRACTICE_VISUAL_LOCAL_ENABLED`), `77a6440` (one rule for every learner; the consent names tutor questions), `bd9738e` (a safer sign-in form)
+and `f22c944` (sign-in limit). The companion is on for everybody. The privacy gate is installed. This page stays the
+procedure for going back and for the next release of this kind. See [the activation](phase10e-activation-plan.md).
 
 ## What would change
 
-| Part | Now | After |
+| Part | Before | Since 2026-12-23 |
 |---|---|---|
 | Application | `a568f827698c23c3dbe2769ecd8635dc7ab9f73e` | the release commit named in the readiness report, from `main` `592a65da` |
 | Migrations | 18, newest `110` | 20: `120_phase10a_companion.sql`, then `130_shared_ai.sql` |
@@ -35,7 +37,7 @@ settings. `EXAM_SYNTHETIC`, `AI_TEST_PROVIDERS` and `EDUCATION_TEST_PIN` must no
 | `COMPANION_ENABLED` | learner API, admin API | `false` | Tutor workspace, coaching and examiner |
 | `COMPANION_USERS` | same | empty | Who gets them once they are on: account ids, or `*`. Empty means nobody |
 | `AI_TUTOR_ENABLED` | learner API | `false`, as today | The tutor itself. It is off for everybody today; the companion needs it on |
-| `AI_PRACTICE_VISUAL_LOCAL_ENABLED` | worker | `false` | Chart data for the local reviewer; each chart also needs an approved row |
+| `AI_PRACTICE_VISUAL_LOCAL_ENABLED` | worker | `false` | Descriptions of Atlas maps and processes, and chart data, for the local reviewer; each visual also needs an approved row |
 | `AI_ATLAS_VISUAL_CLOUD_ENABLED` | worker | `false` | Atlas pictures and descriptions to Gemini |
 
 The package folder is copied to the private storage beside the textbooks, owned by the service account, folder mode 0500, files 0400. It is outside the
@@ -64,7 +66,10 @@ Repeat it if the release commit changes in a way that touches the database.
 | 10 | Publish again | 0 written |
 | 11 | Enter the outside AI spending (below) | the month rises once by the stated amount |
 | 12 | Switch `~/atlas/current`; start APIs, webs, worker | health checks pass; index says 23,817 |
-| 13 | Smoke tests, then 15 minutes of observation | no restart, no error, latency as before |
+| 13 | Smoke tests, then 30 minutes of observation | no restart, no error, latency as before |
+
+After step 12 the worker computes the search vectors of the new rows by itself, on the processor; the 1,108 rows took three and a half minutes.
+Run the smoke tests at a normal pace: the site limits requests per address, and a fast parallel test is refused with 429.
 
 If a step up to 6 fails, start the earlier release again: nothing has changed. After step 7 the way back is `deploy/rollback.sh`.
 
@@ -143,7 +148,7 @@ See [the activation plan](phase10e-activation-plan.md). Each stage is a separate
 | Gapminder data | 48 | withheld | (a) keep, (b) allow locally |
 | Charts written by Atlas | 52 | withheld | (a) keep, (b) allow locally, (c) also the figures to Gemini, with an approver and the learner's consent |
 | `EG.CFT.ACCS.ZS` | 9 | quarantined | stay closed; the contract refuses an approval |
-| Original Atlas maps and processes, V1 | 43 | local after publication | (a) local only, (b) also to Gemini |
+| Original Atlas maps and processes, V1 | 43 | allowed for the local reviewer, used only while the switch is on | (a) local only, (b) also to Gemini |
 | Official practice pictures | 6 | already allowed to Gemini | no change |
 | Study notes on public sources | 179 | may be used by Gemini if the learner allows cloud | (a) as now, (b) local only |
 
@@ -159,6 +164,7 @@ Option (b) for all three means at most 1,005 more charts, never pictures and nev
 
 The script stops the sites and both APIs, lets the worker finish, runs `scripts/release-privacy.ts rollback`, and only then switches and starts. If the privacy step fails, everything stays stopped
 and the gate keeps the earlier release from starting. The step needs an authorization `release-rollback` naming the fingerprint of `scripts/phase10d-rollback.sql`. **Write it on the day of the release**, so that it is at hand.
+It is valid for at most 24 hours, so a later rollback needs a new one.
 
 The step deletes only the copied package rows. It rewrites stopped answers into a form the earlier release can show, and marks every answer of a conversation that belongs on this server so that it is not
 sent to Gemini. A partial or failed double assessment that holds a private local review can no longer be merged by Gemini. It counts all texts, reports and spending before and after and refuses if one differs.

@@ -1,6 +1,8 @@
 # Phase 10 integration handoff
 
-Phase 10 has not started. Its work is planned for separate worktrees that all begin at the same verified `main`. This page says what an AI examiner and tutor can build on, and what is not true yet.
+> Written before Phase 10. Since 2026-12-23 production runs `f22c944` with 20 migrations and 23,817 search rows, the companion on for every active learner: see [AI features](ai-capabilities.md). The rest describes the state before.
+
+Phase 10 had not started. Its work is planned for separate worktrees that all begin at the same verified `main`. This page says what an AI examiner and tutor can build on, and what is not true yet.
 
 ## Production baseline, 2026-12-22
 
