@@ -193,7 +193,7 @@ function DataPage({
               {p?.exam ? (
                 <>
                   {longDate(p.exam)}
-                  {days !== null && days >= 0 ? <Sub>{days === 0 ? "today" : `${days} ${days === 1 ? "day" : "days"}`}</Sub> : <Sub>passed</Sub>}
+                  {days !== null && days >= 0 ? <Sub><span className="whitespace-nowrap">{days === 0 ? "today" : `${days} ${days === 1 ? "day" : "days"}`}</span></Sub> : <Sub>passed</Sub>}
                 </>
               ) : (
                 <span className="text-base text-on-cover-muted">Add your date</span>

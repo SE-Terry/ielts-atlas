@@ -1,6 +1,24 @@
 import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
 import { Providers } from "@/components/providers";
 import "./globals.css";
+
+// The text font of every screen, asked for in the first lines of the page and not only once the stylesheet has been read.
+// Accents of other languages and the stand-in until it arrives are in font-faces.css.
+const text = localFont({
+  src: "./fonts/manrope-latin.woff2",
+  weight: "400 800",
+  display: "swap",
+  variable: "--font-text",
+  adjustFontFallback: false,
+  declarations: [
+    {
+      prop: "unicode-range",
+      value:
+        "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    },
+  ],
+});
 
 // Every page depends on the visitor (session, redirect target) and on this build's hashed files, so
 // no page HTML may be kept by a shared cache. A prerendered page would be sent with a one-year
@@ -53,7 +71,7 @@ const boot = `try{var t=localStorage.getItem("atlas-theme")||"system";var d=t===
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className={text.variable} suppressHydrationWarning>
       <head>
         {/* biome-ignore lint/security/noDangerouslySetInnerHtml: static theme bootstrap */}
         <script dangerouslySetInnerHTML={{ __html: boot }} />

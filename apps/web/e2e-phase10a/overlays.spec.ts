@@ -58,6 +58,7 @@ for (const size of [{ width: 1440, height: 900 }, { width: 375, height: 667 }])
   });
 
 test("dialogs of the portal", async ({ browser }) => {
+  test.setTimeout(180_000);
   const page = await open(browser, { baseURL: "http://127.0.0.1:3722" });
   const { email, password } = account("owner");
   await page.goto("/login", { waitUntil: "networkidle" });

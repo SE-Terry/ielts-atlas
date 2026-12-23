@@ -74,7 +74,8 @@ exit 0
 S
 chmod 700 "$W/systemctl" "$W/backup"
 ALL=(atlas-web atlas-admin-web atlas-api atlas-admin-api atlas-assessment-worker)
-trap '"$W/systemctl" stop "${ALL[@]}"; sql -d postgres -c "drop database if exists $DB with (force)"' EXIT
+# A start that was cut off can leave a second copy of a service without a record: everything of this run is named by its settings file.
+trap '"$W/systemctl" stop "${ALL[@]}"; pkill -f -- "--env-file=$W/env" || true; sql -d postgres -c "drop database if exists $DB with (force)"' EXIT
 # Every table except those a running site writes by itself.
 digest() { sql -d $DB -c "select string_agg(format('select %L||count(*)||coalesce(md5(string_agg(md5(t::text),'''' order by md5(t::text))),'''') from %I t', table_name||':', table_name), ' union all ' order by table_name) from information_schema.tables where table_schema='public' and table_type='BASE TABLE' and table_name not in ('session','worker_heartbeats','rateLimit')" | sql -d $DB | LC_ALL=C sort; }
 live() { basename "$(readlink -f "$ATLAS_HOME/current")"; }

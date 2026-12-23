@@ -49,7 +49,7 @@ export function LoginForm() {
   }
 
   return (
-    <form method="post" onSubmit={submit} noValidate className="mt-6 space-y-5" aria-describedby={error ? errorId : undefined}>
+    <form method="post" onSubmit={submit} noValidate className="relative mt-6 flex flex-col gap-5" aria-describedby={error ? errorId : undefined}>
       {expired && !error ? <Notice tone="warn">Your session ended. Sign in again to continue where you left off.</Notice> : null}
       <div>
         <Label htmlFor="email">Email</Label>
@@ -76,7 +76,7 @@ export function LoginForm() {
       </Button>
       {/* Only the stylesheet can say this: the script it is about has not arrived. */}
       {ready ? null : (
-        <p className="late-hint text-sm text-ink-muted">
+        <p className="late-hint absolute inset-x-0 top-full text-sm text-ink-muted">
           This page has not finished loading. If the button stays grey, <a href="/login" className="underline">load it again</a>.
         </p>
       )}

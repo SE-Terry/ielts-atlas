@@ -251,8 +251,8 @@
   --color-exam-on-accent: var(--exam-on-accent);
   --color-exam-warn: var(--exam-warn);
   --color-exam-warn-bg: var(--exam-warn-bg);
-  --font-sans: "Manrope", system-ui, "Segoe UI", Roboto, sans-serif;
-  --font-serif: "Literata", Georgia, Cambria, serif;
+  --font-sans: var(--font-text), "Manrope", "Manrope Fallback", system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-serif: "Literata", "Literata Fallback", Georgia, Cambria, serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   /* Fixed rem type scale, ratio ~1.2 (Operate surfaces do not use fluid type). */
   --text-xs: 0.8125rem;
