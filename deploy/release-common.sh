@@ -17,5 +17,5 @@ stop_sites() { $CTL stop atlas-web atlas-admin-web atlas-api atlas-admin-api; }
 start_all() { $CTL start atlas-api atlas-admin-api && $CTL start atlas-web atlas-admin-web && $CTL start atlas-assessment-worker; }
 # "started" is not "answers": a service that dies after a second counts as started for systemd.
 healthy() { local u ok _; for u in $HEALTH; do ok=
-  for _ in $(seq "${ATLAS_HEALTH_CHECKS:-60}"); do curl -sf -m 5 -o /dev/null "$u" && { ok=1; break; }; sleep 0.5; done
+  for _ in $(seq "${ATLAS_HEALTH_CHECKS:-180}"); do curl -sf -m 5 -o /dev/null "$u" && { ok=1; break; }; sleep 0.5; done
   [ -n "$ok" ] || { echo "no answer from $u" >&2; return 1; }; done; }

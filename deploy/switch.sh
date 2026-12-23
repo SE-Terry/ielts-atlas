@@ -26,6 +26,8 @@ open=$(gated); [ -z "$open" ] || refuse "$open has no privacy gate"
 (cd "$target" && node --env-file="$ENV" "$HOME_DIR/bin/privacy-gate.mjs") || refuse "the gate does not let it start"
 node deploy/release-static.mjs "$target" || refuse "the files of the earlier pages could not be carried over"
 healthy || refuse "the running release does not answer, so a failure of the new one could not be told apart"
+# A release that has never run comes from the disk file by file: on a busy computer its API took 30 s to answer. Read it while the site still runs.
+find "$target" -path '*/.next/cache' -prune -o -type f \( -name '*.js' -o -name '*.cjs' -o -name '*.mjs' -o -name '*.json' -o -name '*.node' \) -print0 | xargs -0r cat >/dev/null || refuse "the files of $(basename "$target") cannot be read"
 left=$(open_work all); [ "$left" = 0 ] || refuse "$left assessments or answers are being worked on: try again later"
 ${ATLAS_BACKUP:-deploy/backup.sh} database || refuse "the database could not be copied"
 

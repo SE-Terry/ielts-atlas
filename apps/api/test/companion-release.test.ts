@@ -279,6 +279,10 @@ describe("release tools", () => {
     expect((await to(second)).err).toContain("being worked on");
     await q("delete from tutor_conversations where id=$1", [talk]);
     expect((await to(second, { ATLAS_BACKUP: "false" })).err).toContain("could not be copied");
+    const closed = join(second, "apps/worker/closed.js"); // read ahead while the site still runs, not after it was stopped
+    writeFileSync(closed, "", { mode: 0o000 });
+    expect((await to(second)).err).toContain("cannot be read");
+    rmSync(closed);
     expect([existsSync(log), live()]).toEqual([false, release]);
     // The page cache of a site that has served is not a change: otherwise no release that was live could come back.
     mkdirSync(join(second, "apps/admin/.next/server/route-cache"), { recursive: true });
