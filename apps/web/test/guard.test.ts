@@ -2,7 +2,7 @@ import { createHmac } from "node:crypto";
 import { networkInterfaces } from "node:os";
 import { NextRequest } from "next/server";
 import { describe, expect, it, vi } from "vitest";
-import { classify, hit, verifyEdge } from "@/lib/guard";
+import { classify, hit, LIMITS, verifyEdge } from "@/lib/guard";
 
 const SECRET = "test-secret-for-unit-tests-only";
 const b64 = (s: string) => Buffer.from(s).toString("base64url");
@@ -60,6 +60,13 @@ describe("fixed-window limiter", () => {
     for (let i = 0; i < 3; i++) expect(hit(key, 3, 1000, 10_000)).toBe(0);
     expect(hit(key, 3, 1000, 10_500)).toBe(1);
     expect(hit(key, 3, 1000, 11_000)).toBe(0);
+  });
+  it("lets an address try ten sign-ins in five minutes, then again", () => {
+    const { visitor, windowMs } = LIMITS.signIn;
+    const key = `s-${Math.random()}`;
+    for (let i = 0; i < 10; i++) expect(hit(key, visitor, windowMs, 10_000)).toBe(0);
+    expect(hit(key, visitor, windowMs, 10_000)).toBe(300);
+    expect(hit(key, visitor, windowMs, 10_000 + 300_000)).toBe(0);
   });
 });
 

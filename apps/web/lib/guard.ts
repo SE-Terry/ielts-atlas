@@ -84,5 +84,5 @@ export function hit(key: string, limit: number, windowMs: number, now = Date.now
 // request limit, so they never reach sign-in.
 export const LIMITS = {
   requests: { visitor: 600, public: 600, tailnet: 1500, local: 100_000, windowMs: 60_000 },
-  signIn: { visitor: 10, public: 10, tailnet: 20, local: 1000, windowMs: 10 * 60_000 },
+  signIn: { visitor: 10, public: 10, tailnet: 20, local: 1000, windowMs: 5 * 60_000 },
 } as const;

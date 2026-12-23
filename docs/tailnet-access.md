@@ -61,7 +61,7 @@ What stays public by design: the sign-in page, static build files (`/_next/…`,
 
 - **Authentication:** every page except sign-in, and every API route except health, requires a session; learner data is filtered by account and other accounts' ids return 404 (`apps/api/test/http.test.ts`). Files are served only through the authenticated asset route; restricted ones return 404.
 - **Request throttle** (web server): 600 requests a minute per front-door visitor or direct public address, 1,500 per tailnet device. Over the limit: HTTP 429 with `Retry-After`.
-- **Sign-in throttle:** 10 attempts per 10 minutes per visitor or public address, 20 per tailnet device, plus Better Auth's limit of 10 a minute per address.
+- **Sign-in throttle:** 10 attempts per 5 minutes per visitor or public address, 20 per tailnet device, plus Better Auth's limit of 10 a minute per address.
 - **Account lockout** (API): 5 wrong passwords for one email within 15 minutes lock that email for 15 minutes, from anywhere. Failures and lockouts are logged with the client address (`journalctl --user -u atlas-api | grep -E 'sign-in-failed|account-locked'`). Restarting `atlas-api` clears lockouts and limits.
 - **Sessions and CSRF:** `__Secure-` HttpOnly SameSite=Lax cookies; Better Auth origin checks against `ALLOWED_ORIGINS` (a foreign origin gets 403).
 - **Headers:** HSTS, a same-origin Content Security Policy, `X-Frame-Options: DENY`, nosniff, `robots.txt` disallowing all crawlers.
