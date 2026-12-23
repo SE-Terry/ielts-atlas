@@ -27,7 +27,7 @@ process.env.AI_SPEAKING_ENABLED = "true";
 process.env.GEMINI_AUDIO_ENABLED = "true";
 process.env.AI_TUTOR_ENABLED = "true";
 process.env.AI_VOCABULARY_ENRICHMENT_ENABLED = "true";
-// Everyone is in the beta here; one test narrows it to check server-side enforcement.
+// Everyone has AI here, as in production; one test narrows it to check server-side enforcement.
 process.env.AI_BETA_USERS = "*";
 process.env.AI_STORAGE_PATH = mkdtempSync(join(tmpdir(), "atlas-test-storage-"));
 let app: INestApplication, base: string, cookie: string, other: string;
@@ -359,6 +359,7 @@ it("queues AI assessments per learner with consent, idempotency, quotas and isol
   const prefs = await call("me/ai", { mode: "dual", cloudConsent: true }, "PUT");
   expect(prefs).toMatchObject({ mode: "dual", cloudConsent: true });
   expect(prefs.consentVersion).toBe(prefs.currentConsentVersion);
+  expect(prefs.tutorConsent).toBe(true);
   const local = await call("me/ai", undefined, "GET", 200, other);
   expect(local).toMatchObject({ mode: "local", cloudConsent: false });
 
@@ -515,13 +516,13 @@ it("answers tutor questions in the background with validated citations and per-l
   expect(mine.map((x: { id: string }) => x.id)).toContain(asked.id);
 });
 
-it("enforces the AI beta allowlist and feature switches on the server, leaving non-AI study intact", async () => {
+it("enforces the AI list and feature switches on the server, leaving non-AI study intact", async () => {
   const { config } = await import("../src/assessments");
   const [{ id: aliceId }] = (await store.pool.query(`select id from "user" where email = 'alice@example.test'`)).rows;
   const before = { beta: config.AI_BETA_USERS, tutor: config.AI_TUTOR_ENABLED, enabled: config.AI_ENABLED };
   try {
     config.AI_BETA_USERS = [aliceId];
-    // Bob is outside the beta: every AI entry point refuses with 403, before any job or upload.
+    // Bob is not on the list: every AI entry point refuses with 403, before any job or upload.
     const bobPrefs = await call("me/ai", undefined, "GET", 200, other);
     expect(bobPrefs).toMatchObject({ enabled: false, speakingAudio: false, tutor: false, vocabularyNotes: false });
     const [w] = await call("writing/questions?ready=true&module=Academic&task=2&limit=1&offset=40", undefined, "GET", 200, other);

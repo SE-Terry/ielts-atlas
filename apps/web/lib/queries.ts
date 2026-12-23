@@ -240,7 +240,10 @@ export function useSaveAIPreferences() {
   return useMutation({
     mutationFn: (body: { mode: "dual" | "local" | "cloud"; cloudConsent: boolean }) =>
       api<c.AIPreferences>("me/ai", { method: "PUT", body, schema: c.aiPreferences }),
-    onSuccess: (data) => client.setQueryData(["ai", "preferences"], data),
+    onSuccess: (data) => {
+      client.setQueryData(["ai", "preferences"], data);
+      void client.invalidateQueries({ queryKey: ["tutor", "status"] }); // it says which model answers
+    },
   });
 }
 /** Recording-specific consent to send voice recordings to Google Gemini (separate from the Writing consent). */

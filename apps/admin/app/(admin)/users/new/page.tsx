@@ -79,7 +79,7 @@ export default function NewUser() {
             ) : null}
             <Check name="disabled" label="Create as disabled (cannot sign in yet)" />
           </div>
-          <p className="sm:col-span-2 text-xs text-ink-muted">AI features follow the server's AI allowlist and are shown on the account page.</p>
+          <p className="sm:col-span-2 text-xs text-ink-muted">A new learner has every learning feature at once, AI included. Nothing has to be switched on for the account.</p>
           <div className="sm:col-span-2">
             <ErrorBox error={create.error} />
           </div>

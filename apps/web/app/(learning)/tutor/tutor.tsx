@@ -8,7 +8,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { type Live, exchanges, refFrom, said, useAsk, useContextCard, useDeleteConversation, useEditConversation, useLiveAnswer, useRetryAnswer, useStopAnswer, useTutorStatus } from "@/lib/companion";
 import { ApiError } from "@/lib/api";
 import { formatClock } from "@/lib/practice";
-import { useTutorConversation, useTutorConversations } from "@/lib/queries";
+import { useAIPreferences, useTutorConversation, useTutorConversations } from "@/lib/queries";
 import { Answer } from "@/components/companion/answer";
 import { QuestionNote } from "@/components/companion/note";
 import { ConfirmDialog } from "@/components/practice/chrome";
@@ -43,7 +43,7 @@ export function Tutor() {
     return (
       <>
         <PageHeader title="Tutor" />
-        <Notice>The AI tutor is not available for your account yet.</Notice>
+        <Notice>The AI tutor is not available at the moment. Your practice and your saved conversations are not affected.</Notice>
       </>
     );
   const context = current ? (conv.data?.context ?? null) : (card.data ?? null);
@@ -153,6 +153,9 @@ function Desk({ conversation, context, contextError, contextPending, about, stat
   // What the server will decide too: a private record, or an earlier answer from the model here, keeps the conversation here.
   const kept = conversation?.messages.some((m) => m.role === "assistant" && (m.localOnly || (m.provider !== "gemini" && m.provider !== "atlas")));
   const local = status.route !== "cloud" || Boolean(context?.localOnly || kept);
+  const prefs = useAIPreferences();
+  // Only where agreeing would change this very question: a private record or conversation stays here in any case.
+  const canAllow = status.route === "local" && !context?.localOnly && !kept && Boolean(prefs.data?.providers.gemini) && !prefs.data?.tutorConsent;
   const used = status.companion && status.remaining === 0;
   const newest = list.at(-1)?.question.id;
   // A new question comes into view; its answer then appears below it without moving the page.
@@ -259,8 +262,17 @@ function Desk({ conversation, context, contextError, contextPending, about, stat
             <Send aria-hidden className="size-4" /> Ask
           </Button>
           <p id={`${inputId}-by`} className="min-w-0 flex-1 basis-56 text-xs text-ink-muted">
-            {local ? "The AI on this server answers. Your question stays here." : "Google Gemini answers (you allowed cloud processing in Settings)."}
+            {local ? "The AI on this server answers. Your question stays here." : "Google Gemini answers (you allowed this in Settings)."}
             {status.companion && !used ? ` ${status.remaining} ${status.remaining === 1 ? "question" : "questions"} left today.` : ""}
+            {canAllow ? (
+              <>
+                {" "}
+                That usually takes minutes.{" "}
+                <Link href="/settings#ai" className="text-primary-ink underline underline-offset-4">
+                  Allow Google Gemini for quick answers
+                </Link>
+              </>
+            ) : null}
           </p>
         </div>
         {used ? <p className="mt-2 text-sm font-bold text-ink">You have used today&apos;s questions. More become free 24 hours after you asked them. You can still ask what a word means, and read your conversations.</p> : null}

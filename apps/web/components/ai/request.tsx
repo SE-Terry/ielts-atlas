@@ -15,12 +15,23 @@ export function CloudDisclosure() {
         send: your answer, the question, and official IELTS criteria with public reference material. For a few official Academic Task 1
         samples we also send the task&apos;s chart or diagram.
       </p>
-      <p>We never send your name, email address, password, other answers, or private study material.</p>
+      <p>We never send your name, email address, password, or private study material.</p>
       <p className="text-ink-muted">
         Google&apos;s paid API terms say prompts and responses are not used to train its products, but Google may keep them for a limited
         time to detect abuse. This is not fully local processing. You can switch back to the local reviewer at any time in Settings.
       </p>
     </div>
+  );
+}
+
+/** The part of the notice about the tutor. Agreeing to send Writing answers under the earlier notice did not cover it. */
+export function TutorDisclosure() {
+  return (
+    <p className="text-sm text-ink">
+      Ordinary tutor questions can also be answered by Google Gemini, usually within seconds. We send your question, the earlier part of that conversation, the
+      reference passages, and what you ask about, for example a practice result, a report or your study plan. Questions about textbooks and other private material stay on this
+      server, whatever you choose. Without your agreement the AI on this server answers everything, which usually takes 3 to 15 minutes.
+    </p>
   );
 }
 
@@ -38,7 +49,7 @@ export function AssessmentRequest({ session, ordinal = 0 }: { session: string; o
     box.current?.focus();
   };
   const id = useId();
-  // Learners outside the AI beta keep the practice review exactly as before: no AI prompt at all.
+  // Without AI on this server the practice review stays as it is: no AI prompt at all.
   if (prefs.isPending || prefs.error || !prefs.data?.enabled) return null;
   const p = prefs.data;
   const go = () =>
@@ -69,8 +80,9 @@ export function AssessmentRequest({ session, ordinal = 0 }: { session: string; o
       ) : (
         <div className="mt-4 space-y-4">
           <CloudDisclosure />
+          <TutorDisclosure />
           <ConsentCheck checked={agree} onChange={setAgree} missing={missing} inputRef={box} id={id}>
-            I agree to send this kind of work to Google Gemini for review.
+            I agree to send my Writing answers and my tutor questions to Google Gemini.
           </ConsentCheck>
           <div className="flex flex-wrap gap-3">
             <Button

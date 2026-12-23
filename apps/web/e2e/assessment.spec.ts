@@ -25,7 +25,7 @@ test("writing: request AI feedback, follow progress, read the dual review", asyn
   // Pressing it without consent sends nothing: it explains what is missing and moves focus to the box.
   await two.click();
   await expect(request.getByRole("alert")).toHaveText("Tick the box to agree first, or choose the local reviewer only.");
-  const box = request.getByLabel("I agree to send this kind of work to Google Gemini for review.");
+  const box = request.getByLabel("I agree to send my Writing answers and my tutor questions to Google Gemini.");
   await expect(box).toBeFocused();
   await expect(page).not.toHaveURL(/\/assessments\//);
   await box.check();

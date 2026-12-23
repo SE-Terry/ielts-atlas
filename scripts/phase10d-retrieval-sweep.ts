@@ -24,7 +24,7 @@ async function seed() {
   for (const w of people) {
     await rows(sql`insert into "user"(id, name, email, "emailVerified") values(${id(w)}, 'Synthetic', ${`d10-${w}@atlas.invalid`}, true)`);
     await rows(sql`insert into profiles(owner, preferences) values(${id(w)}, ${JSON.stringify({ module: w === "general" ? "General Training" : "Academic" })}) on conflict (owner) do update set preferences = excluded.preferences`);
-    await rows(sql`insert into learner_ai_preferences(owner, mode, cloud_consent_version) values(${id(w)}, 'dual', 'cloud-2026-12-17')`);
+    await rows(sql`insert into learner_ai_preferences(owner, mode, cloud_consent_version) values(${id(w)}, 'dual', 'cloud-2026-12-23')`);
   }
   // These have done everything. The draft handed nothing in: finished practices without a marked answer sheet.
   for (const w of ["graduate", "sitting", "general", "draft"] as const) {

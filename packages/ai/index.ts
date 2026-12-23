@@ -13,7 +13,7 @@ export * from "./structured";
 export * from "./pricing";
 export * from "./gateway";
 export { BudgetExceeded, spending } from "./budget";
-export { AUDIO_CONSENT_VERSION, type AIFeature, aiAccess } from "./access";
+export { AUDIO_CONSENT_VERSION, type AIFeature, aiAccess, CLOUD_CONSENT_VERSION, WRITING_CONSENTS } from "./access";
 export { embeddingOptions, indexEmbeddings } from "./embeddings";
 export { GeminiProvider } from "./providers/gemini";
 export { OpenAICompatibleProvider } from "./providers/openai-compatible";

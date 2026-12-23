@@ -6,7 +6,7 @@ import { execFile } from "node:child_process";
 import { readFile as readStored, realpath as realStored } from "node:fs/promises";
 import { resolve as resolveStored, sep as sepStored } from "node:path";
 import { measure, transcribe } from "../speech";
-import { AUDIO_CONSENT_VERSION, localVisuals } from "../access";
+import { AUDIO_CONSENT_VERSION, localVisuals, WRITING_CONSENTS_SQL } from "../access";
 import { type Message, ProviderError } from "../types";
 import { consolidateSpeaking, SPEAKING_PROMPT_VERSION, type SpeakingContext, speakingMessages, speakingReview, type ValidatedSpeakingReview, validateSpeaking } from "./speaking";
 import { promisify } from "node:util";
@@ -82,7 +82,7 @@ export async function reviewerEvidence(job: Job, ctx: Ctx, which: ReviewProvider
   const [source] = await rows<Source & { consent: boolean }>(sql`
     select p.id "promptId",p.v version,p.asset,p.page,p.source origin,pol.cloud_eligible policy,
       e.sha256 digest,e.metadata,exists(select 1 from "user" u where u.id=e.cloud_approved_by and u.role='owner' and u.status='active') approved,
-      coalesce(j.consent_version='cloud-2026-12-17' and pref.cloud_consent_version=j.consent_version and pref.mode<>'local' and j.mode<>'local',false) consent
+      coalesce(j.consent_version=any(${WRITING_CONSENTS_SQL}::text[]) and pref.cloud_consent_version=any(${WRITING_CONSENTS_SQL}::text[]) and pref.mode<>'local' and j.mode<>'local',false) consent
     from assessment_jobs j join submission_revisions r on r.id=j.revision_id and r.owner=j.owner
     join practices pr on pr.id=r.session_id and pr.owner=j.owner
     join prompts p on p.id=r.prompt_id and p.v=pr.v join publication pub on pub.v=p.v
@@ -211,7 +211,7 @@ function providerFor(
       }
       const [ok] = await rows(sql`select 1 from assessment_jobs j join learner_ai_preferences pref on pref.owner=j.owner
       where j.id=${job.id} and j.owner=${job.owner} and j.status<>'cancelled' and j.mode<>'local'
-      and ((j.skill='writing' and pref.mode<>'local' and j.consent_version='cloud-2026-12-17' and j.consent_version=pref.cloud_consent_version)
+      and ((j.skill='writing' and pref.mode<>'local' and j.consent_version=any(${WRITING_CONSENTS_SQL}::text[]) and pref.cloud_consent_version=any(${WRITING_CONSENTS_SQL}::text[]))
       or (j.skill='speaking' and j.consent_version=${AUDIO_CONSENT_VERSION} and j.consent_version=pref.audio_consent_version))`);
       if (!ok) throw new ProviderError(which, "auth", "Assessment consent unavailable");
     },

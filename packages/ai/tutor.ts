@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { type Connection, rows, sql } from "../database";
+import { CLOUD_CONSENT_VERSION } from "./access";
 import { educationGate } from "./education-scope";
 import { protectedRecords } from "./protected-records";
 import { currentChunk, searchProfile, tutorMayCite } from "./retrieval";
@@ -105,7 +106,7 @@ export async function assertTutorAccess(owner: string, external: boolean) {
   const [ok] = await rows(sql`select 1 from "user" u where u.id=${owner} and u.status='active'
     and not exists(select 1 from exams e where e.owner=u.id and e.tier='exam' and e.status in ('ready','in_progress'))
     and (not ${external} or exists(select 1 from learner_ai_preferences p where p.owner=u.id
-      and p.mode<>'local' and p.cloud_consent_version='cloud-2026-12-17'))`);
+      and p.mode<>'local' and p.cloud_consent_version=${CLOUD_CONSENT_VERSION}))`);
   if (!ok) throw new ProviderError("policy", "auth", "Tutor access restricted");
 }
 

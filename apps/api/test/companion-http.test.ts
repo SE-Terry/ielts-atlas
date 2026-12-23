@@ -893,6 +893,36 @@ describe.skipIf(!enabled)("Phase 10A companion API", () => {
     }
   });
 
+  it("sends tutor questions to Gemini only after the notice that names them, and leaves the earlier agreement to Writing", async () => {
+    const [{ id }] = await q("select id from \"user\" where name = 'dan' or email like 'dan@%' limit 1");
+    const { assertTutorAccess } = await import("../../../packages/ai/tutor");
+    await consent("dan", true);
+    expect(await call("dan", "me/ai")).toMatchObject({ cloudConsent: true, tutorConsent: true });
+    expect((await call<TutorStatus>("dan", "tutor/status")).route).toBe("cloud");
+    await assertTutorAccess(id, true);
+    // The agreement of 17 December: "I agree to send my Writing answers to Google Gemini for review."
+    await q("update learner_ai_preferences set cloud_consent_version = 'cloud-2026-12-17' where owner = $1", [id]);
+    expect(await call("dan", "me/ai")).toMatchObject({ mode: "dual", cloudConsent: true, tutorConsent: false });
+    expect((await call<TutorStatus>("dan", "tutor/status")).route).toBe("local");
+    await expect(assertTutorAccess(id, true)).rejects.toThrow("restricted");
+    await assertTutorAccess(id, false);
+    // Any other version is no agreement at all.
+    await q("update learner_ai_preferences set cloud_consent_version = 'cloud-2025-01-01' where owner = $1", [id]);
+    expect(await call("dan", "me/ai")).toMatchObject({ cloudConsent: false, tutorConsent: false });
+    await consent("dan", false);
+  });
+
+  it("gives every account the same with * in both lists, one created a moment ago included, without a restart", async () => {
+    await login("newcomer");
+    const [a, b] = [await call("ann", "me/ai"), await call("newcomer", "me/ai")];
+    const what = (p: Record<string, unknown>) => ({ writing: p.enabled, speaking: p.speakingAudio, tutor: p.tutor, limits: p.limits });
+    expect(what(b)).toEqual(what(a));
+    expect(b).toMatchObject({ enabled: true, speakingAudio: true, tutor: true, cloudConsent: false, tutorConsent: false, audioConsent: false });
+    expect(await call<TutorStatus>("newcomer", "tutor/status")).toMatchObject({ available: true, companion: true, route: "local" });
+    await call("newcomer", "coaching");
+    await call("newcomer", "speaking/examiner");
+  });
+
   it("can be given to chosen learners: the others see neither the companion nor a tutor, and keep their assessments", async () => {
     const [{ id }] = await q(`select id from "user" where email like 'ann@%' or name = 'ann' limit 1`);
     const everyone = ai.config.COMPANION_USERS;

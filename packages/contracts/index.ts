@@ -353,12 +353,15 @@ const json = z.any();
 export const aiMode = z.enum(["dual", "local", "cloud"]);
 export const aiPreferences = z.object({
   mode: aiMode,
+  /** Writing answers may go to Google Gemini. */
   cloudConsent: z.boolean(),
+  /** Tutor questions too: the learner agreed to the current notice, which names them. */
+  tutorConsent: z.boolean(),
   consentVersion: nullable,
   consentAt: nullable,
   currentConsentVersion: text,
   providers: z.object({ gemini: z.boolean(), local: z.boolean() }),
-  /** Writing assessment available to this learner (server-enforced beta eligibility). */
+  /** Writing assessment available to this learner (enforced by the server). */
   enabled: z.boolean(),
   /** Speaking recording and assessment available to this learner. */
   speakingAudio: z.boolean(),

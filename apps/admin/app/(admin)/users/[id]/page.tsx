@@ -144,15 +144,15 @@ export default function UserPage() {
             <p className="text-sm">
               {d.ai.eligible ? (
                 <>
-                  Allowed by the server allowlist. Writing {d.ai.writing ? "on" : "off"}, Speaking {d.ai.speaking ? "on" : "off"}, Tutor {d.ai.tutor ? "on" : "off"}.
+                  On, as for every learner. Writing {d.ai.writing ? "on" : "off"}, Speaking {d.ai.speaking ? "on" : "off"}, Tutor {d.ai.tutor ? "on" : "off"}.
                 </>
               ) : (
-                "Not on the server's AI allowlist."
+                "Off: AI is switched off on the server, or limited to chosen accounts there."
               )}
             </p>
             <p className="mt-1 text-xs text-ink-muted">
-              Learner's chosen review mode: {d.ai_mode ?? "default"} · cloud consent {d.cloud_consent_at ? fmt.date(d.cloud_consent_at) : "not given"}. The allowlist is server configuration (AI_BETA_USERS) and is
-              changed on the server, not here.
+              Learner's chosen review mode: {d.ai_mode ?? "default"} · cloud consent {d.cloud_consent_at ? fmt.date(d.cloud_consent_at) : "not given"}. AI is switched on or off for
+              everybody on the server, not for one account.
             </p>
           </Card>
           <Card title="Recent admin actions">

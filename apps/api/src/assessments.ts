@@ -1,7 +1,7 @@
 import {disclosure} from "../../../packages/ai/assessment/evidence";
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { AUDIO_CONSENT_VERSION, aiAccess, aiConfig, createProviders, embeddingOptions } from "../../../packages/ai";
+import { AUDIO_CONSENT_VERSION, aiAccess, aiConfig, CLOUD_CONSENT_VERSION, createProviders, embeddingOptions, WRITING_CONSENTS } from "../../../packages/ai";
 import { useEmbeddings } from "../../../packages/ai/retrieval";
 import { RUBRIC_VERSION } from "../../../packages/ai/assessment/rubric";
 import { WRITING_PROMPT_VERSION } from "../../../packages/ai/assessment/writing";
@@ -16,9 +16,6 @@ import { limit, one, Problem, route } from "./routes";
  * learner's ids return 404. The HTTP request only saves the submission and queues the job;
  * the assessment worker does the AI work in the background.
  */
-
-/** Version of the cloud-processing notice the learner agrees to (see docs/ai-privacy.md). */
-export const CONSENT_VERSION = "cloud-2026-12-17";
 
 export const config = aiConfig();
 export const providers = createProviders(config);
@@ -41,15 +38,16 @@ export async function preferences(owner: string) {
   }>(
     sql`select mode, cloud_consent_version, cloud_consent_at::text, audio_consent_version, audio_consent_at::text from learner_ai_preferences where owner = ${owner}`,
   );
-  const consent = p?.cloud_consent_version === CONSENT_VERSION;
+  const consent = WRITING_CONSENTS.includes(p?.cloud_consent_version ?? "");
   const audioConsent = p?.audio_consent_version === AUDIO_CONSENT_VERSION;
   const access = aiAccess(config, owner);
   return {
     mode: p?.mode ?? (consent ? config.AI_ASSESSMENT_DEFAULT_MODE : "local"),
     cloudConsent: consent,
+    tutorConsent: p?.cloud_consent_version === CLOUD_CONSENT_VERSION,
     consentVersion: p?.cloud_consent_version ?? null,
     consentAt: p?.cloud_consent_at ?? null,
-    currentConsentVersion: CONSENT_VERSION,
+    currentConsentVersion: CLOUD_CONSENT_VERSION,
     providers: { gemini: Boolean(providers.gemini), local: Boolean(providers.local) },
     enabled: access.writing && Boolean(providers.gemini || providers.local),
     speakingAudio: access.speaking && (speakingRoutes.cloudAudio || speakingRoutes.localOnly),
@@ -67,10 +65,10 @@ export async function preferences(owner: string) {
 
 /**
  * 503 when AI is switched off for the whole server (kill switch or feature off); 403 when it is
- * on but this learner is not in the beta. Thrown before any job, upload or provider call.
+ * on but this learner is not on the list (AI_BETA_USERS; normally everyone). Thrown before any job, upload or provider call.
  */
 export function notAvailable(owner: string, what: string): never {
-  if (config.AI_ENABLED && !aiAccess(config, owner).eligible) throw new Problem(403, `${what} is not available for your account yet`);
+  if (config.AI_ENABLED && !aiAccess(config, owner).eligible) throw new Problem(403, `${what} is not available for your account`);
   throw new Problem(503, `${what} is not available on this server yet`);
 }
 
@@ -88,7 +86,7 @@ route("PUT", "me/ai", c.empty, c.aiPreferencesUpdate, c.aiPreferences, async ({ 
   if (q.mode !== "local" && !q.cloudConsent) throw new Problem(400, "Sending work to Google Gemini needs your consent");
   await rows(sql`
     insert into learner_ai_preferences(owner, mode, cloud_consent_version, cloud_consent_at, updated)
-    values(${owner}, ${q.cloudConsent ? q.mode : "local"}, ${q.cloudConsent ? CONSENT_VERSION : null}, ${q.cloudConsent ? sql`now()` : null}, now())
+    values(${owner}, ${q.cloudConsent ? q.mode : "local"}, ${q.cloudConsent ? CLOUD_CONSENT_VERSION : null}, ${q.cloudConsent ? sql`now()` : null}, now())
     on conflict(owner) do update set mode = excluded.mode, cloud_consent_version = excluded.cloud_consent_version,
       cloud_consent_at = case when excluded.cloud_consent_version is null then null
                               when learner_ai_preferences.cloud_consent_version = excluded.cloud_consent_version then learner_ai_preferences.cloud_consent_at
@@ -181,7 +179,7 @@ export async function startAssessment(owner: string, q: z.infer<typeof c.assessm
     ];
     const [job] = await rows<{ id: string }>(sql`
       insert into assessment_jobs(owner, revision_id, skill, mode, status, rubric_version, prompt_version, consent_version)
-      values(${owner}, ${rev.id}, 'writing', ${mode}, 'queued', ${RUBRIC_VERSION}, ${WRITING_PROMPT_VERSION}, ${mode === "local" ? null : CONSENT_VERSION})
+      values(${owner}, ${rev.id}, 'writing', ${mode}, 'queued', ${RUBRIC_VERSION}, ${WRITING_PROMPT_VERSION}, ${mode === "local" ? null : prefs.consentVersion})
       returning id`, tx);
     await rows(sql`insert into assessment_events(job_id, stage, status, detail) values(${job.id}, 'saved', 'completed', 'Response saved')`, tx);
     return one(sql`${summary} where j.id = ${job.id}`, tx);

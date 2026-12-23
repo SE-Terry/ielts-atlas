@@ -73,7 +73,7 @@ export function Shell({ name, children }: { name: string; children: React.ReactN
   const due = useVocabularyProgress().data?.due ?? 0;
   const menuButton = useRef<HTMLButtonElement>(null);
   const drawer = useRef<HTMLDialogElement>(null);
-  // The tutor appears only for learners the server lets use it (AI beta); the API enforces it too.
+  // The tutor appears only while it is switched on for the server; the API enforces it too.
   const ai = useAIPreferences();
   const mine = you.filter((i) => i.href !== "/tutor" || ai.data?.tutor);
 

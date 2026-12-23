@@ -34,6 +34,16 @@ export function localVisuals(config: AIConfig, owner: string) {
 }
 
 /**
+ * Version of the notice on sending text to Google Gemini that a learner agrees to today: Writing answers and tutor
+ * questions. The notice before it named Writing answers only. Who agreed to that one keeps the cloud reviewer, and the
+ * tutor stays on this server until the learner agrees to the new one. Bump it when what is sent or to whom changes.
+ */
+export const CLOUD_CONSENT_VERSION = "cloud-2026-12-23";
+export const WRITING_CONSENTS = ["cloud-2026-12-17", CLOUD_CONSENT_VERSION];
+/** The same list as a PostgreSQL text array. */
+export const WRITING_CONSENTS_SQL = `{${WRITING_CONSENTS.join(",")}}`;
+
+/**
  * Version of the voice-recording notice a learner agrees to before any recording is sent to
  * Google Gemini (docs/ai-privacy.md). Bump it when what is sent or to whom changes.
  */

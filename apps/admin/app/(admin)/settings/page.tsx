@@ -43,7 +43,7 @@ export default function SettingsPage() {
           <ul className="list-disc space-y-1.5 pl-5 text-sm">
             <li>Reachable only on the private tailnet; it is not part of the public learner site.</li>
             <li>Change your own password from the learner app, or ask another owner to reset it on the Users page.</li>
-            <li>AI budgets, the AI allowlist and service settings live in server configuration files and are shown read-only.</li>
+            <li>AI budgets, the AI switches and service settings live in server configuration files and are shown read-only.</li>
             {me.data.learnerUrl ? (
               <li>
                 Learner app:{" "}

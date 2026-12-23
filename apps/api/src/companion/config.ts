@@ -30,6 +30,6 @@ export function requireCompanion(owner: string) {
 }
 
 export type Preferences = Awaited<ReturnType<typeof preferences>>;
-/** Google Gemini only with the learner's current consent; otherwise the model on this server. */
-export const cloudAllowed = (p: Preferences) => p.cloudConsent && p.mode !== "local" && Boolean(providers.gemini);
+/** Google Gemini only if the learner agreed to the notice that names tutor questions; otherwise the model on this server. */
+export const cloudAllowed = (p: Preferences) => p.tutorConsent && p.mode !== "local" && Boolean(providers.gemini);
 export { config, preferences, providers };

@@ -3,7 +3,7 @@ import type { Preferences } from "@atlas/contracts";
 import { useEffect, useId, useState } from "react";
 import { messageOf } from "@/lib/api";
 import { useAIPreferences, useMe, useSaveAIPreferences, useSaveAudioConsent, useSavePreferences } from "@/lib/queries";
-import { AudioDisclosure, CloudDisclosure } from "@/components/ai/request";
+import { AudioDisclosure, CloudDisclosure, TutorDisclosure } from "@/components/ai/request";
 import { Button, Failure, Input, Label, LinkButton, PageHeader, SectionTitle, Select, Skeleton, cx } from "@/components/ui";
 
 const skillList = ["writing", "speaking", "reading", "listening"] as const;
@@ -200,6 +200,7 @@ function AISettings() {
   const prefs = useAIPreferences();
   const save = useSaveAIPreferences();
   const [agree, setAgree] = useState(false);
+  const [agreeTutor, setAgreeTutor] = useState(false);
   if (!prefs.data || !(prefs.data.enabled || prefs.data.speakingAudio || prefs.data.tutor)) return null;
   const p = prefs.data;
   const both = p.providers.gemini && p.providers.local;
@@ -212,6 +213,7 @@ function AISettings() {
         {p.consentAt ? <span className="text-ink-muted"> · agreed {new Date(p.consentAt).toLocaleDateString()}</span> : null}
       </p>
       {both ? <CloudDisclosure /> : null}
+      {both && !p.cloudConsent ? <TutorDisclosure /> : null}
       {p.cloudConsent ? (
         <Button busy={save.isPending} onClick={() => save.mutate({ mode: "local", cloudConsent: false })}>
           Use the local reviewer only (stop sending work to Google)
@@ -220,12 +222,33 @@ function AISettings() {
         <div className="space-y-3">
           <label className="flex cursor-pointer items-start gap-3 text-sm">
             <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-1 size-4 accent-[var(--primary)]" />
-            I agree to send my Writing answers to Google Gemini for review.
+            I agree to send my Writing answers and my tutor questions to Google Gemini.
           </label>
           <Button variant="primary" disabled={!agree} busy={save.isPending} onClick={() => save.mutate({ mode: "dual", cloudConsent: true })}>
             Use two reviewers
           </Button>
         </div>
+      ) : null}
+      {p.cloudConsent && p.providers.gemini && p.tutor ? (
+        p.tutorConsent ? (
+          <p className="text-sm">
+            Tutor: <strong>Google Gemini answers ordinary questions</strong>, this server answers questions about private material.
+          </p>
+        ) : (
+          <div className="space-y-3 border-t border-rule pt-4">
+            <p className="text-sm">
+              Tutor: <strong>all questions are answered on this server</strong>. You agreed to send Writing answers, before there was a notice about tutor questions.
+            </p>
+            <TutorDisclosure />
+            <label className="flex cursor-pointer items-start gap-3 text-sm">
+              <input type="checkbox" checked={agreeTutor} onChange={(e) => setAgreeTutor(e.target.checked)} className="mt-1 size-4 accent-[var(--primary)]" />
+              I also agree to send my tutor questions to Google Gemini.
+            </label>
+            <Button variant="primary" disabled={!agreeTutor} busy={save.isPending} onClick={() => save.mutate({ mode: p.mode, cloudConsent: true })}>
+              Allow Gemini for the tutor
+            </Button>
+          </div>
+        )
       ) : null}
       {save.error ? (
         <p role="alert" className="text-sm text-wrong">
