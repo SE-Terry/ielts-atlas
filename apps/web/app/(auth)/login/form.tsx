@@ -1,6 +1,6 @@
 "use client";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Button, Input, Label, Notice } from "@/components/ui";
 import { signIn } from "@/lib/auth";
 
@@ -14,6 +14,10 @@ export function LoginForm() {
   const params = useSearchParams();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Before the script of the page has arrived the browser would submit the form by itself. The button waits for it, and
+  // `method="post"` keeps the password out of the address in any case.
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
   const errorId = useId();
   const expired = params.get("expired") === "1";
 
@@ -39,7 +43,7 @@ export function LoginForm() {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="mt-6 space-y-5" aria-describedby={error ? errorId : undefined}>
+    <form method="post" onSubmit={submit} noValidate className="mt-6 space-y-5" aria-describedby={error ? errorId : undefined}>
       {expired && !error ? <Notice tone="warn">Your session ended. Sign in again to continue where you left off.</Notice> : null}
       <div>
         <Label htmlFor="email">Email</Label>
@@ -61,7 +65,7 @@ export function LoginForm() {
           {error}
         </p>
       ) : null}
-      <Button type="submit" variant="primary" busy={busy} disabled={busy} className="w-full">
+      <Button type="submit" variant="primary" busy={busy} disabled={busy || !ready} className="w-full">
         {busy ? "Signing in…" : "Sign in"}
       </Button>
     </form>

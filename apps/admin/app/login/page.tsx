@@ -30,7 +30,7 @@ function Form() {
     }
   }
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
+    <form method="post" onSubmit={submit} className="flex flex-col gap-4">
       <Field label="Email">{(id) => <Input id={id} name="email" type="email" autoComplete="username" required />}</Field>
       <Field label="Password">{(id) => <Input id={id} name="password" type="password" autoComplete="current-password" required />}</Field>
       <ErrorBox error={error} />

@@ -22,6 +22,18 @@ test.describe("signed out", () => {
     await expect(page).toHaveURL(/\/login/);
   });
 
+  test("before the script of the page has loaded, nothing is submitted and the address stays clean", async ({ page }) => {
+    await page.route(/\.js(\?|$)/, (r) => r.abort());
+    await page.goto("/login");
+    await page.getByLabel("Email").fill("nobody@atlas.invalid");
+    await page.getByLabel("Password").fill("made-up-value");
+    await expect(page.getByRole("button", { name: /sign in/i })).toBeDisabled();
+    await page.getByLabel("Password").press("Enter");
+    await page.locator("form").evaluate((f: HTMLFormElement) => f.submit()); // even if something submits it
+    await page.waitForLoadState();
+    expect(page.url()).not.toContain("made-up-value");
+  });
+
   test("sign-in from a foreign origin is refused", async ({ request }) => {
     const res = await request.post("/api/auth/sign-in/email", {
       headers: { Origin: "https://attacker.example" },

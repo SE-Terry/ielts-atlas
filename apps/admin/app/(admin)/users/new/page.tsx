@@ -48,7 +48,7 @@ export default function NewUser() {
     <>
       <PageHeader title="New learner" lede="Creates a family account in the learner app." back={{ href: "/users", label: "Users" }} />
       <Card>
-        <form onSubmit={submit} className="grid max-w-2xl gap-4 sm:grid-cols-2">
+        <form method="post" onSubmit={submit} className="grid max-w-2xl gap-4 sm:grid-cols-2">
           <Field label="Display name">{(id) => <Input id={id} name="name" required maxLength={100} autoComplete="off" />}</Field>
           <Field label="Email (sign-in name)">{(id) => <Input id={id} name="email" type="email" required autoComplete="off" />}</Field>
           <Field label="Role" hint="Owners can also use this portal.">
