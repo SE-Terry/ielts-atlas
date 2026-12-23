@@ -4,7 +4,7 @@ import { once } from "node:events";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { Pool } from "pg";
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { INestApplication } from "@nestjs/common";
@@ -285,6 +285,7 @@ it("measures authenticated local requests", async () => {
         .toFixed(2),
     );
   }
+  mkdirSync("reports", { recursive: true });
   writeFileSync("reports/phase3-latency.json", JSON.stringify(stats, null, 2));
 });
 it("isolates every kind of learner data between accounts", async () => {
