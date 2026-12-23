@@ -24,6 +24,16 @@ export function aiAccess(config: AIConfig, owner: string) {
 }
 
 /**
+ * Whether the reviewer on this server may read the reviewed description of a Task 1 visual for this learner: the
+ * owner's switch is on and the learner has the companion. So a pilot stays with its learners. The cloud has rules of
+ * its own (assessment/evidence.ts).
+ */
+export function localVisuals(config: AIConfig, owner: string) {
+  const access = aiAccess(config, owner);
+  return access.eligible && access.companion && config.AI_PRACTICE_VISUAL_LOCAL_ENABLED;
+}
+
+/**
  * Version of the voice-recording notice a learner agrees to before any recording is sent to
  * Google Gemini (docs/ai-privacy.md). Bump it when what is sent or to whom changes.
  */

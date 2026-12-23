@@ -6,7 +6,7 @@ import { execFile } from "node:child_process";
 import { readFile as readStored, realpath as realStored } from "node:fs/promises";
 import { resolve as resolveStored, sep as sepStored } from "node:path";
 import { measure, transcribe } from "../speech";
-import { AUDIO_CONSENT_VERSION } from "../access";
+import { AUDIO_CONSENT_VERSION, localVisuals } from "../access";
 import { type Message, ProviderError } from "../types";
 import { consolidateSpeaking, SPEAKING_PROMPT_VERSION, type SpeakingContext, speakingMessages, speakingReview, type ValidatedSpeakingReview, validateSpeaking } from "./speaking";
 import { promisify } from "node:util";
@@ -78,7 +78,7 @@ async function visualBytes(asset: string, page: number | null): Promise<{ mime: 
   }
 }
 
-async function reviewerEvidence(job: Job, ctx: Ctx, which: ReviewProvider, model: string) {
+export async function reviewerEvidence(job: Job, ctx: Ctx, which: ReviewProvider, model: string) {
   const [source] = await rows<Source & { consent: boolean }>(sql`
     select p.id "promptId",p.v version,p.asset,p.page,p.source origin,pol.cloud_eligible policy,
       e.sha256 digest,e.metadata,exists(select 1 from "user" u where u.id=e.cloud_approved_by and u.role='owner' and u.status='active') approved,
@@ -96,11 +96,12 @@ async function reviewerEvidence(job: Job, ctx: Ctx, which: ReviewProvider, model
   const caps = ctx.providers[which]?.provider.capabilities(model);
   if (!caps || caps.external !== (which === "gemini"))
     throw new ProviderError(which, "unsupported", "Inconsistent provider capabilities");
-  const practice = caps.external ? ctx.config.AI_ATLAS_VISUAL_CLOUD_ENABLED : ctx.config.AI_PRACTICE_VISUAL_LOCAL_ENABLED;
+  const here = localVisuals(ctx.config, job.owner);
+  const practice = caps.external ? ctx.config.AI_ATLAS_VISUAL_CLOUD_ENABLED : here;
   // The bytes of a practice picture are read only to check that the data belongs to it.
   const trusted = source && (source.origin === "atlas-academic" || approvedPage(source) || (practice && source.origin === "atlas-practice"));
   const image = trusted ? await visualBytes(source.asset, source.page) : null;
-  return selectEvidence(source, image, caps, !!source?.consent, ctx.config.AI_ATLAS_VISUAL_CLOUD_ENABLED, ctx.config.AI_PRACTICE_VISUAL_LOCAL_ENABLED);
+  return selectEvidence(source, image, caps, !!source?.consent, ctx.config.AI_ATLAS_VISUAL_CLOUD_ENABLED, here);
 }
 
 /** Assessment context, computed once per job and shared by both independent reviews. */
