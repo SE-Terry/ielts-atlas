@@ -79,7 +79,7 @@ function Row({ session }: { session: Practice }) {
         ) : t.isError ? (
           "Material no longer in the catalogue"
         ) : (
-          <Skeleton className="h-5 w-64" />
+          <Skeleton className="h-12 w-64 max-w-full sm:h-6" />
         )
       }
       detail={[t.data?.detail, when, took].filter(Boolean).join(" · ")}

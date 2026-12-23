@@ -135,8 +135,8 @@ const tutorKey = { status: ["tutor", "status"], list: ["tutor", "list"], one: (i
 export const useTutorStatus = () => useQuery({ queryKey: tutorKey.status, queryFn: () => api<c.TutorStatus>("tutor/status", { schema: c.tutorStatus }), staleTime: 30_000 });
 /** Everything Phase 10A adds is hidden until the server switches it on, and while an exam is running. */
 export function useCompanion() {
-  const s = useTutorStatus().data;
-  return { on: Boolean(s?.companion), tutor: Boolean(s?.companion && s.available), exam: Boolean(s?.exam) };
+  const { data: s, isPending: pending } = useTutorStatus();
+  return { pending, on: Boolean(s?.companion), tutor: Boolean(s?.companion && s.available), exam: Boolean(s?.exam) };
 }
 export const useContextCard = (ref: c.ContextRef | null) =>
   useQuery({ queryKey: ["tutor", "context", ref], queryFn: () => api<c.ContextCard>("tutor/context", { method: "POST", body: { context: ref }, schema: c.contextCard }), enabled: Boolean(ref), retry: false });

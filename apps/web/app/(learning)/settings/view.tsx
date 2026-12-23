@@ -20,7 +20,7 @@ export function Settings() {
     <>
       <PageHeader title="Settings" lede="Your study preferences are saved to your account. Display settings apply to this device." actions={<LinkButton href="/learning/settings">Plan settings</LinkButton>} />
       <div className="grid grid-cols-1 max-w-5xl gap-12 lg:grid-cols-2">
-        {me.isPending ? <Skeleton className="h-96" /> : me.error ? <Failure message={messageOf(me.error)} retry={() => me.refetch()} /> : <StudyForm initial={me.data.preferences} name={me.data.name} email={me.data.email} />}
+        {me.isPending ? <Skeleton className="h-[38rem] sm:h-[27.25rem]" /> : me.error ? <Failure message={messageOf(me.error)} retry={() => me.refetch()} /> : <StudyForm initial={me.data.preferences} name={me.data.name} email={me.data.email} />}
         <Display />
       </div>
       <AISettings />

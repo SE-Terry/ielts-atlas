@@ -20,7 +20,7 @@ const keys = ["q", "part", "topic", "ready"] as const;
 
 export function SpeakingBank() {
   const linked = useQuery({queryKey:["speaking-scenarios"],queryFn:()=>api<{topic:string;ids:string[]}[]>("speaking/scenarios",{schema:c.scenarios})});
-  const audio = Boolean(useAIPreferences().data?.speakingAudio);
+  const audio = useAIPreferences().data?.speakingAudio ?? true;
   const { values, set, offset } = useUrlState(keys);
   const ready = values.ready || "true";
   const list = useQuestions("speaking", {
@@ -48,7 +48,7 @@ export function SpeakingBank() {
         actions={<FullTest />}
       />
       <ExaminerInvite />
-      {linked.data?.length ? <ByTopic scenarios={linked.data} /> : null}
+      {linked.isPending || linked.data?.length ? <ByTopic scenarios={linked.data} /> : null}
       <search><form onSubmit={(e) => e.preventDefault()} className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <div>
           <Label htmlFor={`${id}-q`}>Search prompts</Label>
@@ -103,10 +103,10 @@ export function SpeakingBank() {
 }
 
 /** Three independent prompts that share a theme, one from each part. */
-function ByTopic({ scenarios }: { scenarios: { topic: string; ids: string[] }[] }) {
+function ByTopic({ scenarios }: { scenarios?: { topic: string; ids: string[] }[] }) {
   const id = useId();
   const [topic, setTopic] = useState("");
-  const chosen = scenarios.find((s) => s.topic === topic) ?? scenarios[0];
+  const chosen = scenarios?.find((s) => s.topic === topic) ?? scenarios?.[0];
   return (
     <section aria-labelledby={`${id}-h`} className="mb-8 rounded-2xl border border-rule bg-surface px-5 py-4 shadow-1">
       <h2 id={`${id}-h`} className="font-extrabold tracking-tight">Practise three parts on one topic</h2>
@@ -114,11 +114,11 @@ function ByTopic({ scenarios }: { scenarios: { topic: string; ids: string[] }[] 
       <div className="mt-3 flex flex-wrap items-end gap-3">
         <div className="min-w-0 flex-1 basis-64 sm:max-w-md">
           <Label htmlFor={`${id}-t`}>Topic</Label>
-          <Select id={`${id}-t`} value={chosen.topic} onChange={(e) => setTopic(e.target.value)}>
-            {scenarios.map((s) => <option key={s.topic}>{s.topic}</option>)}
+          <Select id={`${id}-t`} value={chosen?.topic} disabled={!chosen} onChange={(e) => setTopic(e.target.value)}>
+            {scenarios?.map((s) => <option key={s.topic}>{s.topic}</option>)}
           </Select>
         </div>
-        <StartButton key={chosen.topic} label="Start this topic" variant="secondary" body={{ skill: "speaking", selection: chosen.ids.map((x) => ({ id: x })) }} />
+        {chosen ? <StartButton key={chosen.topic} label="Start this topic" variant="secondary" body={{ skill: "speaking", selection: chosen.ids.map((x) => ({ id: x })) }} /> : <Button disabled>Start this topic</Button>}
       </div>
     </section>
   );

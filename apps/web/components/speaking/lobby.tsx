@@ -157,11 +157,13 @@ function Phones() {
 
 /** On the Speaking page: the way in, present only when the examiner is switched on. */
 export function ExaminerInvite() {
-  const { on, exam } = useCompanion();
+  const { on, exam, pending } = useCompanion();
   const prefs = useAIPreferences();
-  if (!on || exam || !prefs.data?.speakingAudio) return null;
+  // Until it is known, its place is kept empty: the questions below must not jump when it appears.
+  const waiting = pending || prefs.isPending;
+  if (!waiting && (!on || exam || !prefs.data?.speakingAudio)) return null;
   return (
-    <section aria-labelledby="examiner-invite" className="cover mb-8 flex flex-wrap items-center gap-x-8 gap-y-4 rounded-2xl px-5 py-5 sm:px-7">
+    <section aria-labelledby="examiner-invite" className={cx(waiting && "invisible", "cover mb-8 flex flex-wrap items-center gap-x-8 gap-y-4 rounded-2xl px-5 py-5 sm:px-7")}>
       <div className="min-w-0 flex-1 basis-72">
         <h2 id="examiner-invite" className="text-xl font-extrabold tracking-tight text-on-cover">
           Practise with an examiner

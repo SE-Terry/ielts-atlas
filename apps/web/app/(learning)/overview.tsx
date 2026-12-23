@@ -181,9 +181,9 @@ function DataPage({
         <h1 id="passport-name" className="text-[2rem] leading-[1.1] font-extrabold tracking-[-0.03em] text-on-cover sm:text-[2.5rem] lg:text-[2.75rem]">
           {name ?? <span className="inline-block h-10 w-64 max-w-full animate-pulse rounded-md bg-white/10" />}
         </h1>
-        {p?.module ? <p className="mt-1.5 text-sm text-on-cover-muted">{p.module} module</p> : null}
+        {p?.module || loading ? <p className="mt-1.5 text-sm text-on-cover-muted">{p?.module ? `${p.module} module` : "\u00a0"}</p> : null}
         {loading ? (
-          <Skeleton className="mt-7 h-28 bg-white/10" />
+          <Skeleton className="mt-6 h-48 bg-white/10 sm:mt-7 sm:h-40" />
         ) : (
           <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 sm:mt-7">
             <Field label="Target" href={p?.target ? undefined : "/settings"}>
@@ -212,7 +212,7 @@ function DataPage({
           </dl>
         )}
         <p aria-hidden className="mt-auto truncate pt-8 font-mono text-[0.8125rem] tracking-[0.18em] text-passport-machine">
-          {name ? mrz(name, p) : ""}
+          {name ? mrz(name, p) : "\u00a0"}
         </p>
       </div>
     </div>
@@ -241,7 +241,7 @@ function EntryPage(props: {
         <h2 className="sr-only">Next entry</h2>
         <div className="flex-1">
           {props.loading || plan.isPending ? (
-            <Skeleton className="h-44 bg-white/10" />
+            <Skeleton className="h-64 bg-white/10" />
           ) : props.failed ? (
             <Failure message={messageOf(props.failed)} retry={props.retry} />
           ) : planned ? (
