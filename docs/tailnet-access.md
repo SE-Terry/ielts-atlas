@@ -71,26 +71,16 @@ Rotate the front-door secret: generate a new value, `vercel env rm ATLAS_EDGE_SE
 
 ## Backups
 
-`deploy/backup.sh` runs nightly at 03:30 from the user timer `atlas-backup.timer` (missed runs happen at next boot) and writes to `~/Backups/ielts-atlas` (mode 700; set `ATLAS_BACKUP_DIR` to move it):
-
-| File | Contents | Kept |
-|---|---|---|
-| `atlas-<stamp>.dump` | `pg_dump` of the whole database: accounts, learner data, the published catalogue. Checked with `pg_restore --list` before it counts | 14 days |
-| `config-<stamp>.tar.gz` | `.env`, `.env.web`, the atlas systemd units, the Tailscale Serve config, `reports/` (import and validation provenance), `data/sources.json` | 14 days |
-| `data-<fingerprint>.tar.gz` | `data/` (educational assets, exports, manifests, future learner uploads) and `Legacy MsG/`. Written only when their contents change | newest 3 |
-
-The archives hold secrets and private study material: keep the folder private, off Git, and copy it to another disk or machine from time to time.
-
-`deploy/restore-check.sh` proves the newest backup restores without touching anything live: it restores the dump into a scratch database (`atlas_restore_check`) and compares every table's row count with the live database, extracts the archives into a scratch folder and compares every educational file's SHA-256 with the live copy, then removes both.
+`deploy/backup.sh` runs nightly at 03:30 from the user timer `atlas-backup.timer` (missed runs happen at next boot) and writes one checked set to `~/Backups/ielts-atlas` (mode 700; set `ATLAS_BACKUP_DIR` to move it). What it holds, the encrypted copy to another machine, and how to rebuild Atlas from it: [disaster-recovery.md](disaster-recovery.md). The files hold secrets and private study material: keep them private and off Git.
 
 ```bash
 cp deploy/systemd/atlas-backup.service deploy/systemd/atlas-backup.timer ~/.config/systemd/user/
 systemctl --user daemon-reload && systemctl --user enable --now atlas-backup.timer
 systemctl --user start atlas-backup.service          # run one now
-./deploy/restore-check.sh                            # verify the newest backup
+./deploy/restore-check.sh                            # restore the newest set beside the live database and compare
 ```
 
-Real restore (after stopping the services): restore the dump into a new database and point `DATABASE_URL` at it (or rename it into place), and extract `data-*.tar.gz` and `config-*.tar.gz` at the repository root. Never restore over the live database while the API is running.
+Never restore over the live database while the API is running.
 
 ## Who can open it
 

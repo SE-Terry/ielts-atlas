@@ -30,7 +30,9 @@ export type Resolved = { card: ContextCard; evidence: Evidence[]; /** Words that
 
 const cut = (text: string | null | undefined, n: number) => {
   const t = (text ?? "").replace(/[ \t]+/g, " ").trim();
-  return t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t;
+  if (t.length <= n) return t;
+  const cut = t.slice(0, n), word = cut.lastIndexOf(" ");
+  return `${cut.slice(0, word > n / 2 ? word : n - 1).replace(/[\s,;:.–-]+$/, "")}…`;
 };
 const gone = () => new Problem(404, "This record is not available. It may have been deleted.");
 const DONE = sql.raw(`('completed','completed_with_uncertainty','partially_completed')`);
@@ -180,7 +182,7 @@ async function practice(owner: string, id: string, item?: string): Promise<Resol
     if (found)
       evidence.push({
         id: `${d.id}:note`, title: `Study note for question ${m.number}`, locator: found.record.questionType, kind: "study_note", standing: "teaching_note", visibility: visibility === "cloud" && outside?.chunkOf(found.record.canonicalResourceId) ? "cloud" : "local", href,
-        version: lessons?.version, method: found.note.method, excerpt: found.note.excerpt, content: noteText(found.note, listening),
+        version: lessons?.version, method: found.note.method, excerpt: (found.note.display?.length ?? 601) <= 600 ? found.note.display : found.note.excerpt, content: noteText(found.note, listening),
       });
   }
   // One extract per section, around the first question chosen from it: its verified sentence when there is one.

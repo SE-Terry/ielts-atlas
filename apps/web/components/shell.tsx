@@ -56,7 +56,7 @@ const you: Item[] = [
   { href: "/settings", label: "Settings", icon: Settings, hint: "Exam date, target, theme, AI" },
 ];
 const home: Item = { href: "/", label: "Overview", icon: Home };
-const mobileTabs: Item[] = [home, study[0], study[1], study[2], study[4]];
+const mobileTabs: Item[] = [home, ...study.slice(0, 5)];
 
 function isActive(path: string, href: string) {
   if (href === "/workbook/history") return path.startsWith("/workbook/");
@@ -174,12 +174,12 @@ export function Shell({ name, children }: { name: string; children: React.ReactN
         {path === "/" ? children : <div className="mx-auto w-full max-w-6xl px-4 pt-6 sm:px-6 lg:px-10 lg:pt-10">{children}</div>}
       </main>
 
-      {/* Phone: five destinations on the cover colour, at thumb height */}
+      {/* Phone: six destinations on the cover colour, at thumb height */}
       <nav
         aria-label="Quick"
         className="cover fixed inset-x-0 bottom-0 z-30 border-t border-cover-line pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
-        <ul className="mx-auto grid max-w-xl grid-cols-5 px-1">
+        <ul className="mx-auto grid max-w-xl grid-cols-6 px-0.5">
           {mobileTabs.map((item) => {
             const Icon = item.icon;
             const active = isActive(path, item.href);
@@ -189,13 +189,13 @@ export function Shell({ name, children }: { name: string; children: React.ReactN
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   className={cx(
-                    "group relative flex min-h-16 flex-col items-center justify-center gap-1 text-[0.75rem]",
+                    "group relative flex min-h-16 flex-col items-center justify-center gap-1 text-[0.6875rem] min-[400px]:text-[0.75rem]",
                     active ? "font-bold text-on-cover" : "text-on-cover-muted",
                   )}
                 >
                   <span
                     className={cx(
-                      "flex h-8 w-14 items-center justify-center rounded-full transition-colors duration-200",
+                      "flex h-8 w-12 items-center justify-center rounded-full transition-colors duration-200",
                       active ? "bg-foil/20 text-foil shadow-[inset_0_0_0_1px_rgb(47_207_156/0.45)]" : "group-hover:bg-white/5",
                     )}
                   >

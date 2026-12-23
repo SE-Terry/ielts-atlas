@@ -76,7 +76,7 @@ function WorkbookPronunciationMic() {
       )}
       {mobile && state === "idle" && (
         <p className="max-w-prose text-xs text-ink-muted">
-          Recording on phones and tablets is experimental: it has not yet been checked on a physical device. If it does not work, use a computer or write notes instead. Keep this page open while recording.
+          Recording on phones and tablets is experimental: it has not been tried on every device. If it does not work, use a computer or write notes instead. Keep this page open while recording.
         </p>
       )}
       {state === "recording" && (

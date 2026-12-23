@@ -52,11 +52,11 @@ test("guided practice: help, one recording across the questions, save, recover, 
 
   // Part 2: the minute belongs to the server, so a reload does not restart it.
   await page.getByRole("button", { name: "Begin Part 2" }).click();
-  await expect(page.getByRole("heading", { name: "Time to prepare" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Time to prepare", exact: true })).toBeVisible();
   await page.getByLabel("Notes").fill("harbour, early, friends");
   await page.waitForTimeout(3000);
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Time to prepare" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Time to prepare", exact: true })).toBeVisible();
   const left = Number((await page.getByRole("timer").innerText()).split(":")[1]);
   expect(left).toBeLessThan(58);
   await expect(page.getByLabel("Notes")).toHaveValue("harbour, early, friends");

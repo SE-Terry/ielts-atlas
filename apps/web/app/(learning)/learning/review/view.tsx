@@ -78,7 +78,7 @@ function Week({ w }: { w: L.WeeklyReview }) {
             <Figure value={w.vocabulary.reviews} label="Vocabulary reviews" sub={w.vocabulary.reviews ? `${w.vocabulary.recalled} recalled · ${w.vocabulary.added} new` : undefined} />
             <Figure value={w.workbook.attempts} label="Workbook exercises" sub={w.workbook.attempts ? `${w.workbook.correct} correct · ${w.workbook.lessons} lessons` : undefined} />
           </dl>
-          <div className="grid gap-x-10 gap-y-12 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-x-10 gap-y-12 lg:grid-cols-2">
             <section aria-labelledby="practice">
               <SectionTitle id="practice">Practice</SectionTitle>
               {w.sessions.length ? (
@@ -102,7 +102,7 @@ function Week({ w }: { w: L.WeeklyReview }) {
                   <ul className="flex flex-col gap-2 text-sm">
                     {w.assessments.map((a) => (
                       <li key={a.id} className="flex flex-wrap items-center justify-between gap-2">
-                        <Link href={`/assessments/${a.id}`} className="font-bold text-primary-ink underline underline-offset-4">
+                        <Link href={`/assessments/${a.id}`} className="tap font-bold text-primary-ink underline underline-offset-4">
                           {a.skill[0].toUpperCase() + a.skill.slice(1)} · {new Date(a.at).toLocaleDateString(undefined, { weekday: "short", day: "numeric" })}
                         </Link>
                         {a.estimate !== null ? (

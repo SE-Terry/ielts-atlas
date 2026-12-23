@@ -91,6 +91,7 @@ export function metered(
           request.signal?.throwIfAborted();
           dispatched = true;
           const result = await provider.generate(request);
+          const settling = performance.now();
           const usd = await settle(
             config,
             reservation,
@@ -110,6 +111,8 @@ export function metered(
             purpose: ctx.purpose,
             job: ctx.jobId,
             ms: result.latencyMs,
+            firstContentMs: result.firstContentMs,
+            settleMs: Math.round(performance.now() - settling),
             in: result.usage.inputTokens,
             out: result.usage.outputTokens,
             usd,

@@ -1,9 +1,10 @@
 "use client";
+import { tabKeys } from "@/lib/tab-keys";
 import { ExternalLink } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { api, fmt, qs, useApi, useWrite } from "@/lib/api";
-import { Button, Card, Dialog, Empty, ErrorBox, Field, Input, Loading, Notice, PageHeader, Pill, Select, Status, Table, Textarea, cx, td, th } from "@/components/ui";
+import { Button, Card, Dialog, Empty, ErrorBox, Field, Input, Loading, Notice, PageHeader, Pill, Select, Status, Table, Textarea, cx, segments, td, th } from "@/components/ui";
 
 type Resource = {
   asset: string;
@@ -42,15 +43,15 @@ export default function TextbookPage() {
         lede={`${d.metadata.series ?? ""} · ${d.metadata.level ?? ""} · ${d.metadata.edition ?? ""} · ${d.usage.readers} reader(s)`}
         back={{ href: "/textbooks", label: "Textbooks" }}
       />
-      <div role="tablist" aria-label="Textbook sections" className="mb-4 inline-flex rounded-lg border border-rule bg-surface p-1">
+      <div role="tablist" onKeyDown={tabKeys} aria-label="Textbook sections" className={cx(segments.track, "mb-4")}>
         {tabs.map((t) => (
           <button
             key={t}
             type="button"
             role="tab"
-            aria-selected={tab === t}
+            aria-selected={tab === t} tabIndex={tab === t ? 0 : -1}
             onClick={() => setTab(t)}
-            className={cx("min-h-9 rounded-md px-3 text-sm font-semibold", tab === t ? "bg-primary text-on-primary" : "text-ink-muted hover:text-ink")}
+            className={segments.item(tab === t)}
           >
             {t}
           </button>
@@ -72,9 +73,9 @@ function Details({ d }: { d: Detail }) {
     save.mutate(Object.fromEntries(Object.entries(f).filter(([k, v]) => v !== "" && v !== (d.metadata[k] ?? ""))));
   }
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <Card title="Catalogue record">
-        <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
+        <form onSubmit={submit} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {fields.map((k) => (
             <Field key={k} label={k === "isbn" ? "ISBN" : k[0].toUpperCase() + k.slice(1)}>
               {(fid) => <Input id={fid} name={k} defaultValue={d.metadata[k] ?? ""} pattern={k === "programme" ? "[a-z][a-z0-9-]{0,79}" : undefined} />}
@@ -165,11 +166,11 @@ function Files({ d }: { d: Detail }) {
                   {r.practices ? <span className="block text-xs text-ink-muted">{r.practices} linked practice(s)</span> : null}
                 </td>
                 <td className={`${td} whitespace-nowrap`}>
-                  <span className="flex flex-wrap justify-end gap-1.5">
+                  <span className="flex justify-end gap-1.5">
                     {r.mime.startsWith("audio/") ? (
                       <Button onClick={() => setPlaying(playing === r.asset ? null : r.asset)}>{playing === r.asset ? "Stop" : "Play"}</Button>
                     ) : (
-                      <a className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-primary-ink hover:underline" href={`/api/admin/media/${r.asset}`} target="_blank" rel="noreferrer">
+                      <a className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 pointer-coarse:min-h-11 text-sm font-semibold text-primary-ink hover:underline" href={`/api/admin/media/${r.asset}`} target="_blank" rel="noreferrer">
                         Open <ExternalLink aria-hidden className="size-3.5" />
                       </a>
                     )}
@@ -193,7 +194,7 @@ function Files({ d }: { d: Detail }) {
       <Dialog open={!!editing} onClose={() => setEditing(null)} title="Edit file details">
         {editing ? (
           <form
-            className="grid gap-3 sm:grid-cols-2"
+            className="grid grid-cols-1 gap-3 sm:grid-cols-2"
             onSubmit={(e) => {
               e.preventDefault();
               const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
@@ -242,7 +243,7 @@ function MappingEditor({ d }: { d: Detail }) {
   const current = useMemo(() => m.data?.mappings.filter((x) => showHistory || !x.superseded) ?? [], [m.data, showHistory]);
   if (!pdfs.length) return <Empty title="No PDF in this textbook">Mappings connect a PDF page to a recording.</Empty>;
   return (
-    <div className="grid gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+    <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <Card
         title="Page-to-recording mappings"
         actions={
@@ -339,7 +340,7 @@ function MappingEditor({ d }: { d: Detail }) {
             );
           }}
         >
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Page (approved pages only)">
               {(fid) => (
                 <Select id={fid} value={page} onChange={(e) => setPage(e.target.value)} required>
@@ -385,7 +386,7 @@ function MappingEditor({ d }: { d: Detail }) {
             // biome-ignore lint/a11y/useMediaCaption: owner preview of an original recording
             <audio controls autoPlay src={`/api/admin/media/${preview}`} className="h-9 w-full" />
           ) : null}
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="State" hint="Only verified links reach learners.">
               {(fid, by) => (
                 <Select id={fid} name="state" defaultValue="verified" aria-describedby={by}>

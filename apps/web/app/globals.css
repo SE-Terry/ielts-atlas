@@ -78,6 +78,8 @@
   --shadow-2: 0 1px 2px rgb(12 29 24 / 0.06), 0 14px 30px -14px rgb(12 29 24 / 0.28);
   --shadow-3: 0 30px 60px -28px rgb(6 18 14 / 0.55);
   --guilloche: repeating-radial-gradient(circle at 18% 115%, rgb(16 128 95 / 0.07) 0 1px, transparent 1px 9px);
+  /* The arrow of every select, in --ink-muted (an image cannot read a token). */
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234a5a53' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   /* aliases for screens not yet migrated */
   --shell: var(--cover);
   --shell-raised: var(--cover-raised);
@@ -152,6 +154,7 @@
   --shadow-3: 0 40px 80px -30px rgb(0 0 0 / 0.8);
   --guilloche: repeating-radial-gradient(circle at 18% 115%, rgb(47 207 156 / 0.06) 0 1px, transparent 1px 9px);
   --on-ochre: #1d1a10;
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a7b8af' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 
 @theme inline {
@@ -321,6 +324,87 @@
   }
 }
 
+/*
+ * Select: the platform control and its own picker, with our arrow 14px from the edge and a
+ * 40px gutter, so a long value ends in an ellipsis and never runs under the arrow.
+ */
+@utility select-arrow {
+  appearance: none;
+  background-image: var(--select-arrow);
+  background-repeat: no-repeat;
+  background-position: right 0.875rem center;
+  background-size: 1rem;
+  padding-right: 2.5rem;
+  text-overflow: ellipsis;
+  @media (forced-colors: active) {
+    appearance: auto;
+    background-image: none;
+  }
+}
+
+/* A row that scrolls sideways fades at the edge that has more to show. */
+@keyframes scroll-fade {
+  0% { --fade-start: 0px; --fade-end: 2rem; }
+  12%, 88% { --fade-start: 2rem; --fade-end: 2rem; }
+  100% { --fade-start: 2rem; --fade-end: 0px; }
+}
+@property --fade-start { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --fade-end { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@utility scroll-fade-x {
+  overflow-x: auto;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent);
+  @supports (animation-timeline: scroll()) {
+    animation: scroll-fade linear both !important;
+    animation-duration: auto !important;
+    animation-timeline: scroll(self inline) !important;
+  }
+}
+
+/* The heading of a box that opens: an arrow at its end says so, and turns when it is open. */
+@utility disclose {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  list-style: none;
+  &::-webkit-details-marker {
+    display: none;
+  }
+  &::after {
+    content: "";
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    background: currentColor;
+    mask: var(--select-arrow) center / contain no-repeat;
+    transition: rotate 150ms;
+  }
+  details[open] > &::after {
+    rotate: 180deg;
+  }
+}
+
+/* A text link or button that stands alone: room for a finger on touch screens, 24px for a mouse. */
+@utility tap {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+  @media (pointer: coarse) {
+    min-height: 2.75rem;
+  }
+}
+
+/* A slider keeps its thin track but can be caught by a finger. */
+@utility slider {
+  height: 1.5rem;
+  cursor: pointer;
+  accent-color: var(--primary);
+  @media (pointer: coarse) {
+    height: 2.75rem;
+  }
+}
+
 /* Motion. Short, purposeful, and off under reduced motion (rule below).
    --dur-1 hover and press, --dur-2 small reveals, --dur-3 page entrance. */
 :root {
@@ -425,6 +509,23 @@ html {
   background: var(--exam-bg);
   color: var(--exam-ink);
   font-family: Arial, Helvetica, "Liberation Sans", "Nimbus Sans", sans-serif;
+  /* Shared components (player, buttons, notices) take the frame's own colours, in every contrast option. */
+  --paper: var(--exam-bg);
+  --surface: var(--exam-surface);
+  --surface-raised: var(--exam-surface);
+  --surface-sunk: var(--exam-bar);
+  --surface-hover: var(--exam-bar);
+  --ink: var(--exam-ink);
+  --ink-muted: var(--exam-muted);
+  --ink-faint: var(--exam-muted);
+  --rule: var(--exam-rule);
+  --rule-strong: var(--exam-rule-strong);
+  --primary: var(--exam-accent);
+  --primary-hover: var(--exam-accent);
+  --primary-ink: var(--exam-accent);
+  --on-primary: var(--exam-on-accent);
+  --primary-tint: var(--exam-bar);
+  --focus: var(--exam-accent);
   caret-color: var(--exam-ink);
 }
 :root.dark .exam[data-contrast="standard"] {
@@ -457,6 +558,11 @@ html {
   --exam-warn-bg: #ffd75e;
   --exam-mark: #5e4b00;
   --exam-note: #12345e;
+  --wrong: #ff9d94;
+  --wrong-tint: #2b0f0c;
+  --warn: #ffd75e;
+  --warn-tint: #1c1c1c;
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 .exam[data-contrast="yellow-on-black"] {
   --exam-ink: #ffeb3b;
@@ -516,4 +622,32 @@ html {
 .seal-speaking .seal-ring {
   animation: atlas-seal 1.6s var(--ease-in-out) infinite;
   animation-delay: calc(var(--i, 0) * 140ms);
+}
+
+/* The sign-in page's word for "the script has not arrived": shown by the stylesheet alone, after eight seconds. */
+.late-hint { visibility: hidden; animation: late-hint 0s linear 8s forwards; }
+@keyframes late-hint { to { visibility: visible; } }
+
+input:is([type="radio"], [type="checkbox"]) {
+  flex-shrink: 0;
+}
+
+/* A phone on its side, or a page enlarged to twice its size: the fixed bars would leave no room for the text, so the whole
+   screen scrolls, and only the clock and the question numbers stay in view. */
+@media (max-height: 30rem) and (max-width: 63.99rem) {
+  .exam {
+    height: auto;
+    min-height: 100dvh;
+  }
+  .exam > header {
+    position: sticky;
+    top: 0;
+  }
+  .exam > footer {
+    position: sticky;
+    bottom: 0;
+  }
+  .exam > .exam-content > section {
+    overflow: visible;
+  }
 }

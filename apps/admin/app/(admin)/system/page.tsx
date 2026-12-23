@@ -33,7 +33,7 @@ export default function SystemPage() {
   return (
     <>
       <PageHeader
-        title="System health"
+        title="System and backups"
         lede="Read-only status of the services behind IELTS Atlas. Nothing here restarts a service or changes the server."
         actions={<Button onClick={refresh}>Check now</Button>}
       />
@@ -64,7 +64,7 @@ export default function SystemPage() {
             </tbody>
           </Table>
           <p className="mt-1 text-xs text-ink-muted">Checked {fmt.time(h.data.checked)}; refreshed every 30 seconds at most.</p>
-          <div className="mt-5 grid gap-5 lg:grid-cols-3">
+          <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-3">
             <Card title="Host">
               <div className="grid grid-cols-2 gap-1">
                 <Stat label="CPU busy" value={h.data.host.cpu.busy === null ? "—" : `${h.data.host.cpu.busy}%`} sub={`load ${h.data.host.cpu.load.join(" / ")}`} />
@@ -105,7 +105,7 @@ export default function SystemPage() {
           </div>
         </>
       )}
-      <div className="mt-5 grid gap-5 lg:grid-cols-2">
+      <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Card title="Storage use">
           {s.data ? (
             <ul className="flex flex-col gap-1.5 text-sm">
@@ -146,7 +146,7 @@ export default function SystemPage() {
                     ["Recordings and AI data", b.data.recordings],
                   ] as const
                 ).map(([name, f]) => (
-                  <li key={name} className="flex justify-between gap-2">
+                  <li key={name} className="flex flex-wrap justify-between gap-2">
                     <span>{name}</span>
                     {f ? (
                       <span className="tabular-nums">

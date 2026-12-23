@@ -42,7 +42,7 @@ export default function JobPage() {
             <Status value={d.status} /> for {d.learner} · started {fmt.time(d.created)} · rubric {d.rubric_version} · prompt {d.prompt_version}
           </span>
         }
-        back={{ href: "/ai", label: "AI operations" }}
+        back={{ href: "/ai", label: "AI assessments" }}
         actions={
           <>
             {retryable ? (
@@ -63,7 +63,7 @@ export default function JobPage() {
         {retry.isSuccess ? <Notice>Retry queued. Reviews that already finished are kept and not paid for twice.</Notice> : null}
         {d.error ? <Notice tone="warn">{d.error}</Notice> : null}
       </div>
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Card title="Reviews">
           <Table caption="Reviews" className="shadow-none">
             <thead>

@@ -59,7 +59,7 @@ export function History() {
 function Row({ session }: { session: Practice }) {
   const t = useSessionTitle(session);
   const when = new Date(session.started).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
-  const took = session.finished ? formatDuration(Math.round((Date.parse(session.finished) - Date.parse(session.started)) / 1000)) : null;
+  const took = session.finished && Date.parse(session.finished) - Date.parse(session.started) >= 60_000 ? formatDuration(Math.round((Date.parse(session.finished) - Date.parse(session.started)) / 1000)) : null;
   const state = session.exam ? (
       <Tag>Part of an exam</Tag>
     ) : session.status === "in_progress" ? (

@@ -454,7 +454,7 @@ export function plan(input: EngineInput): EngineOutput {
   const lockedKeys = new Set(input.locked.map((l) => `${l.day}|${l.key}`));
   const days: EngineDay[] = [];
   const minutes = budgetOf(p);
-  if (!p.minutes) constraints.push("No daily study time set, so the plan assumes 30 minutes on study days. Set your own in Learning settings.");
+  if (!p.minutes) constraints.push("No daily study time set, so the plan assumes 30 minutes on study days. Set your own in Plan settings.");
 
   // Programme: which course or book carries the guided strand.
   const prim = programme.primary;
@@ -471,7 +471,7 @@ export function plan(input: EngineInput): EngineOutput {
       const available = Math.round((studyDays.length / input.horizon) * left * minutes);
       if (course && course.remainingMinutes > available * 0.6)
         constraints.push(
-          `${course.title} has about ${Math.round(course.remainingMinutes / 60)} hours of lessons left and you have about ${Math.round(available / 60)} hours of study time before your exam. The plan keeps the course going but gives exam practice first. You can change your study time or date in Learning settings.`,
+          `${course.title} has about ${Math.round(course.remainingMinutes / 60)} hours of lessons left and you have about ${Math.round(available / 60)} hours of study time before your exam. The plan keeps the course going but gives exam practice first. You can change your study time or date in Plan settings.`,
         );
       const gap = p.target !== null && input.aiMedian !== null ? p.target - input.aiMedian : 0;
       if (gap >= 1.5 && left < 60)
@@ -819,7 +819,7 @@ function weeklyCoverage(
     }
     constraints.push(
       item
-        ? `${NAME[skill]} did not fit into this week's study time, so it is listed as an optional extra. It gets priority next week; more time per day in Learning settings would let it in sooner.`
+        ? `${NAME[skill]} did not fit into this week's study time, so it is listed as an optional extra. It gets priority next week; more time per day in Plan settings would let it in sooner.`
         : `There is no ${NAME[skill].toLowerCase()} practice available to plan at the moment.`,
     );
   }

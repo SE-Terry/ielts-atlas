@@ -3,9 +3,11 @@
  * they meet it as they would meet production: written authorization, the privacy step before an earlier release, the
  * gate systemd asks before a start, and spending recorded once. Synthetic rows; no model and no paid call.
  */
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFile, execFileSync, spawnSync } from "node:child_process";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { Pool } from "pg";
@@ -13,7 +15,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { phase10Target } from "./phase10-target";
 
 const repo = resolve(import.meta.dirname, "../../..");
-const RELEASE = randomBytes(20).toString("hex"), EARLIER = randomBytes(20).toString("hex");
+const RELEASE = randomBytes(20).toString("hex"), EARLIER = randomBytes(20).toString("hex"), SECOND = randomBytes(20).toString("hex");
 const SECRET = randomBytes(32).toString("hex");
 const tag = randomBytes(4).toString("hex"), named = `atlas_phase10e_guard_${tag}`;
 let admin: Pool, url: URL, dir: string, release: string, earlier: string;
@@ -40,6 +42,39 @@ function permit(operation: string, inputs: Record<string, string>, change: Recor
   chmodSync(file, mode);
   return file;
 }
+/** The files a built release has, without a build. */
+function build(at: string, id: string, like?: string) {
+  if (like) cpSync(like, at, { recursive: true, verbatimSymlinks: true });
+  for (const f of ["api/dist/main.js", "api/dist/admin.js", "worker/dist/main.js", ...["web", "admin"].flatMap((a) => [`${a}/node_modules/next/package.json`, `${a}/.next/server/page.js`, `${a}/.next/routes-manifest.json`, `${a}/.next/build-manifest.json`, `${a}/.next/required-server-files.json`])]) {
+    mkdirSync(join(at, "apps", f, ".."), { recursive: true });
+    writeFileSync(join(at, "apps", f), "");
+  }
+  for (const a of ["web", "admin"]) {
+    const next = join(at, "apps", a, ".next");
+    rmSync(join(next, "static"), { recursive: true, force: true });
+    mkdirSync(join(next, "static/chunks"), { recursive: true });
+    writeFileSync(join(next, "BUILD_ID"), id);
+    writeFileSync(join(next, `static/chunks/${id}.js`), id);
+  }
+  writeFileSync(join(at, "pnpm-lock.yaml"), "");
+}
+const gates = (units: string) => { for (const s of ["atlas-api", "atlas-admin-api", "atlas-assessment-worker"]) { mkdirSync(join(units, `${s}.service.d`), { recursive: true }); cpSync(join(release, "deploy/systemd/privacy-gate.conf"), join(units, `${s}.service.d/70-privacy-gate.conf`)); } };
+/** The site answers unless the release that is current is the broken one. */
+let site: Server, broken = "", current = "";
+/** Its own services folder, with a systemctl that asks the gate as systemd would, in the directory that is current then. */
+function desk(name: string) {
+  const base = join(dir, name), home = join(base, "home"), units = join(base, "units"), log = join(base, "systemctl.log"), ctl = join(base, "systemctl");
+  mkdirSync(join(home, "bin"), { recursive: true });
+  cpSync(join(release, "deploy/privacy-gate.mjs"), join(home, "bin/privacy-gate.mjs"));
+  symlinkSync(release, join(home, "current"));
+  current = join(home, "current");
+  writeFileSync(join(base, ".env"), Object.entries(env()).filter(([k]) => !["PATH", "HOME"].includes(k)).map(([k, v]) => `${k}=${v}`).join("\n"), { mode: 0o600 });
+  writeFileSync(ctl, `#!/bin/sh\necho "$*" >> ${log}\n[ "$*" = "$(cat ${base}/fails 2>/dev/null)" ] && exit 1\n[ "$*" = "$(cat ${base}/interrupts 2>/dev/null)" ] && rm ${base}/interrupts && kill -TERM $PPID\nif [ "$1" = start ]; then cd ${home}/current && node --env-file=${base}/.env ${home}/bin/privacy-gate.mjs; fi\n`, { mode: 0o700 });
+  const run = (script: string, args: string[], more: Record<string, string> = {}) => new Promise<{ code: number; out: string; err: string }>((done) =>
+    execFile(join(release, "deploy", script), args, { encoding: "utf8", env: { PATH: process.env.PATH, HOME: process.env.HOME, ATLAS_HOME: home, ATLAS_ENV: join(base, ".env"), ATLAS_SYSTEMCTL: ctl, ATLAS_UNITS: units, ATLAS_DATABASE: named, ATLAS_DRAIN_CHECKS: "1", ATLAS_DRAIN_SECONDS: "0", ATLAS_BACKUP: "echo", ATLAS_HEALTH: `http://127.0.0.1:${(site.address() as AddressInfo).port}/`, ...more } },
+      (e, out, err) => done({ code: e ? Number(e.code) : 0, out, err })));
+  return { base, home, units, log, run };
+}
 const sha = (file: string) => createHash("sha256").update(readFileSync(file)).digest("hex");
 
 describe("release tools", () => {
@@ -59,7 +94,12 @@ describe("release tools", () => {
     symlinkSync(join(repo, "node_modules"), join(earlier, "node_modules"));
     [database] = await q<typeof database>("select current_database() name, (select system_identifier::text from pg_control_system()) system, (select oid::int from pg_database where datname=current_database()) oid");
   });
+  beforeAll(async () => {
+    site = createServer((_, res) => { res.statusCode = realpathSync(current) === broken ? 503 : 200; res.end("ok"); });
+    await new Promise<void>((ok) => site.listen(0, "127.0.0.1", ok));
+  });
   afterAll(async () => {
+    site.close();
     await admin.query(`drop database if exists ${named} with (force)`);
     await admin.end();
     rmSync(dir, { recursive: true, force: true });
@@ -146,7 +186,7 @@ describe("release tools", () => {
     const rollback = () => tool("scripts/release-privacy.ts", "rollback", "--database", named, "--authorization", permit("release-rollback", { script }));
     expect(tool("scripts/release-privacy.ts", "rollback", "--database", named).why).toContain("needs --authorization");
     // The site still runs.
-    const busy = new Pool({ connectionString: url.href, max: 1 });
+    const busy = new Pool({ connectionString: url.href, max: 1, idleTimeoutMillis: 0 }); // open for as long as the step takes
     await busy.query("select 1");
     expect(rollback().why).toContain("1 other connection is open");
     await busy.end();
@@ -188,29 +228,80 @@ describe("release tools", () => {
   });
 
   it("rolls back with one command that never starts the earlier release after a failure", async () => {
-    const home = join(dir, "home"), units = join(dir, "units"), log = join(dir, "systemctl.log");
-    mkdirSync(join(home, "bin"), { recursive: true });
-    cpSync(join(release, "deploy/privacy-gate.mjs"), join(home, "bin/privacy-gate.mjs"));
-    symlinkSync(release, join(home, "current"));
-    mkdirSync(join(earlier, "apps/api/dist"), { recursive: true });
-    writeFileSync(join(earlier, "apps/api/dist/main.js"), "");
-    writeFileSync(join(dir, ".env"), Object.entries(env()).filter(([k]) => !["PATH", "HOME"].includes(k)).map(([k, v]) => `${k}=${v}`).join("\n"), { mode: 0o600 });
-    // systemctl that asks the gate as systemd would, in the directory that is current at that moment
-    const ctl = join(dir, "systemctl");
-    writeFileSync(ctl, `#!/bin/sh\necho "$*" >> ${log}\nif [ "$1" = start ]; then cd ${home}/current && node --env-file=${dir}/.env ${home}/bin/privacy-gate.mjs; fi\n`, { mode: 0o700 });
-    const run = (authorization: string) => spawnSync(join(release, "deploy/rollback.sh"), [earlier, authorization], { encoding: "utf8", env: { PATH: process.env.PATH, HOME: process.env.HOME, ATLAS_HOME: home, ATLAS_ENV: join(dir, ".env"), ATLAS_SYSTEMCTL: ctl, ATLAS_UNITS: units, ATLAS_DATABASE: named, ATLAS_DRAIN_CHECKS: "2", ATLAS_DRAIN_SECONDS: "0" } });
+    const { home, units, log, run } = desk("rollback");
+    const back = (authorization: string, to = earlier) => run("rollback.sh", [to, authorization]);
     const good = permit("release-rollback", { script: sha(join(release, "scripts/phase10d-rollback.sql")) });
-    expect(run(good).stderr).toContain("has no privacy gate");
-    expect(existsSync(log)).toBe(false); // refused before anything was stopped
-    for (const s of ["atlas-api", "atlas-admin-api", "atlas-assessment-worker"]) { mkdirSync(join(units, `${s}.service.d`), { recursive: true }); cpSync(join(release, "deploy/systemd/privacy-gate.conf"), join(units, `${s}.service.d/privacy-gate.conf`)); }
-    const bad = run(permit("release-rollback", { script: "0".repeat(64) }));
-    expect([bad.status === 0, bad.stderr]).toEqual([false, expect.stringContaining("Not authorized")]);
-    expect(readFileSync(log, "utf8")).not.toContain("start "); // stopped, and left stopped
+    expect((await back(good)).err).toContain("is not a complete release");
+    build(earlier, "earlier"); build(release, "release"); build(join(dir, "releases", SECOND), "second", release);
+    expect((await back(good)).err).toContain("has no privacy gate");
+    gates(units);
+    // Refused while the site still runs: nothing was stopped by any of these.
+    expect((await back(good, release)).err).toContain("is running");
+    expect((await back(good, join(dir, "releases", SECOND))).err).toContain("use deploy/switch.sh");
+    expect((await back(permit("release-rollback", { script: "0".repeat(64) }))).err).toContain("Not authorized");
+    expect((await back(permit("release-forward", {}))).err).toContain("Not authorized");
+    expect(existsSync(log)).toBe(false);
+    // From here on a failure leaves everything stopped: somebody is still connected when the privacy step begins.
+    const busy = new Pool({ connectionString: url.href, max: 1, idleTimeoutMillis: 0 }); // open for as long as the step takes
+    await busy.query("select 1");
+    const bad = await back(good);
+    await busy.end();
+    expect([bad.code, bad.err]).toEqual([1, expect.stringContaining("connection is open")]);
+    expect((await run("rollback.sh", [earlier, good], { ATLAS_BACKUP: "false" })).code).toBe(1); // no copy, no privacy step
+    expect(readFileSync(log, "utf8")).not.toContain("start ");
     expect(realpathSync(join(home, "current"))).toBe(release);
-    const ok = run(good);
-    expect([ok.status, ok.stderr]).toEqual([0, ""]);
+    expect(gate(earlier).ok).toBe(false);
+    const ok = await back(good);
+    expect([ok.code, ok.err]).toEqual([0, ""]);
     expect(realpathSync(join(home, "current"))).toBe(earlier);
-    expect(readFileSync(log, "utf8").trim().split("\n").at(-1)).toMatch(/^start atlas-api /);
+    expect(readFileSync(log, "utf8").trim().split("\n").at(-1)).toBe("start atlas-assessment-worker");
     expect(execFileSync("node", [join(home, "bin/privacy-gate.mjs")], { cwd: earlier, encoding: "utf8", env: env() })).toContain("an earlier release");
-  });
+    expect(tool("scripts/release-privacy.ts", "forward", "--database", named, "--authorization", permit("release-forward", { script: sha(join(release, "scripts/phase10d-forward.sql")) })).why).toBe("");
+  }, 90_000);
+
+  it("switches between two releases with the same database, and comes back when the new one does not answer", async () => {
+    const { base, home, units, log, run } = desk("switch"), second = join(dir, "releases", SECOND);
+    gates(units);
+    const to = (target: string, more: Record<string, string> = {}) => run("switch.sh", [target], more);
+    const live = () => realpathSync(join(home, "current"));
+    expect((await to(earlier)).err).toContain("use deploy/rollback.sh");
+    expect((await to(second)).err).toContain("not sealed");
+    expect((await run("switch.sh", ["seal", second])).out).toContain("sealed");
+    writeFileSync(join(second, "apps/api/dist/main.js"), "// changed after it was built");
+    expect((await to(second)).err).toContain("not as it was built");
+    writeFileSync(join(second, "apps/api/dist/main.js"), "");
+    const extra = join(second, "packages/database/migrations/999_new.sql");
+    writeFileSync(extra, "select 1;");
+    expect((await to(second)).err).toContain("same migrations");
+    rmSync(extra);
+    const talk = (await q<{ id: string }>("insert into tutor_conversations(owner,title) values('kid','open') returning id"))[0].id;
+    await q("insert into tutor_messages(conversation_id,role,content,status) values($1,'assistant','','pending')", [talk]);
+    expect((await to(second)).err).toContain("being worked on");
+    await q("delete from tutor_conversations where id=$1", [talk]);
+    expect((await to(second, { ATLAS_BACKUP: "false" })).err).toContain("could not be copied");
+    expect([existsSync(log), live()]).toEqual([false, release]);
+    // The page cache of a site that has served is not a change: otherwise no release that was live could come back.
+    mkdirSync(join(second, "apps/admin/.next/server/route-cache"), { recursive: true });
+    writeFileSync(join(second, "apps/admin/.next/server/route-cache/login.html"), "cached");
+
+    broken = second; // it starts, and does not answer
+    const failed = await to(second, { ATLAS_HEALTH_CHECKS: "2" });
+    expect([failed.code, failed.err]).toEqual([1, expect.stringContaining(`${RELEASE} is serving again`)]);
+    expect(live()).toBe(release);
+    broken = "";
+    // A service that cannot be stopped, and a terminal that closes half way: both put the release before back.
+    for (const [file, line] of [["fails", "stop atlas-assessment-worker"], ["fails", "stop atlas-web atlas-admin-web atlas-api atlas-admin-api"], ["interrupts", "stop atlas-assessment-worker"], ["interrupts", "start atlas-web atlas-admin-web"]]) {
+      writeFileSync(join(base, file), line);
+      const half = await to(second);
+      rmSync(join(base, file), { force: true });
+      expect([line, half.code, half.err]).toEqual([line, 1, expect.stringContaining(`${RELEASE} is serving again`)]);
+      expect([live(), readFileSync(log, "utf8").trim().split("\n").at(-1)]).toEqual([release, "start atlas-assessment-worker"]);
+    }
+    const ok = await to(second);
+    expect([ok.code, ok.err]).toEqual([0, ""]);
+    expect(live()).toBe(second);
+    expect(existsSync(join(second, "apps/web/.next/static/chunks/release.js"))).toBe(true); // for tabs opened before
+    // No privacy step was made on the way: Phase 10 still starts, and the earlier release still does not.
+    expect([gate(second).ok, gate(earlier).ok]).toEqual([true, false]);
+  }, 90_000);
 });

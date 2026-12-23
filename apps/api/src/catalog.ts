@@ -177,5 +177,36 @@ route(get, "vocabulary/:id/senses", byId, page, z.array(c.sense), ({ v, p, q }) 
   ),
 );
 
+type Prompt = { id: string; skill: "writing" | "speaking"; part: number; module: string | null; body: string };
+let prompts: { v: string; list: Promise<Prompt[]> } | null = null;
+/** The open question bank's Academic texts, kept in memory for one catalogue version: about 1 MB, searched in milliseconds. */
+const promptTexts = (v: string) => {
+  if (prompts?.v !== v) {
+    const list = rows<Prompt>(sql`select * from (select distinct on (p.canonical_id) p.id,p.skill,p.part,p.module,regexp_replace(k.body,'\\s+',' ','g') body from prompts p join canonical k on k.v=p.v and k.id=p.canonical_id
+      where p.v=${v} and p.ready and p.skill in ('writing','speaking') and p.part is not null and p.module is distinct from 'General Training' order by p.canonical_id,p.id) t order by skill desc,part desc,length(body),id`);
+    list.catch(() => { prompts = null; });
+    prompts = { v, list };
+  }
+  return prompts.list;
+};
+/** Where a word is used in the question bank, in any of its forms; Academic Writing first. Reads what the bank shows anyway. */
+route(get, "vocabulary/:id/usage", byId, empty, c.vocabularyUsage, async ({ v, p }) => {
+  const e = await one<{ word: string; forms: string[] }>(sql`select word, array(select distinct unnest(array_append(l.forms, l.lemma)) from forms f join lexemes l on l.v=f.v and l.id=f.lexeme where f.entry=e.id and f.v=e.v) forms from vocabulary e where v=${v} and id=${p.id}`);
+  const meanings = await rows<z.infer<typeof c.vocabularyUsage>["meanings"][number]>(sql`select id,guideword,level,part_of_speech from vocabulary where v=${v} and word=${e.word} and id<>${p.id} order by level,guideword limit 12`);
+  // Patterns such as "10/20, etc. years sb's junior" are not words a text could contain.
+  const forms = [...new Set([e.word, ...e.forms].map((w) => w.toLowerCase()))].filter((w) => /^[a-z]+(?:[ '-][a-z]+)*$/.test(w) && w.length > 2);
+  if (!forms.length) return { meanings, questions: [] };
+  const word = new RegExp(`\\b(?:${forms.join("|")})\\b`, "gi");
+  const found = (await promptTexts(v)).filter((q) => q.body.search(word) >= 0).slice(0, 4);
+  return {
+    meanings,
+    questions: found.map(({ body, ...q }) => {
+      const sentences = body.split(/(?<=[.!?])\s+/);
+      const sentence = sentences.find((s) => s.search(word) >= 0) ?? body;
+      return { ...q, sentence: sentence.length > 260 ? `${sentence.slice(0, 260).replace(/\s+\S*$/, "")}…` : sentence, words: [...new Set(sentence.match(word) ?? [])] };
+    }),
+  };
+});
+
 // Editorial topic matches across independent prompts. Only opaque IDs travel with code.
 route(get,"speaking/scenarios",empty,empty,c.scenarios, ({v}) => speakingScenarios(v));

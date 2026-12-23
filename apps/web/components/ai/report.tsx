@@ -1,11 +1,12 @@
 "use client";
+import { tabKeys } from "@/lib/tab-keys";
 import type { AssessmentDetail } from "@atlas/contracts";
 import Link from "next/link";
 import { useId, useRef, useState } from "react";
 import { useAssessmentReviews } from "@/lib/queries";
 import { claimsOf } from "@/lib/evidence";
 import { Claims, ReviewEvidence } from "@/components/ai/evidence";
-import { Failure, Notice, SectionTitle, Skeleton, Tag, cx } from "@/components/ui";
+import { Failure, Notice, SectionTitle, Skeleton, Tag, cx, segments, showCurrent, WideTable } from "@/components/ui";
 
 type Annotation = {
   category: string;
@@ -83,20 +84,17 @@ export function AssessmentReport({ assessment }: { assessment: AssessmentDetail 
     <div className="space-y-8">
       <AIDisclosure skill={assessment.skill} />
       <ReviewEvidence disclosure={assessment.disclosure} skill={assessment.skill} area={assessment.area} />
-      <div role="tablist" aria-label="Assessment views" className="inline-flex max-w-full flex-wrap gap-1 rounded-2xl border border-rule bg-surface-sunk p-1">
+      <div role="tablist" onKeyDown={tabKeys} aria-label="Assessment views" ref={showCurrent} className={segments.track}>
         {tabs.map((t) => (
           <button
             key={t.key}
             type="button"
             role="tab"
             id={`${id}-${t.key}`}
-            aria-selected={view === t.key}
+            aria-selected={view === t.key} tabIndex={view === t.key ? 0 : -1}
             aria-controls={`${id}-panel`}
             onClick={() => setView(t.key)}
-            className={cx(
-              "min-h-10 rounded-xl px-3.5 text-sm font-bold transition-colors duration-150",
-              view === t.key ? "bg-surface-raised text-ink shadow-1" : "text-ink-muted hover:text-ink",
-            )}
+            className={segments.item(view === t.key)}
           >
             {t.label}
           </button>
@@ -199,7 +197,7 @@ function ReportBody({ report, response }: { report: Report; response: string }) 
       </section>
       <section aria-labelledby="criteria">
         <SectionTitle id="criteria">By criterion</SectionTitle>
-        <div className="overflow-x-auto">
+        <WideTable label="Estimates by criterion">
           <table className="w-full border-collapse text-sm sm:min-w-[40rem]">
             <thead>
               <tr className="border-b border-rule-strong/60 text-left text-xs text-ink-muted">
@@ -236,7 +234,7 @@ function ReportBody({ report, response }: { report: Report; response: string }) 
               ))}
             </tbody>
           </table>
-        </div>
+        </WideTable>
       </section>
       <Annotated response={response} annotations={report.annotations} />
       {report.disagreements?.length ? (
@@ -329,7 +327,7 @@ function Annotated({ response, annotations }: { response: string; annotations: A
       ) : (
         <p className="mb-3 text-sm text-ink-muted">No sentence-level corrections were confirmed for this response.</p>
       )}
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,65ch)_minmax(18rem,1fr)] xl:items-start">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,65ch)_minmax(18rem,1fr)] xl:items-start">
       <div className="prose-reading whitespace-pre-wrap rounded-2xl border border-rule bg-surface-raised px-5 py-5 shadow-1 sm:px-7 sm:py-6" aria-describedby="annotation-list">
         {segments.map((s, i) =>
           s.note ? (
@@ -529,7 +527,7 @@ function SpeakingBody({ report, audio }: { report: SpeakingReport; audio: string
       </section>
       <section aria-labelledby="sp-criteria">
         <SectionTitle id="sp-criteria">By criterion</SectionTitle>
-        <div className="overflow-x-auto">
+        <WideTable label="Estimates by criterion">
           <table className="w-full border-collapse text-sm sm:min-w-[40rem]">
             <thead>
               <tr className="border-b border-rule-strong/60 text-left text-xs text-ink-muted">
@@ -559,7 +557,7 @@ function SpeakingBody({ report, audio }: { report: SpeakingReport; audio: string
               ))}
             </tbody>
           </table>
-        </div>
+        </WideTable>
       </section>
       {report.improvements.length ? (
         <section aria-labelledby="sp-improve">
@@ -663,7 +661,7 @@ function SpeakingProviderReview({ review, provider }: { review: SpeakingProvider
             </p>
             <p className="mt-1 text-sm">{c.rationale}</p>
             {c.strengths?.length || c.weaknesses?.length ? (
-              <div className="mt-2 grid gap-2 text-sm sm:grid-cols-2">
+              <div className="mt-2 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
                 {c.strengths?.length ? (
                   <div>
                     <p className="text-xs font-bold text-ink-muted">Strengths</p>

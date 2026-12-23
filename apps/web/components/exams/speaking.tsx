@@ -50,7 +50,7 @@ export function SpeakingExam({ exam, active, clock, refresh }: Workspace) {
       />
       <PartBanner part={`Part ${part.part}`}>{BRIEF[part.part]}</PartBanner>
       <div className="exam-content min-h-0 flex-1 overflow-y-auto">
-        <main className="mx-auto grid w-full max-w-5xl gap-8 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+        <div className="mx-auto grid grid-cols-1 w-full max-w-5xl gap-8 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
           <section aria-label={`Part ${part.part} questions`} key={part.id}>
             <DraftNotices draft={draft} noun="notes" />
             {part.cue ? <div className="border border-exam-rule-strong bg-exam-surface p-5 text-[1.0625rem] leading-relaxed whitespace-pre-line text-exam-ink">{tidy(part.cue)}</div> : <Questions questions={part.questions} />}
@@ -89,7 +89,7 @@ export function SpeakingExam({ exam, active, clock, refresh }: Workspace) {
               <p className="mt-1 text-xs text-exam-muted">Notes are not marked.</p>
             </div>
           </section>
-        </main>
+        </div>
       </div>
       <footer className="z-20 shrink-0 border-t border-exam-rule-strong bg-exam-bar pb-[env(safe-area-inset-bottom)]">
         <div className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 px-3 py-1.5">

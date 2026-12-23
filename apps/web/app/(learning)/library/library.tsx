@@ -1,4 +1,5 @@
 "use client";
+import { tabKeys } from "@/lib/tab-keys";
 import type { Phrase } from "@atlas/contracts";
 import Link from "next/link";
 import { messageOf } from "@/lib/api";
@@ -7,7 +8,7 @@ import { resourceName } from "@/lib/titles";
 import { useUrlState } from "@/lib/url";
 import { SaveButton, useSaved } from "@/components/bookmark";
 import { FiledRow } from "@/components/shelf";
-import { Empty, Failure, PageHeader, Pager, RowsSkeleton, Tag, cx } from "@/components/ui";
+import { Empty, Failure, PageHeader, Pager, RowsSkeleton, Tag, cx, segments, showCurrent } from "@/components/ui";
 
 const tabs = [
   { id: "assessment", label: "Assessment" },
@@ -22,18 +23,15 @@ export function Library() {
   return (
     <>
       <PageHeader title="Library" lede="Official assessment material, examiner-marked scripts, bilingual idea phrases and study guides." />
-      <div role="tablist" aria-label="Library sections" className="mb-6 flex w-fit max-w-full gap-1 overflow-x-auto rounded-2xl border border-rule bg-surface-sunk p-1">
+      <div role="tablist" onKeyDown={tabKeys} aria-label="Library sections" ref={showCurrent} className={cx(segments.track, "mb-6")}>
         {tabs.map((t) => (
           <button
             key={t.id}
             role="tab"
             type="button"
-            aria-selected={tab === t.id}
+            aria-selected={tab === t.id} tabIndex={tab === t.id ? 0 : -1}
             onClick={() => set({ tab: t.id === "assessment" ? null : t.id })}
-            className={cx(
-              "inline-flex min-h-10 shrink-0 items-center rounded-xl px-3.5 text-sm font-bold transition-colors duration-150",
-              tab === t.id ? "bg-surface-raised text-ink shadow-1" : "text-ink-muted hover:text-ink",
-            )}
+            className={segments.item(tab === t.id)}
           >
             {t.label}
           </button>
@@ -115,7 +113,7 @@ function Phrases({ offset, onPage }: { offset: number; onPage: (o: number) => vo
             </h2>
             <ul className="divide-y divide-rule">
               {phrases.map((p) => (
-                <li key={p.id} className="grid gap-1 py-3 md:grid-cols-2 md:gap-6">
+                <li key={p.id} className="grid grid-cols-1 gap-1 py-3 md:grid-cols-2 md:gap-6">
                   <div>
                     {p.issue ? <p className="text-xs font-bold text-ink-muted capitalize">{p.issue.toLowerCase()}</p> : null}
                     <p lang="en">{p.phrase}</p>

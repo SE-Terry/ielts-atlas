@@ -37,6 +37,15 @@ export function proxy(request: NextRequest) {
     if (waitSignIn) return tooMany(waitSignIn, true);
   }
 
+  // A form sent without its script would put what was typed into the address. The form no longer does that, but a tab
+  // opened before the fix, or anything else, must not leave a password in the history either.
+  if (pathname === "/login" && ["password", "email"].some((k) => request.nextUrl.searchParams.has(k))) {
+    const clean = new URL(pathname, client.host ? `https://${client.host}` : request.nextUrl.origin);
+    const next = request.nextUrl.searchParams.get("next");
+    if (next) clean.searchParams.set("next", next);
+    return new NextResponse(null, { status: 303, headers: { Location: clean.toString(), "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" } });
+  }
+
   const forwarded = new Headers(request.headers);
   forwarded.set("x-atlas-client-ip", client.ip);
   forwarded.delete("x-real-ip");

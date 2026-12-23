@@ -26,7 +26,7 @@ export function Review() {
 
   const header = (
     <>
-      <PageHeader title="Vocabulary" lede="Recall the meaning, then rate how well you knew it. The schedule (FSRS) decides when each word returns." />
+      <PageHeader title="Vocabulary" lede="Recall the meaning, then rate how well you knew it. Words you know well come back later, the others sooner." />
       <VocabNav />
     </>
   );

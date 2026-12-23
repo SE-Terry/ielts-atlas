@@ -4,13 +4,33 @@
  * writes synthetic accounts); no model is called; prints counts only.
  *   DATABASE_URL=…/atlas_test_… EDUCATION_PACKAGE_ROOT=… node --import tsx scripts/phase10d-retrieval-sweep.ts rows|ranked
  *   ONLY=novice limits the ranked questions to one learner.
+ *   EMBEDDINGS_URL=http://127.0.0.1:…/v1 also searches by meaning, as production does; "index" makes missing vectors first.
  *   SHARD=2/6 asks every sixth ranked question, starting at the second.
  */
 import { protectedRecords, retrieveTutor } from "../packages/ai/tutor";
 import { education } from "../packages/ai/education-package";
+import { indexEmbeddings } from "../packages/ai/embeddings";
+import { useEmbeddings } from "../packages/ai/retrieval";
 import { pool, rows, sql } from "../packages/database";
 
 if (!/\/atlas_test_[a-z0-9_]+$/.test(process.env.DATABASE_URL ?? "")) throw new Error("An isolated copy only");
+const meaning = process.env.EMBEDDINGS_URL ? { baseUrl: process.env.EMBEDDINGS_URL, model: "bge-small-en-v1.5", timeoutMs: 60_000 } : null;
+if (process.argv[2] === "index") {
+  if (!meaning) throw new Error("EMBEDDINGS_URL");
+  console.log(JSON.stringify({ indexed: await indexEmbeddings(meaning) }));
+  await pool.end();
+  process.exit();
+}
+useEmbeddings(meaning);
+// A failed embedding falls back to words alone without a sound: count, or this would test the wrong search.
+const vectors = { asked: 0, failed: 0 };
+const plainFetch = globalThis.fetch;
+globalThis.fetch = async (...a) => {
+  vectors.asked++;
+  const r = await plainFetch(...a).catch((e) => { vectors.failed++; throw e; });
+  if (!r.ok) vectors.failed++;
+  return r;
+};
 const lessons = await education();
 if (!lessons) throw new Error("No verified package");
 const all = await rows<{ id: string; kind: string; local: boolean; record: string; locator: string }>(sql`select id, kind, local_only local, record, locator from knowledge_chunks where locator like 'p10c:%' order by id`);
@@ -95,7 +115,8 @@ if (process.argv[2] === "rows") {
       n.ungranted += hits.filter((h) => kindOf.has(h.id) && !lessons.grants.has(h.id)).length;
     }
   wrong = n.answersToNovice + n.answersToGeneral + n.localToCloud + n.sittingHits + n.ungranted + (process.env.ONLY || n.graduateFindsAnswers ? 0 : 1);
-  Object.assign(report, n);
+  if (meaning && (vectors.failed || !vectors.asked)) wrong++;
+  Object.assign(report, n, { byMeaning: vectors });
 }
 console.log(JSON.stringify(report));
 process.exitCode = wrong ? 1 : 0;

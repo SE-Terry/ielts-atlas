@@ -120,6 +120,8 @@ describe("local OpenAI-compatible provider", () => {
     ]);
     const p = new OpenAICompatibleProvider({ baseUrl: `${f.url}/v1`, defaultModel: "qwen", timeoutMs: 5000 });
     const r = await p.generate({ ...ask, jsonSchema: { type: "object" } });
+    expect(r.firstContentMs).toBeGreaterThanOrEqual(0);
+    expect(r.firstContentMs).toBeLessThanOrEqual(r.latencyMs);
     expect(r.text).toBe('{"a":1}');
     expect(r.usage).toMatchObject({ inputTokens: 50, outputTokens: 9 });
     expect(r.truncated).toBe(false);

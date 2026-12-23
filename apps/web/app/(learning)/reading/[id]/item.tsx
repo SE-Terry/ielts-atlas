@@ -25,9 +25,9 @@ export function ReadingItem({ id }: { id: string }) {
   if (item.isPending) return <Skeleton className="h-64" />;
   if (item.error)
     return item.error instanceof ApiError && item.error.status === 404 ? (
-      <Empty title="Reading material not found" action={<LinkButton href="/reading">Back to Reading</LinkButton>} />
+      <Empty page title="Reading material not found" action={<LinkButton href="/reading">Back to Reading</LinkButton>} />
     ) : (
-      <Failure message={messageOf(item.error)} retry={() => item.refetch()} />
+      <Failure page message={messageOf(item.error)} retry={() => item.refetch()} />
     );
   if (item.data.kind === "paper") {
     const p = item.data.paper;

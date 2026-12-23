@@ -115,10 +115,10 @@ export function CourseOutline({ units }: { units: CourseUnit[] }) {
         return (
           <li key={u.id} className="overflow-hidden rounded-2xl border border-rule bg-surface shadow-1">
             <div className="flex items-center justify-between gap-4 border-b border-rule bg-surface-sunk/60 px-4 py-3 sm:px-5">
-              <h3 className="font-extrabold tracking-tight">
+              <h2 className="font-extrabold tracking-tight">
                 <span className="mr-2 text-textbook-ink tabular-nums">Unit {ui + 1}</span>
                 {u.title}
-              </h3>
+              </h2>
               <span className="text-xs text-ink-muted tabular-nums">
                 {done} of {u.lessons.length} done
               </span>

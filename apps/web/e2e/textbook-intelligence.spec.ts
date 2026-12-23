@@ -40,7 +40,7 @@ test("Phase 9.5-9.6 representative Mindset L2 & Complete 5 pathways, reader inte
   await answer(page, "mindset-2-u1-reading-ex3-skim-scan");
   await page.getByRole("button", { name: /Save draft/i }).click();
   await expect(page.getByText(/Draft saved/i)).toBeVisible();
-  await page.getByRole("button", { name: /Check answers on server/i }).click();
+  await page.getByRole("button", { name: /Check answers/i }).click();
   await expect(page.getByText(/Score: 5 \/ 5/i)).toBeVisible();
 
   // Verify Return to exact textbook source page link works
@@ -52,7 +52,7 @@ test("Phase 9.5-9.6 representative Mindset L2 & Complete 5 pathways, reader inte
   await expect(page.getByText(/Verified Textbook Audio/i)).toBeVisible();
   await expect(page.getByText(/Transcript is withheld until you submit/i)).toBeVisible();
   await answer(page, "complete-5-u1-listening-ex3-form");
-  await page.getByRole("button", { name: /Check answers on server/i }).click();
+  await page.getByRole("button", { name: /Check answers/i }).click();
   await expect(page.getByText(/Score: 5 \/ 5/i)).toBeVisible();
   await expect(page.getByText(/Show publisher transcript/i)).toBeVisible();
 

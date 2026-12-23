@@ -16,7 +16,7 @@ export function MoreFilters({ active, children }: { active: number; children: Re
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen(!open)}
-        className="inline-flex min-h-11 items-center gap-2 justify-self-start rounded-md border border-rule-strong/60 bg-surface px-4 text-sm font-bold text-ink sm:hidden"
+        className="inline-flex min-h-11 items-center gap-2 justify-self-start rounded-xl border border-rule-strong/60 bg-surface px-4 text-sm font-bold text-ink sm:hidden"
       >
         <SlidersHorizontal aria-hidden className="size-4" />
         Filters{active ? ` (${active})` : ""}

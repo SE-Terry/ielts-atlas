@@ -53,9 +53,9 @@ export function ExamScreen({ children, label }: { children: ReactNode; label: st
     });
   return (
     <SettingsContext.Provider value={{ settings, set }}>
-      <div className="exam flex h-dvh flex-col" data-size={settings.size} data-contrast={settings.contrast} data-screen={label}>
+      <main className="exam relative flex h-dvh flex-col overflow-clip" data-size={settings.size} data-contrast={settings.contrast} data-screen={label}>
         {children}
-      </div>
+      </main>
     </SettingsContext.Provider>
   );
 }
@@ -88,16 +88,16 @@ export function ExamHeader({
   leaveLabel?: string;
 }) {
   return (
-    <header className="z-20 grid min-h-14 shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b border-exam-rule bg-exam-surface px-3 py-1.5 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:px-4">
+    <header className="z-20 grid min-h-14 shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b border-exam-rule bg-exam-surface px-3 py-1.5 sm:grid-cols-[minmax(7rem,1fr)_auto_minmax(0,auto)] sm:px-4 xl:grid-cols-[minmax(7rem,1fr)_auto_minmax(0,1fr)]">
       <div className="col-start-1 row-start-1 min-w-0">
-        <p className="truncate text-[0.875rem] font-bold text-exam-ink">{context}</p>
+        <h1 className="truncate text-[0.875rem] font-bold text-exam-ink">{context}</h1>
         <p className="truncate text-xs text-exam-muted">
           {modeLabel ?? (mode === "test" ? "Test conditions" : "Practice mode")}
           {detail ? ` · ${detail}` : ""}
         </p>
       </div>
       <div className="col-span-2 row-start-2 flex justify-center sm:col-span-1 sm:col-start-2 sm:row-start-1">{clock}</div>
-      <div className="col-start-2 row-start-1 flex items-center justify-end gap-1.5 sm:col-start-3">
+      <div className="col-start-2 row-start-1 flex items-center justify-end gap-1.5 sm:col-start-3 sm:flex-wrap">
         {tools}
         <HelpButton />
         <SettingsButton />
@@ -317,7 +317,7 @@ export function VolumeControl({ onChange }: { onChange: (v: number) => void }) {
             onChange(n);
           }}
           aria-valuetext={`${Math.round(v * 100)}%`}
-          className="mt-2 w-full accent-[var(--exam-accent)]"
+          className="slider mt-2 w-full"
         />
       </Popover>
     </>
@@ -420,7 +420,7 @@ export function QuestionNavigator({
                     </button>
                   );
                 })}
-                <span className="px-1 text-xs tabular-nums text-exam-muted">
+                <span className="px-1 text-xs max-sm:hidden tabular-nums text-exam-muted">
                   {answered} of {p.items.length}
                 </span>
               </div>
@@ -459,7 +459,7 @@ export function FinishButton({ children = "Submit", ...props }: React.ComponentP
   return (
     <button
       type="button"
-      className="ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-[3px] bg-exam-accent px-3.5 text-[0.875rem] font-bold text-exam-on-accent hover:brightness-110 disabled:opacity-50"
+      className="inline-flex min-h-11 items-center gap-1.5 rounded-[3px] bg-exam-accent px-2.5 whitespace-nowrap max-[22rem]:[&>svg]:hidden sm:ml-1 sm:px-3.5 text-[0.875rem] font-bold text-exam-on-accent hover:brightness-110 disabled:opacity-50"
       {...props}
     >
       <Check aria-hidden className="size-4" />

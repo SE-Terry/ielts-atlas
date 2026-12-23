@@ -81,7 +81,7 @@ export function ProfileForm({ profile, mode }: { profile: L.LearningProfile; mod
             {s}
           </section>
         ))}
-        <div className="sticky bottom-20 z-10 flex flex-wrap items-center gap-3 rounded-2xl border border-rule bg-surface-raised/95 px-4 py-3 shadow-2 backdrop-blur-sm lg:bottom-4">
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-rule bg-surface-raised/95 px-4 py-3 shadow-2 backdrop-blur-sm lg:sticky lg:bottom-4 lg:z-10">
           <Button type="submit" variant="primary" busy={save.isPending}>
             Save settings
           </Button>
@@ -149,7 +149,7 @@ export function ProfileForm({ profile, mode }: { profile: L.LearningProfile; mod
         )}
         <button
           type="button"
-          className="ml-auto min-h-11 text-sm font-bold text-ink-muted underline-offset-4 hover:text-ink hover:underline"
+          className="ml-auto min-h-11 shrink-0 whitespace-nowrap text-sm font-bold text-ink-muted underline-offset-4 hover:text-ink hover:underline"
           onClick={() => save.mutate({ onboarding: { status: "skipped", step } }, { onSuccess: () => router.push("/") })}
         >
           Not now
@@ -223,7 +223,7 @@ function Goal({ d, set }: Part) {
           { value: "general", label: "General study", detail: "A lighter mix of practice and reading." },
         ]}
       />
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <div>
           <Label htmlFor={`${id}-m`}>Module</Label>
           <Select id={`${id}-m`} value={d.module ?? ""} onChange={(e) => set({ module: (e.target.value || null) as Draft["module"] })}>

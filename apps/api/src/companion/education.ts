@@ -6,6 +6,20 @@ export { type Education, education, readPackage, spanIn } from "../../../../pack
 export { educationGate } from "../../../../packages/ai/education-scope";
 
 const squash = (s: string) => s.replace(/\s+/g, " ").trim();
+// A full stop before a small letter belongs to an abbreviation.
+const SENTENCE_END = /[.!?]["'’”)]*(?=\s+["'“‘(]?[A-Z0-9]|\s*$)/g;
+/** The found words with the rest of their sentence, so a learner never starts reading in the middle of a clause. Too far to the next full stop: "…" says that something is missing. */
+export function inSentence(text: string, quoted: string, reach = 260) {
+  const body = squash(text), at = body.indexOf(quoted);
+  if (at < 0) return quoted;
+  const before = body.slice(0, at), last = [...before.matchAll(SENTENCE_END)].at(-1);
+  const start = last ? last.index + last[0].length : 0;
+  const end = at + quoted.length;
+  const head = at - start <= reach ? before.slice(start).trimStart() : "…";
+  if (/[.!?]["'’”)]*$/.test(quoted)) return head + quoted;
+  const [stop] = body.slice(end).matchAll(SENTENCE_END);
+  return head + quoted + (stop && stop.index + stop[0].length <= reach ? body.slice(end, end + stop.index + stop[0].length) : "…");
+}
 /**
  * What may be said about where the evidence is. The method decides, never the presence of a position:
  * records that know only the section still carry character numbers. A quotation is shown only when it
@@ -15,10 +29,10 @@ export function studyNote(r: EducationalEvidenceV1, text: string | null): StudyN
   const { skill, questionType, explanation, strategy, commonError, whyWrongAlternatives, humanVerified } = r;
   const base = { skill, questionType, explanation, strategy, commonError, whyWrongAlternatives, humanVerified };
   const method: EvidenceMethod = (r.passagePosition ?? r.transcriptPosition)?.verificationMethod ?? "section_level_only";
-  if (method === "section_level_only") return { ...base, method, excerpt: null };
+  if (method === "section_level_only") return { ...base, method, excerpt: null, display: null };
   const quoted = squash((r.sourceEvidenceRef.excerpt ?? "").replace(/…$/, ""));
-  if (quoted && text && squash(text).includes(quoted)) return { ...base, method, excerpt: quoted };
-  return { ...base, method: method === "absent_not_given" ? method : "section_level_only", excerpt: null };
+  if (quoted && text && squash(text).includes(quoted)) return { ...base, method, excerpt: quoted, display: r.skill === "reading" ? inSentence(text, quoted) : quoted };
+  return { ...base, method: method === "absent_not_given" ? method : "section_level_only", excerpt: null, display: null };
 }
 /** The same limits, in words the model must keep to. */
 export function noteText(n: StudyNote, listening: boolean) {

@@ -1,4 +1,5 @@
 "use client";
+import { tabKeys } from "@/lib/tab-keys";
 import type { PracticeSection } from "@atlas/contracts";
 import { useMemo, useRef, useState } from "react";
 import { type Answers, type Control, controlFor, fromSubmission, inOrder, toSubmission } from "@/lib/practice";
@@ -141,13 +142,13 @@ export function ObjectiveExam({ exam, active, clock, refresh }: Workspace) {
             ) : null}
           </div>
         ) : null}
-        <div role="tablist" aria-label="Workspace panes" className="flex shrink-0 border-b border-exam-rule bg-exam-surface lg:hidden">
+        <div role="tablist" onKeyDown={tabKeys} aria-label="Workspace panes" className="flex shrink-0 border-b border-exam-rule bg-exam-surface lg:hidden">
           {(["source", "questions"] as const).map((p) => (
             <button
               key={p}
               role="tab"
               type="button"
-              aria-selected={pane === p}
+              aria-selected={pane === p} tabIndex={pane === p ? 0 : -1}
               onClick={() => setPane(p)}
               className={cx("min-h-11 flex-1 border-b-2 text-sm font-bold", pane === p ? "border-exam-accent text-exam-ink" : "border-transparent text-exam-muted")}
             >
@@ -160,7 +161,7 @@ export function ObjectiveExam({ exam, active, clock, refresh }: Workspace) {
             // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling pane must be reachable by keyboard
             tabIndex={0}
             aria-label={listening ? "Question paper" : "Passage"}
-            className={cx("min-h-0 w-full overflow-y-auto px-4 py-5 sm:px-6 lg:block lg:w-[var(--split)] lg:shrink-0 lg:px-8", pane === "source" ? "block" : "hidden")}
+            className={cx("relative min-h-0 w-full overflow-y-auto px-4 py-5 sm:px-6 lg:block lg:w-[var(--split)] lg:shrink-0 lg:px-8", pane === "source" ? "block" : "hidden")}
           >
             <Passage key={part.section.id} section={part.section} />
           </section>
@@ -171,7 +172,7 @@ export function ObjectiveExam({ exam, active, clock, refresh }: Workspace) {
               const id = (e.target as HTMLElement).closest<HTMLElement>("[data-item]")?.dataset.item;
               if (id && id !== current) focus(id);
             }}
-            className={cx("min-h-0 w-full overflow-y-auto px-4 py-5 sm:px-6 lg:block lg:flex-1 lg:px-8", pane === "questions" ? "block" : "hidden")}
+            className={cx("relative min-h-0 w-full overflow-y-auto px-4 py-5 sm:px-6 lg:block lg:flex-1 lg:px-8", pane === "questions" ? "block" : "hidden")}
           >
             <DraftNotices draft={draft} noun="answers" />
             <div className="space-y-8">

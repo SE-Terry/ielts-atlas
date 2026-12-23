@@ -1,0 +1,10 @@
+# One look at Atlas. Triggered by atlas-monitor.timer. Faults: journalctl --user -u atlas-monitor -p warning
+[Unit]
+Description=IELTS Atlas monitor
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/atlas/current
+ExecStart=/usr/bin/node --env-file=%h/.config/atlas-release/.env --env-file-if-exists=%h/.config/atlas-release/.env.ai --env-file=%h/.config/atlas-release/.env.web deploy/monitor.mjs
+TimeoutStartSec=60
+Nice=10

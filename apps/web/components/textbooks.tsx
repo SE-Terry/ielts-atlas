@@ -9,11 +9,11 @@ import {
   textbookIntelligence,
 } from "@atlas/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, Bookmark, CheckCircle2, Headphones, PlayCircle, Sparkles } from "lucide-react";
+import { ArrowRight, Bookmark, CheckCircle2, ChevronLeft, ChevronRight, Headphones, Minus, PlayCircle, Plus, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
-import { api, messageOf } from "@/lib/api";
+import { useEffect, useRef, useState } from "react";
+import { api, assetUrl, messageOf } from "@/lib/api";
 import { coursePath, sessionPath, useCourses } from "@/lib/learn";
 import { NoteEditor } from "./learn/notes";
 import { PagePractice } from "./learn/practice";
@@ -51,6 +51,14 @@ const RELEVANCE_TAG: Record<string, string> = {
   general_foundation: "Foundation",
   general_training_specific: "General Training",
 };
+
+/** A recording's file name as a learner would say it: "Mindset_L2_01.mp3" is Track 1. */
+export function trackName(title: string) {
+  const file = /^(.*?)[_ -]*(\d{1,3})([a-z]?)\.(?:mp3|m4a|wav|ogg)$/i.exec(title.trim());
+  if (!file) return title;
+  const cd = /(?:cd|disc)[_ -]*(\d+)/i.exec(file[1])?.[1];
+  return `${cd ? `CD ${cd} · ` : ""}Track ${Number(file[2])}${file[3]}`;
+}
 
 const key = ["textbooks"];
 export function useShelf() {
@@ -105,7 +113,7 @@ export function ResumeReading() {
         <Link
           key={b.id}
           href={path(b) + "/reader"}
-          className="block py-2 font-bold text-primary-ink underline"
+          className="flex min-h-11 items-center font-bold text-primary-ink underline"
         >
           {b.title} · Page {b.position.page}
         </Link>
@@ -135,7 +143,7 @@ export function Textbooks({ id, reader }: { id?: string; reader?: boolean }) {
     return b ? (
       <Study key={id} book={b} reader={reader} />
     ) : (
-      <Failure title="Book unavailable" message="Return to Textbooks to select a current title." />
+      <Failure page title="Book unavailable" message="Return to Textbooks to select a current title." />
     );
   }
   const guide = books.find((b) => b.id === "field-guide" && b.resources.some((r) => r.pages.length));
@@ -146,12 +154,12 @@ export function Textbooks({ id, reader }: { id?: string; reader?: boolean }) {
         lede="Open shared study pages, listen to recordings or keep a log for your own copy."
       />
       {guide && (
-        <div className="flex flex-wrap items-center justify-between gap-4 border-y border-rule-strong bg-ochre-tint px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-textbook-ink/30 bg-textbook-tint px-5 py-4">
           <div>
-            <Link href={path(guide)} className="font-serif text-xl font-semibold hover:underline">
+            <Link href={path(guide)} className="text-xl font-extrabold tracking-tight hover:underline">
               {guide.title}
             </Link>
-            <p className="text-sm font-bold text-ochre-ink">Atlas original · {status(guide)}</p>
+            <p className="text-sm font-bold text-textbook-ink">Atlas original · {status(guide)}</p>
           </div>
           <LinkButton variant="primary" href={`${path(guide)}/reader`}>
             {guide.position.page ? "Continue reading" : "Open reader"} <ArrowRight size={17} aria-hidden />
@@ -190,11 +198,7 @@ function Study({ book: b, reader }: { book: Book; reader?: boolean }) {
   const audio = b.resources.filter((r) => r.mime.startsWith("audio/"));
   const [track, setTrack] = useState("");
 
-  const [doc, setDoc] = useState(
-    (requestedAsset && docs.some((d) => d.id === requestedAsset) ? requestedAsset : null) ??
-      b.position.resource,
-  );
-  const selected = docs.find((r) => r.id === doc) ?? docs[0];
+  const selected = docs.find((r) => r.id === requestedAsset) ?? docs.find((r) => r.id === b.position.resource) ?? docs[0];
   const reading = reader && selected;
   const page =
     requestedPage && selected?.pages.includes(requestedPage)
@@ -218,7 +222,7 @@ function Study({ book: b, reader }: { book: Book; reader?: boolean }) {
       {["Reading", "Listening", "Writing", "Speaking"].map((skill) => (
         <Link
           key={skill}
-          className="py-2 font-bold text-primary-ink underline"
+          className="inline-flex min-h-11 items-center font-bold text-primary-ink underline"
           href={"/" + skill.toLowerCase()}
         >
           {skill}
@@ -243,12 +247,12 @@ function Study({ book: b, reader }: { book: Book; reader?: boolean }) {
           ) : null
         }
       />
-      <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_18rem]">
+      <div className="grid grid-cols-1 items-start gap-8 xl:grid-cols-[minmax(0,1fr)_18rem]">
         <div className="min-w-0 space-y-5">
           {reading ? (
             <>
               {docs.length > 1 && (
-                <Select aria-label="Document" value={selected.id} onChange={(e) => setDoc(e.target.value)}>
+                <Select aria-label="Document" value={selected.id} onChange={(e) => show(e.target.value)}>
                   {docs.map((r) => (
                     <option key={r.id} value={r.id}>
                       {r.title}
@@ -261,7 +265,7 @@ function Study({ book: b, reader }: { book: Book; reader?: boolean }) {
                   ISBN {selected.editionIsbn} · PDF page numbers · Student study pages only
                 </p>
               )}
-              <Reader key={selected.id} book={b} file={selected} initialPage={requestedPage} />
+              {page ? <Reader key={selected.id} book={b} file={selected} page={page} /> : null}
             </>
           ) : (
             <>
@@ -271,14 +275,14 @@ function Study({ book: b, reader }: { book: Book; reader?: boolean }) {
                 </p>
                 {b.authorScope !== "series" && b.authors && <p>{b.authors.join(", ")}</p>}
                 {b.url && (
-                  <a className="inline-flex min-h-10 items-center text-primary-ink underline" href={b.url}>
+                  <a className="inline-flex min-h-11 items-center text-primary-ink underline" href={b.url}>
                     Publisher reference · ISBN {b.isbn}
                   </a>
                 )}
                 {b.preview && (
                   <div>
                     <a
-                      className="inline-flex min-h-10 items-center font-bold text-primary-ink underline"
+                      className="inline-flex min-h-11 items-center font-bold text-primary-ink underline"
                       href={b.preview}
                       target="_blank"
                       rel="noopener noreferrer"
@@ -326,7 +330,7 @@ function Study({ book: b, reader }: { book: Book; reader?: boolean }) {
                                 {u.exerciseCount > 0
                                   ? `${u.completedExerciseCount}/${u.exerciseCount} interactive done`
                                   : "Reader study available"}
-                                {u.verifiedAudioCount > 0 ? ` · ${u.verifiedAudioCount} verified tracks` : ""}
+                                {u.verifiedAudioCount > 0 ? ` · ${u.verifiedAudioCount} ${u.verifiedAudioCount === 1 ? "recording" : "recordings"}` : ""}
                               </p>
                             </div>
                             <LinkButton
@@ -358,7 +362,7 @@ function Study({ book: b, reader }: { book: Book; reader?: boolean }) {
                                   </div>
                                   <LinkButton
                                     size="sm"
-                                    variant={ex.attemptCount === 0 ? "primary" : "secondary"}
+                                    variant="secondary"
                                     href={`${path(b)}/exercises/${ex.id}`}
                                   >
                                     {ex.attemptCount > 0 ? (
@@ -427,7 +431,7 @@ function Study({ book: b, reader }: { book: Book; reader?: boolean }) {
                 </ul>
               ) : (
                 <p className="text-xs text-ink-muted">
-                  No verified interactive exercise is mapped to page {page} yet. Normal textbook reading, bookmarks, and notes remain available.
+                  This page has no interactive exercise yet.
                 </p>
               )}
             </section>
@@ -461,7 +465,7 @@ function Study({ book: b, reader }: { book: Book; reader?: boolean }) {
                   .map((r) => (
                     <option key={r.id} value={r.id}>
                       {recordings.includes(r.id) ? "Page " + page + " · " : ""}
-                      {[r.unit, r.track, r.title].filter(Boolean).join(" · ")}
+                      {[r.unit, trackName(r.title)].filter(Boolean).join(" · ")}
                     </option>
                   ))}
               </Select>
@@ -472,8 +476,8 @@ function Study({ book: b, reader }: { book: Book; reader?: boolean }) {
               const transcript = r.transcript ?? activeAlignment?.transcriptText ?? null;
               return (
                 <div key={r.id}>
-                  <p className="mb-2 font-bold [overflow-wrap:anywhere]">{r.title}</p>
-                  <AudioPlayer asset={r.id} label={r.title} />
+                  <p className="mb-2 font-bold [overflow-wrap:anywhere]">{trackName(r.title)}</p>
+                  <AudioPlayer asset={r.id} label={trackName(r.title)} />
                   {!transcript && activeAlignment?.transcriptHiddenUntilSubmit && (
                     <p className="py-2 text-xs text-ink-muted">
                       The transcript appears after you try the exercise that uses this recording.
@@ -496,7 +500,7 @@ function Study({ book: b, reader }: { book: Book; reader?: boolean }) {
           {course && (
             <section className="space-y-2 border-y border-rule py-4">
               <SectionTitle>Related Atlas course</SectionTitle>
-              <Link className="block font-serif text-xl text-primary-ink underline" href={coursePath(course)}>
+              <Link className="tap text-lg font-bold text-primary-ink underline" href={coursePath(course)}>
                 {course.title}
               </Link>
               <p className="text-sm text-ink-muted">{course.level} · Independent practice</p>
@@ -526,7 +530,7 @@ function Study({ book: b, reader }: { book: Book; reader?: boolean }) {
           )}
           {reading && page && <PagePractice key={"practice-"+context} book={b.id} asset={selected.id} page={page} />}
           {practice}
-          <Link className="block font-bold text-primary-ink underline" href="/vocabulary">
+          <Link className="inline-flex min-h-11 items-center font-bold text-primary-ink underline" href="/vocabulary">
             Vocabulary review
           </Link>
         </aside>
@@ -608,27 +612,39 @@ function Companion({ book: b }: { book: Book }) {
     </form>
   );
 }
-function Reader({
-  book: b,
-  file,
-  initialPage,
-}: {
-  book: Book;
-  file: Book["resources"][number];
-  initialPage?: number | null;
-}) {
+/** The address names the document and page, so a link, a reload and the Back button all agree with what is shown. */
+function show(asset: string, page?: number) {
+  const q = new URLSearchParams({ asset, ...(page ? { page: String(page) } : {}) });
+  window.history.replaceState(null, "", `?${q}`);
+}
+
+const SIZES = [1, 1.25, 1.5, 2, 2.5];
+const SIZE_KEY = "atlas-reader-size";
+/** How large pages are drawn: a choice for this screen, so it is kept on the device. */
+function usePageSize() {
+  const [size, setSize] = useState(1);
+  useEffect(() => {
+    const kept = Number(localStorage.getItem(SIZE_KEY));
+    if (SIZES.includes(kept)) setSize(kept);
+  }, []);
+  const step = (by: 1 | -1) => {
+    const next = SIZES[SIZES.indexOf(size) + by];
+    if (!next) return;
+    setSize(next);
+    localStorage.setItem(SIZE_KEY, String(next));
+  };
+  return { size, step, smallest: size === SIZES[0], largest: size === SIZES.at(-1) };
+}
+
+function Reader({ book: b, file, page }: { book: Book; file: Book["resources"][number]; page: number }) {
   const save = usePosition(b.id);
   const saved = b.position.resource === file.id ? b.position : (b.position.documents?.[file.id] ?? {});
   const pages = file.pages;
-  const page =
-    initialPage && pages.includes(initialPage)
-      ? initialPage
-      : saved.page && pages.includes(saved.page)
-        ? saved.page
-        : pages[0];
   const index = pages.indexOf(page);
-  const marks = saved.marks ?? [];
+  const marks = [...(saved.marks ?? [])].sort((x, y) => x - y);
   const marked = marks.includes(page);
+  const { size, step, smallest, largest } = usePageSize();
+  const top = useRef<HTMLDivElement>(null);
   const [term, setTerm] = useState("");
   const [textMode, setTextMode] = useState(false);
   const text = useQuery({
@@ -646,115 +662,163 @@ function Reader({
         { signal },
       ),
   });
-  function go(n: number, bookmarks?: number[]) {
-    save.mutate({ resource: file.id, page: n, marks: bookmarks });
-  }
+  const next = pages[index + 1];
+  const previous = pages[index - 1];
+  /** The page turns at once; the place is saved behind it. */
+  const go = (n: number | undefined) => {
+    if (!n || n === page) return;
+    show(file.id, n);
+    save.mutate({ resource: file.id, page: n });
+  };
+  const turn = (n: number | undefined) => {
+    go(n);
+    top.current?.scrollIntoView({ block: "start" });
+  };
+  // The next page is fetched while this one is read.
+  useEffect(() => {
+    if (next && !textMode) new Image().src = assetUrl(file.id, next);
+  }, [file.id, next, textMode]);
+  const arrows = useRef(go);
+  arrows.current = go;
+  useEffect(() => {
+    const press = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (e.target instanceof Element && e.target.closest("input, select, textarea, dialog, [role=slider], [data-scrolls]")) return;
+      if (e.key === "ArrowRight") arrows.current(next);
+      if (e.key === "ArrowLeft") arrows.current(previous);
+    };
+    window.addEventListener("keydown", press);
+    return () => window.removeEventListener("keydown", press);
+  }, [next, previous]);
+  const sections = Object.entries(file.sections ?? {});
   return (
     <ReaderFrame title={file.title} page={page}>
-      {file.sections && Object.keys(file.sections).length > 0 && (
-        <div>
-          <Label htmlFor="unit-jump">Go to unit or lesson</Label>
-          <Select
-            id="unit-jump"
-            value={
-              Object.keys(file.sections)
-                .filter((n) => Number(n) <= page)
-                .at(-1) ?? ""
-            }
-            disabled={save.isPending}
-            onChange={(e) => go(Number(e.target.value))}
-          >
-            <option disabled value="">
-              Choose a section
-            </option>
-            {Object.entries(file.sections).map(([n, label]) => (
-              <option key={n} value={n}>
-                {label} · p. {n}
+      <div ref={top} className="grid scroll-mt-20 grid-cols-1 gap-3 sm:grid-cols-2">
+        {sections.length > 0 ? (
+          <div className="min-w-0">
+            <Label htmlFor="unit-jump">Go to unit or lesson</Label>
+            <Select
+              id="unit-jump"
+              value={sections.filter(([n]) => Number(n) <= page).at(-1)?.[0] ?? ""}
+              onChange={(e) => go(Number(e.target.value))}
+            >
+              <option disabled value="">
+                Choose a section
               </option>
+              {sections.map(([n, label]) => (
+                <option key={n} value={n}>
+                  {label} · p. {n}
+                </option>
+              ))}
+            </Select>
+          </div>
+        ) : null}
+        <form
+          className="min-w-0"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setTerm(String(new FormData(e.currentTarget).get("q")).trim());
+          }}
+        >
+          <Label htmlFor="find-text">Find text in this document</Label>
+          <div className="flex gap-2">
+            <Input id="find-text" name="q" maxLength={100} />
+            <Button type="submit">Find</Button>
+          </div>
+        </form>
+      </div>
+      {term && (
+        <div className="max-h-64 overflow-auto rounded-xl border border-rule bg-surface-sunk/60 px-3 py-2">
+          <div className="flex items-center justify-between gap-2">
+            <p role="status" className="text-sm font-bold">
+              {search.error
+                ? "Search unavailable"
+                : search.data
+                  ? `${search.data.length} ${search.data.length === 1 ? "page" : "pages"} with “${term}”`
+                  : "Searching…"}
+            </p>
+            <Button variant="quiet" size="sm" onClick={() => setTerm("")}>
+              Close results
+            </Button>
+          </div>
+          <ul className="divide-y divide-rule">
+            {search.data?.map((r) => (
+              <li key={r.page}>
+                <button
+                  type="button"
+                  className="block w-full cursor-pointer py-2.5 text-left text-sm hover:text-primary-ink"
+                  onClick={() => {
+                    go(r.page);
+                    setTerm("");
+                  }}
+                >
+                  <span className="font-bold text-primary-ink">Page {r.page}</span> · {r.excerpt}
+                </button>
+              </li>
             ))}
-          </Select>
+          </ul>
         </div>
       )}
-      <div className="flex flex-wrap items-center gap-2">
-        <Button disabled={save.isPending || index === 0} onClick={() => go(pages[index - 1])}>
-          Previous
-        </Button>
-        <div>
-          <Select
-            aria-label="Go to page"
-            disabled={save.isPending}
-            value={page}
-            onChange={(e) => go(Number(e.target.value))}
-          >
-            {pages.map((n) => (
-              <option key={n} value={n}>
-                Page {n}
-                {marks.includes(n) ? " · Saved" : ""}
-              </option>
-            ))}
-          </Select>
+      <div className="flex flex-wrap items-center gap-2 border-t border-rule pt-3">
+        <div className="flex items-center gap-1">
+          <Button aria-label="Previous page" className="px-3" disabled={!previous} onClick={() => go(previous)}>
+            <ChevronLeft aria-hidden className="size-4" />
+          </Button>
+          <div className="w-32 shrink-0">
+            <Select aria-label="Go to page" value={page} onChange={(e) => go(Number(e.target.value))}>
+              {pages.map((n) => (
+                <option key={n} value={n}>
+                  Page {n}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <Button aria-label="Next page" className="px-3" disabled={!next} onClick={() => go(next)}>
+            <ChevronRight aria-hidden className="size-4" />
+          </Button>
         </div>
-        <Button disabled={save.isPending || index === pages.length - 1} onClick={() => go(pages[index + 1])}>
-          Next
+        {!textMode && (
+          <fieldset className="flex items-center">
+            <legend className="sr-only">Page size</legend>
+            <Button variant="quiet" aria-label="Smaller page" className="px-3" disabled={smallest} onClick={() => step(-1)}>
+              <Minus aria-hidden className="size-4" />
+            </Button>
+            <output className="w-12 text-center text-sm tabular-nums">{size * 100}%</output>
+            <Button variant="quiet" aria-label="Larger page" className="px-3" disabled={largest} onClick={() => step(1)}>
+              <Plus aria-hidden className="size-4" />
+            </Button>
+          </fieldset>
+        )}
+        <Button aria-pressed={textMode} onClick={() => setTextMode(!textMode)}>
+          {textMode ? "Show printed page" : "Read as text"}
         </Button>
         <Button
-          aria-pressed={marked}
+          aria-label={marked ? "Remove bookmark" : "Bookmark this page"}
           disabled={save.isPending}
-          onClick={() => go(page, marked ? marks.filter((n) => n !== page) : [...marks, page])}
+          onClick={() => save.mutate({ resource: file.id, page, marks: marked ? marks.filter((n) => n !== page) : [...marks, page] })}
         >
-          <Bookmark size={16} aria-hidden />
+          <Bookmark aria-hidden className={marked ? "size-4 fill-current" : "size-4"} />
           {marked ? "Bookmarked" : "Bookmark"}
         </Button>
       </div>
-      {save.error && <p role="alert">Could not save position. {messageOf(save.error)}</p>}
-      <form
-        className="flex gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          setTerm(String(new FormData(e.currentTarget).get("q")).trim());
-        }}
-      >
-        <Input
-          name="q"
-          maxLength={100}
-          aria-label="Find text in this document"
-          placeholder="Find text in this document"
-        />
-        <Button type="submit">Find</Button>
-      </form>
-      {term && (
-        <div className="max-h-52 overflow-auto">
-          <Button variant="quiet" onClick={() => setTerm("")}>
-            Close results
-          </Button>
-          <p role="status">
-            {search.error
-              ? "Search unavailable"
-              : search.data
-                ? `${search.data.length} pages found`
-                : "Searching…"}
-          </p>
-          {search.data?.map((r) => (
-            <button
-              type="button"
-              className="block cursor-pointer py-2 text-left text-primary-ink hover:underline"
-              key={r.page}
-              onClick={() => {
-                go(r.page);
-                setTerm("");
-              }}
-            >
-              Page {r.page} · {r.excerpt}
-            </button>
+      {marks.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 text-sm">
+          <span className="text-ink-muted">Saved pages</span>
+          {marks.map((n) => (
+            <Button key={n} size="sm" variant="quiet" aria-label={`Saved page ${n}`} aria-current={n === page ? "page" : undefined} onClick={() => go(n)}>
+              {n}
+            </Button>
           ))}
         </div>
+      )}
+      {save.error && (
+        <p role="alert" className="text-sm text-wrong">
+          Your place could not be saved. {messageOf(save.error)}
+        </p>
       )}
       <p className="sr-only" role="status">
         Page {page}
       </p>
-      <Button aria-pressed={textMode} onClick={() => setTextMode(!textMode)}>
-        {textMode ? "Show printed page" : "Read as text"}
-      </Button>
       {textMode ? (
         <div className="max-w-prose whitespace-pre-wrap font-serif text-lg leading-8 [overflow-wrap:anywhere]">
           {text.error
@@ -769,10 +833,19 @@ function Reader({
           priority
           asset={file.id}
           page={page}
+          size={size}
           alt={`${file.title} · Page ${page}`}
-          caption={`Page ${page} · ${pages.length} available`}
+          caption={`Page ${page} · ${index + 1} of ${pages.length}`}
         />
       )}
+      <nav aria-label="Turn the page" className="flex items-center justify-between gap-2">
+        <Button aria-label="Previous page" disabled={!previous} onClick={() => turn(previous)}>
+          <ChevronLeft aria-hidden className="size-4" /> Previous
+        </Button>
+        <Button aria-label="Next page" disabled={!next} onClick={() => turn(next)}>
+          Next <ChevronRight aria-hidden className="size-4" />
+        </Button>
+      </nav>
     </ReaderFrame>
   );
 }

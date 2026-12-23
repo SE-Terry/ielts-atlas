@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { cx } from "./ui";
 
 /**
  * Shelf marks: the short drawer code a catalogue card carries in its corner.
@@ -57,17 +58,17 @@ export function FiledRow({
     </>
   );
   return (
-    <li className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-2 py-3.5 sm:grid-cols-[auto_minmax(0,1fr)_auto_auto]">
+    <li className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 py-3.5 sm:grid-cols-[auto_minmax(0,1fr)_auto_auto] sm:gap-x-4">
       <ShelfMark mark={mark} />
       {href ? (
-        <Link href={href} className="group min-w-0 rounded-sm">
+        <Link href={href} className={cx("group flex min-h-11 min-w-0 flex-col justify-center rounded-sm", !action && "col-span-2 sm:col-span-1")}>
           {body}
         </Link>
       ) : (
-        <div className="min-w-0">{body}</div>
+        <div className={cx("min-w-0", !action && "col-span-2 sm:col-span-1")}>{body}</div>
       )}
-      {state ? <div className="col-start-2 text-sm text-ink-muted sm:col-start-auto sm:text-right">{state}</div> : null}
-      {action ? <div className="col-start-2 sm:col-start-auto">{action}</div> : null}
+      {state ? <div className="col-span-2 col-start-2 row-start-2 text-sm text-ink-muted sm:col-span-1 sm:col-start-3 sm:row-start-1 sm:text-right">{state}</div> : null}
+      {action ? <div className="col-start-3 row-start-1 sm:col-start-4">{action}</div> : null}
     </li>
   );
 }

@@ -64,7 +64,7 @@ export const typeName: Record<QuestionType, string> = {
 type ObjectiveDef = { id: string; skill: "reading" | "listening"; name: string; types: QuestionType[] };
 export const OBJECTIVE_COMPETENCIES: ObjectiveDef[] = [
   { id: "reading.main_ideas", skill: "reading", name: "Main ideas (matching headings)", types: ["headings"] },
-  { id: "reading.verification", skill: "reading", name: "Information verification (T/F/NG, Y/N/NG)", types: ["verification"] },
+  { id: "reading.verification", skill: "reading", name: "True/False/Not Given and Yes/No/Not Given", types: ["verification"] },
   { id: "reading.matching", skill: "reading", name: "Matching information and features", types: ["matching"] },
   { id: "reading.detail", skill: "reading", name: "Locating detail (completion and short answers)", types: ["completion", "short_answer", "labelling"] },
   { id: "reading.choice", skill: "reading", name: "Multiple choice", types: ["choice"] },

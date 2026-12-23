@@ -96,7 +96,7 @@ test("writing: request, queue states, results and independent reviews", async ({
   await page.goto(`/assessments/${id}`);
   await shoot(page, "04-qwen-done-gemini-pending", ["desktop", "mobile"]);
 
-  psql(`update assessment_jobs set created=now()-interval '22 minutes' where id='${id}'`);
+  psql(`update assessment_jobs set created=now()-interval '40 minutes' where id='${id}'`);
   await page.goto(`/assessments/${id}`);
   await expect(page.getByText("This is taking longer than", { exact: false })).toBeVisible();
   await shoot(page, "05-delayed", ["desktop", "mobile"]);
@@ -181,7 +181,7 @@ test("tutor, notifications, settings and mobile navigation", async ({ page }) =>
     await page.getByRole("button", { name: "Ask", exact: true }).click({ timeout: 2000 });
     await expect(page.getByText("You asked:", { exact: false }).first()).toBeAttached({ timeout: 2000 });
   }).toPass({ timeout: 20_000 });
-  await expect(page.getByText(/Sources|R1/).first()).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("region", { name: "Sources of this answer" }).first()).toBeVisible({ timeout: 60_000 });
   await shoot(page, "17-tutor", ["desktop", "mobile"]);
   await page.goto("/notifications");
   await shoot(page, "18-notifications", ["desktop", "mobile"]);

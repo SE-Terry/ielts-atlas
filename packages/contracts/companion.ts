@@ -15,6 +15,8 @@ export const studyNote = educationalEvidenceV1.pick({ skill: true, questionType:
   method: evidenceMethod,
   /** A sentence that was found, word for word, in the learner's own copy of the text. Otherwise null. */
   excerpt: z.string().nullable(),
+  /** The same words inside their whole sentence, for reading on the page only: no model is given this. */
+  display: z.string().nullable().optional(),
 });
 
 // Context -----------------------------------------------------------------------------------

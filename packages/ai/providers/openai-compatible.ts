@@ -150,8 +150,13 @@ export class OpenAICompatibleProvider implements AIProvider {
     const start = performance.now();
     try {
       if (request.onStage && !(await this.isLoaded(model))) request.onStage("starting_model");
-      const r = await streamChat(`${this.options.baseUrl}/chat/completions`, body, signal, { ...DEADLINES, ...this.options.deadlines }, () => request.onStage?.("generating"));
+      let firstContentMs: number | undefined;
+      const r = await streamChat(`${this.options.baseUrl}/chat/completions`, body, signal, { ...DEADLINES, ...this.options.deadlines }, () => {
+        firstContentMs = Math.round(performance.now() - start);
+        request.onStage?.("generating");
+      });
       return {
+        firstContentMs,
         text: r.text,
         model,
         modelVersion: r.model ?? model,
@@ -205,7 +210,7 @@ export type Deadlines = {
  */
 export const DEADLINES: Deadlines = { connectMs: 10_000, firstByteMs: 900_000, idleMs: 120_000 };
 
-function streamChat(url: string, body: unknown, signal: AbortSignal, deadlines: Deadlines = DEADLINES, onFirstByte?: () => void) {
+function streamChat(url: string, body: unknown, signal: AbortSignal, deadlines: Deadlines = DEADLINES, onFirstContent?: () => void) {
   return new Promise<{ text: string; model: string | null; id: string | null; finishReason: string | null; promptTokens: number; completionTokens: number }>(
     (resolve, reject) => {
       const payload = Buffer.from(JSON.stringify(body));
@@ -234,13 +239,8 @@ function streamChat(url: string, body: unknown, signal: AbortSignal, deadlines: 
         reject(e);
       });
       req.on("close", done);
-      let first = true;
       req.on("response", (res) => {
         res.on("data", () => {
-          if (first) {
-            first = false;
-            onFirstByte?.();
-          }
           arm(deadlines.idleMs, "timeout", "stream_stalled: the local model stopped sending output");
         });
         res.setEncoding("utf8");
@@ -278,7 +278,10 @@ function streamChat(url: string, body: unknown, signal: AbortSignal, deadlines: 
           out.id ??= chunk.id ?? null;
           out.model ??= chunk.model ?? null;
           const choice = chunk.choices?.[0];
-          if (choice?.delta?.content) out.text += choice.delta.content;
+          if (choice?.delta?.content) {
+            if (!out.text) onFirstContent?.();
+            out.text += choice.delta.content;
+          }
           if (choice?.finish_reason) out.finishReason = choice.finish_reason;
           if (chunk.usage) {
             out.promptTokens = chunk.usage.prompt_tokens ?? out.promptTokens;

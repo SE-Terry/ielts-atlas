@@ -1,6 +1,7 @@
 "use client";
 import { messageOf } from "@/lib/api";
 import { isOpenAssessment, useAssessments } from "@/lib/queries";
+import { shorten } from "@/lib/titles";
 import { FiledRow, markFor } from "@/components/shelf";
 import { Empty, Failure, LinkButton, PageHeader, RowsSkeleton, Tag } from "@/components/ui";
 
@@ -43,7 +44,7 @@ export function AssessmentList() {
                 key={a.id}
                 mark={markFor(a.area)}
                 href={`/assessments/${a.id}`}
-                title={a.question.split("\n")[0].slice(0, 110)}
+                title={shorten(a.question.split("\n")[0], 110)}
                 detail={`${a.area} · ${new Date(a.created).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })} · ${a.mode === "dual" ? "two AI reviewers" : "local AI reviewer"}`}
                 state={
                   <span className="flex flex-wrap items-center justify-end gap-2">

@@ -45,7 +45,7 @@ export function CourseShortcut() {
       <SectionTitle>Courses</SectionTitle>
       {course && session ? (
         <div className="space-y-2">
-          <h3 className="font-serif text-lg font-semibold">{course.title}</h3>
+          <h3 className="text-lg font-bold">{course.title}</h3>
           <Milestones course={course} session={session} />
           <Progress session={session} course={course} />
           <LinkButton href={sessionPath(session)}>Continue workbook</LinkButton>
@@ -80,12 +80,12 @@ export function Courses() {
             return (
               <li key={coursePath(course)}>
                 <Link
-                  className="group grid items-center gap-3 rounded-md px-2 py-5 hover:bg-surface sm:grid-cols-[1fr_13rem_auto] sm:gap-6"
+                  className="group grid grid-cols-1 items-center gap-3 rounded-md px-2 py-5 hover:bg-surface sm:grid-cols-[1fr_13rem_auto] sm:gap-6"
                   href={coursePath(course)}
                 >
                   <div>
                     <h2 className="flex flex-wrap items-center gap-3">
-                      <span className="font-serif text-xl font-semibold group-hover:text-primary-ink">
+                      <span className="text-lg font-extrabold tracking-tight group-hover:text-primary-ink">
                         {course.title}
                       </span>
                       <Tag tone="accent">{course.level}</Tag>
@@ -145,7 +145,7 @@ export function Course({ id }: { id: string }) {
             ) : null}
             <Button variant="primary" disabled={change.isPending} onClick={() => open()}>
               {!session
-                ? "Enroll"
+                ? "Start course"
                 : session.finished
                   ? "Open workbook"
                   : session.active
@@ -157,7 +157,7 @@ export function Course({ id }: { id: string }) {
         }
       />
       {change.error ? <Failure title="Could not update course" message={messageOf(change.error)} /> : null}
-      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div className="space-y-7">
           <CourseOutline units={course.units.map(unit=>({id:unit.id,title:unit.title,lessons:unit.lessons.map(lesson=>{
                   const required = lesson.activities.filter((a) => !a.optional);
@@ -229,7 +229,7 @@ function Milestones({ course, session }: { course: CourseData; session: Workbook
         </p>
       )}
       {session.due.length > 0 && (
-        <Link className="block font-bold text-primary-ink underline" href="/workbook/review">
+        <Link className="tap font-bold text-primary-ink underline" href="/workbook/review">
           Review mistakes ({session.due.length})
         </Link>
       )}
@@ -248,10 +248,10 @@ export function CourseProgress() {
           const course = courseFor(state, session);
           return (
             course && (
-              <li key={session.id} className="grid gap-2 py-4 sm:grid-cols-2">
+              <li key={session.id} className="grid grid-cols-1 gap-2 py-4 sm:grid-cols-2">
                 <div>
                   <Link
-                    className="font-serif text-lg font-semibold text-primary-ink underline"
+                    className="inline-flex min-h-11 items-center text-lg font-bold text-primary-ink underline"
                     href={coursePath(course)}
                   >
                     {course.title}

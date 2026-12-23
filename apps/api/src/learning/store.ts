@@ -10,7 +10,7 @@ import type * as L from "../../../../packages/contracts/learning";
 import { type Connection, db, rows, sql } from "../../../../packages/database";
 import { activities as courseActivities, type Package } from "../course-package";
 import { Problem } from "../routes";
-import { buildEvidence, type ObjectiveRecord, questionType, type ReportRecord } from "./evidence";
+import { buildEvidence, CRITERIA, OBJECTIVE_COMPETENCIES, type ObjectiveRecord, questionType, type ReportRecord } from "./evidence";
 import { modes } from "../exams/modes";
 import { addDays, type Candidate, type CourseState, DEFAULT_MINUTES, type EngineInput, type EngineOutput, type Locked, plan, type PlanItem, SKILLS } from "./engine";
 import type { BookInfo } from "./programmes";
@@ -202,7 +202,9 @@ function headline(body: string, cue: string | null, topic: string | null, questi
     .replace(/\s+/g, " ")
     .trim();
   const text = topic && !cue && questions?.length ? `${topic}: ${questions[0].replace(/^\s*\d+[).:]?\s+/, "")}` : source;
-  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max), word = cut.lastIndexOf(" ");
+  return `${cut.slice(0, word > max / 2 ? word : max - 1).replace(/[\s,;:.–-]+$/, "")}…`;
 }
 
 /**
@@ -431,6 +433,11 @@ function signature(profile: L.LearningProfile, out: EngineOutput, evidence: L.Ev
   return createHash("sha256").update(JSON.stringify(material)).digest("hex");
 }
 
+const COMPETENCY_NAME = new Map([...OBJECTIVE_COMPETENCIES, ...CRITERIA].map((x) => [x.id, x.name]));
+const skillName = (id: string) => id.charAt(0).toUpperCase() + id.slice(1).split(".")[0];
+const STATE: Record<string, string> = { needs_work: "now needs work", developing: "is now developing", strength: "is now a strength", insufficient: "now has too little evidence" };
+const STATE_BEFORE: Record<string, string> = { needs_work: "it needed work", developing: "it was developing", strength: "it was a strength", insufficient: "there was too little evidence" };
+
 /** Explain a revision in plain language from the old and new plan state. */
 function explain(old: PlanState | null, next: PlanState): string[] {
   if (!old) return ["Your first plan, built from your profile and the evidence available today."];
@@ -442,7 +449,7 @@ function explain(old: PlanState | null, next: PlanState): string[] {
   const names = new Map(next.priorities.map((p) => [p.skill, p.skill]));
   for (const [id, state] of Object.entries(next.competencies))
     if (old.competencies?.[id] && old.competencies[id] !== state && (state === "needs_work" || old.competencies[id] === "needs_work" || state === "strength"))
-      out.push(`${id.split(".")[0]}: "${id.split(".")[1].replace("_", " ")}" is now ${state.replace("_", " ")} (was ${old.competencies[id].replace("_", " ")}).`);
+      out.push(`${skillName(id)}: ${COMPETENCY_NAME.get(id) ?? id.split(".")[1]} ${STATE[state] ?? state.replace("_", " ")}. Before, ${STATE_BEFORE[old.competencies[id]] ?? `it was ${old.competencies[id].replace("_", " ")}`}.`);
   if (old.programme.primary.id !== next.programme.primary.id) out.push(`Suggested starting resource is now ${next.programme.primary.title}.`);
   if (old.priorities[0]?.skill !== next.priorities[0]?.skill) out.push(`Top priority is now ${names.get(next.priorities[0].skill)}.`);
   return out.length ? out : ["Upcoming activities were refreshed; nothing material changed."];

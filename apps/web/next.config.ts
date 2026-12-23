@@ -8,6 +8,8 @@ const config: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   transpilePackages: ["@atlas/contracts"],
+  // `page.dev.tsx` is a page for `next dev` only: a production build does not know the extension, so it holds no such route.
+  pageExtensions: [...(process.env.NODE_ENV === "development" ? ["dev.tsx"] : []), "tsx", "ts"],
   async rewrites() {
     return [
       { source: "/favicon.ico", destination: "/icon.svg" },

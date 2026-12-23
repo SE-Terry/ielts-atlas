@@ -6,6 +6,7 @@
     ".": "./index.ts",
     "./ai": "./ai.ts",
     "./education": "./education.ts",
-    "./exams": "./exams.ts"
+    "./exams": "./exams.ts",
+    "./phase11c": "./phase11c.ts"
   }
 }

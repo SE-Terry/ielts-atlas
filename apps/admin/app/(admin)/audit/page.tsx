@@ -13,7 +13,7 @@ export default function AuditPage() {
   return (
     <>
       <PageHeader title="Audit log" lede="Every administrative action, including refused ones. Entries cannot be edited or deleted. Passwords, tokens and learner writing are never recorded." />
-      <form onSubmit={(e) => e.preventDefault()} className="mb-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_12rem]">
+      <form onSubmit={(e) => e.preventDefault()} className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_12rem]">
         <Field label="Action starts with" hint="For example user., textbook., catalog., import., assessment.">
           {(id, by) => <Input id={id} type="search" aria-describedby={by} value={action} onChange={(e) => { setAction(e.target.value); setOffset(0); }} />}
         </Field>

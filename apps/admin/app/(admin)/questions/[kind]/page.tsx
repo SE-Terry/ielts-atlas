@@ -50,7 +50,7 @@ export default function QuestionsPage() {
         actions={kind === "writing" || kind === "speaking" ? <Button variant="primary" onClick={() => setCreating(true)}>New {name.toLowerCase()} question</Button> : undefined}
       />
       <KindTabs active={kind} />
-      <form onSubmit={(e) => e.preventDefault()} className="mb-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_16rem]">
+      <form onSubmit={(e) => e.preventDefault()} className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_16rem]">
         <Field label={`Search ${name.toLowerCase()}`}>
           {(id) => (
             <Input
@@ -104,7 +104,7 @@ export default function QuestionsPage() {
               {list.data.items.map((r) => (
                 <tr key={r.id} className="hover:bg-surface-hover">
                   <td className={td}>
-                    <button type="button" onClick={() => setOpen(r.id)} className="text-left font-semibold text-primary-ink hover:underline">
+                    <button type="button" onClick={() => setOpen(r.id)} className="min-h-6 cursor-pointer text-left font-semibold text-primary-ink hover:underline pointer-coarse:min-h-11">
                       {kind === "vocabulary" ? String(r.word) : clip(String(r.excerpt || r.id), 140)}
                     </button>
                     <span className="block font-mono text-xs text-ink-muted" title={r.id}>{r.id.length > 24 ? r.id.slice(0, 12) : r.id}</span>
@@ -180,7 +180,7 @@ function Editor({ kind, id }: { kind: string; id: string }) {
       {d.data.kind === "prompt" ? (
         <form className="grid gap-3" onSubmit={(e) => submitUpdate("prompt", id, e, r)}>
           <Field label="Question text">{(fid) => <Textarea id={fid} name="body" rows={6} defaultValue={s(r.body)} />}</Field>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Topic">{(fid) => <Input id={fid} name="topic" defaultValue={s(r.topic)} />}</Field>
             <Field label="Category">{(fid) => <Input id={fid} name="category" defaultValue={s(r.category)} />}</Field>
           </div>
@@ -197,7 +197,7 @@ function Editor({ kind, id }: { kind: string; id: string }) {
           <SaveRow busy={edit.isPending} done={edit.isSuccess} />
         </form>
       ) : d.data.kind === "vocabulary" ? (
-        <form className="grid gap-3 sm:grid-cols-2" onSubmit={(e) => submitUpdate("vocabulary", id, e, r)}>
+        <form className="grid grid-cols-1 gap-3 sm:grid-cols-2" onSubmit={(e) => submitUpdate("vocabulary", id, e, r)}>
           <p className="sm:col-span-2 text-lg font-bold">{s(r.word)}</p>
           <Field label="CEFR level">
             {(fid) => (
@@ -254,7 +254,7 @@ function Editor({ kind, id }: { kind: string; id: string }) {
                     <tr key={it.id}>
                       <td className={`${td} tabular-nums`}>{it.number}</td>
                       <td className={td} colSpan={3}>
-                        <form className="grid gap-2 sm:grid-cols-[12rem_minmax(0,1fr)_auto]" onSubmit={(e) => submitUpdate("item", it.id, e, it as unknown as Record<string, unknown>)}>
+                        <form className="grid grid-cols-1 gap-2 sm:grid-cols-[12rem_minmax(0,1fr)_auto]" onSubmit={(e) => submitUpdate("item", it.id, e, it as unknown as Record<string, unknown>)}>
                           <Input aria-label={`Answer ${it.number}`} name="answer" defaultValue={it.answer} />
                           <Input aria-label={`Explanation ${it.number}`} name="explanation" defaultValue={it.explanation ?? ""} />
                           <Button type="submit">Save</Button>
@@ -374,7 +374,7 @@ function Create({ kind, done }: { kind: string; done: () => void }) {
         )}
       </Field>
       <Field label="Question text">{(fid) => <Textarea id={fid} name="body" rows={6} required />}</Field>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label="Topic">{(fid) => <Input id={fid} name="topic" />}</Field>
         <Field label="Source reference" hint="Where it comes from, e.g. 'Owner, from class notes'.">{(fid, by) => <Input id={fid} name="reference" aria-describedby={by} />}</Field>
       </div>

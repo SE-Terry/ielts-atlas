@@ -51,6 +51,8 @@ export type GenerateResult = {
   modelVersion: string | null;
   usage: Usage;
   latencyMs: number;
+  /** Dispatch to first nonempty content delta, including any load and prefill. */
+  firstContentMs?: number;
   /** Provider finished because of the output limit. */
   truncated: boolean;
   /** Provider-side identifier for support and reconciliation. */

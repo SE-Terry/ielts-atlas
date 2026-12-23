@@ -3,13 +3,13 @@ import { LoginForm } from "./form";
 
 export default function LoginPage() {
   return (
-    <main className="grid min-h-dvh lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+    <main className="grid grid-cols-1 min-h-dvh lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
       <section className="flex flex-col justify-between cover px-6 py-8 text-on-cover sm:px-10 lg:py-12">
         <p className=" text-xl font-extrabold tracking-tight">IELTS Atlas</p>
         {/* biome-ignore lint/performance/noImgElement: static decorative SVG, sized, no optimisation needed */}
         <img src="/illustrations/study-pass.svg" alt="" width={640} height={480} decoding="async" className="mx-auto my-6 hidden w-full max-w-md lg:block" />
         <div className="my-10 max-w-md lg:my-0">
-          <p className="font-serif text-2xl leading-snug sm:text-3xl">
+          <p className="text-2xl font-extrabold leading-snug tracking-tight sm:text-3xl [text-wrap:balance]">
             A private study workspace for Writing, Speaking, Reading, Listening and vocabulary.
           </p>
           <p className="mt-4 text-on-cover-muted">
@@ -21,6 +21,10 @@ export default function LoginPage() {
       <section className="flex items-center justify-center px-6 py-10 sm:px-10">
         <div className="w-full max-w-sm">
           <h1 className=" text-2xl font-extrabold tracking-tight">Sign in</h1>
+          {/* Without JavaScript the form is there, but its button stays disabled: nothing can be sent. */}
+          <noscript>
+            <p className="mt-6 text-ink">Signing in needs JavaScript. Switch it on for this site, then reload the page.</p>
+          </noscript>
           <Suspense>
             <LoginForm />
           </Suspense>

@@ -31,7 +31,7 @@ export function MockReview({ exam }: { exam: string }) {
       <p role="status" className={message ? "mb-3 text-sm text-ink-muted" : "sr-only"}>
         {message}
       </p>
-      <div className="grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <div className="space-y-3">
           {d.steps.length ? (
             d.steps.map((s, i) => <StepCard key={s.key} step={s} exam={exam} hasPlan={Boolean(plan.data?.exists && !plan.data.paused)} onMessage={setMessage} compact={i > 0} />)
@@ -85,7 +85,7 @@ export function MockReview({ exam }: { exam: string }) {
               </ul>
             </div>
           ) : null}
-          <AskTutor about={{ type: "exam", id: exam }} label="Talk this mock through with the tutor" />
+          <AskTutor about={{ type: "exam", id: exam }} label="Talk this mock through with the tutor" className="max-w-full py-2 text-center whitespace-normal" />
         </div>
       </div>
     </section>

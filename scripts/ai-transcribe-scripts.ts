@@ -9,7 +9,8 @@ import { execFileSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
-import { aiConfig, GeminiProvider, OpenAICompatibleProvider } from "../packages/ai";
+import { LocalBusy } from "../packages/ai/workload";
+import { aiConfig, GeminiProvider, metered, OpenAICompatibleProvider, Semaphore } from "../packages/ai";
 import { costUsd } from "../packages/ai/pricing";
 import { generateStructured } from "../packages/ai/structured";
 import type { Message } from "../packages/ai/types";
@@ -83,7 +84,7 @@ if (engine === "compare") {
   console.log("accepted", Object.values(result).filter((r) => r.accepted).length, "of", Object.keys(result).length);
 } else {
   const config = aiConfig();
-  const provider =
+  const raw =
     engine.startsWith("gemini")
       ? new GeminiProvider({ apiKey: String(config.GEMINI_API_KEY), baseUrl: config.GEMINI_BASE_URL, apiRevision: config.GEMINI_API_REVISION, defaultModel: engine === "gemini2" ? GEMINI2 : config.GEMINI_FAST_MODEL, timeoutMs: 120_000, thinkingLevel: "low" })
       : new OpenAICompatibleProvider({
@@ -94,6 +95,10 @@ if (engine === "compare") {
           // A second pass (RETRY_PENALTY=1) adds a mild repeat penalty for scripts that looped.
           extraBody: process.env.RETRY_PENALTY ? { repeat_penalty: 1.08, repeat_last_n: 128 } : undefined,
         });
+  // A manual local batch must yield between calls, including before a repair.
+  const provider = engine === "local"
+    ? metered(config, raw, new Semaphore(1), { purpose: "enrichment", owner: null, jobId: null })
+    : raw;
   const out: Record<string, unknown> = existsSync(file(engine)) ? JSON.parse(readFileSync(file(engine), "utf8")) : {};
   let spent = 0;
   for (const s of scripts) {
@@ -108,6 +113,10 @@ if (engine === "compare") {
       out[s.id] = { ...r.value, engine: r.model, images: imgs.length, seconds: Math.round((Date.now() - t) / 1000), usd };
       console.log(s.id.slice(0, 10), s.area, s.score, `${imgs.length} img`, `${r.value.text.split(/\s+/).length} words`, `${Math.round((Date.now() - t) / 1000)}s`, `$${usd.toFixed(4)}`);
     } catch (e) {
+      if (e instanceof LocalBusy) {
+        console.log("Stopping local transcription to let learners go first.");
+        break;
+      }
       console.log(s.id.slice(0, 10), "FAILED", String(e).slice(0, 200));
       appendFileSync(join(OUT, `transcribe-${engine}-failures.log`), `${new Date().toISOString()} ${s.id} ${String(e).slice(0, 300)}\n`);
     }

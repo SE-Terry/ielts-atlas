@@ -77,7 +77,7 @@ function Workspace({ course, session, notes }: { course: Course; session: Sessio
         />
       </div>
       {change.error && <Failure title="Could not update workbook" message={messageOf(change.error)} />}
-      <div className="grid items-start gap-5 lg:grid-cols-[13rem_minmax(0,1fr)] xl:grid-cols-[14rem_minmax(0,1fr)_16rem]">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[13rem_minmax(0,1fr)] xl:grid-cols-[14rem_minmax(0,1fr)_16rem]">
         <nav className="min-w-0" aria-label="Workbook activities">
           <div className="lg:hidden">
             <Label htmlFor="jump">Go to activity</Label>

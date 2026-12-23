@@ -10,7 +10,7 @@ import { useDraft } from "@/lib/use-draft";
 import { useAIPreferences, useRecordings } from "@/lib/queries";
 import { Recorder } from "@/components/ai/recorder";
 import { Button, Notice, Tag, cx } from "@/components/ui";
-import { ExamClock, ExamHeader, ExamScreen, PartBanner } from "@/components/exam/frame";
+import { ExamClock, ExamHeader, ExamScreen, PartBanner, FinishButton } from "@/components/exam/frame";
 import { ConfirmDialog, SaveStatus } from "./chrome";
 import { tidy } from "./writing";
 
@@ -82,7 +82,7 @@ export function SpeakingWorkspace({ session }: { session: PracticeDetail }) {
         clock={<ExamClock started={session.started} seconds={null} mode="practice" />}
       />
       <PartBanner part={`Part ${partOf(prompt.area)}`}>{PART_BRIEF[partOf(prompt.area)] ?? "Answer the questions as fully as you can."}</PartBanner>
-      <div className="exam-content flex min-h-0 flex-1 flex-col overflow-y-auto">
+      <div className="exam-content relative flex min-h-0 flex-1 flex-col overflow-y-auto">
       {prompts.length > 1 ? (
         <nav aria-label="Prompts in this session" className="border-b border-rule bg-surface">
           <div className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-3 sm:px-5">
@@ -105,7 +105,7 @@ export function SpeakingWorkspace({ session }: { session: PracticeDetail }) {
           </div>
         </nav>
       ) : null}
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6">
+      <div className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6">
         {draft.recovered ? (
           <div className="mb-4">
             <Notice tone="warn" title="Recovered unsaved notes">
@@ -133,7 +133,7 @@ export function SpeakingWorkspace({ session }: { session: PracticeDetail }) {
             ) : null
           }
         />
-      </main>
+      </div>
       </div>
       <footer className="z-20 shrink-0 border-t border-exam-rule-strong bg-exam-bar pb-[env(safe-area-inset-bottom)]">
         <div className="mx-auto flex min-h-16 max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 sm:px-6">
@@ -156,9 +156,9 @@ export function SpeakingWorkspace({ session }: { session: PracticeDetail }) {
               {error}
             </span>
           ) : null}
-          <Button variant="primary" className="ml-auto" disabled={filled < prompts.length} onClick={() => setConfirming(true)}>
-            Finish practice
-          </Button>
+          <span className="ml-auto">
+            <FinishButton disabled={filled < prompts.length} onClick={() => setConfirming(true)}>Finish practice</FinishButton>
+          </span>
         </div>
         {filled < prompts.length ? (
           <p className="mx-auto max-w-5xl px-4 pb-2 text-xs text-ink-muted sm:px-6">{audio ? "Record or write notes for every prompt to finish." : "Add notes for every prompt to finish."}</p>
@@ -196,18 +196,17 @@ function SpeakingPrompt({
   const [q, setQ] = useState(0);
   const notesId = useId();
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <section aria-labelledby="prompt-title">
         <div className="mb-3 flex items-center gap-2">
-          <Tag tone="accent">Part {part}</Tag>
-          <h1 id="prompt-title" className="text-sm font-bold text-ink-muted">
+                    <h2 id="prompt-title" className="text-sm font-bold text-ink-muted">
             {prompt.area}
-          </h1>
+          </h2>
         </div>
         {part === 2 && prompt.cue ? (
           <>
-            <div className="rounded-2xl border border-speaking-ink/40 bg-surface-raised p-5 shadow-1">
-              <div className="whitespace-pre-line font-serif text-lg leading-relaxed text-ink">{tidy(prompt.cue)}</div>
+            <div className="rounded-md border border-rule-strong bg-surface-raised p-5">
+              <div className="whitespace-pre-line text-lg leading-relaxed text-ink">{tidy(prompt.cue)}</div>
             </div>
             <PartTwoTimers />
           </>
@@ -216,7 +215,7 @@ function SpeakingPrompt({
             <p className="text-sm text-ink-muted tabular-nums" aria-live="polite">
               Question {q + 1} of {questions.length}
             </p>
-            <p className="mt-2 min-h-24 font-serif text-2xl leading-snug text-ink">{cleanQuestion(questions[q])}</p>
+            <p className="mt-2 min-h-24 text-2xl leading-snug text-ink">{cleanQuestion(questions[q])}</p>
             {questions.length > 1 ? (
               <div className="mt-4 flex gap-2">
                 <Button size="sm" disabled={q === 0} onClick={() => setQ(q - 1)}>
@@ -228,7 +227,7 @@ function SpeakingPrompt({
               </div>
             ) : null}
             <details className="mt-6 rounded-md border border-rule bg-surface">
-              <summary className="min-h-11 cursor-pointer px-4 py-2.5 text-sm font-bold">All questions in this group</summary>
+              <summary className="disclose min-h-11 cursor-pointer px-4 py-2.5 text-sm font-bold">All questions in this group</summary>
               <ol className="list-decimal space-y-1 border-t border-rule py-3 pr-4 pl-9 text-ink">
                 {questions.map((x) => (
                   <li key={x}>{cleanQuestion(x)}</li>
@@ -237,7 +236,7 @@ function SpeakingPrompt({
             </details>
           </div>
         ) : (
-          <div className="whitespace-pre-line font-serif text-lg leading-relaxed">{tidy(prompt.body)}</div>
+          <div className="whitespace-pre-line text-lg leading-relaxed">{tidy(prompt.body)}</div>
         )}
       </section>
       <section aria-labelledby={`${notesId}-label`} className="flex flex-col">
@@ -268,7 +267,7 @@ function SpeakingPrompt({
 /** Part 2: one minute to prepare, up to two minutes to speak. Informational only. */
 function PartTwoTimers() {
   return (
-    <div className="mt-4 grid gap-3 sm:grid-cols-2">
+    <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
       <Countdown label="Preparation" seconds={60} />
       <Countdown label="Speaking" seconds={120} />
     </div>

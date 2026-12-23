@@ -192,8 +192,9 @@ describe.skipIf(!enabled)("Phase 10A companion API", () => {
       expect(last(b).content).toBe("");
       const all: TutorEvent[] = [];
       let connections = 0;
-      for (; all.at(-1)?.type !== "complete" && connections < 60; connections++) all.push(...(await events("ann", last(b).id, all.at(-1)?.seq ?? -1)).list);
+      for (const until = Date.now() + 40_000; all.at(-1)?.type !== "complete" && Date.now() < until; connections++) all.push(...(await events("ann", last(b).id, all.at(-1)?.seq ?? -1)).list);
       expect(connections).toBeGreaterThan(1);
+      expect(all.at(-1)?.type).toBe("complete");
       expect(all.map((e) => e.seq)).toEqual(all.map((_, n) => n));
     } finally {
       settings.streamSeconds = seconds;
@@ -202,13 +203,15 @@ describe.skipIf(!enabled)("Phase 10A companion API", () => {
 
   it("answers one request once, however often it is sent", async () => {
     const request = randomUUID();
-    const before = (await q("select count(*)::int n from ai_usage"))[0].n;
+    const cat = await ownerOf("cat");
+    const used = async () => (await q("select count(*)::int n from ai_usage where owner=$1", [cat]))[0].n as number;
+    const before = await used();
     const [one, two] = await Promise.all([1, 2].map(() => ask("cat", "What makes a good conclusion?", { requestId: request })));
     expect(one.id).toBe(two.id);
     const three = await ask("cat", "What makes a good conclusion?", { requestId: request });
     expect(three.messages).toHaveLength(2);
     await settled("cat", one.id);
-    expect((await q("select count(*)::int n from ai_usage"))[0].n).toBe(before + 1);
+    expect(await used()).toBe(before + 1);
     // Another learner cannot fetch an answer by guessing the key.
     await ask("ben", "What makes a good conclusion?", { requestId: request }, 409);
   });
@@ -505,7 +508,7 @@ describe.skipIf(!enabled)("Phase 10A companion API", () => {
       expect((await call<ContextCard>("eve", "tutor/context", about(other))).note).toMatchObject({ method: "section_level_only", excerpt: null }); // not in this text
       expect((await call<ContextCard>("eve", "tutor/context", about(r.items[5].id))).note).toBeNull();
       const d = await settled("eve", (await ask("eve", "Why is my answer wrong?", about(exact))).id);
-      expect(last(d).sources?.find((s) => s.kind === "study_note")).toMatchObject({ standing: "teaching_note", localOnly: true, method: "exact_substring_match", excerpt: quote, version: expect.stringMatching(/^synthetic-edu@/) });
+      expect(last(d).sources?.find((s) => s.kind === "study_note")).toMatchObject({ standing: "teaching_note", localOnly: true, method: "exact_substring_match", excerpt: expect.stringMatching(new RegExp(`^${quote}.*\\.$`)), version: expect.stringMatching(/^synthetic-edu@/) });
       expect(JSON.stringify(d.context)).not.toContain("clock"); // the label is stored, the note is not
       await call("ben", "tutor/context", about(exact), "POST", 404);
       // The note obeys the same gate as the search: a held-out record has none.

@@ -6,9 +6,10 @@ import type { useCourses } from "@/lib/learn";
 
 export function CourseStatus({ query }: { query: ReturnType<typeof useCourses> }) {
   if (query.isPending) return <RowsSkeleton label="Loading courses" />;
-  if (query.error) return <Failure message={messageOf(query.error)} retry={() => query.refetch()} />;
+  if (query.error) return <Failure page message={messageOf(query.error)} retry={() => query.refetch()} />;
   return (
     <Empty
+      page
       title="This workbook is unavailable"
       action={<LinkButton href="/courses">Browse courses</LinkButton>}
     />

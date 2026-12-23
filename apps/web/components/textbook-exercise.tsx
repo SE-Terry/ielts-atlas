@@ -38,6 +38,9 @@ import {
   Tag,
 } from "./ui";
 
+/** Word endings such as "-ed" stay on one line. */
+const noBreakHyphens = (text: string) => text.replace(/(^|\s)-(?=\w)/g, "$1\u2011");
+
 const RELEVANCE_LABEL: Record<string, string> = {
   academic_specific: "Academic IELTS",
   shared_ielts: "Shared IELTS",
@@ -141,7 +144,7 @@ function LocalPronunciationRecorder() {
       )}
       {mobile && status === "idle" && (
         <p className="max-w-prose text-xs text-ink-muted">
-          Recording on phones and tablets is experimental: it has not yet been checked on a physical device. If it does not work, use a computer or write notes instead. Keep this page open while recording.
+          Recording on phones and tablets is experimental: it has not been tried on every device. If it does not work, use a computer or write notes instead. Keep this page open while recording.
         </p>
       )}
       {status === "recording" && (
@@ -292,7 +295,7 @@ export function TextbookExerciseWorkspace({ bookId, exerciseId }: { bookId: stri
     <div className="space-y-6">
       <PageHeader
         back={{ href: readerReturnUrl, label: `Return to page ${ex.pageStart} in reader` }}
-        title={ex.title}
+        title={<span>{noBreakHyphens(ex.title)}</span>}
         lede={`${ex.edition} · Exercise ${ex.exerciseNumber} · PDF p.${ex.pageStart}${ex.pageEnd !== ex.pageStart ? `–${ex.pageEnd}` : ""}${ex.printedPages.length ? ` (Printed p.${ex.printedPages[0]})` : ""}`}
         actions={
           <div className="flex flex-wrap gap-2">
@@ -310,19 +313,19 @@ export function TextbookExerciseWorkspace({ bookId, exerciseId }: { bookId: stri
         {ex.cefrLevel && <Tag tone="plain">CEFR {ex.cefrLevel}</Tag>}
         <Tag tone="ready">
           {ex.interactiveMode === "objective"
-            ? "Server-scored objective"
+            ? "Checked answers"
             : ex.interactiveMode === "pronunciation_self_review"
-              ? "Guided pronunciation self-review"
-              : "Guided subjective practice"}
+              ? "Pronunciation self-review"
+              : "Guided practice, not scored"}
         </Tag>
         <span className="text-xs text-ink-muted tabular-nums">About {ex.estimatedMinutes} min</span>
       </div>
 
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-6">
           {/* Instructions & Learning Objective */}
           <section className="rounded-2xl border border-rule bg-surface p-5 shadow-1">
-            <p className="text-xs font-bold text-textbook-ink">Learning objective · {ex.learningObjective}</p>
+            <p className="text-sm text-ink-muted"><strong className="text-textbook-ink">Learning objective.</strong> {ex.learningObjective}</p>
             <p className="mt-2 font-serif text-[1.0625rem] leading-7 text-ink">{ex.instructions}</p>
             {content.wordLimit && (
               <p className="mt-3 rounded-xl bg-warn-tint px-3 py-2 text-sm font-bold text-warn">
@@ -347,7 +350,7 @@ export function TextbookExerciseWorkspace({ bookId, exerciseId }: { bookId: stri
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="flex items-center gap-2 text-base font-extrabold text-ink">
                   <Headphones aria-hidden className="size-4 text-listening-ink" />
-                  Verified Textbook Audio
+                  Verified textbook audio
                 </h2>
                 <Tag tone="plain">Verified track alignment</Tag>
               </div>
@@ -399,7 +402,7 @@ export function TextbookExerciseWorkspace({ bookId, exerciseId }: { bookId: stri
           {(content.visualPage || (content.referencePages && content.referencePages.length > 0)) && (
             <section className="space-y-3 rounded-2xl border border-rule bg-surface p-5 shadow-1">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-base font-extrabold text-ink">Textbook Source Page Reference</h2>
+                <h2 className="text-base font-extrabold text-ink">Pages from the book</h2>
                 <div className="flex flex-wrap gap-2">
                   {(content.referencePages ?? (content.visualPage ? [content.visualPage] : [])).map((pno) => (
                     <Button
@@ -419,7 +422,7 @@ export function TextbookExerciseWorkspace({ bookId, exerciseId }: { bookId: stri
                   asset={ex.asset}
                   page={showSourcePage}
                   alt={`${ex.title} · Textbook PDF page ${showSourcePage}`}
-                  caption={`PDF Page ${showSourcePage} · Approved student study page`}
+                  caption={`PDF page ${showSourcePage} · Approved student study page`}
                 />
               )}
             </section>
@@ -435,7 +438,7 @@ export function TextbookExerciseWorkspace({ bookId, exerciseId }: { bookId: stri
           >
             {content.meanings && (
               <div className="rounded-xl bg-surface-sunk p-4 text-sm">
-                <p className="mb-2 font-bold text-ink">Options / Meanings</p>
+                <p className="mb-2 font-bold text-ink">Options and meanings</p>
                 <ul className="space-y-1 text-ink-muted">
                   {content.meanings.map((m) => (
                     <li key={m}>{m}</li>
@@ -446,7 +449,7 @@ export function TextbookExerciseWorkspace({ bookId, exerciseId }: { bookId: stri
 
             {content.answerKeyList && (
               <div className="rounded-xl bg-surface-sunk p-4 text-sm">
-                <p className="mb-2 font-bold text-ink">Candidate Answers (a–f)</p>
+                <p className="mb-2 font-bold text-ink">Answers to choose from</p>
                 <ul className="space-y-1.5 text-ink-muted">
                   {content.answerKeyList.map((m) => (
                     <li key={m}>{m}</li>
@@ -488,7 +491,7 @@ export function TextbookExerciseWorkspace({ bookId, exerciseId }: { bookId: stri
                       )}
                     >
                       <Label htmlFor={`ex-item-${item.id}`}>
-                        {item.id}. {item.prompt}
+                        {/^\s*\d+[a-z]?\s*[.)]/i.test(item.prompt) ? item.prompt : `${item.id}. ${item.prompt}`}
                       </Label>
                       {item.options ? (
                         <Select
@@ -542,7 +545,7 @@ export function TextbookExerciseWorkspace({ bookId, exerciseId }: { bookId: stri
                   <div className="rounded-xl bg-surface-sunk p-4">
                     <p className="mb-2 flex items-center gap-2 text-sm font-bold text-ink">
                       <Volume2 aria-hidden className="size-4 text-speaking-ink" />
-                      Target Stress Patterns
+                      Words to stress
                     </p>
                     <div className="flex flex-wrap gap-2">
                       {content.targetWords.map((w) => (
@@ -555,7 +558,7 @@ export function TextbookExerciseWorkspace({ bookId, exerciseId }: { bookId: stri
                 )}
                 {content.sentences && (
                   <div className="rounded-xl bg-surface-sunk p-4">
-                    <p className="mb-2 text-sm font-bold text-ink">Sentences to Practise Aloud</p>
+                    <p className="mb-2 text-sm font-bold text-ink">Sentences to practise aloud</p>
                     <ul className="space-y-2 font-serif text-base leading-7 text-ink">
                       {content.sentences.map((s) => (
                         <li key={s}>{s}</li>
@@ -566,7 +569,7 @@ export function TextbookExerciseWorkspace({ bookId, exerciseId }: { bookId: stri
                 {content.allowRecording && <LocalPronunciationRecorder />}
                 {(content.checklist || content.selfReviewCriteria) && (
                   <div className="rounded-xl bg-surface-sunk p-4 text-sm">
-                    <p className="mb-2 font-bold text-ink">Guided Self-Review Checklist</p>
+                    <p className="mb-2 font-bold text-ink">Self-review checklist</p>
                     <ul className="list-disc space-y-1.5 pl-5 text-ink-muted">
                       {(content.checklist ?? content.selfReviewCriteria ?? []).map((c) => (
                         <li key={c}>{c}</li>
@@ -605,7 +608,7 @@ export function TextbookExerciseWorkspace({ bookId, exerciseId }: { bookId: stri
 
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <Button type="submit" variant="primary" busy={submit.isPending}>
-                {isSubjective ? "Submit for guided self-review" : "Check answers on server"}
+                {isSubjective ? "Submit for guided self-review" : "Check answers"}
               </Button>
               <Button
                 type="button"
@@ -639,7 +642,7 @@ export function TextbookExerciseWorkspace({ bookId, exerciseId }: { bookId: stri
           {/* Latest Result Banner */}
           {latestAttempt && (
             <section className="space-y-2 rounded-2xl border border-rule bg-surface p-5 shadow-1" role="status">
-              <SectionTitle>Latest Attempt (#{ex.attempts.length})</SectionTitle>
+              <SectionTitle>Latest attempt (#{ex.attempts.length})</SectionTitle>
               {latestAttempt.scoreMax !== null && latestAttempt.scoreRaw !== null ? (
                 <p className="text-lg font-extrabold text-ink tabular-nums">
                   Score: {latestAttempt.scoreRaw} / {latestAttempt.scoreMax}{" "}
@@ -676,7 +679,7 @@ export function TextbookExerciseWorkspace({ bookId, exerciseId }: { bookId: stri
         {/* Contextual Side Rail */}
         <aside className="min-w-0 space-y-5">
           <section className="space-y-3 rounded-2xl border border-rule bg-surface p-4 shadow-1">
-            <h2 className="text-sm font-extrabold text-ink">Attempt History</h2>
+            <h2 className="text-sm font-extrabold text-ink">Attempt history</h2>
             {ex.attempts.length === 0 ? (
               <p className="text-sm text-ink-muted">No attempts yet. Save a draft or submit when ready.</p>
             ) : (
@@ -697,7 +700,7 @@ export function TextbookExerciseWorkspace({ bookId, exerciseId }: { bookId: stri
             <section className="space-y-2 rounded-2xl border border-rule bg-surface p-4 shadow-1">
               <h2 className="text-sm font-extrabold text-ink">Related Vocabulary</h2>
               <p className="text-xs text-ink-muted">
-                Open a word in the Vocabulary explorer to review verified definitions and add it to your personal FSRS deck.
+                Open a word in Vocabulary to read its meanings and add it to your deck.
               </p>
               <div className="flex flex-wrap gap-2 pt-1">
                 {content.vocabularyLinks.map((w) => (
@@ -722,7 +725,7 @@ export function TextbookExerciseWorkspace({ bookId, exerciseId }: { bookId: stri
           )}
 
           <Notice>
-            Original textbook files remain private and unmodified. Answer keys stay server-side until you submit.
+            The answers appear after you hand in your work.
           </Notice>
         </aside>
       </div>

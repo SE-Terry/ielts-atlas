@@ -16,6 +16,7 @@ export function Plate({
   alt,
   className,
   priority,
+  size,
 }: {
   asset: string;
   page?: number | null;
@@ -23,6 +24,8 @@ export function Plate({
   alt: string;
   className?: string;
   priority?: boolean;
+  /** For reading rather than looking: 1 fills the width, more scrolls inside the plate. */
+  size?: number;
 }) {
   const meta = useAsset(asset);
   const [failed, setFailed] = useState(false);
@@ -48,9 +51,12 @@ export function Plate({
         <div className="relative">
           {!loaded ? <Skeleton className="absolute inset-0 min-h-48" /> : null}
           {src ? (
+            // biome-ignore lint/a11y/noNoninteractiveTabindex: an enlarged page is scrolled with the arrow keys
+            <div className={size ? "max-h-[85dvh] overflow-auto" : undefined} {...(size && size > 1 ? { tabIndex: 0, role: "group", "aria-label": `${alt}, enlarged`, "data-scrolls": true } : {})}>
             <button
               type="button"
               onClick={() => setZoom(true)}
+              style={size ? { width: `${size * 100}%` } : undefined}
               className="group relative block w-full cursor-zoom-in rounded-sm"
               aria-label={`Enlarge: ${alt}`}
             >
@@ -62,12 +68,13 @@ export function Plate({
                 decoding="async"
                 onLoad={() => setLoaded(true)}
                 onError={() => setFailed(true)}
-                className={cx("mx-auto h-auto max-h-[70vh] w-auto max-w-full bg-white", !loaded && "min-h-48 opacity-0")}
+                className={cx("mx-auto h-auto bg-white", size ? "w-full" : "max-h-[70vh] w-auto max-w-full", !loaded && "min-h-48 opacity-0")}
               />
               <span className="absolute right-2 bottom-2 inline-flex items-center gap-1 rounded-sm bg-cover/85 px-2 py-1 text-xs font-bold text-on-cover opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
                 <Expand aria-hidden className="size-3.5" /> Enlarge
               </span>
             </button>
+            </div>
           ) : (
             <Skeleton className="min-h-48" />
           )}

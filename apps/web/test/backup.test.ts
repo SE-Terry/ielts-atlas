@@ -1,0 +1,129 @@
+/** The backup tools with made-up files, a made-up key and a stand-in for the database container. Nothing real is read. */
+import { execFileSync, spawnSync } from "node:child_process";
+import { appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+const deploy = resolve(import.meta.dirname, "../../../deploy");
+type Env = Record<string, string>;
+const SECRET = "made-up-secret-value";
+let root: string, key: string, env: Env;
+const at = (...p: string[]) => join(root, ...p);
+const put = (file: string, text: string) => { mkdirSync(join(at(file), ".."), { recursive: true }); writeFileSync(at(file), text); };
+const run = (script: string, args: string[] = [], more: Env = {}) => {
+  const r = spawnSync("bash", [join(deploy, script), ...args], { encoding: "utf8", env: { ...env, ...more } as unknown as NodeJS.ProcessEnv });
+  return { code: r.status, out: r.stdout, why: r.stderr };
+};
+const sets = () => readdirSync(at("backup")).filter((f) => f.startsWith("manifest-")).sort();
+const pause = () => execFileSync("sleep", ["1.05"]); // the stamp of a set counts seconds
+
+describe("backup set", { timeout: 30_000 }, () => {
+  beforeAll(() => {
+    root = realpathSync(mkdtempSync(join(tmpdir(), "atlas-bk-")));
+    for (const d of ["bin", "gnupg", "releases/abc", "backup", "far"]) mkdirSync(at(d), { recursive: true });
+    chmodSync(at("gnupg"), 0o700);
+    // The container: a dump is text, and its list of contents is that text.
+    writeFileSync(at("bin/docker"), `#!/bin/bash\nshift 3\ncase "$1" in\n pg_dump) [ -z "$FAKE_DB_DOWN" ] || exit 1; echo "1; TABLE DATA public user atlas"; echo "2; TABLE DATA public migrations atlas"; [ -n "$FAKE_SHORT" ] || echo "3; end";;\n pg_restore) cat;;\n psql) echo 20;;\nesac\n`, { mode: 0o755 });
+    writeFileSync(at("bin/tailscale"), "#!/bin/sh\necho '{\"routes\":1}'\n", { mode: 0o755 });
+    put("config/.env", `AUTH_SECRET=${SECRET}\nDATASET_ROOT=${at("repo/data")}\nTEXTBOOK_ROOT=${at("store/library")}\nEDUCATION_PACKAGE_ROOT=${at("store/education/v1")}\n`);
+    put("config/.env.ai", `AI_STORAGE_PATH=${at("store")}\n`);
+    put("units/atlas-api.service", "[Service]\n"); put("units/atlas-api.service.d/70-privacy-gate.conf", "[Service]\n"); put("units/other.service", "not ours\n");
+    put("atlas/bin/privacy-gate.mjs", "// gate\n"); symlinkSync(at("releases/abc"), at("atlas/current"));
+    put("repo/data/a.json", "{}"); put("repo/Legacy MsG/b c.txt", "legacy"); put("repo/reports/r.md", "private report"); put("repo/docker-compose.yml", "services: {}\n");
+    put("store/library/objects/x.pdf", "a textbook"); put("store/education/v1/m.json", "{}"); put("store/education/offsets.json", "{}"); put("store/recordings/r.webm", "a voice");
+    env = { PATH: `${at("bin")}:${process.env.PATH}`, HOME: root, GNUPGHOME: at("gnupg"), ATLAS_CONFIG_DIR: at("config"), ATLAS_HOME: at("atlas"), ATLAS_UNITS: at("units"), ATLAS_REPOSITORY: at("repo"),
+      ATLAS_BACKUP_DIR: at("backup"), ATLAS_STATE_DIR: at("state"), LLAMA_SWAP_CONFIG: at("none"), GIT_AUTHOR_NAME: "x", GIT_AUTHOR_EMAIL: "x@example.test", GIT_COMMITTER_NAME: "x", GIT_COMMITTER_EMAIL: "x@example.test" };
+    const git = (...a: string[]) => execFileSync("git", ["-C", at("repo"), ...a], { env: env as unknown as NodeJS.ProcessEnv, stdio: "pipe" });
+    git("init", "-q", "-b", "main"); git("add", "docker-compose.yml"); git("commit", "-qm", "one"); git("branch", "never-pushed");
+    execFileSync("gpg", ["--batch", "--passphrase", "", "--quick-generate-key", "Synthetic <s@example.test>", "rsa2048", "encrypt", "never"], { env: env as unknown as NodeJS.ProcessEnv, stdio: "pipe" });
+    key = /^fpr:+([0-9A-F]{40}):/m.exec(execFileSync("gpg", ["--batch", "--with-colons", "--list-keys"], { env: env as unknown as NodeJS.ProcessEnv, encoding: "utf8" }))?.[1] ?? "";
+  }, 60_000);
+  afterAll(() => {
+    spawnSync("gpgconf", ["--kill", "all"], { env: env as unknown as NodeJS.ProcessEnv });
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  it("holds the active settings, drop-ins, guard, package, library and unpushed branches", () => {
+    const r = run("backup.sh");
+    expect(r.why).toBe("");
+    expect(r.out).toMatch(/complete: 7 files/);
+    expect(r.out).not.toContain(SECRET);
+    const names = readFileSync(at("backup", sets()[0]), "utf8").trim().split("\n").map((l) => l.slice(66).split("-")[0]);
+    expect(names).toEqual(["atlas", "config", "data", "ai", "education", "library", "history"]);
+    const config = execFileSync("tar", ["-tzf", at("backup", readdirSync(at("backup")).find((f) => f.startsWith("config-")) ?? "")], { encoding: "utf8" });
+    for (const f of ["settings/.env", "settings/.env.ai", "systemd/atlas-api.service.d/70-privacy-gate.conf", "bin/privacy-gate.mjs", "release.json", "tailscale-serve.json", "reports/r.md"]) expect(config).toContain(f);
+    expect(config).not.toContain("other.service");
+    expect(readdirSync(at("backup")).filter((f) => !f.startsWith("."))).toHaveLength(8);
+  });
+
+  it("writes a large group again only when something in it changed", () => {
+    pause();
+    expect(run("backup.sh").out).toContain("data:unchanged ai:unchanged education:unchanged library:unchanged history:unchanged");
+    appendFileSync(at("store/recordings/r.webm"), "!"); pause();
+    expect(run("backup.sh").out).toContain("data:unchanged ai:written education:unchanged library:unchanged history:unchanged");
+  });
+
+  it("leaves no manifest when the database, a folder or the settings are missing", () => {
+    const before = sets(); pause();
+    expect(run("backup.sh", [], { FAKE_DB_DOWN: "1" })).toMatchObject({ code: 1, why: expect.stringContaining("BACKUP FAILED") });
+    const env0 = readFileSync(at("config/.env"), "utf8");
+    writeFileSync(at("config/.env"), env0.replace("store/library", "store/gone"));
+    expect(run("backup.sh")).toMatchObject({ code: 1, why: expect.stringContaining("not there") });
+    writeFileSync(at("config/.env"), env0);
+    expect(run("backup.sh", [], { ATLAS_CONFIG_DIR: at("nowhere") }).why).toContain("no active settings");
+    expect(sets()).toEqual(before);
+  });
+
+  it("copies only additions, encrypted, and restores the newest set exactly", () => {
+    const copy = (...more: string[]) => run("backup-copy.sh", [at("far"), ...more], { ATLAS_BACKUP_RECIPIENT: key, ATLAS_COPY_REHEARSAL: "1" });
+    const first = copy();
+    expect(first.why).toBe("");
+    expect(first.out).toMatch(/8 new, 0 already there; REHEARSAL/);
+    expect(existsSync(at("state/last-copy"))).toBe(false); // a rehearsal does not count as a copy
+    expect(copy("--check-all").out).toMatch(/every file .* matches[\s\S]*0 new, 8 already there/);
+    pause(); run("backup.sh");
+    expect(copy().out).toMatch(/3 new, 5 already there/); // database, settings, manifest
+    for (const f of readdirSync(at("far")).filter((f) => f.endsWith(".gpg"))) expect(readFileSync(at("far", f)).includes(SECRET)).toBe(false);
+
+    const back = run("restore-set.sh", [at("far"), at("opened")]);
+    expect(back.why).toBe("");
+    expect(readFileSync(at("opened/config/settings/.env"), "utf8")).toBe(readFileSync(at("config/.env"), "utf8"));
+    expect(readFileSync(at("opened/data/Legacy MsG/b c.txt"), "utf8")).toBe("legacy");
+    expect(readFileSync(at("opened/library/library/objects/x.pdf"), "utf8")).toBe("a textbook");
+    expect(readFileSync(at("opened/ai/recordings/r.webm"), "utf8")).toBe("a voice!");
+    expect(execFileSync("git", ["-C", at("opened/history.git"), "branch", "--format=%(refname:short)"], { encoding: "utf8" })).toContain("never-pushed");
+    expect(run("restore-set.sh", [at("far"), at("opened")]).why).toContain("not empty");
+  });
+
+  it("notices damage at both ends", () => {
+    const damaged = readdirSync(at("far")).find((f) => f.startsWith("library-")) ?? "";
+    appendFileSync(at("far", damaged), "x");
+    expect(run("backup-copy.sh", [at("far"), "--check-all"], { ATLAS_BACKUP_RECIPIENT: key, ATLAS_COPY_REHEARSAL: "1" })).toMatchObject({ code: 1, why: expect.stringContaining("DAMAGED") });
+    appendFileSync(at("backup", readdirSync(at("backup")).find((f) => f.startsWith("library-")) ?? ""), "x");
+    expect(run("backup-copy.sh", [at("far")], { ATLAS_BACKUP_RECIPIENT: key, ATLAS_COPY_REHEARSAL: "1" }).why).toContain("does not match its manifest");
+    expect(run("restore-set.sh", [at("backup"), at("opened2")])).toMatchObject({ code: 1 });
+  });
+
+  it("refuses a disk of this computer, Frigate's storage, a private key kept here and a short key id", () => {
+    const why = (dir: string, more: Env) => run("backup-copy.sh", [dir], more).why;
+    expect(why(at("far"), { ATLAS_BACKUP_RECIPIENT: key })).toContain("private key is on this computer");
+    mkdirSync(at("Frigate-media"));
+    expect(why(at("Frigate-media"), { ATLAS_BACKUP_RECIPIENT: key, ATLAS_COPY_REHEARSAL: "1" })).toContain("belongs to Frigate");
+    expect(why(at("far"), { ATLAS_BACKUP_RECIPIENT: key.slice(-16) })).toContain("40 characters");
+    execFileSync("gpg", ["--batch", "--yes", "--delete-secret-keys", key], { env: env as unknown as NodeJS.ProcessEnv, stdio: "pipe" });
+    expect(why(at("far"), { ATLAS_BACKUP_RECIPIENT: key })).toContain("on a disk of this computer");
+  });
+
+  it("lists what may go and deletes nothing", () => {
+    const old = new Date(Date.now() - 30 * 86_400_000), [first] = sets();
+    const dump = `atlas-${first.slice(9, -7)}.dump`;
+    for (const f of [first, dump]) utimesSync(at("backup", f), old, old);
+    const before = readdirSync(at("backup"));
+    const { out } = run("backup.sh", ["old"]);
+    expect(out.trim().split("\n").map((l) => l.split("\t")[0]).sort()).toEqual([dump, first].sort());
+    expect(readdirSync(at("backup"))).toEqual(before);
+    for (const f of sets()) utimesSync(at("backup", f), old, old);
+    expect(run("backup.sh", ["old"])).toMatchObject({ code: 1, why: expect.stringContaining("nothing may go") });
+  });
+});

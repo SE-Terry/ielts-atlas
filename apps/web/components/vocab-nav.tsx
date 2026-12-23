@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useVocabularyProgress } from "@/lib/queries";
-import { cx } from "./ui";
+import { cx, segments, showCurrent } from "./ui";
 
 const tabs = [
   { href: "/vocabulary", label: "Explorer" },
@@ -15,7 +15,7 @@ export function VocabNav() {
   const path = usePathname();
   const progress = useVocabularyProgress();
   return (
-    <nav aria-label="Vocabulary" className="mb-6 flex w-fit max-w-full gap-1 overflow-x-auto rounded-2xl border border-rule bg-surface-sunk p-1">
+    <nav aria-label="Vocabulary" ref={showCurrent} className={cx(segments.track, "mb-6")}>
       {tabs.map((t) => {
         const active = t.href === "/vocabulary" ? path === t.href : path.startsWith(t.href);
         return (
@@ -23,10 +23,7 @@ export function VocabNav() {
             key={t.href}
             href={t.href}
             aria-current={active ? "page" : undefined}
-            className={cx(
-              "inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl px-3.5 text-sm font-bold transition-colors duration-150",
-              active ? "bg-surface-raised text-ink shadow-1" : "text-ink-muted hover:text-ink",
-            )}
+            className={segments.item(active)}
           >
             {t.label}
             {t.label === "Review" && progress.data?.due ? (

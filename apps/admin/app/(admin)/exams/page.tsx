@@ -166,7 +166,7 @@ function Candidates() {
         <h2 id="review-h" className="text-lg font-bold">Review and approve</h2>
         {kind === "speaking_scenario" ? <Button variant="primary" onClick={() => setScenario(true)}>New scenario</Button> : null}
       </div>
-      <form onSubmit={(e) => e.preventDefault()} className="mb-3 grid gap-3 sm:grid-cols-3">
+      <form onSubmit={(e) => e.preventDefault()} className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Field label="Kind">{(id) => <Select id={id} value={kind} onChange={(e) => pick(setKind)(e.target.value as Kind)}>{KINDS.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</Select>}</Field>
         <Field label="Show">
           {(id) => (
@@ -214,7 +214,7 @@ function Candidates() {
                   </td>
                   <td className={cx(td, "text-xs")}>
                     {c.review.map((r, i) => (
-                      <Link key={r.id} href={`/questions/${r.bank}?item=${encodeURIComponent(r.id)}`} target="_blank" className="block py-0.5 text-primary-ink underline">
+                      <Link key={r.id} href={`/questions/${r.bank}?item=${encodeURIComponent(r.id)}`} target="_blank" className="block py-0.5 text-primary-ink underline pointer-coarse:py-3">
                         {c.review.length > 1 ? `Open part ${i + 1}` : "Open"}<span className="sr-only"> of {c.title} in a new tab</span>
                       </Link>
                     ))}
@@ -241,7 +241,7 @@ function Record({ c, open }: { c: Candidate; open?: boolean }) {
   if (!c.evidence) return null;
   return (
     <details className="mt-1 text-xs" open={open}>
-      <summary className="cursor-pointer text-primary-ink underline">Verification record<span className="sr-only"> of {c.title}</span></summary>
+      <summary className="tap cursor-pointer text-primary-ink underline">Verification record<span className="sr-only"> of {c.title}</span></summary>
       <dl className="mt-1 grid max-w-2xl gap-1.5 text-ink-muted">
         <div><dt className="font-semibold text-ink">Edition and source</dt><dd>{c.evidence.edition}</dd></div>
         {c.evidence.checks.map((x) => (
@@ -281,7 +281,7 @@ function ProposalPart() {
             const on = list.filter((c) => !off.includes(key(c))).length;
             return (
               <details key={kind} className="mb-2 rounded-lg border border-rule bg-surface-raised p-3">
-                <summary className="cursor-pointer font-semibold">{name}: {on} of {list.length} selected</summary>
+                <summary className="tap w-full cursor-pointer font-semibold">{name}: {on} of {list.length} selected</summary>
                 <ul className="mt-2 divide-y divide-rule">
                   {list.map((c) => (
                     <li key={c.entity} className="py-2 text-sm">
@@ -400,7 +400,7 @@ function NewScenario({ checks, close }: { checks: Checks; close: () => void }) {
   return (
     <Dialog open onClose={close} title="New Speaking scenario" wide footer={<><Button onClick={close}>Cancel</Button><Button variant="primary" disabled={!ok} busy={write.isPending} onClick={() => send({ kind: "speaking_scenario", members, topic, checks: done, note })}>Approve for exams</Button></>}>
       <div className="flex flex-col gap-4 text-sm">
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="Topic">{(id) => <Input id={id} value={topic} maxLength={200} onChange={(e) => setTopic(e.target.value)} />}</Field>
           <Field label="Find questions">{(id) => <Input id={id} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Words in the question" />}</Field>
         </div>
@@ -436,7 +436,7 @@ function ActivityPart() {
   const { recent, failures, jobs, totals } = a.data;
   return (
     <>
-      <div className="mt-6 grid gap-5 lg:grid-cols-2">
+      <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Card title="AI estimates for exam answers">
           {jobs.length ? (
             <ul className="flex flex-col gap-2 text-sm">

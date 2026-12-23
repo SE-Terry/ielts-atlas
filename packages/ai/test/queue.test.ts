@@ -514,3 +514,23 @@ it("retains a cancelled cloud reservation and blocks dispatch on a revoked grant
   expect(provider.calls).toHaveLength(1);
   expect(await rows(sql`select status from ai_usage`)).toEqual([{ status: "uncertain" }]);
 });
+
+it("lets live local questions go before background calls and releases cancelled or stale turns", async () => {
+  const { localSlot, olderLocalTutor } = await import("../workload");
+  const { rows, sql } = store;
+  const [c] = await rows<{ id: string }>(sql`insert into tutor_conversations(owner,title) values(${owner},'Synthetic') returning id`);
+  const pending = async (age: number) => (await rows<{ id: string }>(sql`
+    insert into tutor_messages(conversation_id,role,status,content,provider,created,heartbeat)
+    values(${c.id},'assistant','pending','','local',now()-make_interval(secs => ${age}),now()) returning id`))[0].id;
+  const first = await pending(20);
+  const next = await pending(1);
+  expect(await olderLocalTutor(first)).toBe(false);
+  expect(await olderLocalTutor(next)).toBe(true);
+  for (const purpose of ["enrichment", "benchmark"] as const)
+    await expect(localSlot(purpose, async () => true)).rejects.toThrow("busy");
+  expect(await localSlot("tutor", async () => true)).toBe(true);
+  await rows(sql`update tutor_messages set status='failed',error='cancelled' where id=${first}`);
+  expect(await olderLocalTutor(next)).toBe(false);
+  await rows(sql`update tutor_messages set heartbeat=now()-interval '2 minutes' where id=${next}`);
+  expect(await localSlot("enrichment", async () => true)).toBe(true);
+});

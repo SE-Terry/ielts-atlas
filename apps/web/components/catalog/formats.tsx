@@ -40,7 +40,7 @@ export function FormatFilter({
   set: (v: string) => void;
 }) {
   return (
-    <label htmlFor="exercise-format" className="block text-sm font-bold">
+    <label htmlFor="exercise-format" className="block text-sm font-bold [&>select]:mt-1 [&>select]:font-normal">
       Question type
       <Select id="exercise-format" value={value} onChange={(e) => set(e.target.value)}>
         <option value="">All question types</option>

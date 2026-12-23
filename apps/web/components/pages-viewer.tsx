@@ -14,19 +14,19 @@ export function PagesViewer({ asset, from, to, label }: { asset: string; from?: 
   if (meta.isPending) return <Skeleton className="h-96" />;
   if (meta.data?.delivery === "file" && meta.data.mime === "application/pdf")
     return (
-      <div className="flex flex-wrap items-center gap-4 rounded-md border border-rule-strong/60 bg-surface px-5 py-4">
+      <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-rule-strong/60 bg-surface px-5 py-4">
         <FileText aria-hidden className="size-8 shrink-0 text-primary-ink" />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-52">
           <p className="font-bold">{label}</p>
           <p className="text-sm text-ink-muted tabular-nums">
-            PDF · {Math.max(1, Math.round(meta.data.size / 1024))} KB · opens in your browser&apos;s PDF viewer
+            PDF · {meta.data.size < 1_000_000 ? `${Math.max(1, Math.round(meta.data.size / 1024))} KB` : `${(meta.data.size / 1_048_576).toFixed(1)} MB`} · opens in your browser&apos;s PDF viewer
           </p>
         </div>
         <a
           href={assetUrl(asset)}
           target="_blank"
           rel="noopener"
-          className="inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-4 text-sm font-bold text-on-primary hover:bg-primary-hover"
+          className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-on-primary hover:bg-primary-hover"
         >
           Open the PDF <ExternalLink aria-hidden className="size-4" />
           <span className="sr-only">(opens in a new tab)</span>

@@ -104,7 +104,7 @@ function NoPlan({ profile }: { profile?: L.LearningProfile }) {
   const request = usePlanRequest();
   const started = profile?.onboarding.status === "in_progress";
   return (
-    <div className="grid max-w-5xl gap-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 max-w-5xl gap-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
       <Empty
         illustration="passport-desk"
         title={started ? "Finish setting up your plan" : "Plan your study, if you want to"}
@@ -362,7 +362,7 @@ function AddActivity({ plan }: { plan: L.LearningPlan }) {
           );
         }}
       >
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
           <div>
             <label htmlFor={`${id}-k`} className="mb-1 block text-sm font-bold text-ink">
               Activity

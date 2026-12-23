@@ -44,14 +44,14 @@ export default function OverviewPage() {
         <p>Compared with their sources: {a.certifiedReading} of {a.reading} Reading papers and {a.certifiedListening} of {a.listening} Listening tests. Approved by you for exams: {d.approved.reading_paper ?? 0} Reading, {d.approved.listening_paper ?? 0} Listening, {d.approved.writing_task ?? 0} Writing tasks, {d.approved.speaking_scenario ?? 0} Speaking scenarios. <Link className="font-bold text-primary-ink underline" href="/exams">Review and approve</Link></p>
         <p>{a.parts} independent Listening parts · {a.scenarios} Speaking scenarios · {a.maps} maps · {a.processes} processes · {a.repeated} repeated Task 1 references</p>
         <p className="mb-4 text-sm">Gap to 20 practice papers per skill · {Math.max(0,20-a.reading)} Reading · {Math.max(0,20-a.listening)} Listening</p>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {d.coverage.sections.filter(s=>s.area!=="General Training Reading").map(s => <div key={s.area}>
             <Link className="font-bold text-primary-ink underline" href={s.area==="Listening"?"/questions/listening":"/questions/reading"}>{s.area}</Link>
             <p>{d.coverage.candidates.filter(c=>c.area===s.area).length} full paper candidates · {s.total} practice sections</p>
             <p className="text-sm">{s.review} key or readiness gaps · {s.missing_assets} media gaps{s.area==="Listening" && ` · ${s.missing_transcripts} missing transcripts`}</p>
           </div>)}
         </div>
-        <details className="mt-3"><summary>General Training archive</summary>
+        <details className="mt-3"><summary className="tap cursor-pointer font-semibold">General Training archive</summary>
           <Link className="underline" href="/questions/reading">{d.coverage.sections.find(s=>s.area==="General Training Reading")?.total ?? 0} Reading sections</Link>
         </details>
         <p className="mt-3 text-sm">Candidates require 40 ordered answers. Check source quality before using them in an exam.</p>
@@ -71,8 +71,8 @@ export default function OverviewPage() {
           <p className="text-sm text-ink-muted">{h.isPending ? "Checking services…" : "Nothing needs attention right now."}</p>
         )}
       </Card>
-      <div className="grid gap-5 lg:grid-cols-2">
-        <Card title="Accounts" actions={<Link className="text-sm text-primary-ink hover:underline" href="/users">Manage</Link>}>
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <Card title="Accounts" actions={<Link className="tap text-sm font-semibold text-primary-ink hover:underline" href="/users">Manage</Link>}>
           <div className="grid grid-cols-2 gap-1 sm:grid-cols-4">
             <Stat label="Learners" value={d.users.learners} href="/users?role=learner" />
             <Stat label="Owners" value={d.users.owners} href="/users?role=owner" />
@@ -92,7 +92,7 @@ export default function OverviewPage() {
             <p className="mt-3 text-sm text-ink-muted">No practice recorded yet.</p>
           )}
         </Card>
-        <Card title="AI assessments" actions={<Link className="text-sm text-primary-ink hover:underline" href="/ai">Open queue</Link>}>
+        <Card title="AI assessments" actions={<Link className="tap text-sm font-semibold text-primary-ink hover:underline" href="/ai">Open queue</Link>}>
           <div className="grid grid-cols-2 gap-1 sm:grid-cols-4">
             <Stat label="Queued" value={d.ai.queued} href="/ai?status=queued" />
             <Stat label="Processing" value={d.ai.processing} href="/ai?open=true" />
@@ -103,7 +103,7 @@ export default function OverviewPage() {
             {d.ai.retries_week} retr{d.ai.retries_week === 1 ? "y" : "ies"} this week · median time to result {d.ai.median_seconds === null ? "not available yet" : fmt.duration(d.ai.median_seconds)}
           </p>
         </Card>
-        <Card title="Textbook library" actions={<Link className="text-sm text-primary-ink hover:underline" href="/textbooks">Manage</Link>}>
+        <Card title="Textbook library" actions={<Link className="tap text-sm font-semibold text-primary-ink hover:underline" href="/textbooks">Manage</Link>}>
           <div className="grid grid-cols-2 gap-1 sm:grid-cols-4">
             <Stat label="Volumes" value={d.library.books} />
             <Stat label="PDFs published" value={`${d.library.pdfs_published} / ${d.library.pdfs}`} sub={`${fmt.n(d.library.pages)} approved pages`} />
@@ -116,7 +116,7 @@ export default function OverviewPage() {
           {d.textbookIntelligence && (
             <div className="mt-3 border-t border-rule pt-3">
               <p className="px-2 text-xs font-medium text-ink">
-                Phase 9 Textbook Intelligence: {d.textbookIntelligence.units} verified units · {d.textbookIntelligence.interactive_exercises} interactive exercises ({d.textbookIntelligence.objective_exercises} objective · {d.textbookIntelligence.guided_exercises} guided)
+                Textbook exercises: {d.textbookIntelligence.units} units · {d.textbookIntelligence.interactive_exercises} interactive exercises ({d.textbookIntelligence.objective_exercises} objective · {d.textbookIntelligence.guided_exercises} guided)
               </p>
               <p className="mt-1 px-2 text-xs text-ink-muted">
                 Audio alignment: {d.textbookIntelligence.verified_audio} verified recordings · {d.textbookIntelligence.verified_page_links} verified page links · {d.textbookIntelligence.audio_review_queue} in review queue · {d.textbookIntelligence.publisher_transcripts} publisher transcripts
@@ -131,8 +131,8 @@ export default function OverviewPage() {
             </div>
           )}
         </Card>
-        <Card title="Question bank and courses" actions={<Link className="text-sm text-primary-ink hover:underline" href="/questions/writing">Manage</Link>}>
-          <div className="grid grid-cols-3 gap-1 sm:grid-cols-6">
+        <Card title="Question bank and courses" actions={<Link className="tap text-sm font-semibold text-primary-ink hover:underline" href="/questions/writing">Manage</Link>}>
+          <div className="grid grid-cols-3 gap-1 2xl:grid-cols-6">
             <Stat label="Writing" value={fmt.n(d.bank.writing)} href="/questions/writing" />
             <Stat label="Speaking" value={fmt.n(d.bank.speaking)} href="/questions/speaking" />
             <Stat label="Reading" value={d.bank.reading} href="/questions/reading" />
@@ -146,13 +146,13 @@ export default function OverviewPage() {
           </p>
         </Card>
       </div>
-      <Card title="Services" className="mt-5" actions={<Link className="text-sm text-primary-ink hover:underline" href="/system">Details</Link>}>
+      <Card title="Services" className="mt-5" actions={<Link className="tap text-sm font-semibold text-primary-ink hover:underline" href="/system">Details</Link>}>
         {h.isPending ? (
           <Loading label="Checking services" />
         ) : h.isError ? (
           <ErrorBox error={h.error} />
         ) : (
-          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
             {h.data.services.map((s) => (
               <li key={s.id} className="flex items-center justify-between gap-2 rounded-lg border border-rule px-3 py-2 text-sm">
                 <span className="truncate">{s.label}</span>

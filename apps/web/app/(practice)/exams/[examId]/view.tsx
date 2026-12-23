@@ -44,7 +44,7 @@ export function ExamView({ id }: { id: string }) {
     if (e.status === "cancelled")
       return (
         <main className="mx-auto max-w-xl px-6 py-16">
-          <Empty title="This exam was cancelled" action={<LinkButton href="/exams">Open Exams</LinkButton>}>
+          <Empty page title="This exam was cancelled" action={<LinkButton href="/exams">Open Exams</LinkButton>}>
             It was cancelled before any section was started.
           </Empty>
         </main>
@@ -54,7 +54,7 @@ export function ExamView({ id }: { id: string }) {
   if (exam.error)
     return (
       <main className="mx-auto max-w-xl px-6 py-16">
-        <Failure message={messageOf(exam.error)} retry={() => exam.refetch()} offline={exam.error instanceof ApiError && exam.error.offline} />
+        <Failure page message={messageOf(exam.error)} retry={() => exam.refetch()} offline={exam.error instanceof ApiError && exam.error.offline} />
       </main>
     );
   return (

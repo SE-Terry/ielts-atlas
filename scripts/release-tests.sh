@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Every API, worker, admin, planner, exam and Python suite for a release candidate, in parallel lanes,
+# Every site, API, worker, admin, planner, exam and Python suite for a release candidate, in parallel lanes,
 # on disposable databases inside the isolated test container. Production is never a possible target:
 # the container is checked by its label and each suite refuses any other database.
-#   scripts/release-tests.sh [lane…]      lanes: api ai admin learning exams companion python (default: all)
+#   scripts/release-tests.sh [lane…]      lanes: web api ai admin learning exams companion python (default: all)
 # Logs and a summary go to $RELEASE_TEST_LOGS (default: reports/release-tests, not in Git).
 set -euo pipefail; umask 077
 cd "$(dirname "$0")/.."
@@ -37,11 +37,12 @@ learning() {
   env "${common[@]}" DATABASE_URL="$base/atlas_p7_fixture" PHASE7_TEST_DATABASE_URL="$base/atlas_p7_fixture" AI_ENABLED=false \
     node node_modules/vitest/vitest.mjs run --testTimeout=60000 --hookTimeout=120000 --maxWorkers=1 apps/api/test/learning-*.test.ts
 }
+web() { (cd apps/web && node node_modules/vitest/vitest.mjs run); }
 exams() { ./scripts/phase8-test.sh; }
 companion() { ./scripts/phase10a-test.sh; }
 python() { env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$PWD/src${RELEASE_PYTHONPATH:+:$RELEASE_PYTHONPATH}" ASSET_ROOT="$assets" "${RELEASE_PYTHON:-python3}" -m pytest -q -p no:cacheprovider tests; }
 
-lanes=("$@"); [ $# -gt 0 ] || lanes=(api ai admin learning exams companion python)
+lanes=("$@"); [ $# -gt 0 ] || lanes=(web api ai admin learning exams companion python)
 declare -A pid
 for l in "${lanes[@]}"; do ("$l") >"$logs/$l.log" 2>&1 & pid[$l]=$!; done
 code=0

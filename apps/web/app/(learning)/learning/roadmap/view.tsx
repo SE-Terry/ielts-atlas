@@ -30,7 +30,7 @@ export function Roadmap() {
           Your evidence is still collected below from the practice you do.
         </Empty>
       ) : (
-        <div className="grid gap-x-10 gap-y-12 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 gap-x-10 gap-y-12 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
           <Stages plan={plan.data} />
           {plan.data.programme ? <ProgrammeChoice programme={plan.data.programme} /> : null}
         </div>
@@ -200,7 +200,7 @@ export function EvidenceView({ evidence }: { evidence: L.Evidence }) {
         Each area says what it is based on. One wrong answer or one report is never treated as a weakness: an area needs several first attempts or several
         reports before the plan acts on it. Exercise scores and AI estimates are kept apart because they are not comparable.
       </p>
-      <div className="grid gap-x-10 gap-y-10 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-10 gap-y-10 lg:grid-cols-2">
         {groups.map(({ skill, list }) => (
           <div key={skill}>
             <h3 className={cx("mb-3 text-base font-extrabold", skillInk[skill])}>{skillName[skill]}</h3>

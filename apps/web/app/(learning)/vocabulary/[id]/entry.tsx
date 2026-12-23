@@ -1,7 +1,7 @@
 "use client";
 import type { DictionarySense } from "@atlas/contracts";
 import { ApiError, messageOf } from "@/lib/api";
-import { useDeck, useEntry, useEntrySenses, useLearn, useSources, useSuspend, useVocabularyEnrichment } from "@/lib/queries";
+import { useDeck, useEntry, useEntrySenses, useLearn, useSources, useSuspend, useVocabularyEnrichment, useWordUsage } from "@/lib/queries";
 import { SaveButton } from "@/components/bookmark";
 import { VocabNav, matchLabel } from "@/components/vocab-nav";
 import { AskTutor } from "@/components/companion/ask";
@@ -23,9 +23,9 @@ export function Entry({ id }: { id: string }) {
     );
   if (entry.error)
     return entry.error instanceof ApiError && entry.error.status === 404 ? (
-      <Empty title="Word not found" action={<LinkButton href="/vocabulary">Back to Vocabulary</LinkButton>} />
+      <Empty page title="Word not found" action={<LinkButton href="/vocabulary">Back to Vocabulary</LinkButton>} />
     ) : (
-      <Failure message={messageOf(entry.error)} retry={() => entry.refetch()} />
+      <Failure page message={messageOf(entry.error)} retry={() => entry.refetch()} />
     );
   const e = entry.data;
   const card = deck.data?.find((c) => c.id === e.id);
@@ -64,7 +64,7 @@ export function Entry({ id }: { id: string }) {
           {new Date(card.due).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}
         </p>
       ) : null}
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
         <section aria-labelledby="senses">
           <SectionTitle id="senses" aside={<Tag tone={e.status === "exact_match" ? "ready" : "plain"}>{matchLabel[e.status]}</Tag>}>
             Meaning
@@ -92,6 +92,7 @@ export function Entry({ id }: { id: string }) {
             </ol>
           )}
         </section>
+        <Usage id={id} />
         <AINotes id={id} />
         <aside className="space-y-8">
           {e.lexemes.length ? (
@@ -164,6 +165,55 @@ export function Sense({ sense, words }: { sense: DictionarySense; words?: boolea
       </p>
     </li>
   );
+}
+
+/** The word in the question bank and its other meanings in the list: found by looking it up, so there is nothing to doubt. */
+function Usage({ id }: { id: string }) {
+  const { data } = useWordUsage(id);
+  if (!data || (!data.questions.length && !data.meanings.length)) return null;
+  return (
+    <section aria-labelledby="usage" className="lg:col-start-1">
+      {data.questions.length ? (
+        <>
+          <SectionTitle id="usage">In IELTS questions</SectionTitle>
+          <ul className="divide-y divide-rule rounded-2xl border border-rule bg-surface px-4 shadow-1">
+            {data.questions.map((q) => (
+              <li key={q.id} className="py-3">
+                <p className="font-serif text-[1.0625rem]">
+                  <Marked text={q.sentence} words={q.words} />
+                </p>
+                <Link href={`/${q.skill}/${q.id}`} className="tap text-sm font-bold text-primary-ink underline underline-offset-4">
+                  {q.skill === "writing" ? `${q.module ?? "Academic"} Writing Task ${q.part}` : `Speaking Part ${q.part}`}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+      {data.meanings.length ? (
+        <div className={data.questions.length ? "mt-8" : undefined}>
+          <SectionTitle id={data.questions.length ? "meanings" : "usage"}>Other meanings in the word list</SectionTitle>
+          <ul className="flex flex-wrap gap-x-5 text-sm">
+            {data.meanings.map((m) => (
+              <li key={m.id}>
+                <Link href={`/vocabulary/${m.id}`} className="tap font-bold text-primary-ink underline underline-offset-4">
+                  {m.guideword?.toLowerCase() ?? m.part_of_speech ?? "another use"}
+                </Link>{" "}
+                <span className="text-ink-muted">{[m.guideword ? m.part_of_speech : null, m.level].filter(Boolean).join(" · ")}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+function Marked({ text, words }: { text: string; words: string[] }) {
+  if (!words.length) return text;
+  const parts = text.split(new RegExp(`\\b(${words.join("|")})\\b`, "g"));
+  // biome-ignore lint/suspicious/noArrayIndexKey: pieces of one fixed sentence
+  return parts.map((p, i) => (i % 2 ? <mark key={i} className="rounded-sm bg-vocabulary-tint px-0.5 font-semibold text-ink">{p}</mark> : p));
 }
 
 /** AI study notes: a separate layer, never presented as dictionary content. */

@@ -79,7 +79,7 @@ export default function TextbooksPage() {
         </Table>
       )}
       <Dialog open={open} onClose={() => setOpen(false)} title="New textbook record">
-        <form id="new-book" onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
+        <form id="new-book" onSubmit={submit} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="Identifier" hint="Lowercase letters, digits and hyphens, e.g. complete-6-2nd.">
             {(id, by) => <Input id={id} name="id" required pattern="[a-z][a-z0-9-]{0,79}" aria-describedby={by} />}
           </Field>

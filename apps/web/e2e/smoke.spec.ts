@@ -61,7 +61,7 @@ test("shared links expose only generic server-rendered branding without a sessio
       await expect(page).toHaveTitle(title);
       const head = page.locator("head");
       await expect(head.locator('link[rel="canonical"]')).toHaveAttribute("href", site);
-      await expect(head.locator('link[rel="icon"]')).toHaveAttribute("href", `${site}/icon.svg`);
+      await expect(head.locator('link[rel="icon"]')).toHaveAttribute("href", "/icon.svg") // its own address: the policy allows no other;
       await expect(head.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
       const description = await head.locator('meta[name="description"]').getAttribute("content");
       expect(description).toContain("four-skill practice");

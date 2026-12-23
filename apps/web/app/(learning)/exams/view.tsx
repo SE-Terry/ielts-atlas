@@ -140,17 +140,17 @@ function Full({ tier, setTier, mode, capacity, anyExam, highlighted, busy, make 
             {highlighted ? " Suggested by your study plan." : ""}
           </p>
         </div>
-        <fieldset className="inline-flex max-w-full flex-wrap rounded-3xl border border-cover-line bg-black/20 p-1">
+        <fieldset className="inline-flex max-w-full flex-wrap gap-1 rounded-2xl border border-cover-line bg-black/20 p-1">
           <legend className="sr-only">Kind of attempt</legend>
           {(["exam", "practice"] as const).map((t) => (
-            <label key={t} className={cx("inline-flex min-h-10 cursor-pointer items-center rounded-full px-4 text-sm font-bold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-foil pointer-coarse:min-h-11", tier === t ? "bg-foil text-cover" : "text-on-cover-muted hover:text-on-cover")}>
+            <label key={t} className={cx("inline-flex min-h-10 cursor-pointer items-center rounded-xl px-4 text-sm font-bold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-foil pointer-coarse:min-h-11", tier === t ? "bg-foil text-cover" : "text-on-cover-muted hover:text-on-cover")}>
               <input type="radio" name="tier" value={t} checked={tier === t} onChange={() => setTier(t)} className="sr-only" />
               {t === "exam" ? "Test conditions" : "Practice"}
             </label>
           ))}
         </fieldset>
       </div>
-      <ol className="mt-7 grid gap-3 md:grid-cols-[minmax(6.5rem,32fr)_minmax(0,60fr)_minmax(0,60fr)_minmax(6rem,14fr)] md:gap-1.5" aria-label="Sections in test order">
+      <ol className="mt-7 grid grid-cols-1 gap-3 md:grid-cols-[minmax(6.5rem,32fr)_minmax(0,60fr)_minmax(0,60fr)_minmax(6rem,14fr)] md:gap-1.5" aria-label="Sections in test order">
         {ORDER.map((s) => (
           <li key={s} className="grid grid-cols-[minmax(0,1fr)_minmax(min-content,1.6fr)] items-center gap-x-4 md:block">
             <span aria-hidden className={cx("block h-3 rounded-sm md:!w-full", FILL[s])} style={{ width: `${(100 * PLANNED[s]) / 60}%` }} />

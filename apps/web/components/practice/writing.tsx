@@ -1,4 +1,5 @@
 "use client";
+import { tabKeys } from "@/lib/tab-keys";
 import type { PracticeDetail, Productive } from "@atlas/contracts";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -44,7 +45,7 @@ export function TaskPrompt({
         <Plate key={`${m.asset}:${m.page}`} asset={m.asset} page={m.page} alt={`${label}: visual ${i + 2} as printed in the source`} caption={`Visual ${i + 2} of this task.`} className="mt-4" />
       ))}
       <details className="mt-4 rounded-md border border-rule bg-surface">
-        <summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-bold">Task text extracted from the image</summary>
+        <summary className="disclose min-h-11 cursor-pointer px-4 text-sm font-bold">Task text extracted from the image</summary>
         <div className="border-t border-rule px-4 py-3">
           <p className="mb-2 text-xs text-ink-muted">Extracted automatically; it may include chart labels or recognition errors.</p>
           <PromptText text={body} />
@@ -132,13 +133,13 @@ export function WritingWorkspace({ session }: { session: PracticeDetail }) {
       <PartBanner part={`Part ${task}`}>
         You should spend about {minutes ?? (task === 1 ? 20 : 40)} minutes on this task. Write at least {target} words.
       </PartBanner>
-      <div role="tablist" aria-label="Writing workspace" className="flex shrink-0 border-b border-exam-rule bg-exam-surface lg:hidden">
+      <div role="tablist" onKeyDown={tabKeys} aria-label="Writing workspace" className="flex shrink-0 border-b border-exam-rule bg-exam-surface lg:hidden">
         {(["task", "essay"] as const).map((t) => (
           <button
             key={t}
             role="tab"
             type="button"
-            aria-selected={tab === t}
+            aria-selected={tab === t} tabIndex={tab === t ? 0 : -1}
             aria-controls={`pane-${t}`}
             onClick={() => setTab(t)}
             className={cx("min-h-11 flex-1 border-b-2 text-sm font-bold", tab === t ? "border-exam-accent text-exam-ink" : "border-transparent text-exam-muted")}
@@ -151,7 +152,7 @@ export function WritingWorkspace({ session }: { session: PracticeDetail }) {
         <section
           id="pane-task"
           aria-label="Task"
-          className={cx("min-h-0 w-full overflow-y-auto px-4 py-5 sm:px-6 lg:block lg:w-[var(--split)] lg:shrink-0 lg:px-8", tab === "task" ? "block" : "hidden")}
+          className={cx("relative min-h-0 w-full overflow-y-auto px-4 py-5 sm:px-6 lg:block lg:w-[var(--split)] lg:shrink-0 lg:px-8", tab === "task" ? "block" : "hidden")}
         >
           <TaskPrompt body={prompt.body} asset={prompt.asset} page={prompt.page} label={prompt.area} priority className="max-w-[70ch]" />
           {mode === "practice" ? <p className="mt-6 text-sm text-exam-muted">Practice mode: you can keep writing after the time passes.</p> : null}

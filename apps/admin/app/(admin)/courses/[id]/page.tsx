@@ -88,10 +88,10 @@ export default function CourseEditor() {
         ) : null}
         {dirty ? <Notice tone="warn">Unsaved changes. Saving creates a draft; learners see nothing until you publish it.</Notice> : null}
       </div>
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_18rem]">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_18rem]">
         <div className="flex flex-col gap-4">
           <Card title="Course">
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field label="Title">{(f) => <Input id={f} value={body.title} onChange={(e) => update((b) => { b.title = e.target.value; })} />}</Field>
               <Field label="Level">{(f) => <Input id={f} value={body.level} onChange={(e) => update((b) => { b.level = e.target.value; })} />}</Field>
               <Field label="Band">{(f) => <Input id={f} value={body.band} onChange={(e) => update((b) => { b.band = e.target.value; })} />}</Field>
@@ -178,13 +178,13 @@ export default function CourseEditor() {
             <Plus aria-hidden className="size-4" /> Unit
           </Button>
         </div>
-        <aside className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4">
           <Card title="Versions">
             <ul className="flex flex-col gap-2 text-sm">
               {c.data.versions.map((v) => (
                 <li key={v.version} className={cx("rounded-lg border p-2", v.version === c.data.version ? "border-primary" : "border-rule")}>
                   <div className="flex items-center justify-between gap-2">
-                    <button type="button" className="font-semibold text-primary-ink hover:underline" onClick={() => setVersion(v.version)}>
+                    <button type="button" className="tap cursor-pointer font-semibold text-primary-ink hover:underline" onClick={() => setVersion(v.version)}>
                       Version {v.version}
                     </button>
                     {v.published ? <Pill tone="good">Published</Pill> : <Pill tone="warn">Draft</Pill>}
@@ -204,7 +204,7 @@ export default function CourseEditor() {
               ))}
             </ul>
           </Card>
-        </aside>
+        </div>
       </div>
       <Dialog open={copying} onClose={() => setCopying(false)} title="Duplicate course">
         <form
@@ -265,7 +265,7 @@ function ActivityEditor({ a, onChange, onMove, onRemove, onPreview }: { a: Activ
   return (
     <div className="rounded-lg border border-rule bg-surface-raised">
       <div className="flex flex-wrap items-center gap-2 px-3 py-2">
-        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="min-h-9 flex-1 text-left text-sm font-semibold">
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="min-h-9 flex-1 basis-full text-left text-sm font-semibold sm:basis-0 pointer-coarse:min-h-11">
           {a.title} <span className="font-normal text-ink-muted">· {a.kind} · {a.skill}{a.optional ? " · optional" : ""}</span>
         </button>
         <Button onClick={onPreview}>Preview</Button>
@@ -274,7 +274,7 @@ function ActivityEditor({ a, onChange, onMove, onRemove, onPreview }: { a: Activ
         {onRemove ? <IconButton label="Remove activity" onClick={onRemove} icon={Trash2} /> : null}
       </div>
       {open ? (
-        <div className="grid gap-3 border-t border-rule p-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 border-t border-rule p-3 sm:grid-cols-2">
           <Field label="Title">{(f) => <Input id={f} value={a.title} onChange={(e) => set({ title: e.target.value })} />}</Field>
           <Field label="Type">
             {(f) => (
@@ -329,7 +329,7 @@ function ActivityPreview({ a }: { a: Activity }) {
         <input disabled className="h-10 w-full rounded-lg border border-rule bg-surface" aria-label="Learner's answer field" />
       )}
       <details>
-        <summary className="cursor-pointer text-primary-ink">Hint and example</summary>
+        <summary className="tap cursor-pointer text-primary-ink">Hint and example</summary>
         <p className="mt-1">{a.hint}</p>
         <p className="mt-1 text-ink-muted">{a.example}</p>
       </details>

@@ -158,6 +158,9 @@ it("supports real cards, candidate isolation and review conflicts", async () => 
   const [entry] = await call("vocabulary?status=exact_match");
   expect((await call(`vocabulary/${entry.id}/senses`))[0].confirmed).toBe(true);
   await call(`vocabulary/${entry.id}`);
+  const usage = await call(`vocabulary/${entry.id}/usage`);
+  for (const q of usage.questions) for (const w of q.words) expect(q.sentence).toContain(w);
+  expect(usage.meanings.map((m: { id: string }) => m.id)).not.toContain(entry.id);
   await call(`vocabulary/${entry.id}/learn`, { sense: entry.sense_id });
   expect(await call("vocabulary/reviews/due")).toHaveLength(1);
   const path = `vocabulary/${entry.id}/review`;

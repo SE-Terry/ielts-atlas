@@ -1,5 +1,5 @@
 "use client";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { Button, Input, Label, Notice } from "@/components/ui";
 import { signIn } from "@/lib/auth";
@@ -10,14 +10,19 @@ function safeNext(next: string | null) {
 }
 
 export function LoginForm() {
-  const router = useRouter();
   const params = useSearchParams();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // Before the script of the page has arrived the browser would submit the form by itself. The button waits for it, and
   // `method="post"` keeps the password out of the address in any case.
   const [ready, setReady] = useState(false);
-  useEffect(() => setReady(true), []);
+  useEffect(() => {
+    setReady(true);
+    // The browser's Back button can bring this page back as it was left, still "Signing in…".
+    const back = (e: PageTransitionEvent) => e.persisted && setBusy(false);
+    window.addEventListener("pageshow", back);
+    return () => window.removeEventListener("pageshow", back);
+  }, []);
   const errorId = useId();
   const expired = params.get("expired") === "1";
 
@@ -34,8 +39,9 @@ export function LoginForm() {
     setError(null);
     const result = await signIn(email, password);
     if (result.ok) {
-      router.replace(safeNext(params.get("next")));
-      router.refresh();
+      // A full page load, not a change inside the app: the page then comes complete from the server, with the files of the
+      // release that is running now, and the browser's own reload works if one of them does not arrive.
+      window.location.replace(safeNext(params.get("next")));
       return;
     }
     setBusy(false);
@@ -68,6 +74,12 @@ export function LoginForm() {
       <Button type="submit" variant="primary" busy={busy} disabled={busy || !ready} className="w-full">
         {busy ? "Signing in…" : "Sign in"}
       </Button>
+      {/* Only the stylesheet can say this: the script it is about has not arrived. */}
+      {ready ? null : (
+        <p className="late-hint text-sm text-ink-muted">
+          This page has not finished loading. If the button stays grey, <a href="/login" className="underline">load it again</a>.
+        </p>
+      )}
     </form>
   );
 }

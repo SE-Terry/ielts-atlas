@@ -1,7 +1,8 @@
 "use client";
 import type { PracticeDetail, Productive, Script } from "@atlas/contracts";
 import Link from "next/link";
-import { useQuestion, useSamples } from "@/lib/queries";
+import { resourceName } from "@/lib/titles";
+import { useQuestion, useResource, useSamples } from "@/lib/queries";
 import { formatDuration } from "@/lib/practice";
 import { AskTutor } from "@/components/companion/ask";
 import { LinkButton, Notice, PageHeader, SectionTitle, Tag } from "@/components/ui";
@@ -83,7 +84,7 @@ function ProductiveReview({ session }: { session: PracticeDetail }) {
             {prompts.length > 1 ? `${i + 1}. ` : ""}
             {prompt.area}
           </SectionTitle>
-          <div className="grid gap-8 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
             <div>
               <h3 className="mb-2 text-sm font-bold text-ink-muted">Task</h3>
               {prompt.cue ? (
@@ -119,7 +120,7 @@ function WritingReferences({ id }: { id: string }) {
   const question = useQuestion("writing", id);
   const samples = useSamples(id, !!question.data?.samples);
   return (
-    <div className="grid gap-8 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
       <div>
         <h3 className="mb-2 text-sm font-bold text-ink-muted">Examiner-marked samples for this task</h3>
         {samples.data?.length ? (
@@ -138,14 +139,12 @@ function WritingReferences({ id }: { id: string }) {
           <ul className="space-y-1">
             {question.data.assessment.map((a) => (
               <li key={a}>
-                <Link href={`/library/resources/${a}`} className="text-primary-ink underline underline-offset-4">
-                  Open assessment resource
-                </Link>
+                <ResourceLink id={a} />
               </li>
             ))}
           </ul>
         ) : (
-          <Link href="/library" className="text-sm text-primary-ink underline underline-offset-4">
+          <Link href="/library" className="tap text-sm text-primary-ink underline underline-offset-4">
             Browse the Library for band descriptors
           </Link>
         )}
@@ -182,5 +181,15 @@ function SpeakingFeedback({ session, ordinal }: { session: string; ordinal: numb
       <audio controls src={`/api/v1/recordings/${rec.id}`} className="w-full max-w-xl" />
       <SpeakingAssessmentRequest session={session} ordinal={ordinal} />
     </div>
+  );
+}
+
+/** Named after the document: two links with the same words could not be told apart. */
+function ResourceLink({ id }: { id: string }) {
+  const topic = useResource(id).data?.topic;
+  return (
+    <Link href={`/library/resources/${id}`} className="tap text-primary-ink underline underline-offset-4">
+      {topic ? resourceName(topic) : "Assessment resource"}
+    </Link>
   );
 }

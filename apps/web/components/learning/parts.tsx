@@ -16,7 +16,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { ShelfMark } from "@/components/shelf";
-import { Button, cx, Tag } from "@/components/ui";
+import { Button, cx, showCurrent, Tag } from "@/components/ui";
 import { messageOf } from "@/lib/api";
 import { useActivityAction } from "@/lib/learning";
 
@@ -374,7 +374,7 @@ const tabs = [
 export function LearningNav() {
   const path = usePathname();
   return (
-    <nav aria-label="Study plan" className="-mx-3 mb-6 overflow-x-auto px-3 sm:mx-0 sm:px-0">
+    <nav aria-label="Study plan" ref={showCurrent} className="scroll-fade-x -mx-3 mb-6 px-3 sm:mx-0 sm:px-0">
       <ul className="flex min-w-max gap-1 border-b border-rule">
         {tabs.map((t) => {
           const active = t.href === "/learning" ? path === "/learning" : path.startsWith(t.href);

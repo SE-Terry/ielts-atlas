@@ -22,7 +22,7 @@ const normAnswer = (s: string) =>
   s
     .trim()
     .toLowerCase()
-    .replace(/[.,!?;:'"()]+/g, "")
+    .replace(/[.,!?;:'’‘"“”()]+/g, "") // phones type curly quotation marks
     .replace(/\s+/g, " ");
 
 type AnswerSpecItem = { accepted: string[]; explanation: string };

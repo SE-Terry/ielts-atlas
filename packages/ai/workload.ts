@@ -9,6 +9,19 @@ export class LocalBusy extends ProviderError {
   }
 }
 
+// Only live local turns count. An abandoned row must not block the next learner.
+export const tutorAliveSeconds = 60;
+const liveTutor = `status='pending' and provider='local' and heartbeat > now() - make_interval(secs => $1)`;
+
+export async function olderLocalTutor(id: string) {
+  const waiting = await pool.query(
+    `select 1 from tutor_messages where ${liveTutor}
+     and (created,id) < (select created,id from tutor_messages where id=$2) limit 1`,
+    [tutorAliveSeconds, id],
+  );
+  return Boolean(waiting.rowCount);
+}
+
 /** Session locks release on process death. Never wait on a lock while occupying a pool slot. */
 export async function localSlot<T>(
   purpose: GenerateRequest["purpose"],
@@ -32,6 +45,10 @@ export async function localSlot<T>(
             "select 1 from assessment_runs where provider='local' and (status='running' or status in ('pending','retry_scheduled') and run_after<=now()) limit 1",
           );
           if (waiting.rowCount) throw busy();
+          if (purpose !== "tutor") {
+            const learners = await client.query(`select 1 from tutor_messages where ${liveTutor} limit 1`, [tutorAliveSeconds]);
+            if (learners.rowCount) throw busy();
+          }
         }
         return await run();
       }

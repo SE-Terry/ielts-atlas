@@ -1,6 +1,6 @@
 import { BudgetExceeded, ProviderError } from "../../../../packages/ai";
 import { assertTutorAccess, TUTOR_PROMPT_VERSION, tutorAnswer, tutorMessages, validateTutor } from "../../../../packages/ai/tutor";
-import { LocalBusy } from "../../../../packages/ai/workload";
+import { LocalBusy, olderLocalTutor } from "../../../../packages/ai/workload";
 import type { ContextRef, TutorError, TutorStage } from "../../../../packages/contracts";
 import type { AuthorityV1 } from "../../../../packages/contracts/ai";
 import { log, rows, sql } from "../../../../packages/database";
@@ -28,7 +28,7 @@ const TEXT: Record<TutorError, string> = {
   budget: "The shared AI budget for now is used up. Try again later, or choose the AI on this server in Settings.",
   unavailable: "The AI model did not answer. Nothing you wrote was lost.",
   timeout: "The answer took too long and was stopped.",
-  queue_timeout: "The AI on this server stayed busy with assessments. Try again when they have finished.",
+  queue_timeout: "The AI on this server stayed busy. Try again later.",
   interrupted: "This answer was interrupted.",
   invalid_output: "The AI's answer did not pass the checks, so it is not shown.",
   cancelled: "Stopped.",
@@ -82,11 +82,19 @@ export function run(work: Work) {
   };
   const timer = setInterval(() => void save(), companion.heartbeatMs);
 
+  const started = performance.now();
+  let queueMs = 0;
+  let prepareMs = 0;
   const until = Date.now() + companion.queueMinutes * 60_000;
   const answer = async (): Promise<void> => {
     await save();
-    if (!engine.external && !work.plain) await turn(controller.signal, until, () => reach("queued"));
+    if (!engine.external && !work.plain) {
+      const waiting = performance.now();
+      await turn(work.id, controller.signal, until, () => reach("queued"));
+      queueMs += performance.now() - waiting;
+    }
     if (controller.signal.aborted) return;
+    const preparing = performance.now();
     reach("preparing");
     // Checked again here: the record may have been deleted while the answer waited.
     const context: Resolved | null = work.context ? await resolve(owner, work.v, work.context, await preferences(owner), reads) : null;
@@ -109,6 +117,7 @@ export function run(work: Work) {
       }
       if (await sitting(owner)) throw new Withheld("exam_active"); // last as well: the checks above take time
     };
+    prepareMs += performance.now() - preparing;
     const hooks: EngineHooks = { signal: controller.signal, onStage: reach, authorize };
     const r = work.plain
       ? await engine.answer(owner, built, tutorAnswer, hooks).then((a) => ({ ...a, value: { ...a.value, uncertain: null, followups: [] as string[] } }))
@@ -116,11 +125,17 @@ export function run(work: Work) {
     await authorize();
     if (controller.signal.aborted) return;
     const v = validateTutor(r.value, built.sources, built.questions);
+    const saving = performance.now();
     const [stored] = await rows(sql`update tutor_messages set status = 'complete', stage = null, error = null, heartbeat = now(), content = ${v.answer}, citations = ${JSON.stringify(v.citations)},
       links = ${JSON.stringify(built.questions.filter((q) => v.questionLinks.includes(q.id)))}, notes = ${JSON.stringify(r.value.uncertain ? [r.value.uncertain] : [])}, followups = ${JSON.stringify(r.value.followups)},
       provider = ${r.provider}, model = ${`${r.model} (${work.plain ? TUTOR_PROMPT_VERSION : COMPANION_PROMPT_VERSION})`} where ${mine}
         and not exists(select 1 from exams e where e.owner = ${owner} and e.tier = 'exam' and e.status in ('ready','in_progress')) returning 1`);
     if (!stored) throw new Withheld((await sitting(owner)) ? "exam_active" : "cancelled");
+    log.info({
+      event: "tutor-complete", provider: engine.id,
+      queueMs: Math.round(queueMs), prepareMs: Math.round(prepareMs),
+      persistMs: Math.round(performance.now() - saving), totalMs: Math.round(performance.now() - started),
+    });
   };
   /** The local model can be taken between the wait and the call. Nothing was sent then, so wait again. */
   const patiently = async (): Promise<void> => {
@@ -131,7 +146,9 @@ export function run(work: Work) {
         if (!(e instanceof LocalBusy) || work.plain || controller.signal.aborted) throw e;
         if (Date.now() > until) throw new QueueTimeout("queue");
         reach("queued");
+        const waiting = performance.now();
         await rest(controller.signal);
+        queueMs += performance.now() - waiting;
       }
     }
   };
@@ -150,8 +167,8 @@ export function run(work: Work) {
 }
 
 /** Assessments go first on the local model. The learner sees that the question is waiting. */
-async function turn(signal: AbortSignal, until: number, waiting: () => void) {
-  while (await localBusy()) {
+async function turn(id: string, signal: AbortSignal, until: number, waiting: () => void) {
+  while ((await localBusy()) || (await olderLocalTutor(id))) {
     waiting();
     if (Date.now() > until) throw new QueueTimeout("queue");
     await rest(signal);
@@ -161,8 +178,14 @@ async function turn(signal: AbortSignal, until: number, waiting: () => void) {
 
 const rest = (signal: AbortSignal) =>
   new Promise<void>((done) => {
-    const t = setTimeout(done, companion.queuePollMs);
-    signal.addEventListener("abort", () => { clearTimeout(t); done(); }, { once: true });
+    const finish = () => {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", finish);
+      done();
+    };
+    const timer = setTimeout(finish, companion.queuePollMs);
+    if (signal.aborted) finish();
+    else signal.addEventListener("abort", finish, { once: true });
   });
 
 /** The request of Phase 5, for servers where the companion is off. */

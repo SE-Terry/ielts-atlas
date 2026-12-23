@@ -17,7 +17,7 @@ export default function ImportsPage() {
       <PageHeader title="Import Centre" lede="Upload textbooks and recordings straight to this server. The existing textbook intake checks, hashes and classifies every file; nothing is published until you decide." />
       <Card title="Start an import" className="mb-5">
         <form
-          className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_auto] sm:items-end"
+          className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_auto] sm:items-start"
           onSubmit={(e) => {
             e.preventDefault();
             const f = new FormData(e.currentTarget);
@@ -37,7 +37,7 @@ export default function ImportsPage() {
               </Select>
             )}
           </Field>
-          <Button type="submit" variant="primary" busy={create.isPending}>
+          <Button type="submit" variant="primary" className="sm:mt-6" busy={create.isPending}>
             Create and upload
           </Button>
         </form>

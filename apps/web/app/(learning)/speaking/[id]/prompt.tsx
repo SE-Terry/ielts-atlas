@@ -20,9 +20,9 @@ export function SpeakingPrompt({ id }: { id: string }) {
     );
   if (q.error)
     return q.error instanceof ApiError && q.error.status === 404 ? (
-      <Empty title="Prompt not found" action={<LinkButton href="/speaking">Back to Speaking</LinkButton>} />
+      <Empty page title="Prompt not found" action={<LinkButton href="/speaking">Back to Speaking</LinkButton>} />
     ) : (
-      <Failure message={messageOf(q.error)} retry={() => q.refetch()} />
+      <Failure page message={messageOf(q.error)} retry={() => q.refetch()} />
     );
   const p = q.data;
   const part2 = !!p.cue;

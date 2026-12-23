@@ -1,4 +1,5 @@
 "use client";
+import { tabKeys } from "@/lib/tab-keys";
 import { useState } from "react";
 import { countWords } from "@/lib/practice";
 import { useExamDraft, useHandIn } from "@/lib/exams";
@@ -39,9 +40,9 @@ export function WritingExam({ exam, active, clock, refresh }: Workspace) {
       <PartBanner part={`Part ${task.part}`}>
         You should spend about {task.minutes} minutes on this task. Write at least {task.minWords} words.
       </PartBanner>
-      <div role="tablist" aria-label="Writing workspace" className="flex shrink-0 border-b border-exam-rule bg-exam-surface lg:hidden">
+      <div role="tablist" onKeyDown={tabKeys} aria-label="Writing workspace" className="flex shrink-0 border-b border-exam-rule bg-exam-surface lg:hidden">
         {(["task", "answer"] as const).map((t) => (
-          <button key={t} role="tab" type="button" aria-selected={pane === t} onClick={() => setPane(t)} className={cx("min-h-11 flex-1 border-b-2 text-sm font-bold", pane === t ? "border-exam-accent text-exam-ink" : "border-transparent text-exam-muted")}>
+          <button key={t} role="tab" type="button" aria-selected={pane === t} tabIndex={pane === t ? 0 : -1} onClick={() => setPane(t)} className={cx("min-h-11 flex-1 border-b-2 text-sm font-bold", pane === t ? "border-exam-accent text-exam-ink" : "border-transparent text-exam-muted")}>
             {t === "task" ? "Task" : `Your answer · ${words[at]} words`}
           </button>
         ))}
@@ -52,7 +53,7 @@ export function WritingExam({ exam, active, clock, refresh }: Workspace) {
           // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling pane must be reachable by keyboard
           tabIndex={0}
           aria-label={`Part ${task.part} task`}
-          className={cx("min-h-0 w-full overflow-y-auto px-4 py-5 sm:px-6 lg:block lg:w-[var(--split)] lg:shrink-0 lg:px-8", pane === "task" ? "block" : "hidden")}
+          className={cx("relative min-h-0 w-full overflow-y-auto px-4 py-5 sm:px-6 lg:block lg:w-[var(--split)] lg:shrink-0 lg:px-8", pane === "task" ? "block" : "hidden")}
         >
           <TaskPrompt body={task.body} asset={task.images[0]?.asset ?? null} page={task.images[0]?.page ?? null} more={task.images.slice(1)} label={`Writing Task ${task.part}`} priority className="max-w-[70ch]" />
         </section>

@@ -5,7 +5,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { api, messageOf, qs } from "@/lib/api";
 import { formatDuration } from "@/lib/practice";
 import { useSkillProgress, useVocabularyProgress } from "@/lib/queries";
-import { cx } from "@/components/ui";
+import { cx, WideTable } from "@/components/ui";
 import { CourseProgress } from "@/components/learn/courses";
 import { Empty, Failure, LinkButton, PageHeader, SectionTitle, Skeleton } from "@/components/ui";
 
@@ -102,8 +102,8 @@ export function Progress() {
                 </li>
               ))}
             </ul>
-            <div className="overflow-x-auto rounded-2xl border border-rule bg-surface px-4 shadow-1 sm:px-5">
-              <table className="w-full min-w-[36rem] border-collapse text-sm">
+            <WideTable label="Practice by skill" className="rounded-2xl border border-rule bg-surface px-4 shadow-1 sm:px-5">
+              <table className="w-full border-collapse text-sm sm:min-w-[36rem] max-sm:[&_:is(th,td):nth-child(3)]:hidden">
                 <thead>
                   <tr className="border-b border-rule-strong/60 text-left text-xs text-ink-muted">
                     <th scope="col" className="py-2 pr-3 font-bold">Skill</th>
@@ -137,7 +137,7 @@ export function Progress() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </WideTable>
           </section>
           <section aria-labelledby="time">
             <SectionTitle id="time" aside="Completed sessions, last 12 weeks">
@@ -180,8 +180,14 @@ export function Progress() {
 
 function Chart({ data, dataKey, unit, name, category, fill = "var(--chart-1)", axis }: { data: { label: string }[]; dataKey: string; unit: string; name: string; category: string; fill?: string; axis?: string }) {
   const total = data.reduce((n, d) => n + Number((d as Record<string, unknown>)[dataKey] ?? 0), 0);
+  if (!total)
+    return (
+      <p className="rounded-2xl border border-dashed border-rule-strong/60 bg-surface/60 px-5 py-6 text-sm text-ink-muted">
+        Nothing to draw yet. The chart appears once there is something to count.
+      </p>
+    );
   return (
-    <figure className="rounded-2xl border border-rule bg-surface p-4 shadow-1 sm:p-5">
+    <figure className="min-w-0 rounded-2xl border border-rule bg-surface p-4 shadow-1 sm:p-5">
       <div className="h-64 w-full" role="img" aria-label={`${name}: bar chart, ${total} in total. A table version follows.`}>
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -12 }} barCategoryGap={2}>

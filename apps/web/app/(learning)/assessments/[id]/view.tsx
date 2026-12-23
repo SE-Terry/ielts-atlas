@@ -21,9 +21,9 @@ export function AssessmentView({ id }: { id: string }) {
     if (status && !isOpenAssessment(status)) void client.invalidateQueries({queryKey:["notifications"]});
   }, [client, status]);
   if (!ok || (a.error instanceof ApiError && a.error.status === 404))
-    return <Empty title="Assessment not found" action={<LinkButton href="/assessments">All assessments</LinkButton>} />;
+    return <Empty page title="Assessment not found" action={<LinkButton href="/assessments">All assessments</LinkButton>} />;
   if (a.isPending) return <Skeleton className="h-80" />;
-  if (a.error || !a.data) return <Failure message={messageOf(a.error)} retry={() => a.refetch()} />;
+  if (a.error || !a.data) return <Failure page message={messageOf(a.error)} retry={() => a.refetch()} />;
   const d = a.data;
   const open = isOpenAssessment(d.status);
   const s = STATUS[d.status] ?? { label: d.status, tone: "plain" as const };
@@ -85,7 +85,7 @@ export function AssessmentView({ id }: { id: string }) {
         <AssessmentReport assessment={d} />
       )}
       <details className="mt-10 rounded-md border border-rule bg-surface">
-        <summary className="min-h-11 cursor-pointer px-4 py-2.5 text-sm font-bold">The question and your original answer</summary>
+        <summary className="disclose min-h-11 cursor-pointer px-4 py-2.5 text-sm font-bold">The question and your original answer</summary>
         <div className="border-t border-rule px-4 py-3">
           <p className="whitespace-pre-line text-sm text-ink-muted">{d.question}</p>
           <p className="prose-reading mt-4 whitespace-pre-wrap">{d.response}</p>

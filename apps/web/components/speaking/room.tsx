@@ -141,7 +141,7 @@ function Sitting({ interview: i, part, voice, move, moved, refetch }: { intervie
 
       <main className="flex flex-1 flex-col">
         <section aria-label="The examiner" className="cover">
-          <div className="mx-auto grid max-w-6xl items-center gap-x-10 gap-y-5 px-4 pt-6 pb-10 sm:px-6 sm:pt-10 sm:pb-14 md:grid-cols-[auto_minmax(0,1fr)]">
+          <div className="mx-auto grid grid-cols-1 max-w-6xl items-center gap-x-10 gap-y-5 px-4 pt-6 pb-10 sm:px-6 sm:pt-10 sm:pb-14 md:grid-cols-[auto_minmax(0,1fr)]">
             <ExaminerSeal state={voice.state} className="size-24 sm:size-32 lg:size-40" />
             <div className="min-w-0">
               <p className="text-sm font-bold text-passport-speaking-label tabular-nums">
@@ -164,7 +164,7 @@ function Sitting({ interview: i, part, voice, move, moved, refetch }: { intervie
           </div>
         </section>
 
-        <div className="mx-auto grid w-full max-w-6xl items-start gap-x-12 gap-y-8 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+        <div className="mx-auto grid grid-cols-1 w-full max-w-6xl items-start gap-x-12 gap-y-8 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
           <section aria-label="Your answer" className="space-y-4">
             {move.error ? (
               <p role="alert" className="text-sm text-wrong">
@@ -410,7 +410,7 @@ function Coaching({ part, question, onFollowup }: { part: InterviewPart; questio
         </ul>
       </Disclosure>
       {c.modules.map((m) => (
-        <Disclosure key={m.id} summary={m.title} className="mt-1" ink="text-textbook-ink">
+        <Disclosure key={m.id} summary={m.title} className="border-t border-textbook-ink/20" ink="text-textbook-ink">
           <p>{m.guidance}</p>
           <ul className="mt-2 list-disc space-y-1 pl-5">
             {m.practise.map((x) => (
@@ -488,7 +488,7 @@ function Finished({ interview: i }: { interview: Interview }) {
             <SectionTitle id="your-recordings">Your recordings</SectionTitle>
             <ul className="divide-y divide-rule">
               {i.parts.map((p) => (
-                <li key={p.part} className="grid items-center gap-x-6 gap-y-2 py-4 sm:grid-cols-[11rem_minmax(0,1fr)_auto]">
+                <li key={p.part} className="grid grid-cols-1 items-center gap-x-6 gap-y-2 py-4 sm:grid-cols-[11rem_minmax(0,1fr)_auto]">
                   <p className="font-bold text-ink">{PART_NAME[p.part]}</p>
                   {p.recording ? (
                     // biome-ignore lint/a11y/useMediaCaption: the learner's own recording

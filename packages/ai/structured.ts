@@ -55,6 +55,25 @@ export function extractJson(text: string): unknown {
   }
 }
 
+// Fail closed on explicit provider envelopes, prompt headers and diagnostic
+// lines. Never redact arbitrary bracketed codes, learner numbers or citations.
+class InternalOutput extends Error {
+  constructor() {
+    super("Return learner feedback only, without internal messages or control sequences");
+  }
+}
+const providerToken = /<\|(?:im_start|im_end|endoftext|start_header_id|end_header_id|eot_id|channel|message|end|return|tool_call|assistant|system)\|>|<\/?(?:think|thinking|reasoning|tool_call|tool_response|function_call|analysis)\s*>/i;
+const promptHeader = /(?:^|\n)\s*(?:LEARNER \(their own data\):|(?:SOURCES|PRACTICE QUESTIONS) \(data\):|You are IELTS Atlas's study tutor|Reply with JSON only:\s*\{|(?:system|developer) prompt:)/i;
+const diagnostic = /(?:^|\n)\s*(?:(?:DEBUG|TRACE|ERROR)\s*\[(?:worker|server|gateway)\]|at \S+ \((?:file:\/\/|\/).*:\d+:\d+\)|\{"level":\d+,"time":\d+,"pid":\d+,)/i;
+
+function checkFeedback(value: unknown): void {
+  if (typeof value === "string") {
+    if (providerToken.test(value) || promptHeader.test(value) || diagnostic.test(value)) throw new InternalOutput();
+  } else if (value && typeof value === "object") {
+    for (const field of Object.values(value)) checkFeedback(field);
+  }
+}
+
 /** A content-free label for a failed reply: schema paths and rule codes, or the kind of failure. */
 export function reasonOf(error: unknown): string {
   if (error instanceof z.ZodError) return error.issues.slice(0, 8).map((i) => `${i.path.join(".")}:${i.code}`).join("; ");
@@ -180,10 +199,15 @@ export async function generateStructured<T>(
     }
     for (const k of Object.keys(usage) as (keyof typeof usage)[]) usage[k] += result.usage[k];
     latencyMs += result.latencyMs;
+    const validating = performance.now();
     let problem: unknown;
     try {
+      checkFeedback(result.text);
       if (result.truncated) throw new Error("The reply was cut off at the output limit; write shorter text in every field");
-      const value = schema.parse(extractJson(result.text));
+      const decoded = extractJson(result.text);
+      checkFeedback(decoded); // JSON escapes can hide control tokens on the wire.
+      const value = schema.parse(decoded);
+      log.info({ event: "ai-validated", provider: provider.id, purpose: request.purpose, repairs: attempt, validationMs: Math.round(performance.now() - validating) });
       await recordAttempt({ ...base, attempt: attempt + 1, outcome: "valid", outputTokens: result.usage.outputTokens, truncated: false, ms: result.latencyMs });
       return { ...result, usage, latencyMs, value, repairs: attempt };
     } catch (error) {
@@ -197,7 +221,9 @@ export async function generateStructured<T>(
       throw new ProviderError(provider.id, "invalid_output", `Output failed validation after ${attempt + 1} attempt(s): ${describe(problem)}`);
     messages = [
       ...request.messages,
-      { role: "assistant", parts: [{ kind: "text", text: result.text.slice(0, 20_000) }] },
+      ...(problem instanceof InternalOutput ? [] : [
+        { role: "assistant" as const, parts: [{ kind: "text" as const, text: result.text.slice(0, 20_000) }] },
+      ]),
       {
         role: "user",
         parts: [

@@ -47,7 +47,7 @@ for (const [name, options] of [
     await move("skip_part");
     await move("begin");
     await page.reload();
-    await expect(page.getByRole("heading", { name: "Time to prepare" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Time to prepare", exact: true })).toBeVisible();
     await look("examiner-prepare");
     await api(page, "POST", `speaking/interviews/${i.id}/end`, {});
     await page.goto("/");

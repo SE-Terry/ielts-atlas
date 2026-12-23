@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LinkButton } from "@/components/ui";
 
 export default function NotFound() {
   return (
@@ -6,9 +6,9 @@ export default function NotFound() {
       <p className=" text-xl font-extrabold tracking-tight text-ink">IELTS Atlas</p>
       <h1 className="mt-6 text-3xl font-extrabold tracking-tight">This page is not in the catalogue</h1>
       <p className="mt-2 text-ink-muted">The link may be incomplete, or the item was removed in a newer import.</p>
-      <Link href="/" className="mt-6 inline-flex min-h-11 w-fit items-center rounded-md bg-primary px-4 text-sm font-bold text-on-primary hover:bg-primary-hover">
+      <LinkButton href="/" variant="primary" className="mt-6 w-fit">
         Go to Overview
-      </Link>
+      </LinkButton>
     </main>
   );
 }

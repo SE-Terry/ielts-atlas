@@ -50,7 +50,7 @@ export function WritingBank() {
           title="No writing questions match"
           action={
             filtered ? (
-              <button type="button" className="text-sm font-bold text-primary-ink underline underline-offset-4" onClick={() => set({ q: null, module: null, task: null, theme: null, type: null, visual: null, samples: null })}>
+              <button type="button" className="tap cursor-pointer text-sm font-bold text-primary-ink underline underline-offset-4" onClick={() => set({ q: null, module: null, task: null, theme: null, type: null, visual: null, samples: null })}>
                 Clear filters
               </button>
             ) : undefined
@@ -119,7 +119,7 @@ function Filters({
     return () => clearTimeout(t);
   }, [q, values.q, set]);
   return (
-    <search><form onSubmit={(e) => e.preventDefault()} className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+    <search><form onSubmit={(e) => e.preventDefault()} className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
       <div className="sm:col-span-2 lg:col-span-2">
         <Label htmlFor={`${id}-q`}>Search question text</Label>
         <div className="relative">

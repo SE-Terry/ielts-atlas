@@ -173,7 +173,7 @@ export async function readinessFor(owner: string, v: string, profile: L.Learning
     notes: [
       "Readiness shows what you have practised and how much evidence there is. It does not predict your exam result.",
       "Exercise scores, AI estimates and official results are shown separately because they are not comparable.",
-      ...(profile.official ? [] : ["No official result entered. You can add one in Learning settings if you have it."]),
+      ...(profile.official ? [] : ["No official result entered. You can add one in Plan settings if you have it."]),
     ],
   };
 }

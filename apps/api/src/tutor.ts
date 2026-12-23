@@ -132,9 +132,14 @@ const remember = (owner: string, request: string, conversation: string, tx: Para
 const lock = (owner: string) => sql`select pg_advisory_xact_lock(hashtext(${`atlas-tutor-${owner}`}))`;
 
 type Turn = { role: "user" | "assistant"; content: string; cloud: boolean };
-const historyOf = (conversation: string, before: string | null, tx: Parameters<typeof rows>[1]) =>
-  rows<Turn>(sql`select role, content, (role = 'assistant' and provider = 'gemini' and not local_only) as cloud from tutor_messages
-    where conversation_id = ${conversation} and status = 'complete' ${before ? sql`and created < (select created from tutor_messages where id = ${before})` : sql``} order by created, role desc`, tx);
+// Select the last four eligible messages, then restore prompt order. Apply the
+// cloud filter before LIMIT so intervening private turns cannot displace them.
+const historyOf = (conversation: string, before: string | null, external: boolean, tx: Parameters<typeof rows>[1]) =>
+  rows<Turn>(sql`select role, left(content,800) content, (role = 'assistant' and provider = 'gemini' and not local_only) as cloud
+    from tutor_messages where conversation_id = ${conversation} and status = 'complete'
+    ${external ? sql`and role = 'assistant' and provider = 'gemini' and not local_only` : sql``}
+    ${before ? sql`and created < (select created from tutor_messages where id = ${before})` : sql``}
+    order by created desc, role asc limit 4`, tx).then((turns) => turns.reverse());
 
 /**
  * A conversation meant for the local model stays on this server, whatever the settings say later: also
@@ -175,7 +180,7 @@ route("POST", "tutor/messages", c.empty, c.tutorAsk, c.tutorDetail, async ({ own
     if (!quick) await admit(owner, tx);
     await refuseDuringExam(owner, "The tutor", tx);
     const id = existing?.id ?? (await rows<{ id: string }>(sql`insert into tutor_conversations(owner, title, context) values(${owner}, ${q.message.slice(0, 80)}, ${card ? stored(card, ref as c.ContextRef) : null}) returning id`, tx))[0].id;
-    const history = await historyOf(id, null, tx);
+    const history = chosen ? await historyOf(id, null, chosen.engine.external, tx) : [];
     await rows(sql`insert into tutor_messages(conversation_id, role, content, request) values(${id}, 'user', ${q.message}, ${request})`, tx);
     if (!quick) await remember(owner, request, id, tx);
     const context = ref ? JSON.stringify(ref) : null;
@@ -238,7 +243,7 @@ route("POST", "tutor/messages/:id/retry", byId, c.empty, c.tutorDetail, async ({
     const [asked] = await rows<{ id: string; content: string }>(sql`select id, content from tutor_messages where conversation_id = ${m.conversation} and role = 'user' order by created desc limit 1`, tx);
     await rows(sql`update tutor_messages set status = 'pending', content = '', stage = 'preparing', error = null, notes = null, sources = null, citations = null, followups = null, provider = ${chosen.engine.id}, attempt = attempt + 1, heartbeat = now() where id = ${m.id}`, tx);
     await remember(owner, randomUUID(), m.conversation, tx);
-    return { message: asked.content, attempt: now.attempt + 1, history: await historyOf(m.conversation, asked.id, tx) };
+    return { message: asked.content, attempt: now.attempt + 1, history: await historyOf(m.conversation, asked.id, chosen.engine.external, tx) };
   });
   run({ id: m.id, attempt, owner, v, message, history, context: m.context, ...chosen });
   return conversationOf(owner, m.conversation);

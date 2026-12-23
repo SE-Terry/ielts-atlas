@@ -22,11 +22,11 @@ export function WritingQuestion({ id }: { id: string }) {
     );
   if (q.error)
     return q.error instanceof ApiError && q.error.status === 404 ? (
-      <Empty title="Question not found" action={<LinkButton href="/writing">Back to Writing</LinkButton>}>
+      <Empty page title="Question not found" action={<LinkButton href="/writing">Back to Writing</LinkButton>}>
         It may have been removed in a newer import.
       </Empty>
     ) : (
-      <Failure message={messageOf(q.error)} retry={() => q.refetch()} />
+      <Failure page message={messageOf(q.error)} retry={() => q.refetch()} />
     );
   const p = q.data;
   const minutes = p.part === 1 ? 20 : 40;
@@ -58,7 +58,7 @@ export function WritingQuestion({ id }: { id: string }) {
           </Notice>
         </div>
       ) : null}
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(16rem,1.2fr)]">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(16rem,1.2fr)]">
         <article aria-label="Task">
           <div className="rounded-md border border-rule bg-surface px-5 py-5 sm:px-7">
             {p.cue ? <PromptText text={p.cue} className="mb-4" /> : null}
@@ -83,7 +83,7 @@ export function WritingQuestion({ id }: { id: string }) {
                   <dt className="text-ink-muted">Themes</dt>
                   <dd className="flex flex-wrap gap-1">
                     {p.themes.map((t) => (
-                      <Link key={t} href={`/writing?theme=${encodeURIComponent(t)}`} className="text-primary-ink underline underline-offset-4">
+                      <Link key={t} href={`/writing?theme=${encodeURIComponent(t)}`} className="tap text-primary-ink underline underline-offset-4">
                         {t}
                       </Link>
                     ))}
@@ -128,7 +128,7 @@ export function WritingQuestion({ id }: { id: string }) {
           {p.assessment.length ? (
             <section aria-labelledby="assess">
               <SectionTitle id="assess">How it is assessed</SectionTitle>
-              <Link href="/library?tab=assessment" className="text-sm text-primary-ink underline underline-offset-4">
+              <Link href="/library?tab=assessment" className="tap text-sm text-primary-ink underline underline-offset-4">
                 Band descriptors and assessment criteria
               </Link>
             </section>

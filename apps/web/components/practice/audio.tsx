@@ -101,7 +101,7 @@ export function AudioPlayer({ asset, label, compact, volume = 1 }: { asset: stri
           onClick={() => seek(time - 5)}
           disabled={state !== "ready"}
           aria-label="Back 5 seconds"
-          className="inline-flex size-10 items-center justify-center rounded-md text-ink-muted hover:bg-surface-sunk hover:text-ink disabled:opacity-50"
+          className="inline-flex size-10 items-center justify-center rounded-md pointer-coarse:size-11 text-ink-muted hover:bg-surface-sunk hover:text-ink disabled:opacity-50"
         >
           <RotateCcw aria-hidden className="size-4" />
         </button>
@@ -110,7 +110,7 @@ export function AudioPlayer({ asset, label, compact, volume = 1 }: { asset: stri
           onClick={() => seek(time + 5)}
           disabled={state !== "ready"}
           aria-label="Forward 5 seconds"
-          className="inline-flex size-10 items-center justify-center rounded-md text-ink-muted hover:bg-surface-sunk hover:text-ink disabled:opacity-50"
+          className="inline-flex size-10 items-center justify-center rounded-md pointer-coarse:size-11 text-ink-muted hover:bg-surface-sunk hover:text-ink disabled:opacity-50"
         >
           <RotateCw aria-hidden className="size-4" />
         </button>
@@ -128,7 +128,7 @@ export function AudioPlayer({ asset, label, compact, volume = 1 }: { asset: stri
             disabled={state !== "ready"}
             onChange={(e) => seek(Number(e.target.value))}
             aria-valuetext={`${formatClock(time)} of ${formatClock(duration)}`}
-            className="h-2 w-full min-w-0 cursor-pointer accent-[var(--primary)]"
+            className="slider w-full min-w-0"
           />
           <span className="shrink-0 text-xs tabular-nums text-ink-muted">
             {formatClock(time)} / {state === "ready" ? formatClock(duration) : "–:––"}
@@ -145,13 +145,13 @@ export function AudioPlayer({ asset, label, compact, volume = 1 }: { asset: stri
           </button>
         ) : null}
       </div>
-      <p className={cx("mt-2 flex items-center gap-1.5 text-xs", state === "error" ? "text-wrong" : "text-ink-muted")}>
-        <Volume2 aria-hidden className="size-3.5" />
+      <p className={cx("mt-2 flex items-center gap-1.5 text-xs", state === "error" ? "text-wrong" : "text-ink-muted", state !== "error" && state !== "loading" && "max-sm:hidden")}>
+        <Volume2 aria-hidden className="size-3.5 shrink-0" />
         {state === "error"
           ? "The recording could not be loaded. It may be missing from the server's storage."
           : state === "loading"
             ? "Loading the recording…"
-            : "Keyboard: K play or pause, J back 5 s, L forward 5 s. You can replay and seek freely."}
+            : <span>You can replay and seek freely.<span className="pointer-coarse:hidden"> Keyboard: K play or pause, J back 5 s, L forward 5 s.</span></span>}
       </p>
     </section>
   );

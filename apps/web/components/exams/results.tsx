@@ -11,7 +11,7 @@ import { TaskPrompt } from "@/components/practice/writing";
 import { MockReview } from "@/components/companion/mock-review";
 import { useCompanion } from "@/lib/companion";
 import { ShelfMark } from "@/components/shelf";
-import { Button, LinkButton, Notice, PageHeader, SectionTitle, Tag, cx } from "@/components/ui";
+import { Button, LinkButton, Notice, PageHeader, SectionTitle, Tag, cx, WideTable } from "@/components/ui";
 import { bandText, capacityNotes, MARK, PROVENANCE, SKILL, TIMING } from "./shared";
 
 export function Results({ exam, results }: { exam: ExamDetail; results: ExamResults }) {
@@ -189,7 +189,7 @@ function Objective({ result: x }: { result: ComponentResult }) {
     <div className="space-y-8">
       <div>
         <h3 className="mb-2 font-bold text-ink">By question type</h3>
-        <ul className="grid gap-x-10 gap-y-2.5 sm:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-x-10 gap-y-2.5 sm:grid-cols-2">
           {o.types.map((t) => (
             <li key={t.type} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3">
               <span className="text-sm text-ink">{t.name}</span>
@@ -206,10 +206,10 @@ function Objective({ result: x }: { result: ComponentResult }) {
       <div className="space-y-2">
       {o.details.length ? (
         <details className="rounded-xl border border-rule bg-surface">
-          <summary className="flex min-h-12 cursor-pointer items-center px-4 font-bold">
+          <summary className="disclose min-h-12 cursor-pointer px-4 font-bold">
             Review all {o.maximum} answers{o.unanswered ? ` (${o.unanswered} not answered)` : ""}
           </summary>
-          <div className="overflow-x-auto border-t border-rule px-4 pb-3">
+          <WideTable label="Your answers" className="border-t border-rule px-4 pb-3">
             <table className="w-full min-w-[34rem] border-collapse text-sm">
               <thead>
                 <tr className="border-b border-rule-strong/60 text-left text-xs text-ink-muted">
@@ -249,12 +249,12 @@ function Objective({ result: x }: { result: ComponentResult }) {
                 })}
               </tbody>
             </table>
-          </div>
+          </WideTable>
         </details>
       ) : null}
       {o.transcripts.length || (listening && x.content) ? (
         <details className="rounded-xl border border-rule bg-surface">
-          <summary className="flex min-h-12 cursor-pointer items-center px-4 font-bold">Recording and transcript</summary>
+          <summary className="disclose min-h-12 cursor-pointer px-4 font-bold">Recording and transcript</summary>
           <div className="space-y-4 border-t border-rule px-4 py-4">
             {(x.content?.recordings ?? []).map((r) => (
               <div key={r.asset}>
@@ -268,7 +268,7 @@ function Objective({ result: x }: { result: ComponentResult }) {
       ) : null}
       {sections.map((s, i) => (
         <details key={s.id} className="rounded-xl border border-rule bg-surface">
-          <summary className="flex min-h-12 cursor-pointer items-center px-4 font-bold">{listening ? `Question paper${sections.length > 1 ? `, part ${i + 1}` : ""}` : `Passage ${i + 1}`}</summary>
+          <summary className="disclose min-h-12 cursor-pointer px-4 font-bold">{listening ? `Question paper${sections.length > 1 ? `, part ${i + 1}` : ""}` : `Passage ${i + 1}`}</summary>
           <div className="border-t border-rule px-4 py-4">
             <Passage section={s} />
           </div>
@@ -327,7 +327,7 @@ function Productive({ result: x }: { result: ComponentResult }) {
               ) : null}
               {task || part || text ? (
                 <details className="border-t border-rule">
-                  <summary className="flex min-h-12 cursor-pointer items-center px-4 text-sm font-bold">{x.skill === "writing" ? "Task and your answer" : "Questions and your notes"}</summary>
+                  <summary className="disclose min-h-12 cursor-pointer px-4 text-sm font-bold">{x.skill === "writing" ? "Task and your answer" : "Questions and your notes"}</summary>
                   <div className="space-y-5 border-t border-rule px-4 py-4">
                     {task ? <TaskPrompt body={task.body} asset={task.images[0]?.asset ?? null} page={task.images[0]?.page ?? null} more={task.images.slice(1)} label={l.label} className="max-w-[70ch]" /> : null}
                     {part ? <div className="whitespace-pre-line text-ink">{part.cue ?? part.questions.join("\n")}</div> : null}

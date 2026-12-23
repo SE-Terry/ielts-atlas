@@ -1,3 +1,4 @@
+import { tutorAliveSeconds } from "../../../../packages/ai/workload";
 import { aiAccess } from "../../../../packages/ai/access";
 import { config, preferences, providers } from "../assessments";
 import { Problem } from "../routes";
@@ -12,7 +13,7 @@ import { Problem } from "../routes";
 export const companion = {
   enabled: config.COMPANION_ENABLED,
   /** A server that stops renewing an answer for this long has stopped working on it. */
-  interruptedSeconds: 60,
+  interruptedSeconds: tutorAliveSeconds,
   heartbeatMs: 5_000,
   /** How often an open stream looks for a change. */
   pollMs: 400,

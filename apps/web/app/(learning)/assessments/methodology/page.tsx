@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { PageHeader, SectionTitle } from "@/components/ui";
+import { PageHeader, SectionTitle, WideTable } from "@/components/ui";
 
 export const metadata: Metadata = { title: "How AI estimates work" };
 
@@ -17,7 +17,7 @@ const BY_TASK = [
 
 function BiasTable({ caption, group, rows }: { caption: string; group: string; rows: typeof BY_BAND }) {
   return (
-    <div className="overflow-x-auto">
+    <WideTable label="Comparison table">
       <table className="w-full text-sm">
         <caption className="pb-2 text-left text-ink-muted">
           {caption}. Differences are in bands; “Scripts” counts the scripts each reviewer completed (Gemini / local).
@@ -41,7 +41,7 @@ function BiasTable({ caption, group, rows }: { caption: string; group: string; r
           ))}
         </tbody>
       </table>
-    </div>
+    </WideTable>
   );
 }
 

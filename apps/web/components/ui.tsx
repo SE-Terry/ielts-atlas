@@ -24,14 +24,18 @@ export function Button({
   className,
   busy,
   children,
+  onClick,
   ...props
 }: ComponentProps<"button"> & { variant?: Variant; size?: "sm"; busy?: boolean }) {
   return (
     <button
       type="button"
-      aria-busy={busy || undefined}
-      className={cx(base, variants[variant], size === "sm" && small, className)}
       {...props}
+      // While busy it keeps keyboard focus but ignores presses, so one action cannot be sent twice.
+      aria-busy={busy || undefined}
+      aria-disabled={busy || props["aria-disabled"]}
+      onClick={busy ? (e) => e.preventDefault() : onClick}
+      className={cx(base, variants[variant], size === "sm" && small, busy && "opacity-60 cursor-progress", className)}
     >
       {busy ? <RotateCw aria-hidden className="size-4 animate-spin" /> : null}
       {children}
@@ -66,7 +70,7 @@ export function PageHeader({
         {back ? (
           <Link
             href={back.href}
-            className="mb-2 -ml-1 inline-flex min-h-8 items-center gap-0.5 text-sm text-primary-ink underline-offset-4 hover:underline"
+            className="mb-2 -ml-1 inline-flex min-h-8 items-center gap-0.5 pointer-coarse:min-h-11 pointer-coarse:pr-3 text-sm text-primary-ink underline-offset-4 hover:underline"
           >
             <ChevronLeft aria-hidden className="size-4" />
             {back.label}
@@ -78,7 +82,7 @@ export function PageHeader({
         </h1>
         {lede ? <div className="mt-1.5 text-base text-ink-muted">{lede}</div> : null}
       </div>
-      {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
+      {actions ? <div className="flex flex-wrap items-start gap-2">{actions}</div> : null}
     </header>
   );
 }
@@ -95,6 +99,17 @@ export function SectionTitle({ children, aside, id }: { children: ReactNode; asi
 }
 
 /** Small factual label. Use sparingly: only where the distinction matters to the learner. */
+/** A table that may be wider than the screen: it scrolls inside this frame, also with the arrow keys. */
+export function WideTable({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
+  return (
+    // biome-ignore lint/a11y/noNoninteractiveTabindex: what scrolls must be reachable without a mouse
+    // biome-ignore lint/a11y/useSemanticElements: a group of table cells, not of form fields
+    <div role="group" aria-label={label} tabIndex={0} className={cx("overflow-x-auto", className)}>
+      {children}
+    </div>
+  );
+}
+
 export function Tag({
   tone = "plain",
   children,
@@ -152,8 +167,11 @@ export function Empty({
   action,
   icon = "search",
   illustration,
+  page,
 }: {
   title: string;
+  /** The whole page is this message, so its title is the page's heading. */
+  page?: boolean;
   children?: ReactNode;
   action?: ReactNode;
   icon?: "search" | "info";
@@ -161,6 +179,7 @@ export function Empty({
   illustration?: "passport-desk" | "book-stack";
 }) {
   const Icon = icon === "search" ? SearchX : Info;
+  const Heading = page ? "h1" : "p";
   return (
     <div className="flex flex-col items-start gap-3 rounded-2xl border border-dashed border-rule-strong/60 bg-surface/60 px-5 py-6">
       {illustration ? (
@@ -170,7 +189,7 @@ export function Empty({
         <Icon aria-hidden className="size-5 text-ink-muted" />
       )}
       <div>
-        <p className="font-bold text-ink">{title}</p>
+        <Heading className="font-bold text-ink">{title}</Heading>
         {children ? <div className="mt-1 max-w-prose text-sm text-ink-muted">{children}</div> : null}
       </div>
       {action}
@@ -184,19 +203,23 @@ export function Failure({
   message,
   retry,
   offline,
+  page,
 }: {
+  /** The whole page is this message, so its title is the page's heading. */
+  page?: boolean;
   title?: string;
   message?: string;
   retry?: () => void;
   offline?: boolean;
 }) {
   const Icon = offline ? WifiOff : AlertTriangle;
+  const Heading = page ? "h1" : "p";
   return (
     <div role="alert" className="flex flex-col items-start gap-3 rounded-2xl border border-wrong/40 bg-wrong-tint px-5 py-5">
       <div className="flex items-start gap-3">
         <Icon aria-hidden className="mt-0.5 size-5 shrink-0 text-wrong" />
         <div>
-          <p className="font-bold text-ink">{title}</p>
+          <Heading className="font-bold text-ink">{title}</Heading>
           {message ? <p className="mt-1 text-sm text-ink">{message}</p> : null}
         </div>
       </div>
@@ -244,9 +267,56 @@ export function Input({ className, ...props }: ComponentProps<"input">) {
 
 export function Select({ className, children, ...props }: ComponentProps<"select">) {
   return (
-    <select className={cx(fieldBase, "cursor-pointer pr-8", className)} {...props}>
+    <select className={cx(fieldBase, "select-arrow cursor-pointer", className)} {...props}>
       {children}
     </select>
+  );
+}
+
+/** Tabs, switches and segmented choices share one look: a sunk track with a raised current item. */
+export const segments = {
+  track: "scroll-fade-x flex w-fit max-w-full gap-1 rounded-2xl border border-rule bg-surface-sunk p-1",
+  item: (on: boolean) =>
+    cx(
+      "inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-xl px-3 text-sm font-bold transition-colors duration-150 pointer-coarse:min-h-11 sm:px-3.5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus",
+      on ? "bg-surface-raised text-ink shadow-1" : "text-ink-muted hover:text-ink",
+    ),
+};
+
+/** `ref` of a track that can scroll sideways: the page opens with the current item in view. */
+export const showCurrent = (track: HTMLElement | null) => {
+  const item = track?.querySelector<HTMLElement>("[aria-current],[aria-selected=true]");
+  if (track && item && track.scrollWidth > track.clientWidth) track.scrollLeft += item.getBoundingClientRect().left - track.getBoundingClientRect().left - (track.clientWidth - item.offsetWidth) / 2;
+};
+
+/** One choice out of a few, as radio buttons in a segmented track. */
+export function Segmented<T extends string>({
+  name,
+  legend,
+  value,
+  options,
+  onChange,
+  hideLegend,
+}: {
+  name: string;
+  legend: ReactNode;
+  value: T;
+  options: readonly (readonly [T, string])[];
+  onChange: (value: T) => void;
+  hideLegend?: boolean;
+}) {
+  return (
+    <fieldset className="min-w-0">
+      <legend className={hideLegend ? "sr-only" : "mb-2 text-sm font-bold"}>{legend}</legend>
+      <div className={segments.track}>
+        {options.map(([v, l]) => (
+          <label key={v} className={segments.item(value === v)}>
+            <input type="radio" name={name} value={v} checked={value === v} onChange={() => onChange(v)} className="sr-only" />
+            {l}
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 

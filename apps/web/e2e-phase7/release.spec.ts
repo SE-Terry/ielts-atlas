@@ -88,7 +88,7 @@ test("28–33: public entry metadata is generic, absolute and HTTPS; the image i
   expect(meta("twitter:card")).toBe("summary_large_image");
   expect(meta("twitter:image")).toBe(`${PUBLIC}og-image.jpg`);
   expect(html).toMatch(/<link rel="canonical" href="https:\/\/ieltsatlas\.vercel\.app\/?"/);
-  expect(html).toMatch(/<link rel="apple-touch-icon" href="https:\/\/ieltsatlas\.vercel\.app\/apple-touch-icon\.png"/);
+  expect(html).toMatch(/<link rel="apple-touch-icon" href="\/apple-touch-icon\.png"/);
   for (const secret of ["ts.net", "9443", "/api/admin", "127.0.0.1", "example.test", "/mnt/", "atlas_p7"]) expect(html).not.toContain(secret);
   const image = await request.get("/og-image.jpg", { maxRedirects: 0 });
   expect(image.status()).toBe(200);

@@ -12,7 +12,7 @@ const BY: Record<string, string> = { gemini: "Written by Google Gemini", local: 
 
 function Inline({ text, message }: { text: string; message: string | null }) {
   let at = 0;
-  return text.split(/(\[R\d+\]|\*\*[^*]+\*\*)/g).map((part) => {
+  return text.split(/(\[R\d+\]|\*\*[^*]+\*\*|(?<![\w*\\])\*(?!\s)[^*]+(?<!\s)\*(?![\w*]))/g).map((part) => {
     const key = at;
     at += part.length;
     const ref = /^\[(R\d+)\]$/.exec(part)?.[1];
@@ -22,7 +22,9 @@ function Inline({ text, message }: { text: string; message: string | null }) {
           {ref.slice(1)}
         </a>
       ) : null;
-    return part.startsWith("**") ? <strong key={key}>{part.slice(2, -2)}</strong> : <Fragment key={key}>{part}</Fragment>;
+    if (/^\*\*[^*]+\*\*$/.test(part)) return <strong key={key}>{part.slice(2, -2)}</strong>;
+    if (/^\*(?!\s)[^*]+(?<!\s)\*$/.test(part)) return <em key={key}>{part.slice(1, -1)}</em>;
+    return <Fragment key={key}>{part}</Fragment>;
   });
 }
 export function Prose({ text, message }: { text: string; message: string | null }) {
@@ -91,7 +93,7 @@ function Source({ s, message }: { s: TutorSource; message: string }) {
 export function Answer({ m, onAsk, last }: { m: TutorMessage; onAsk?: (q: string) => void; last: boolean }) {
   const cited = (m.sources ?? []).filter((s) => m.citations?.includes(s.ref));
   return (
-    <div className="grid gap-x-10 gap-y-6 xl:grid-cols-[minmax(0,1fr)_17rem]">
+    <div className="grid grid-cols-1 gap-x-10 gap-y-6 xl:grid-cols-[minmax(0,1fr)_17rem]">
       <div className="min-w-0 space-y-5">
         <Prose text={m.content} message={m.id} />
         {m.notes?.length ? (

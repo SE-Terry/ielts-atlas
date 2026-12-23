@@ -8,7 +8,7 @@ import { Failure, Notice, PageHeader, SectionTitle, Skeleton, Tag } from "@/comp
 export function Detail({ id }: { id: string }) {
   const s = useScript(id);
   if (s.isPending) return <Skeleton className="h-96" />;
-  if (s.error) return <Failure message={messageOf(s.error)} retry={() => s.refetch()} />;
+  if (s.error) return <Failure page message={messageOf(s.error)} retry={() => s.refetch()} />;
   const d = s.data;
   const criteria = Object.entries(d.criteria_scores ?? {});
   return (
@@ -21,14 +21,14 @@ export function Detail({ id }: { id: string }) {
             {d.score != null ? <Tag tone="accent">Examiner band {d.score}</Tag> : <Tag>Unbanded</Tag>}
             {d.words ? <span className="tabular-nums">{d.words} words</span> : null}
             {d.question_id ? (
-              <Link href={`/writing/${d.question_id}`} className="text-primary-ink underline underline-offset-4">
+              <Link href={`/writing/${d.question_id}`} className="tap text-primary-ink underline underline-offset-4">
                 Open the question
               </Link>
             ) : null}
           </span>
         }
       />
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(16rem,2fr)]">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(16rem,2fr)]">
         <section aria-labelledby="answer">
           <SectionTitle id="answer">Candidate answer</SectionTitle>
           {d.answer ? (

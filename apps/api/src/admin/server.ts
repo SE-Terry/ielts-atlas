@@ -93,5 +93,7 @@ export function adminApp() {
 export async function startAdmin() {
   const app = adminApp();
   await resumeImports();
-  return app.listen(adminEnv.ADMIN_API_PORT, "127.0.0.1");
+  const server = app.listen(adminEnv.ADMIN_API_PORT, "127.0.0.1");
+  server.keepAliveTimeout = 65_000; // longer than the portal keeps a connection, see main.ts
+  return server;
 }

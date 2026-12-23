@@ -15,6 +15,10 @@ export type Observation = {
   unsupportedQuotes?: number;
   grounded?: number;
   checked?: number;
+  /** Optional Task 1 visual factual-claim verification counts from assessment output. */
+  claimsVerified?: number;
+  claimsContradicted?: number;
+  claimsUnverifiable?: number;
   usd?: number;
   ms?: number;
 };
@@ -30,7 +34,16 @@ export function exclusions(cases: CalibrationCase[]) {
   return [...records];
 }
 const mean = (a: number[]) => (a.length ? a.reduce((n, x) => n + x, 0) / a.length : null);
-const metric = (a: number[]) => ({ n: a.length, mae: mean(a.map(Math.abs)), bias: mean(a) });
+const rate = (a: number[], pred: (x: number) => boolean) =>
+  a.length ? a.filter(pred).length / a.length : null;
+const metric = (a: number[]) => ({
+  n: a.length,
+  mae: mean(a.map(Math.abs)),
+  bias: mean(a),
+  exact: rate(a, (x) => Math.abs(x) === 0),
+  within05: rate(a, (x) => Math.abs(x) <= 0.5),
+  within10: rate(a, (x) => Math.abs(x) <= 1.0),
+});
 const total = (a: (number | undefined)[]) =>
   a.some((x) => x !== undefined) ? a.reduce<number>((n, x) => n + (x ?? 0), 0) : null;
 const valid = (b?: number): b is number => b !== undefined && b >= 0 && b <= 9 && Number.isInteger(b * 2);
@@ -53,6 +66,8 @@ export function evaluate(cases: Evaluation[]) {
       paired: pairs.length,
       meanGap: mean(pairs),
       exact: pairs.filter((x) => x === 0).length,
+      within05: pairs.filter((x) => x <= 0.5).length,
+      within10: pairs.filter((x) => x <= 1.0).length,
       severe: pairs.filter((x) => x >= 1.5).length,
     },
     providers: Object.fromEntries(
@@ -66,6 +81,14 @@ export function evaluate(cases: Evaluation[]) {
         const obs = rows.map((x) => x.review);
         const grounding = obs.filter((r) => r.checked !== undefined && r.grounded !== undefined);
         const checked = total(grounding.map((r) => r.checked));
+        const task1Obs = complete.filter((x) => x.reference.task === "writing1").map((x) => x.review);
+        const claimsVerified = total(task1Obs.map((r) => r.claimsVerified));
+        const claimsContradicted = total(task1Obs.map((r) => r.claimsContradicted));
+        const claimsUnverifiable = total(task1Obs.map((r) => r.claimsUnverifiable));
+        const claimsTotal =
+          claimsVerified !== null || claimsContradicted !== null || claimsUnverifiable !== null
+            ? (claimsVerified ?? 0) + (claimsContradicted ?? 0) + (claimsUnverifiable ?? 0)
+            : null;
         return [
           p,
           {
@@ -87,6 +110,13 @@ export function evaluate(cases: Evaluation[]) {
                 ),
               ]),
             ),
+            visualFactualAccuracy: {
+              claimsChecked: claimsTotal,
+              claimsVerified,
+              claimsContradicted,
+              claimsUnverifiable,
+              verificationRate: claimsTotal && claimsTotal > 0 ? (claimsVerified ?? 0) / claimsTotal : null,
+            },
             schemaFailures: obs.filter((r) => r.invalid).length,
             unsupportedQuotes: total(obs.map((r) => r.unsupportedQuotes)),
             grounding: checked ? (total(grounding.map((r) => r.grounded)) ?? 0) / checked : null,

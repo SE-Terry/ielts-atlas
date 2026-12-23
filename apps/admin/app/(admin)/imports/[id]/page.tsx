@@ -128,7 +128,7 @@ export default function ImportPage() {
         ))}
       </ol>
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <Card title={`Files (${j.files.length})`}>
           {uploading ? (
             // biome-ignore lint/a11y/noStaticElementInteractions: drop target only; the Choose files button inside is the keyboard path

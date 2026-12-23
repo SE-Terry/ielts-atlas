@@ -24,8 +24,8 @@ export function SaveButton({ id, label, compact, saved: known }: { id: string; l
       disabled={toggle.isPending || !all.data}
       onClick={() => toggle.mutate({ id, saved })}
       className={cx(
-        "inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-md border text-sm font-bold transition-colors duration-150 disabled:opacity-60",
-        compact ? "size-10" : "px-3",
+        "inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 border text-sm font-bold transition-colors duration-150 disabled:opacity-60",
+        compact ? "size-11 rounded-lg" : "rounded-xl px-4",
         saved
           ? "border-writing-ink/50 bg-writing-tint text-writing-ink"
           : "border-rule-strong/60 bg-surface text-ink-muted hover:border-primary hover:text-primary-ink",

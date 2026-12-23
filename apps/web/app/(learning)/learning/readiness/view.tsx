@@ -35,7 +35,7 @@ function Body({ r }: { r: L.Readiness }) {
           <dt className="text-sm text-ink-muted">Exam</dt>
           <dd className="mt-1 text-[2rem] leading-none font-extrabold tracking-tight text-ink tabular-nums">
             {r.daysToExam === null ? (
-              <Link href="/learning/settings" className="text-base font-bold text-primary-ink underline underline-offset-4">
+              <Link href="/learning/settings" className="tap text-base font-bold text-primary-ink underline underline-offset-4">
                 Add your date
               </Link>
             ) : (
@@ -67,7 +67,7 @@ function Body({ r }: { r: L.Readiness }) {
             {r.official ? (
               r.official.overall.toFixed(1)
             ) : (
-              <Link href="/learning/settings" className="text-base font-bold text-primary-ink underline underline-offset-4">
+              <Link href="/learning/settings" className="tap text-base font-bold text-primary-ink underline underline-offset-4">
                 None entered
               </Link>
             )}
@@ -77,7 +77,7 @@ function Body({ r }: { r: L.Readiness }) {
       </dl>
       <section aria-labelledby="skills">
         <SectionTitle id="skills">By skill</SectionTitle>
-        <ul className="grid gap-4 md:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {r.skills.map((s) => {
             const step = evidenceSteps.indexOf(s.evidence);
             return (

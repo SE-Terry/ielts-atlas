@@ -58,7 +58,7 @@ export function Tutor() {
           ) : undefined
         }
       />
-      <div className="grid gap-x-10 gap-y-10 lg:grid-cols-[15rem_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-x-10 gap-y-10 lg:grid-cols-[15rem_minmax(0,1fr)]">
         <Conversations list={list.data ?? []} current={current} loading={list.isPending} />
         <section aria-label="Conversation" className="order-1 min-w-0 lg:order-2">
           {current && conv.error && !conv.data ? (
@@ -217,7 +217,7 @@ function Desk({ conversation, context, contextError, contextPending, about, stat
           <ul className="mt-2 divide-y divide-rule border-y border-rule">
             {suggestions.map((s) => (
               <li key={s}>
-                <button type="button" onClick={() => send(s)} disabled={pending || used} className="flex min-h-12 w-full cursor-pointer items-center py-2.5 text-left font-serif text-[1.0625rem] text-ink transition-colors duration-150 hover:text-primary-ink disabled:cursor-not-allowed disabled:opacity-60">
+                <button type="button" onClick={() => send(s)} disabled={pending || used} className="flex min-h-12 w-full cursor-pointer items-center py-2.5 text-left font-bold text-ink transition-colors duration-150 hover:text-primary-ink disabled:cursor-not-allowed disabled:opacity-60">
                   {s}
                 </button>
               </li>
@@ -420,7 +420,7 @@ function Writing({ m, live, local, waiting, onStop, stopping }: { m: TutorMessag
       </div>
       {arriving ? null : (
         <p className="max-w-prose text-sm text-ink-muted">
-          {stage === "queued" ? `The AI on this server marks assessments first${waiting ? `, and ${waiting} ${waiting === 1 ? "is" : "are"} ahead of you` : ""}. ` : ""}
+          {stage === "queued" ? `The AI on this server handles assessments first, then waiting questions${waiting ? `, and ${waiting} ${waiting === 1 ? "is" : "are"} ahead of you` : ""}. ` : ""}
           The whole answer appears at once, when its sources have been checked.
           {local ? " On this server that usually takes 3 to 15 minutes, longer after an assessment. You can leave this page; the answer will be here when you come back." : ""}
         </p>
@@ -435,7 +435,7 @@ const WHY: Record<string, string> = {
   cancelled: "You stopped this answer.",
   unavailable: "The AI could not be reached.",
   timeout: "The AI took too long to answer.",
-  queue_timeout: "The AI on this server was busy with assessments for too long.",
+  queue_timeout: "The AI on this server stayed busy for too long.",
   interrupted: "The server restarted while this answer was being written.",
   invalid_output: "The AI gave an answer that could not be used.",
   context_gone: "The record this conversation is about is no longer available.",

@@ -3,12 +3,12 @@
  * Keeps pages opened before a release working after it. An open tab (or a cached page) still asks
  * for the hashed files of the build it came from; a fresh release directory does not have them.
  *
- *   node deploy/release-static.mjs <new release directory> [releases to keep, default 2]
+ *   node deploy/release-static.mjs <new release directory> [releases to keep, default 5]
  *
  * Run once after building and before the web services start. For each web app it records the files
  * this build produced (.next/own-static.json) and copies in the files that the most recent earlier
  * releases produced themselves. Files those releases had carried over are not copied again, so
- * retention stays bounded. A file with the same name and different content stops the release.
+ * retention stays bounded. Five, because five releases in one day have happened and a tab stays open longer than that. A file with the same name and different content stops the release.
  */
 import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
@@ -29,7 +29,7 @@ function own(release, app, record) {
   return files;
 }
 
-export function carryOver(target, keep = 2) {
+export function carryOver(target, keep = 5) {
   const release = realpathSync(target);
   const report = {};
   for (const app of APPS) {
@@ -61,7 +61,7 @@ export function carryOver(target, keep = 2) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
-  const keep = Number(process.argv[3] ?? 2);
+  const keep = Number(process.argv[3] ?? 5);
   if (!process.argv[2] || !Number.isInteger(keep) || keep < 0 || keep > 5) throw new Error("Usage: release-static.mjs <release directory> [0-5]");
   console.log(JSON.stringify(carryOver(process.argv[2], keep)));
 }

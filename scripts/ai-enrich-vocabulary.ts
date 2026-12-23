@@ -4,6 +4,7 @@
 // Usage: node --env-file=.env --env-file=.env.ai --import tsx scripts/ai-enrich-vocabulary.ts [--limit 10] [--provider local|gemini]
 import { aiConfig, createProviders, generateStructured, metered } from "../packages/ai";
 import { ENRICHMENT_PROMPT_VERSION, enrichment, enrichmentMessages, entryWithCandidates, validateEnrichment } from "../packages/ai/enrichment";
+import { LocalBusy } from "../packages/ai/workload";
 import { pool, rows, sql } from "../packages/database";
 
 const args = process.argv.slice(2);
@@ -46,6 +47,10 @@ for (const { id } of todo) {
     done++;
     console.log(`${found.entry.word} (${found.entry.status}, ${found.candidates.length} candidates): ${v.status}, confidence ${r.value.confidence}, ${Math.round((Date.now() - t) / 1000)}s`);
   } catch (e) {
+    if (e instanceof LocalBusy) {
+      console.log("The local model is busy. Stopping enrichment so learners can go first.");
+      break;
+    }
     console.log(`${found.entry.word}: failed: ${String(e).slice(0, 160)}`);
   }
 }

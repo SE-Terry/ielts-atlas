@@ -80,6 +80,8 @@ export const useEntry = (id: string | undefined) =>
   useQuery({ queryKey: ["entry", id], queryFn: () => api<c.VocabularyDetail>(`vocabulary/${id}`, { schema: c.vocabularyDetail }), enabled: !!id, staleTime: 10 * 60_000 });
 export const useEntrySenses = (id: string | undefined) =>
   useQuery({ queryKey: ["entry-senses", id], queryFn: () => api<c.DictionarySense[]>(`vocabulary/${id}/senses?limit=50`, { schema: c.sense.array() }), enabled: !!id, staleTime: 10 * 60_000 });
+export const useWordUsage = (id: string | undefined) =>
+  useQuery({ queryKey: ["word-usage", id], queryFn: () => api<z.infer<typeof c.vocabularyUsage>>(`vocabulary/${id}/usage`, { schema: c.vocabularyUsage }), enabled: !!id, staleTime: 10 * 60_000 });
 export const useDictionary = (q: string, offset: number) =>
   useQuery({
     queryKey: ["dictionary", q, offset],

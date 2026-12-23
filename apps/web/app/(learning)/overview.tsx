@@ -116,7 +116,7 @@ export function Overview() {
       <div className="guilloche">
         <div className="mx-auto w-full max-w-[90rem] px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
           <Stamps sessions={sessions} progress={progress.data} due={due} cards={cards} />
-          <div className="mt-12 grid gap-x-10 gap-y-12 lg:grid-cols-[minmax(0,1.55fr)_minmax(19rem,1fr)]">
+          <div className="mt-12 grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-12 lg:grid-cols-[minmax(0,1.55fr)_minmax(19rem,1fr)]">
             <QuestionBank />
             <aside className="flex flex-col gap-12">
               <NextStep evidenceOnly />
@@ -503,7 +503,7 @@ function StampCard({ s, vocabulary }: { s: StampData; vocabulary?: boolean }) {
       <span
         aria-hidden
         className={cx(
-          "grid size-[4.5rem] place-items-center rounded-full border-4 text-center text-[0.6875rem] leading-tight font-extrabold tracking-[0.08em] transition-transform duration-300",
+          "grid size-16 place-items-center rounded-full border-4 text-center text-[0.625rem] sm:size-[4.5rem] sm:text-[0.6875rem] leading-tight font-extrabold tracking-[0.08em] transition-transform duration-300",
           stamped ? cx(inkClass[s.ink], "stamp-in border-double -rotate-[10deg] bg-transparent group-hover:-rotate-[5deg]") : "border-2 border-dashed border-rule-strong text-ink-faint",
         )}
       >
@@ -512,7 +512,7 @@ function StampCard({ s, vocabulary }: { s: StampData; vocabulary?: boolean }) {
           {!vocabulary && s.last ? <span className="mt-0.5 block text-[0.5625rem] tracking-[0.06em]">{stampDate(s.last)}</span> : null}
         </span>
       </span>
-      <span className="absolute top-4 right-4 text-[1.625rem] leading-none font-extrabold tracking-tight text-ink tabular-nums sm:top-5 sm:right-5">
+      <span className="absolute top-4 right-3 text-[1.375rem] sm:text-[1.625rem] leading-none font-extrabold tracking-tight text-ink tabular-nums sm:top-5 sm:right-5">
         {s.count === undefined ? <span className="inline-block h-7 w-12 animate-pulse rounded-md bg-surface-sunk" /> : s.count.toLocaleString()}
       </span>
       <span className="mt-4 text-base font-bold text-ink group-hover:text-primary-ink">{s.label}</span>
@@ -589,8 +589,8 @@ function BankRows({ coverage, overview }: { coverage: Coverage; overview: Overvi
   const spReady = sp.reduce((n, r) => n + (r?.ready ?? 0), 0);
   const spTotal = sp.reduce((n, r) => n + (r?.total ?? 0), 0);
   if (spTotal) list.push({ href: "/speaking", label: "Speaking 1 · 2 · 3", mark: "S", count: spReady, unit: `ready of ${spTotal.toLocaleString()}`, ready: spReady, total: spTotal });
-  list.push({ href: "/reading", label: "Reading", mark: "R", count: overview.complete_reading, unit: `full papers · ${positions("Reading")} positions` });
-  list.push({ href: "/listening", label: "Listening", mark: "L", count: exercises.data?.length ?? 0, unit: `exercises · ${positions("Listening")} positions` });
+  list.push({ href: "/reading", label: "Reading", mark: "R", count: overview.complete_reading, unit: `full papers · ${positions("Reading")} questions` });
+  list.push({ href: "/listening", label: "Listening", mark: "L", count: exercises.data?.length ?? 0, unit: `exercises · ${positions("Listening")} questions` });
   list.push({ href: "/vocabulary", label: "Vocabulary", mark: "V", count: e.vocabulary ?? 0, unit: "entries" });
   const shelf = useShelf();
   if(shelf.data) list.push({href:"/textbooks",label:"Textbooks",mark:"TB",count:shelf.data.filter(b=>b.id!=="field-guide").length,unit:"titles"});
@@ -601,7 +601,7 @@ function BankRows({ coverage, overview }: { coverage: Coverage; overview: Overvi
         <li key={d.label} className="border-b border-rule last:border-b-0">
           <Link
             href={d.href}
-            className="group grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 px-4 py-3.5 transition-colors duration-150 hover:bg-surface-hover sm:px-5"
+            className="group grid grid-cols-[auto_minmax(0,1fr)_minmax(min-content,auto)] items-center gap-x-3 px-4 py-3.5 transition-colors duration-150 hover:bg-surface-hover sm:px-5"
           >
             <ShelfMark mark={d.mark} />
             <span className="min-w-0">
@@ -614,7 +614,7 @@ function BankRows({ coverage, overview }: { coverage: Coverage; overview: Overvi
             </span>
             <span className="text-right">
               <span className="block text-lg leading-tight font-extrabold text-ink tabular-nums">{d.count.toLocaleString()}</span>
-              <span className="block text-xs text-ink-muted">{d.unit}</span>
+              <span className="ml-auto block max-w-36 text-xs text-ink-muted sm:max-w-none">{d.unit}</span>
             </span>
           </Link>
         </li>
@@ -648,7 +648,7 @@ function TodayPlan() {
   const done = list.filter((a) => a.status === "completed").length;
   return (
     <section aria-labelledby="plan-today">
-      <SectionTitle id="plan-today" aside={<Link href="/learning" className="font-semibold text-primary-ink underline underline-offset-4">Study plan</Link>}>
+      <SectionTitle id="plan-today" aside={<Link href="/learning" className="tap font-semibold text-primary-ink underline underline-offset-4">Study plan</Link>}>
         Today's plan
       </SectionTitle>
       {p.paused ? (
@@ -738,7 +738,7 @@ function Recently({ sessions, loading }: { sessions: Practice[]; loading: boolea
       <SectionTitle
         id="recent"
         aside={
-          <Link href="/history" className="font-semibold text-primary-ink underline underline-offset-4">
+          <Link href="/history" className="tap font-semibold text-primary-ink underline underline-offset-4">
             History
           </Link>
         }

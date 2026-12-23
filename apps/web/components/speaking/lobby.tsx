@@ -36,7 +36,7 @@ export function ExaminerLobby() {
   return (
     <>
       {header}
-      <div className="grid gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <div className="space-y-8">
           {open[0] ? (
             <div className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl border border-speaking-ink/35 bg-speaking-tint px-5 py-4">
@@ -152,7 +152,7 @@ export function ExaminerLobby() {
 function Phones() {
   const prefs = useAIPreferences();
   if (!prefs.data?.speakingAudio) return null;
-  return <p className="mt-3 text-xs text-ink-muted">Recording on phones and tablets has not been checked on a physical device yet. If it does not work, use a computer.</p>;
+  return <p className="mt-3 text-xs text-ink-muted">Recording on phones and tablets has not been tried on every device. If it does not work, use a computer.</p>;
 }
 
 /** On the Speaking page: the way in, present only when the examiner is switched on. */

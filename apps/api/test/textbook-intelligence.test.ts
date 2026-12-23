@@ -30,6 +30,11 @@ describe("scoreExerciseResponse", () => {
     expect(items["3"].accepted).toContain("$1.2 million");
   });
 
+  it("accepts the quotation marks and apostrophes that phones type", () => {
+    const spec = { items: { "1": { accepted: ["didn't alter"], explanation: "" }, "2": { accepted: ["'treasure'"], explanation: "" } } };
+    expect(scoreExerciseResponse("objective", spec, { "1": "didn\u2019t alter", "2": "\u201ctreasure\u201d" }).scoreRaw).toBe(2);
+  });
+
   it("marks guided subjective and pronunciation self-review as unscored", () => {
     const res = scoreExerciseResponse(
       "pronunciation_self_review",

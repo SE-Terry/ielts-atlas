@@ -98,6 +98,20 @@ describe("proxy", () => {
   });
 });
 
+describe("credentials in the address", () => {
+  it("are taken out by a redirect that keeps only the destination, before any page is made", async () => {
+    const { proxy } = await import("../proxy");
+    for (const query of ["email=a%40atlas.invalid&password=made-up-value&next=%2Fhistory", "password=&next=%2Fhistory", "email=a%40atlas.invalid&next=%2Fhistory"]) {
+      const response = proxy(new NextRequest(`http://127.0.0.1:3000/login?${query}`));
+      expect(response.status).toBe(303);
+      expect(new URL(response.headers.get("location") ?? "").search).toBe("?next=%2Fhistory");
+      expect(response.headers.get("referrer-policy")).toBe("no-referrer");
+      expect(response.headers.get("cache-control")).toBe("no-store");
+    }
+    expect(proxy(new NextRequest("http://127.0.0.1:3000/login?next=%2Fhistory&expired=1")).headers.get("x-middleware-next")).toBe("1");
+  });
+});
+
 describe("direct Funnel access cannot bypass the front door", () => {
   const FRONT = "https://front.example";
   const funnel = (path: string, init: { method?: string; headers?: Record<string, string> } = {}) =>

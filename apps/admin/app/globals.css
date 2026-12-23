@@ -6,3 +6,9 @@
 /* Admin density: compact tables and forms; body text stays at 14px and targets at 36px or more.
    Column headers use the Passport label step (0.6875rem, uppercase). */
 .admin-table th { font-size: 0.6875rem; letter-spacing: 0.08em; text-transform: uppercase; }
+
+/* On a phone a table scrolls sideways inside its frame; the first column stays readable instead of one word wide. */
+@media (max-width: 40rem) {
+  .admin-table :is(th, td) { min-width: 5.5rem; }
+  .admin-table :is(th, td):first-child { min-width: 13rem; }
+}

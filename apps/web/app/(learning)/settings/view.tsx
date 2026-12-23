@@ -4,7 +4,7 @@ import { useEffect, useId, useState } from "react";
 import { messageOf } from "@/lib/api";
 import { useAIPreferences, useMe, useSaveAIPreferences, useSaveAudioConsent, useSavePreferences } from "@/lib/queries";
 import { AudioDisclosure, CloudDisclosure, TutorDisclosure } from "@/components/ai/request";
-import { Button, Failure, Input, Label, LinkButton, PageHeader, SectionTitle, Select, Skeleton, cx } from "@/components/ui";
+import { Button, Failure, Input, Label, LinkButton, PageHeader, SectionTitle, Segmented, Select, Skeleton, cx } from "@/components/ui";
 
 const skillList = ["writing", "speaking", "reading", "listening"] as const;
 const sizes = [
@@ -18,8 +18,8 @@ export function Settings() {
   const me = useMe();
   return (
     <>
-      <PageHeader title="Settings" lede="Your study preferences are saved to your account. Display settings apply to this device." actions={<LinkButton href="/learning/settings">Study plan settings</LinkButton>} />
-      <div className="grid max-w-5xl gap-12 lg:grid-cols-2">
+      <PageHeader title="Settings" lede="Your study preferences are saved to your account. Display settings apply to this device." actions={<LinkButton href="/learning/settings">Plan settings</LinkButton>} />
+      <div className="grid grid-cols-1 max-w-5xl gap-12 lg:grid-cols-2">
         {me.isPending ? <Skeleton className="h-96" /> : me.error ? <Failure message={messageOf(me.error)} retry={() => me.refetch()} /> : <StudyForm initial={me.data.preferences} name={me.data.name} email={me.data.email} />}
         <Display />
       </div>
@@ -73,13 +73,13 @@ function StudyForm({ initial, name, email }: { initial: Preferences; name: strin
           <option value="General Training">General Training</option>
         </Select>
       </div>
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <div>
           <Label htmlFor={`${id}-e`}>Exam date</Label>
           <Input id={`${id}-e`} type="date" value={p.exam ?? ""} onChange={(e) => patch({ exam: e.target.value || undefined })} />
         </div>
         <div>
-          <Label htmlFor={`${id}-t`} hint="(your goal, not a prediction)">
+          <Label htmlFor={`${id}-t`} hint="(your goal)">
             Target band
           </Label>
           <Select id={`${id}-t`} value={p.target?.toString() ?? ""} onChange={(e) => patch({ target: e.target.value ? Number(e.target.value) : undefined })}>
@@ -141,57 +141,33 @@ function Display() {
   return (
     <section aria-labelledby="display" className="space-y-6">
       <SectionTitle id="display">Display on this device</SectionTitle>
-      <fieldset>
-        <legend className="mb-2 text-sm font-bold">Theme</legend>
-        <div className="inline-flex rounded-md border border-rule-strong/60 bg-surface p-0.5">
-          {[
-            ["system", "Match device"],
-            ["light", "Light"],
-            ["dark", "Dark"],
-          ].map(([v, l]) => (
-            <label key={v} className={cx("inline-flex min-h-10 cursor-pointer items-center rounded-[5px] px-3 text-sm font-bold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus", theme === v ? "bg-primary text-on-primary" : "text-ink-muted")}>
-              <input
-                type="radio"
-                name="theme"
-                value={v}
-                checked={theme === v}
-                onChange={() => {
-                  setTheme(v);
-                  localStorage.setItem("atlas-theme", v);
-                }}
-                className="sr-only"
-              />
-              {l}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      <fieldset>
-        <legend className="mb-2 text-sm font-bold">Reading text size</legend>
-        <p className="mb-2 text-xs text-ink-muted">Used for passages, prompts and answers.</p>
-        <div className="flex flex-wrap gap-2">
-          {sizes.map(([v, l]) => (
-            <label key={v} className={cx("inline-flex min-h-10 cursor-pointer items-center rounded-md border px-3 text-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus", size === v ? "border-primary bg-primary-tint font-bold" : "border-rule-strong/60 bg-surface")}>
-              <input
-                type="radio"
-                name="size"
-                value={v}
-                checked={size === v}
-                onChange={() => {
-                  setSize(v);
-                  localStorage.setItem("atlas-reading-size", v);
-                  document.documentElement.style.setProperty("--reading-size", v);
-                }}
-                className="sr-only"
-              />
-              {l}
-            </label>
-          ))}
-        </div>
+      <Segmented
+        name="theme"
+        legend="Theme"
+        value={theme}
+        options={[["system", "Match device"], ["light", "Light"], ["dark", "Dark"]]}
+        onChange={(v) => {
+          setTheme(v);
+          localStorage.setItem("atlas-theme", v);
+        }}
+      />
+      <div>
+        <Segmented
+          name="size"
+          legend="Reading text size"
+          value={size}
+          options={sizes}
+          onChange={(v) => {
+            setSize(v);
+            localStorage.setItem("atlas-reading-size", v);
+            document.documentElement.style.setProperty("--reading-size", v);
+          }}
+        />
+        <p className="mt-2 text-xs text-ink-muted">Used for passages, prompts and answers.</p>
         <p className="prose-reading mt-4 rounded-md border border-rule bg-surface px-4 py-3">
           Some people believe that unpaid community service should be a compulsory part of high school programmes.
         </p>
-      </fieldset>
+      </div>
     </section>
   );
 }

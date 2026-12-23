@@ -31,7 +31,7 @@ dc psql -U atlas -d "$check_db" -Atc "select 'catalogue version '||v from public
 echo "Extracting $(basename "$config") and $(basename "$data") into a scratch folder"
 tar -xzf "$config" -C "$scratch"
 tar -xzf "$data" -C "$scratch"
-for f in .env systemd tailscale/serve.json data/sources.json; do [ -e "$scratch/$f" ] || { echo "  missing $f in config archive"; mismatch=1; }; done
+for f in release.json settings/.env systemd tailscale-serve.json; do [ -e "$scratch/$f" ] || { echo "  missing $f in config archive"; mismatch=1; }; done
 # Every educational file must match the live copy byte for byte (only possible when unchanged since the archive).
 if (cd "$scratch" && find data "Legacy MsG" -type f -print0 2>/dev/null | xargs -0 sha256sum) > "$scratch/.sums" && sha256sum --quiet -c "$scratch/.sums"; then
   echo "  $(wc -l < "$scratch/.sums") archived files match the live files"

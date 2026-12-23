@@ -35,7 +35,7 @@ export function SessionView({ id }: { id: string }) {
     return (
       <div role="status" aria-label="Loading practice" className="min-h-dvh">
         <div className="h-14 border-b border-rule bg-surface" />
-        <div className="mx-auto grid max-w-[1600px] gap-8 p-6 lg:grid-cols-2">
+        <div className="mx-auto grid grid-cols-1 max-w-[1600px] gap-8 p-6 lg:grid-cols-2">
           <Skeleton className="h-[60vh]" />
           <Skeleton className="h-[60vh]" />
         </div>

@@ -4,7 +4,9 @@
  * after "rollback" has succeeded. deploy/privacy-gate.mjs, asked by systemd before the API and the worker start,
  * looks for the record written here: without it, or after "forward", the earlier release does not start.
  *
- *   node --env-file=… --import tsx scripts/release-privacy.ts <status|rollback|forward> --database <name> [--authorization <file>]
+ *   node --env-file=… --import tsx scripts/release-privacy.ts <status|check-rollback|rollback|forward> --database <name> [--authorization <file>]
+ *
+ * "check-rollback" only says whether that authorization would be accepted now; it writes nothing.
  *
  * Counts only; no text of a learner is read out.
  */
@@ -39,11 +41,13 @@ async function main() {
     const [last] = await rows(sql`select action, target_id release, at::text from admin_audit where action in ('release.rollback_privacy','release.forward') order by id desc limit 1`);
     return { database: (await identity()).name, open, exposed: await exposed(), last: last ?? null };
   }
-  if (what !== "rollback" && what !== "forward") throw new Error("status, rollback or forward");
-  const file = `scripts/phase10d-${what}.sql`;
+  const checkOnly = what === "check-rollback", act = checkOnly ? "rollback" : what;
+  if (act !== "rollback" && act !== "forward") throw new Error("status, check-rollback, rollback or forward");
+  const file = `scripts/phase10d-${act}.sql`;
   const { createHash } = await import("node:crypto");
   const text = readFileSync(`${root}${file}`, "utf8");
-  const grant = await authorise(`release-${what}`, { named: arg("--database"), file: arg("--authorization"), root, inputs: { script: createHash("sha256").update(text).digest("hex") } });
+  const grant = await authorise(`release-${act}`, { named: arg("--database"), file: arg("--authorization"), root, inputs: { script: createHash("sha256").update(text).digest("hex") } });
+  if (checkOnly) return { authorized: true };
   return db.transaction(async (tx) => {
     await assertStopped(tx);
     const before = { kept: await kept(tx), exposed: await exposed(tx) };

@@ -44,7 +44,7 @@ export function Explorer() {
     <>
       <PageHeader title="Vocabulary" lede="Words graded by CEFR level, with dictionary senses where a match was found. Add words to your review deck to study them on a schedule." />
       <VocabNav />
-      <search><form onSubmit={(e) => e.preventDefault()} className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <search><form onSubmit={(e) => e.preventDefault()} className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <div className="sm:col-span-2 lg:col-span-1">
           <Label htmlFor={`${id}-q`}>Search words</Label>
           <div className="relative">

@@ -15,7 +15,7 @@ export function ReviewEvidence({ disclosure, skill, area }: { disclosure: Disclo
           <h2 className="font-bold text-ink">What each reviewer was given</h2>
           <dl className="mt-1.5 divide-y divide-rule">
             {e.reviewers.map((r) => (
-              <div key={r.name} className="grid gap-x-4 py-2 sm:grid-cols-[11rem_minmax(0,1fr)]">
+              <div key={r.name} className="grid grid-cols-1 gap-x-4 py-2 sm:grid-cols-[11rem_minmax(0,1fr)]">
                 <dt className="font-bold text-ink">{r.name}</dt>
                 <dd className="text-ink-muted">{r.text}</dd>
               </div>

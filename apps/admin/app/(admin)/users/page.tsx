@@ -38,7 +38,7 @@ function List() {
         lede="Family accounts. Disabling keeps every study record; nothing here shows a password."
         actions={<LinkButton href="/users/new" variant="primary">New learner</LinkButton>}
       />
-      <form className="mb-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_10rem_10rem]" onSubmit={(e) => e.preventDefault()}>
+      <form className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_10rem_10rem]" onSubmit={(e) => e.preventDefault()}>
         <Field label="Search">{(id) => <Input id={id} type="search" defaultValue={q} placeholder="Name or email" onChange={(e) => set("q", e.target.value)} />}</Field>
         <Field label="Status">
           {(id) => (

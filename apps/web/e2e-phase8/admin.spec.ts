@@ -13,7 +13,7 @@ test("the owner reviews, approves and withdraws one Writing task", async ({ page
   await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
   await page.goto("/exams");
   await expect(page.getByRole("table", { name: "Exam modes and availability" })).toBeVisible();
-  await page.getByLabel("Kind").selectOption("writing_task");
+  await page.getByLabel("Kind", { exact: true }).selectOption("writing_task");
   const row = page.getByRole("table", { name: "Material to review" }).getByRole("row").nth(1);
   const id = (await row.locator("[title]").first().getAttribute("title")) as string;
   await page.getByLabel("Search").fill(id);

@@ -58,6 +58,12 @@ describe.skipIf(!ready)("companion rules", () => {
     expect(note("exact_substring_match", "The clock is fast")).toMatchObject({ method: "section_level_only", excerpt: null });
     expect(note("exact_substring_match", null)).toMatchObject({ method: "section_level_only", excerpt: null });
     expect(note("exact_substring_match", quote)).not.toHaveProperty("passagePosition");
+    // On the page the words stand in their whole sentence; the model is still given the words alone.
+    expect(note("exact_substring_match", "a little slow").display).toBe("Its clock runs a little slow, and nobody minds.");
+    expect(noteText(note("exact_substring_match", "a little slow"), false)).toContain('"a little slow"');
+    const { inSentence } = await import("../src/companion/education");
+    expect(inSentence(`${"long ".repeat(80)}found words ${"more ".repeat(80)}`, "found words")).toBe("…found words…");
+    expect(inSentence('He said "stop." Then he left the old mill. It fell.', "he left")).toBe("Then he left the old mill.");
     expect(noteText(note("section_level_only", quote), false)).toMatch(/exact sentence is NOT known/);
     expect(noteText(note("absent_not_given", quote), false)).toMatch(/does NOT settle it/);
     const heard = studyNote(fixture.listeningExplanation, fixture.listeningExplanation.sourceEvidenceRef.excerpt);

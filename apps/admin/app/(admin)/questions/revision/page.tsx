@@ -26,7 +26,7 @@ export default function RevisionPage() {
       ) : s.isError ? (
         <ErrorBox error={s.error} retry={() => s.refetch()} />
       ) : (
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <Card
             title={`Waiting to publish (${s.data.pending})`}
             actions={
@@ -53,7 +53,7 @@ export default function RevisionPage() {
                         <strong>{e.op}</strong> {e.kind}
                         {e.note ? <span className="block text-xs text-ink-muted">{e.note}</span> : null}
                       </td>
-                      <td className={`${td} font-mono text-xs`}>{e.entity}</td>
+                      <td className={`${td} font-mono text-xs break-all`}>{e.entity}</td>
                       <td className={td}>
                         {e.actor ?? "—"}
                         <span className="block text-xs text-ink-muted">{fmt.time(e.created)}</span>
@@ -68,13 +68,13 @@ export default function RevisionPage() {
           </Card>
           <Card title="Published revisions">
             <p className="mb-2 text-xs text-ink-muted">
-              Live version <code className="font-mono">{s.data.v.slice(0, 40)}</code> · {s.data.active} edit(s) in effect
+              Live version <code className="font-mono break-all">{s.data.v.slice(0, 40)}</code> · {s.data.active} edit(s) in effect
             </p>
             {s.data.revisions.length ? (
               <ul className="divide-y divide-rule text-sm">
                 {s.data.revisions.map((r) => (
                   <li key={r.v} className="py-1.5">
-                    <code className="font-mono text-xs">{r.v.slice(0, 32)}</code>
+                    <code className="font-mono text-xs break-all">{r.v.slice(0, 32)}</code>
                     <span className="block text-xs text-ink-muted">
                       {r.edits} edit(s) · {r.actor ?? "—"} · {fmt.time(r.at)}
                     </span>

@@ -28,3 +28,4 @@ pgdata/
 *.dump
 
 /CommercialResources
+release.sha256

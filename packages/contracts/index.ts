@@ -265,6 +265,11 @@ export const vocabularyDetail = vocabulary.extend({
     }),
   ),
 });
+/** A word in the material itself: its other meanings in the list, and questions whose text uses it. Looked up, never written by AI. */
+export const vocabularyUsage = z.object({
+  meanings: z.array(z.object({ id, guideword: nullable, level: text, part_of_speech: nullable })),
+  questions: z.array(z.object({ id, skill: z.enum(["writing", "speaking"]), part: integer, module: nullable, sentence: text, words: strings })),
+});
 export const paperDetail = paper.extend({ sections: sectionDetail.array() });
 export const receipt = z.object({
   payload: submission,

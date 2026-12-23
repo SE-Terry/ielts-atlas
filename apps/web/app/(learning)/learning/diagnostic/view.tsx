@@ -30,7 +30,7 @@ export function Diagnostic() {
             <h2 id="options" className="sr-only">
               Choose a check
             </h2>
-            <ul className="grid gap-4 md:grid-cols-2">
+            <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
               {d.data.options.map((o) => (
                 <OptionCard key={o.skill} option={o} open={d.data.results.find((r) => r.skill === o.skill && r.status === "in_progress")} />
               ))}
@@ -151,7 +151,7 @@ function Results({ results }: { results: L.DiagnosticResult[] }) {
             {r.assessment?.criteria.length ? (
               <div className="mt-4 rounded-xl border border-ai-ink/25 bg-ai-tint/60 p-4">
                 <p className="text-[0.625rem] font-extrabold tracking-[0.14em] text-ai-ink">AI ESTIMATE</p>
-                <ul className="mt-2 grid gap-1 text-sm sm:grid-cols-2">
+                <ul className="mt-2 grid grid-cols-1 gap-1 text-sm sm:grid-cols-2">
                   {r.assessment.criteria.map((c) => (
                     <li key={c.name} className="flex justify-between gap-3">
                       <span className="text-ink">{c.name}</span>

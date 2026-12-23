@@ -4,6 +4,15 @@ import { Button, Card, ErrorBox, Loading, Notice, PageHeader, Pill } from "@/com
 
 type Me = { id: string; name: string; email: string; sessions: { id: string; created: string; expires: string; agent: string | null; current: boolean }[]; learnerUrl: string | null };
 
+/** "Chrome on Linux" from a user agent; the full text stays in the tooltip. */
+function browserName(agent: string | null) {
+  if (!agent) return "Unknown browser";
+  const pick = (list: [RegExp, string][]) => list.find(([r]) => r.test(agent))?.[1];
+  const app = pick([[/Edg\//, "Edge"], [/OPR\//, "Opera"], [/Firefox\/|FxiOS/, "Firefox"], [/Chrome\/|CriOS/, "Chrome"], [/Safari\//, "Safari"]]);
+  const system = pick([[/iPhone/, "iPhone"], [/iPad/, "iPad"], [/Android/, "Android"], [/Windows/, "Windows"], [/Mac OS X/, "Mac"], [/Linux/, "Linux"]]);
+  return app ? `${app}${system ? ` on ${system}` : ""}` : agent.slice(0, 40);
+}
+
 export default function SettingsPage() {
   const me = useApi<Me>(["me"], "/me");
   const revoke = useWrite(() => api<{ revoked: number }>("/me/sessions/revoke-others", { method: "POST", json: {} }), [["me"]]);
@@ -13,7 +22,7 @@ export default function SettingsPage() {
   return (
     <>
       <PageHeader title="Settings" lede={`Signed in as ${me.data.name} (${me.data.email}).`} />
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Card
           title="Your admin sessions"
           actions={
@@ -28,7 +37,7 @@ export default function SettingsPage() {
             {me.data.sessions.map((s) => (
               <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <span className="min-w-0">
-                  <span className="block truncate">{s.agent ?? "Unknown browser"}</span>
+                  <span className="block font-semibold" title={s.agent ?? undefined}>{browserName(s.agent)}</span>
                   <span className="text-xs text-ink-muted">
                     Signed in {fmt.time(s.created)} · expires {fmt.time(s.expires)}
                   </span>

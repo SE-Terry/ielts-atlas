@@ -18,9 +18,17 @@ const variants: Record<Variant, string> = {
 const base =
   "inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 min-h-9 text-sm font-semibold transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap pointer-coarse:min-h-11";
 
-export function Button({ variant = "secondary", busy, className, children, ...props }: ComponentProps<"button"> & { variant?: Variant; busy?: boolean }) {
+export function Button({ variant = "secondary", busy, className, children, onClick, ...props }: ComponentProps<"button"> & { variant?: Variant; busy?: boolean }) {
   return (
-    <button type="button" aria-busy={busy || undefined} disabled={props.disabled || busy} className={cx(base, variants[variant], className)} {...props}>
+    <button
+      type="button"
+      {...props}
+      // While busy it keeps keyboard focus but ignores presses, so one action cannot be sent twice.
+      aria-busy={busy || undefined}
+      aria-disabled={busy || props["aria-disabled"]}
+      onClick={busy ? (e) => e.preventDefault() : onClick}
+      className={cx(base, variants[variant], busy && "opacity-60 cursor-progress", className)}
+    >
       {busy ? <LoaderCircle aria-hidden className="size-4 animate-spin" /> : null}
       {children}
     </button>
@@ -35,7 +43,7 @@ export function PageHeader({ title, lede, actions, back }: { title: ReactNode; l
     <header className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
       <div className="min-w-0 max-w-3xl">
         {back ? (
-          <Link href={back.href} className="mb-1 -ml-1 inline-flex min-h-8 items-center gap-0.5 text-sm text-primary-ink hover:underline">
+          <Link href={back.href} className="mb-1 -ml-1 inline-flex min-h-8 items-center gap-0.5 text-sm text-primary-ink pointer-coarse:min-h-11 pointer-coarse:pr-3 hover:underline">
             <ChevronLeft aria-hidden className="size-4" />
             {back.label}
           </Link>
@@ -76,7 +84,7 @@ const tones: Record<Tone, string> = {
 };
 export function Pill({ tone = "neutral", children, dot }: { tone?: Tone; children: ReactNode; dot?: boolean }) {
   return (
-    <span className={cx("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-semibold", tones[tone])}>
+    <span className={cx("inline-flex h-fit items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-semibold", tones[tone])}>
       {dot ? <span aria-hidden className="size-1.5 rounded-full bg-current" /> : null}
       {children}
     </span>
@@ -165,21 +173,29 @@ export function Textarea({ className, ...p }: ComponentProps<"textarea">) {
   return <textarea className={cx(control, "py-2 leading-relaxed", className)} {...p} />;
 }
 export function Select({ className, ...p }: ComponentProps<"select">) {
-  return <select className={cx(control, "pr-8", className)} {...p} />;
+  return <select className={cx(control, "select-arrow cursor-pointer", className)} {...p} />;
 }
 export function Check({ label: text, ...p }: ComponentProps<"input"> & { label: ReactNode }) {
   return (
-    <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-sm text-ink">
+    <label className="inline-flex min-h-9 pointer-coarse:min-h-11 cursor-pointer items-center gap-2 text-sm text-ink">
       <input type="checkbox" className="size-4 accent-[var(--primary)]" {...p} />
       {text}
     </label>
   );
 }
 
+/** `ref` of a track that can scroll sideways: the page opens with the current item in view. */
+export const showCurrent = (track: HTMLElement | null) => {
+  const item = track?.querySelector<HTMLElement>("[aria-current],[aria-selected=true]");
+  if (track && item && track.scrollWidth > track.clientWidth) track.scrollLeft += item.getBoundingClientRect().left - track.getBoundingClientRect().left - (track.clientWidth - item.offsetWidth) / 2;
+};
+
 /* ---------- Tables ---------- */
 export function Table({ caption, children, className }: { caption: string; children: ReactNode; className?: string }) {
   return (
-    <div className={cx("overflow-x-auto rounded-xl border border-rule bg-surface shadow-1", className)}>
+    // biome-ignore lint/a11y/useSemanticElements: a fieldset is for form controls
+    // biome-ignore lint/a11y/noNoninteractiveTabindex: a wide table is scrolled with the arrow keys
+    <div role="group" aria-label={caption} tabIndex={0} className={cx("scroll-fade-x relative rounded-xl border border-rule bg-surface shadow-1", className)}>
       <table className="admin-table w-full border-collapse text-left text-sm">
         <caption className="sr-only">{caption}</caption>
         {children}
@@ -229,6 +245,8 @@ export function Stat({ label: text, value, sub, href }: { label: string; value: 
 /* ---------- Dialog ---------- */
 export function Dialog({ open, onClose, title, children, footer, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
+  // A page can hold several of these: each needs its own name.
+  const titleId = useId();
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
@@ -239,13 +257,13 @@ export function Dialog({ open, onClose, title, children, footer, wide }: { open:
     <dialog
       ref={ref}
       onClose={onClose}
-      aria-labelledby="dialog-title"
+      aria-labelledby={titleId}
       className={cx("m-auto w-[calc(100%-2rem)] rounded-xl border border-rule bg-surface p-0 text-ink shadow-3 backdrop:bg-black/50", wide ? "max-w-3xl" : "max-w-lg")}
     >
       {open ? (
         <div className="flex max-h-[85vh] flex-col">
           <div className="flex items-center justify-between gap-3 border-b border-rule px-4 py-3">
-            <h2 id="dialog-title" className="text-base font-bold">
+            <h2 id={titleId} className="text-base font-bold">
               {title}
             </h2>
             <Button variant="quiet" aria-label="Close" onClick={onClose} className="px-2">
@@ -259,6 +277,16 @@ export function Dialog({ open, onClose, title, children, footer, wide }: { open:
     </dialog>
   );
 }
+
+/** Sections of one screen, as links or tabs. */
+export const segments = {
+  track: "scroll-fade-x flex w-fit max-w-full gap-1 rounded-xl border border-rule bg-surface-sunk p-1",
+  item: (on: boolean) =>
+    cx(
+      "inline-flex min-h-9 shrink-0 cursor-pointer items-center whitespace-nowrap rounded-lg px-3 text-sm font-semibold transition-colors duration-150 pointer-coarse:min-h-11",
+      on ? "bg-surface-raised text-ink shadow-1" : "text-ink-muted hover:text-ink",
+    ),
+};
 
 /** Shows a generated one-time password once, with a copy button. */
 export function OneTimeSecret({ value }: { value: string }) {

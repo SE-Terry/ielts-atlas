@@ -86,9 +86,9 @@ export default function UserPage() {
         <ErrorBox error={status.error ?? revoke.error ?? reset.error} />
         {revoke.data ? <Notice>{revoke.data.revoked} session(s) ended.</Notice> : null}
       </div>
-      <div className="mt-3 grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="mt-3 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Card title="Account">
-          <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2" key={`${d.name}${d.email}${d.role}`}>
+          <form onSubmit={submit} className="grid grid-cols-1 gap-4 sm:grid-cols-2" key={`${d.name}${d.email}${d.role}`}>
             <Field label="Display name">{(fid) => <Input id={fid} name="name" defaultValue={d.name} required />}</Field>
             <Field label="Email (sign-in name)" hint="Changing it signs the learner out.">
               {(fid, by) => <Input id={fid} name="email" type="email" defaultValue={d.email} required aria-describedby={by} />}

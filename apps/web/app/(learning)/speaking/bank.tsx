@@ -48,12 +48,8 @@ export function SpeakingBank() {
         actions={<FullTest />}
       />
       <ExaminerInvite />
-      {linked.data?.length ? <section className="mb-6 space-y-2" aria-label="Linked practice">
-        <h2 className="font-bold">Practise three parts on one topic</h2>
-        <p className="text-sm text-ink-muted">Atlas grouped these independent prompts by theme.</p>
-        <div className="flex flex-wrap gap-2">{linked.data.map(s=><StartButton key={s.topic} label={s.topic} variant="secondary" body={{skill:"speaking",selection:s.ids.map(id=>({id}))}}/>)}</div>
-      </section> : null}
-      <search><form onSubmit={(e) => e.preventDefault()} className="mb-6 grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+      {linked.data?.length ? <ByTopic scenarios={linked.data} /> : null}
+      <search><form onSubmit={(e) => e.preventDefault()} className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <div>
           <Label htmlFor={`${id}-q`}>Search prompts</Label>
           <div className="relative">
@@ -80,7 +76,7 @@ export function SpeakingBank() {
         {values.topic ? (
           <p className="text-sm sm:col-span-3">
             Topic: <strong>{values.topic}</strong>{" "}
-            <button type="button" className="ml-1 text-primary-ink underline underline-offset-4" onClick={() => set({ topic: null })}>
+            <button type="button" className="tap ml-1 cursor-pointer text-primary-ink underline underline-offset-4" onClick={() => set({ topic: null })}>
               Clear topic
             </button>
           </p>
@@ -106,16 +102,38 @@ export function SpeakingBank() {
   );
 }
 
+/** Three independent prompts that share a theme, one from each part. */
+function ByTopic({ scenarios }: { scenarios: { topic: string; ids: string[] }[] }) {
+  const id = useId();
+  const [topic, setTopic] = useState("");
+  const chosen = scenarios.find((s) => s.topic === topic) ?? scenarios[0];
+  return (
+    <section aria-labelledby={`${id}-h`} className="mb-8 rounded-2xl border border-rule bg-surface px-5 py-4 shadow-1">
+      <h2 id={`${id}-h`} className="font-extrabold tracking-tight">Practise three parts on one topic</h2>
+      <p className="mt-0.5 text-sm text-ink-muted">Atlas grouped these independent prompts by theme.</p>
+      <div className="mt-3 flex flex-wrap items-end gap-3">
+        <div className="min-w-0 flex-1 basis-64 sm:max-w-md">
+          <Label htmlFor={`${id}-t`}>Topic</Label>
+          <Select id={`${id}-t`} value={chosen.topic} onChange={(e) => setTopic(e.target.value)}>
+            {scenarios.map((s) => <option key={s.topic}>{s.topic}</option>)}
+          </Select>
+        </div>
+        <StartButton key={chosen.topic} label="Start this topic" variant="secondary" body={{ skill: "speaking", selection: chosen.ids.map((x) => ({ id: x })) }} />
+      </div>
+    </section>
+  );
+}
+
 function Row({ prompt, saved }: { prompt: Prompt; saved: boolean }) {
   const count = prompt.questions.length;
   return (
     <FiledRow
       mark={markFor(prompt.area)}
       href={`/speaking/${prompt.id}`}
-      title={prompt.topic || promptHeadline(prompt, 90)}
+      title={prompt.cue ? promptHeadline({ ...prompt, topic: null, questions: [] }, 100) : prompt.topic || promptHeadline(prompt, 90)}
       detail={
         prompt.cue
-          ? promptHeadline({ ...prompt, topic: null, questions: [] }, 110)
+          ? [prompt.area, prompt.topic].filter(Boolean).join(" · ")
           : `${prompt.area} · ${count} ${count === 1 ? "question" : "questions"}`
       }
       state={prompt.ready ? null : <Tag tone="warn">Reference only</Tag>}
@@ -149,8 +167,8 @@ function FullTest() {
     }
   }
   return (
-    <span className="inline-flex flex-col items-end gap-1">
-      <Button variant="primary" onClick={go} busy={start.isPending} disabled={!coverage.data || start.isPending}>
+    <span className="inline-flex flex-col items-start gap-1 sm:items-end">
+      <Button onClick={go} busy={start.isPending} disabled={!coverage.data || start.isPending}>
         <Shuffle aria-hidden className="size-4" /> Practise a full test
       </Button>
       <span className="text-xs text-ink-muted">One random prompt from each part</span>

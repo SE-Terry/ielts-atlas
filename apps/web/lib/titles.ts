@@ -1,5 +1,5 @@
 "use client";
-import type { Paper, Practice, PracticeSection, Prompt } from "@atlas/contracts";
+import type { Paper, Practice, PracticeSection, Prompt, Section } from "@atlas/contracts";
 import { useQuery } from "@tanstack/react-query";
 import * as c from "@atlas/contracts";
 import { api } from "./api";
@@ -12,9 +12,29 @@ export function paperName(p: Pick<Paper, "name" | "area">) {
   return `${p.area} practice test${n ? ` ${n}` : ""}`;
 }
 
+/** The name a recording has in the list, also on its own page. `n` is its place in the whole list, from 1; 0 while that is unknown. */
+export function recordingName(s: Pick<Section, "id" | "source"> & { positions?: number }, n: number) {
+  if (s.source === "cambridge-19") {
+    const [, test, part] = /-t(\d+)-p(\d+)$/.exec(s.id) ?? [];
+    return test ? `Cambridge 19 · Test ${test} · Part ${part}` : "Cambridge 19 · Listening";
+  }
+  if (s.source === "cambridge-21") return `Cambridge 21 · Listening ${s.id.slice(-1)} · All four parts`;
+  return `Listening ${s.positions === 40 ? "test" : "exercise"}${n ? ` ${n}` : ""}`;
+}
+
+/** "page 9", "pages 9–11". */
+export const pageRange = (from: number | null, to: number | null, word = "page") => (from === to || !to ? `${word} ${from}` : `${word}s ${from}–${to}`);
+
 export function sectionName(s: PracticeSection, ordinal?: number) {
   if (s.audio) return `Listening · ${groupLabel(s.groups[0] ?? { kind: "exercise" } as PracticeSection["groups"][number])}`;
   return `${s.area} passage${ordinal ? ` ${ordinal}` : ""} · questions ${s.groups[0]?.first ?? "?"}–${s.groups.at(-1)?.last ?? "?"}`;
+}
+
+/** Cut at a word, never inside one. */
+export function shorten(text: string, max: number) {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max);
+  return `${cut.slice(0, cut.lastIndexOf(" ") > max / 2 ? cut.lastIndexOf(" ") : max - 1).replace(/[\s,;:.–-]+$/, "")}…`;
 }
 
 /** First meaningful line of a prompt, without source boilerplate. */
@@ -26,9 +46,10 @@ export function promptHeadline(p: Pick<Prompt, "body" | "cue" | "topic" | "quest
     .replace(/You should spend about \d+ minutes on this task\.?/gi, "")
     .replace(/^\s*(Task\s*0?\d\s*:?|\*|¢|e Task)\s*/i, "")
     .replace(/\s+/g, " ")
+    .replace(/(\S)\s*You should say\b.*$/i, "$1")
     .trim();
   const text = p.topic && !p.cue && p.questions.length ? `${p.topic}: ${p.questions[0].replace(/^\s*\d+[).:]?\s+/, "")}` : source;
-  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
+  return shorten(text, max);
 }
 
 /** `mark` is the shelf mark: the area name (e.g. "Academic Writing Task 2") or a kind. */
@@ -41,6 +62,8 @@ export function useSessionTitle(p: Practice) {
     queryKey: ["session-title", p.id],
     staleTime: Infinity,
     queryFn: async (): Promise<Title> => {
+      // A mock exam's material is closed to the practice catalogue, so its section is named, not looked up.
+      if (p.exam) return { title: `${p.skill[0].toUpperCase()}${p.skill.slice(1)} exam section`, detail: "Mock exam", href: `/exams/${p.exam}`, mark: p.skill };
       if (p.skill === "writing" || p.skill === "speaking") {
         const q = await api<Prompt>(`${p.skill}/questions/${first}`, { schema: c.prompt });
         if (p.selection.length > 1)

@@ -111,8 +111,8 @@ export default function AiPage() {
   const totals = usage.data?.daily.reduce((a, d) => ({ calls: a.calls + d.calls, failed: a.failed + d.failed, inTok: a.inTok + Number(d.input_tokens), outTok: a.outTok + Number(d.output_tokens) }), { calls: 0, failed: 0, inTok: 0, outTok: 0 });
   return (
     <>
-      <PageHeader title="AI operations" lede="Assessment jobs, spending against the budget, and the model services. Essays, transcripts and recordings are never shown here." />
-      <div className="grid gap-5 lg:grid-cols-3">
+      <PageHeader title="AI assessments" lede="Assessment jobs, spending against the budget, and the model services. Essays, transcripts and recordings are never shown here." />
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <Card title="Budget">
           {usage.isPending ? (
             <Loading />
@@ -171,15 +171,15 @@ export default function AiPage() {
         <Card title="Model services">
           {prov.data ? (
             <ul className="flex flex-col gap-2 text-sm">
-              <li className="flex justify-between gap-2">
-                <span>
+              <li className="flex flex-wrap justify-between gap-2">
+                <span className="min-w-0 flex-1 basis-40 wrap-anywhere">
                   Gemini (cloud)
                   <span className="block text-xs text-ink-muted">{prov.data.gemini.assessmentModel}</span>
                 </span>
                 <Status value={prov.data.gemini.configured ? "configured" : "not configured"} />
               </li>
-              <li className="flex justify-between gap-2">
-                <span>
+              <li className="flex flex-wrap justify-between gap-2">
+                <span className="min-w-0 flex-1 basis-40 wrap-anywhere">
                   Local model server
                   <span className="block text-xs text-ink-muted">
                     {prov.data.local.model} · {prov.data.local.loaded.length ? `loaded: ${prov.data.local.loaded.map((l) => l.model).join(", ")}` : "nothing loaded (loads on demand)"}
@@ -187,15 +187,15 @@ export default function AiPage() {
                 </span>
                 <Status value={!prov.data.local.enabled ? "disabled" : prov.data.local.reachable ? "ok" : "failed"} />
               </li>
-              <li className="flex justify-between gap-2">
-                <span>
+              <li className="flex flex-wrap justify-between gap-2">
+                <span className="min-w-0 flex-1 basis-40 wrap-anywhere">
                   Whisper
                   <span className="block text-xs text-ink-muted">{prov.data.whisper.model}</span>
                 </span>
                 <Status value={prov.data.whisper.reachable ? "ok" : "failed"} />
               </li>
-              <li className="flex justify-between gap-2">
-                <span>
+              <li className="flex flex-wrap justify-between gap-2">
+                <span className="min-w-0 flex-1 basis-40 wrap-anywhere">
                   Embeddings
                   <span className="block text-xs text-ink-muted">{prov.data.embeddings.model}</span>
                 </span>

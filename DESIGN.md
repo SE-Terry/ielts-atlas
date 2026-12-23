@@ -382,6 +382,14 @@ The dark theme deepens all three shadows to black at 0.25–0.8.
 
 **Fields**: 44px high, 16px radius, `rule-strong` border on `surface-raised`, 1rem text. Focus turns the border emerald and draws the 2px focus outline. Labels are 0.875rem bold with an optional muted hint.
 
+**Selects** stay native, so a phone shows its own picker. `Select` draws its own arrow with the `select-arrow` utility, 14px from the edge, with room for it in the padding. Never use a bare `<select>`; `scripts/ui-registry.mjs` counts them.
+
+**Boxes that open** (`<details>`) use the `disclose` utility on `<summary>`: the arrow stands at the end of the row and turns. Inline ones use `Disclosure`.
+
+**Wide tables** sit in `WideTable` (admin: `Table`): the frame scrolls, takes the focus and has a name. **Tracks** that scroll sideways fade at the edge with more (`scroll-fade-x`) and open with the current item in view (`showCurrent`).
+
+**Long lists** show the first few entries and a button for the rest, which moves the focus to the first new one.
+
 **Cards and stamp cards**: `surface`, hairline border, 16px radius, `shadow-1`. Stamp cards (at least 11.5rem high) carry a 64px stamp, a live figure at the top right, the skill name and its unit. On hover they lift 2px with `shadow-2` and a stronger border.
 
 **Shelf mark**: a 28px inked stamp code (AW1, S2, R·AC, L, V, LIB…) in its skill's ink, tint and 55% border, with a 1.5px border, 0.8125rem extra-bold, 0.04em tracking. `inkFor(mark)` picks the ink. It leads every filed row.
@@ -398,7 +406,7 @@ The dark theme deepens all three shadows to black at 0.25–0.8.
 
 **Resources** (`apps/web/components/resources/*`): a textbook without a real cover image gets a plain typographic cover in the textbook ink, never invented art. Shelf, reader, course outline and Workbook use the same cards, rows and tokens.
 
-**Exam frame** (`apps/web/components/exam/*`): `.exam` scopes its own palette: white background, #ececea bar, #d3d3d0 rules, #121212 ink, #1f4f8f accent, and #ffe680 highlight and #cfe2ff note marks drawn with the CSS Custom Highlight API. The dark theme switches to neutral greys with a #8fb6ec accent. Learner settings mirror the test: text size standard, large (zoom 1.15) and extra large (1.3); contrast black on white, white on black and yellow on black (#ffeb3b). The header is 56px with context, a centred clock, Leave, Settings, Help and Volume.
+**Exam frame** (`apps/web/components/exam/*`): `.exam` scopes its own palette: white background, #ececea bar, #d3d3d0 rules, #121212 ink, #1f4f8f accent, and #ffe680 highlight and #cfe2ff note marks drawn with the CSS Custom Highlight API. The dark theme switches to neutral greys with a #8fb6ec accent. Learner settings mirror the test: text size standard, large (zoom 1.15) and extra large (1.3); contrast black on white, white on black and yellow on black (#ffeb3b). The header is 56px with context, a centred clock, Leave, Settings, Help and Volume. On a screen lower than 30rem (a phone on its side) the page scrolls as a whole under a sticky header and footer.
 
 ## Do's and Don'ts
 

@@ -94,7 +94,7 @@ function Log({ review }: { review: boolean }) {
           </LinkButton>
         }
       />
-      <div className={review ? "max-w-3xl" : "grid gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(16rem,1fr)]"}>
+      <div className={review ? "max-w-3xl" : "grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(16rem,1fr)]"}>
         <section>
           <SectionTitle aside={attempts.length}>{review ? "To review" : "Attempts"}</SectionTitle>
           {attempts.length === 0 ? (

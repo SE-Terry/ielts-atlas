@@ -1,4 +1,5 @@
 "use client";
+import { tabKeys } from "@/lib/tab-keys";
 import { AskLink } from "@/components/companion/ask";
 import type { PracticeDetail, PracticeSection } from "@atlas/contracts";
 import { useQueryClient } from "@tanstack/react-query";
@@ -9,7 +10,7 @@ import { api, messageOf } from "@/lib/api";
 import { type Answers, type Control, controlFor, fromSubmission, groupLabel, inOrder, suggestedMinutes, toSubmission } from "@/lib/practice";
 import { useDraft } from "@/lib/use-draft";
 import { Plate } from "@/components/plate";
-import { Button, Notice, Tag, cx } from "@/components/ui";
+import { Button, Notice, Tag, cx, WideTable } from "@/components/ui";
 import { ExamClock, type ExamMode, ExamHeader, Divider, ExamScreen, FinishButton, PartBanner, QuestionNavigator, VolumeControl } from "@/components/exam/frame";
 import { Markable, MarksProvider, NotesButton } from "@/components/exam/highlight";
 import { AudioPlayer, OnceAudio } from "./audio";
@@ -59,12 +60,12 @@ export function Passage({ section }: { section: PracticeSection }) {
   return (
     <div>
       {section.passage ? (
-      <fieldset className="mb-4 inline-flex rounded-md border border-rule-strong/60 bg-surface p-0.5 text-sm">
+      <fieldset className="mb-4 flex w-fit max-w-full flex-wrap rounded-md border border-rule-strong/60 bg-surface p-0.5 text-sm">
         <legend className="sr-only">Passage view</legend>
         {section.passage ? (
           <>
             <ViewButton active={view === "text"} onClick={() => setView("text")}>
-              <BookOpenText aria-hidden className="size-4" /> Reading view
+              <BookOpenText aria-hidden className="hidden size-4 sm:block" /> Reading view
             </ViewButton>
             <ViewButton active={view === "layout"} onClick={() => setView("layout")}>
               Original layout
@@ -72,7 +73,7 @@ export function Passage({ section }: { section: PracticeSection }) {
           </>
         ) : null}
         <ViewButton active={view === "pages"} onClick={() => setView("pages")}>
-          <FileText aria-hidden className="size-4" /> Source pages
+          <FileText aria-hidden className="hidden size-4 sm:block" /> Source pages
         </ViewButton>
       </fieldset>
       ) : null}
@@ -107,7 +108,7 @@ function ViewButton({ active, onClick, children }: { active: boolean; onClick: (
       aria-pressed={active}
       onClick={onClick}
       className={cx(
-        "inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-1.5 rounded-[5px] px-3 font-bold",
+        "inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-1.5 whitespace-nowrap rounded-[5px] px-2.5 text-[0.8125rem] font-bold sm:px-3 sm:text-sm",
         active ? "bg-primary text-on-primary" : "text-ink-muted hover:text-ink",
       )}
     >
@@ -189,9 +190,12 @@ export function ObjectiveWorkspace({ session }: { session: PracticeDetail }) {
     else client.invalidateQueries({ queryKey: ["session", session.id] });
   };
 
+  // One exercise on its own is not always part 1: in Listening its question numbers say which part it is.
+  const partName = (s: (typeof sections)[number], i: number) =>
+    sections.length > 1 ? `Part ${i + 1}` : listening ? `Part ${Math.max(1, Math.ceil(Number(s.groups[0]?.first ?? 1) / 10))}` : "Passage";
   const parts = sections.map((s, i) => ({
     key: s.id,
-    label: `Part ${i + 1}`,
+    label: partName(s, i),
     items: items.filter((it) => it.section === s).map((it) => ({ id: it.id, number: it.number, answered: !!draft.value[it.id]?.trim() })),
   }));
   const first = section?.groups[0]?.first;
@@ -220,7 +224,7 @@ export function ObjectiveWorkspace({ session }: { session: PracticeDetail }) {
             </>
           }
         />
-        <PartBanner part={`Part ${active + 1}`}>
+        <PartBanner part={section ? partName(section, active) : "Part 1"}>
           {listening
             ? `Listen and answer questions ${first}–${last}.`
             : `Read the text and answer questions ${first}–${last}.`}
@@ -235,13 +239,13 @@ export function ObjectiveWorkspace({ session }: { session: PracticeDetail }) {
             )}
           </div>
         ) : null}
-        <div role="tablist" aria-label="Workspace panes" className="flex shrink-0 border-b border-exam-rule bg-exam-surface lg:hidden">
+        <div role="tablist" onKeyDown={tabKeys} aria-label="Workspace panes" className="flex shrink-0 border-b border-exam-rule bg-exam-surface lg:hidden">
           {(["source", "questions"] as const).map((p) => (
             <button
               key={p}
               role="tab"
               type="button"
-              aria-selected={pane === p}
+              aria-selected={pane === p} tabIndex={pane === p ? 0 : -1}
               onClick={() => setPane(p)}
               className={cx("min-h-11 flex-1 border-b-2 text-sm font-bold", pane === p ? "border-exam-accent text-exam-ink" : "border-transparent text-exam-muted")}
             >
@@ -253,7 +257,7 @@ export function ObjectiveWorkspace({ session }: { session: PracticeDetail }) {
           <section
             aria-label={listening ? "Audio and source pages" : "Passage"}
             className={cx(
-              "min-h-0 w-full overflow-y-auto px-4 py-5 sm:px-6 lg:block lg:w-[var(--split)] lg:shrink-0 lg:px-8",
+              "relative min-h-0 w-full overflow-y-auto px-4 py-5 sm:px-6 lg:block lg:w-[var(--split)] lg:shrink-0 lg:px-8",
               pane === "source" ? "block" : "hidden",
             )}
           >
@@ -266,7 +270,7 @@ export function ObjectiveWorkspace({ session }: { session: PracticeDetail }) {
               const id = (e.target as HTMLElement).closest<HTMLElement>("[data-item]")?.dataset.item;
               if (id) setCurrent(id);
             }}
-            className={cx("min-h-0 w-full overflow-y-auto px-4 py-5 sm:px-6 lg:block lg:flex-1 lg:px-8", pane === "questions" ? "block" : "hidden")}
+            className={cx("relative min-h-0 w-full overflow-y-auto px-4 py-5 sm:px-6 lg:block lg:flex-1 lg:px-8", pane === "questions" ? "block" : "hidden")}
           >
             {draft.recovered ? (
               <div className="mb-4">
@@ -378,15 +382,15 @@ export function QuestionGroup({
   return (
     <section aria-labelledby={`g-${group.id}`}>
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-        <h3 id={`g-${group.id}`} className="text-[1rem] font-bold text-exam-ink">
+        <h2 id={`g-${group.id}`} className="text-[1rem] font-bold text-exam-ink">
           Questions {group.first}
           {group.last !== group.first ? `–${group.last}` : ""}
-        </h3>
+        </h2>
         <span className="text-sm text-exam-muted">{groupLabel(group)}</span>
       </div>
       {/* Reading statements live in this text, so it opens by default there; for Listening the page images carry the form. */}
       <details className="group mb-3 border border-exam-rule bg-exam-surface" open={!collapsed}>
-        <summary className="flex min-h-10 cursor-pointer items-center px-3 text-sm font-bold text-exam-muted marker:content-none">
+        <summary className="disclose min-h-10 cursor-pointer px-3 text-sm font-bold text-exam-muted">
           <span className="group-open:hidden">Show instructions and items</span>
           <span className="hidden group-open:inline">Instructions and questions</span>
         </summary>
@@ -496,13 +500,13 @@ export function ObjectiveReview({ session }: { session: PracticeDetail }) {
       </section>
       <section aria-labelledby="positions">
         <h2 id="positions" className="mb-3 font-bold">
-          Every position
+          Every answer
         </h2>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[40rem] border-collapse text-sm">
+        <WideTable label="Your answers">
+          <table className="w-full border-collapse text-sm [overflow-wrap:anywhere] sm:min-w-[36rem]">
             <thead>
               <tr className="border-b border-rule-strong/60 text-left text-xs text-ink-muted">
-                <th scope="col" className="py-2 pr-3 font-bold">No.</th>
+                <th scope="col" className="py-2 pr-3 font-bold whitespace-nowrap">No.</th>
                 <th scope="col" className="py-2 pr-3 font-bold">Result</th>
                 <th scope="col" className="py-2 pr-3 font-bold">Your answer</th>
                 <th scope="col" className="py-2 pr-3 font-bold">Accepted answer</th>
@@ -533,7 +537,7 @@ export function ObjectiveReview({ session }: { session: PracticeDetail }) {
                       <td className="py-2.5 pr-3">
                         <span className="whitespace-pre-line">{readableKey(d?.answer ?? "", controlFor(item.group))}</span>
                         {d && !d.correct && session.status === "completed" ? (
-                          <AskLink about={{ type: "practice", id: session.id, item: item.id }} of={`${item.number}`} className="ml-3">
+                          <AskLink about={{ type: "practice", id: session.id, item: item.id }} of={`${item.number}`} className="ml-3 -my-2">
                             Explain
                           </AskLink>
                         ) : null}
@@ -553,7 +557,7 @@ export function ObjectiveReview({ session }: { session: PracticeDetail }) {
               })}
             </tbody>
           </table>
-        </div>
+        </WideTable>
       </section>
       {listening && result.transcripts.length ? (
         <section aria-labelledby="transcripts">
@@ -562,7 +566,7 @@ export function ObjectiveReview({ session }: { session: PracticeDetail }) {
           </h2>
           {result.transcripts.map((t) => (
             <details key={t.id} className="rounded-md border border-rule bg-surface">
-              <summary className="min-h-11 cursor-pointer px-4 py-2.5 text-sm font-bold">Show the transcript</summary>
+              <summary className="disclose min-h-11 cursor-pointer px-4 py-2.5 text-sm font-bold">Show the transcript</summary>
               <pre className="source-text border-t border-rule px-4 py-3">{t.transcript.trim()}</pre>
             </details>
           ))}

@@ -27,7 +27,7 @@ export function NotificationList() {
         <ul className="divide-y divide-rule rounded-2xl border border-rule bg-surface px-4 shadow-1 sm:px-5">
           {list.data.map((n) => (
             <li key={n.id} className={cx("py-3", !n.read && "font-bold")}>
-              <Link href={n.link ?? "/assessments"} className="block hover:text-primary-ink">
+              <Link href={n.link ?? "/assessments"} className="tap w-full hover:text-primary-ink">
                 {n.title}
                 {!n.read ? <span className="sr-only"> (new)</span> : null}
               </Link>

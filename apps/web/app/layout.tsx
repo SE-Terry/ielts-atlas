@@ -23,8 +23,8 @@ export const metadata: Metadata = {
   description,
   alternates: { canonical: site },
   icons: {
-    icon: { url: new URL("icon.svg", site), type: "image/svg+xml", sizes: "any" },
-    apple: { url: new URL("apple-touch-icon.png", site), sizes: "180x180", type: "image/png" },
+    icon: { url: "/icon.svg", type: "image/svg+xml", sizes: "any" },
+    apple: { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
   },
   openGraph: {
     type: "website",
@@ -40,8 +40,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#143c37" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a1715" },
+    { media: "(prefers-color-scheme: light)", color: "#0c1d18" },
+    { media: "(prefers-color-scheme: dark)", color: "#060e0b" },
   ],
   width: "device-width",
   initialScale: 1,

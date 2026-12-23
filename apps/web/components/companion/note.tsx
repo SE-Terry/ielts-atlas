@@ -4,6 +4,19 @@ import { PLACE } from "@/lib/evidence";
 import { Disclosure } from "./disclosure";
 import { Standing } from "./standing";
 
+/** The sentence, with the words that were found in it marked. */
+function Found({ text, words }: { text: string; words: string }) {
+  const at = words && words !== text ? text.indexOf(words) : -1;
+  if (at < 0) return text;
+  return (
+    <>
+      {text.slice(0, at)}
+      <mark className="rounded-sm bg-textbook-ink/15 px-0.5 text-ink">{words}</mark>
+      {text.slice(at + words.length)}
+    </>
+  );
+}
+
 /** The published note on one question: readable at once, without AI. It says how exactly its evidence is known. */
 export function QuestionNote({ note, href }: { note: StudyNote; href: string | null }) {
   const listening = note.skill === "listening";
@@ -23,7 +36,7 @@ export function QuestionNote({ note, href }: { note: StudyNote; href: string | n
       {known ? (
         <figure className="mt-1">
           <figcaption className="text-sm text-ink-muted">{place.quote}</figcaption>
-          <blockquote className="mt-2 rounded-xl bg-textbook-tint px-4 py-3 font-serif text-[1.0625rem] leading-relaxed text-ink">{note.excerpt}</blockquote>
+          <blockquote className="mt-2 rounded-xl bg-textbook-tint px-4 py-3 font-serif text-[1.0625rem] leading-relaxed text-ink"><Found text={note.display ?? note.excerpt ?? ""} words={note.excerpt ?? ""} /></blockquote>
         </figure>
       ) : (
         <p className="mt-1 text-sm text-ink-muted">
