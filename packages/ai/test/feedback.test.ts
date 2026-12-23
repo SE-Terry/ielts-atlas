@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { z } from "zod";
 import { MockAIProvider } from "../providers/mock";
 import { generateStructured } from "../structured";
-import { practiceList, validateTutor } from "../tutor";
+import { practiceList, tutorAnswer, validateTutor } from "../tutor";
 
 const request = { purpose: "tutor" as const, system: "Tutor", messages: [], maxOutputTokens: 900 };
 const schema = z.object({ answer: z.string(), notes: z.array(z.string()) });
@@ -44,4 +44,27 @@ it("never offers opaque ids and resolves only labels in the current question lis
     questions,
   );
   expect(checked).toEqual({ answer: "Q13 [3944a9a0] ", citations: [], questionLinks: [id] });
+});
+
+// Inside JSON an unescaped quotation mark ends the text. The first live question to 1.0 lost its example this way.
+const cut = "For example, a clear topic sentence might be: *";
+const whole = "For example, a clear topic sentence might be: *“Zoos do more harm than good.”*";
+const tutor = (answer: string) => JSON.stringify({ answer, citations: [], questionLinks: [] });
+
+it("asks again when an answer stops where a quotation should begin", async () => {
+  const model = new MockAIProvider("local", [tutor(cut), tutor(whole)]);
+  const result = await generateStructured(model, request, tutorAnswer);
+  expect(result.value.answer).toBe(whole);
+  expect(result.repairs).toBe(1);
+  const again = model.calls[1].messages.at(-1)?.parts[0];
+  expect(again?.kind === "text" && again.text).toMatch(/answer: .*curly/);
+  await expect(generateStructured(new MockAIProvider("local", [tutor(cut), tutor(cut)]), request, tutorAnswer)).rejects.toMatchObject({ kind: "invalid_output" });
+});
+
+it.each([cut, "It could be: ", "**Example:**\n\n", "**Example:**\n> *", "Use a linker such as ", "Write a sentence (", "She said, “", "Two ways:\n- "])("sees that an answer was cut off: %j", (answer) => {
+  expect(tutorAnswer.safeParse({ answer, citations: [], questionLinks: [] }).success).toBe(false);
+});
+
+it.each([whole, "Use **however**", "It is *rare*.", "| a | b |\n|---|---|\n| 1 | 2 |", "See the lesson [R1]", "Try it now.\n", "Say “less water”", "- fewer cars\n- less traffic", "Is it true?", "5 * 3 = 15"])("leaves a complete answer alone: %j", (answer) => {
+  expect(tutorAnswer.safeParse({ answer, citations: [], questionLinks: [] }).success).toBe(true);
 });

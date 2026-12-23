@@ -15,8 +15,15 @@ export { protectedRecords } from "./protected-records";
  */
 export const TUTOR_PROMPT_VERSION = "tutor-2.1";
 
+/**
+ * Inside JSON an unescaped quotation mark ends the text, and a sampling grammar accepts that as a
+ * complete field: "a topic sentence could be: *" was shown without its example. Such a text stops
+ * after an opening mark, after a colon or comma, or on a space.
+ */
+const cutOff = (text: string) => /\S[ \t]$/.test(text) || /(?:[:,;([{“‘—–][*_]*|(?:^|[\s>([])[*_"'“‘]+)$/.test(text.trimEnd());
+
 export const tutorAnswer = z.object({
-  answer: z.string().min(1).max(4000),
+  answer: z.string().min(1).max(4000).refine((text) => !cutOff(text), "The text stops in the middle. Write it to the end, with “curly quotes” around words and example sentences"),
   citations: z.array(z.string().max(8)).max(8),
   questionLinks: z.array(z.string().max(80)).max(5),
 });
