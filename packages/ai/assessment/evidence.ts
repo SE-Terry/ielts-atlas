@@ -30,7 +30,9 @@ export function selectEvidence(
   const cloudEligible =
     (official && source.policy === true) ||
     (authored && source.policy !== false && atlasEnabled && exact && source.approved);
-  const permitted = (authored || official) && (!caps.external || (cloudEligible && consent));
+  // On this server the owner's switch decides for every description Atlas holds, its own pictures included.
+  // The official sample pages were allowed one by one (approvedPage) and do not depend on it.
+  const permitted = caps.external ? cloudEligible && consent : official || (authored && practiceEnabled);
   const parsed = visualV1.safeParse(source?.metadata);
   const verified =
     authored &&

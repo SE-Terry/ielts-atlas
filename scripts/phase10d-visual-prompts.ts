@@ -41,7 +41,8 @@ function image(sha: string) {
 const source = (r: VisualV1 | VisualV2, metadata: unknown = r) => ({ promptId: r.promptId, version: r.version, origin: r.origin, asset: r.sha256, page: null, policy: null, approved: false, digest: r.sha256, metadata });
 
 for (const r of v1) {
-  const e = selectEvidence(source(r), image(r.sha256), local, false, false);
+  if (sent(selectEvidence(source(r), image(r.sha256), local, false, false, false).structured)) throw new Error("A V1 description reached a prompt with the switch off");
+  const e = selectEvidence(source(r), image(r.sha256), local, false, false, true);
   if (!isDeepStrictEqual(sent(e.structured), r.data)) throw new Error("A V1 description changed on its way to the prompt");
   if (selectEvidence(source(r), image(r.sha256), { ...local, external: true }, true, false).structured) throw new Error("A V1 description may leave this server");
   add(`v1 ${r.data.kind}`);

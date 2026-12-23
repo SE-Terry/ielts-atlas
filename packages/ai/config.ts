@@ -22,8 +22,9 @@ export const aiConfigSchema = z.object({
   AI_WRITING_ENABLED: flag,
   AI_ATLAS_VISUAL_CLOUD_ENABLED: flag,
   /**
-   * Recovered chart data of the practice bank (VisualV2) for the reviewer on this server. Off by default.
-   * On, it still needs a reviewed row for each chart. World Bank and Gapminder figures never go to Google.
+   * Descriptions of Writing Task 1 visuals for the reviewer on this server: the maps and processes Atlas drew
+   * (VisualV1) and the recovered charts of the practice bank (VisualV2). Off by default: nothing is used.
+   * On, each visual still needs its reviewed row. World Bank and Gapminder figures never go to Google.
    */
   AI_PRACTICE_VISUAL_LOCAL_ENABLED: flag,
   AI_SPEAKING_ENABLED: flag,

@@ -49,7 +49,7 @@ it("requires consent, reviewed bytes, source policy, owner approval and explicit
   }
 });
 it("sends exact reviewed data to a text reviewer and preserves a limitation on mismatch", () => {
-  const e = selectEvidence(source, image, local, false, false);
+  const e = selectEvidence(source, image, local, false, false, true);
   expect(e.original).toBeNull();
   expect(e.structured).toEqual(syntheticVisualV1.data);
   for (const mismatch of [
@@ -58,7 +58,7 @@ it("sends exact reviewed data to a text reviewer and preserves a limitation on m
     { digest: "changed" },
     { metadata: {} },
   ])
-    expect(selectEvidence({ ...source, ...mismatch }, image, local, false, false).structured).toBeNull();
+    expect(selectEvidence({ ...source, ...mismatch }, image, local, false, false, true).structured).toBeNull();
   const ctx = {
     task: { module: "Academic", task: 1 },
     references: { local: [] },
@@ -67,6 +67,22 @@ it("sends exact reviewed data to a text reviewer and preserves a limitation on m
   } as unknown as WritingContext;
   expect(JSON.stringify(reviewMessages(ctx, "local"))).toContain("Rail");
   expect(JSON.stringify(reviewMessages(ctx, "local"))).toContain("unverifiable");
+});
+it("keeps a description of an Atlas picture from the reviewer on this server until the owner's switch is on", () => {
+  for (const caps of [local, { ...local, image: true }]) {
+    const off = selectEvidence(source, image, caps, true, true, false);
+    expect([off.structured, off.original]).toEqual([null, null]);
+    expect(off.audit).toMatchObject({ structured: false, image: false, withheld: true });
+    // Nobody who forgets to pass the switch opens it.
+    expect(selectEvidence(source, image, caps, true, true).structured).toBeNull();
+  }
+  expect(selectEvidence(source, image, local, true, true, true).structured).toEqual(syntheticVisualV1.data);
+  // The cloud has its own switch: this one neither opens nor closes it.
+  expect(selectEvidence(source, image, cloud, true, false, true).structured).toBeNull();
+  expect(selectEvidence(source, image, cloud, true, true, false).structured).toEqual(syntheticVisualV1.data);
+  // The learner's report says that the visual was held back, not that it was seen.
+  const run = { role: "review:local", provider: "local", status: "completed", usage: { evidence: selectEvidence(source, image, local, true, false).audit } };
+  expect(disclosure("writing", "Academic Writing Task 1", "completed", [run]).reviewers[0]).toMatchObject({ received: ["text"], visual: "withheld", canVerifyVisual: false });
 });
 it("validates seven visual forms without accepting invented or missing values", () => {
   for (const kind of ["line", "bar", "pie", "table", "mixed", "process", "map"]) {
@@ -85,7 +101,7 @@ it("reports independent evidence, original availability, disputes and audio limi
     role: `review:${i}`,
     provider: String(i),
     status: "completed",
-    usage: { evidence: selectEvidence(source, image, caps, true, false).audit },
+    usage: { evidence: selectEvidence(source, image, caps, true, false, true).audit },
     output: { criteria: [{ criterion: "task", band: 6 + i }] },
   }));
   const d = disclosureV1.parse(disclosure("writing", "Academic Writing Task 1", "partially_completed", runs));
