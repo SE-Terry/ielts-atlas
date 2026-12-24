@@ -1,0 +1,17 @@
+# Sends the newest backup set to the Proxmox Backup Server. Triggered by atlas-backup-pbs.timer; set up by deploy/backup-pbs-setup.sh.
+[Unit]
+Description=IELTS Atlas backup copy on the Proxmox Backup Server
+After=atlas-backup.service
+# Four tries in a night, then the next night.
+StartLimitIntervalSec=12h
+StartLimitBurst=4
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/Project/ielts-atlas
+ExecStart=%h/Project/ielts-atlas/deploy/backup-pbs.sh
+Restart=on-failure
+RestartSec=20min
+TimeoutStartSec=2h
+Nice=10
+IOSchedulingClass=idle

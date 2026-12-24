@@ -18,7 +18,7 @@
 #
 # It deletes nothing. Removing old files is a decision of the operator; "old" says which ones may go.
 # This is a copy on the same computer. It helps against a mistake, not against the loss of the computer: see
-# deploy/backup-copy.sh for that. The files hold passwords, keys and private material.
+# deploy/backup-pbs.sh and deploy/backup-copy.sh for that. The files hold passwords, keys and private material.
 set -Eeuo pipefail; umask 077
 CONFIG=${ATLAS_CONFIG_DIR:-$HOME/.config/atlas-release} RELEASES=${ATLAS_HOME:-$HOME/atlas} UNITS=${ATLAS_UNITS:-$HOME/.config/systemd/user}
 REPO=${ATLAS_REPOSITORY:-$HOME/Project/ielts-atlas} DEST=${ATLAS_BACKUP_DIR:-$HOME/Backups/ielts-atlas}

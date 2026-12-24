@@ -1,6 +1,6 @@
 # Backup and recovery
 
-Status 2026-12-23: the scripts here are tested with made-up data. **No copy exists outside the Atlas computer yet.** A backup counts as independent only when it is on another machine, was written there by `backup-copy.sh`, and was opened and restored from there once.
+Status 2026-12-24: the scripts here are tested with made-up data. **No copy exists outside the Atlas computer yet.** A backup counts as independent only when it is on another machine, was written there by `backup-pbs.sh` or `backup-copy.sh`, and was opened and restored from there once.
 
 ## What is protected against what
 
@@ -16,7 +16,7 @@ Status 2026-12-23: the scripts here are tested with made-up data. **No copy exis
 
 The scripts delete nothing. `backup.sh old` lists what no set of the last 14 days needs; removing it is the operator's decision. Without that, a night adds about the size of one database dump.
 
-## The copy
+## The copy in a shared folder
 
 ```bash
 ATLAS_BACKUP_RECIPIENT=<fingerprint> deploy/backup-copy.sh <mounted folder>              # nightly
@@ -29,12 +29,34 @@ It encrypts each file for a public key, reads it back from the destination, then
 
 **The destination should keep its own history.** This computer can add but must not be able to erase: read-only snapshots taken by the storage itself (daily 30, weekly 12, monthly 12), and an account for this computer that cannot manage them.
 
+## The copy on a Proxmox Backup Server
+
+```bash
+deploy/backup-pbs-setup.sh root@<server> --identity <ssh key> [--server <address for backups>] [--datastore <name>]   # once
+deploy/backup-pbs.sh [--check]   # what atlas-backup-pbs.timer runs every night at 04:20
+```
+
+The setup gives Atlas a namespace and a login that may add and read, but **not delete**; how long copies are kept is a prune job on the server. It can be repeated: the key stays, the login is made new. Each night sends only what is new, encrypted on this computer, then reads manifest and database back; once a week it reads everything back. `~/.local/state/atlas/last-copy` tells the monitor, which reports a copy older than 54 hours.
+
+**Sync jobs can delete the copies.** A job that fills this datastore from another one with "remove vanished" deletes every namespace that is missing at its source ✓. The setup refuses such a datastore. If the copy of the night before is gone, the nightly run says so and counts as failed until somebody has looked and run `backup-pbs.sh --check`.
+
+**The key** is `~/.config/atlas-release/pbs.key`. It must stay here, because every night needs it, **and** be kept somewhere else: the password manager, and a printed copy (`proxmox-backup-client key paperkey <file> --output-format html`). A new key cannot open old copies.
+
+To open a copy on another computer ✓ (rehearsed with made-up data), install `proxmox-backup-client` and use the administrator's login of the server:
+
+```bash
+export PBS_REPOSITORY='root@pam@<server>:<datastore>'
+proxmox-backup-client snapshot list --ns atlas
+proxmox-backup-client restore host/ielts-atlas/<time> set.pxar <folder> --ns atlas --keyfile <pbs.key> --ignore-ownership true
+deploy/restore-set.sh <folder> <empty folder>
+```
+
 ## When the computer is gone
 
 Expected: 2 to 4 hours of work once a Linux computer is ready, plus the download of the language models. At most one day of study is lost (nightly set). Both are estimates; only the parts marked ✓ were measured.
 
-1. **Have:** the private key, access to the backup, GitHub, Vercel, Tailscale and Google accounts (password manager), a computer with Ubuntu, Docker, Node 24, pnpm, git, gpg.
-2. **Open the set** ✓ `deploy/restore-set.sh <backup folder> <empty folder>` (the script is also in the public repository). It checks every file. `config/release.json` says which release was running.
+1. **Have:** the private key (`pbs.key` for the backup server), access to the backup, GitHub, Vercel, Tailscale and Google accounts (password manager), a computer with Ubuntu, Docker, Node 24, pnpm, git, gpg.
+2. **Open the set** ✓ `deploy/restore-set.sh <backup folder> <empty folder>`; from the backup server first fetch it as shown above (the script is also in the public repository). It checks every file. `config/release.json` says which release was running.
 3. **Folders:** put `data`, `library`, `education` and `ai` back at the paths named in `config/settings/.env*`, and the settings to `~/.config/atlas-release` (mode 600). Another user name or path means editing these paths.
 4. **Database** ✓ start PostgreSQL 17 with `config/docker-compose.yml` and the password in the settings, then into the empty database:
    `docker exec -i <container> pg_restore -U atlas -d atlas --no-owner --exit-on-error < set/atlas-<stamp>.dump`
@@ -52,5 +74,5 @@ If only the database is damaged: stop the services, restore into a **new** datab
 |---|---|
 | The set matches its manifest | every copy |
 | `restore-check.sh` restores the newest set beside the live database | monthly |
-| `backup-copy.sh --check-all` | weekly |
+| `backup-pbs.sh` reads the whole copy back; `backup-copy.sh --check-all` | weekly |
 | Open a set from the destination on another computer, restore the database there, sign in | when it is set up, then twice a year |

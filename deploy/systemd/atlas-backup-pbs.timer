@@ -1,0 +1,11 @@
+# After the nightly set (03:30). A run missed while the machine was off happens at next boot.
+[Unit]
+Description=Nightly IELTS Atlas backup copy
+
+[Timer]
+OnCalendar=*-*-* 04:20:00
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

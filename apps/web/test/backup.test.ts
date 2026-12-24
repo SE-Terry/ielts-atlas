@@ -127,3 +127,77 @@ describe("backup set", { timeout: 30_000 }, () => {
     expect(run("backup.sh", ["old"])).toMatchObject({ code: 1, why: expect.stringContaining("nothing may go") });
   });
 });
+
+/** The commands and permissions of a real server were rehearsed by hand with the official packages; this keeps the script's own rules. */
+describe("copy on a Proxmox Backup Server", { timeout: 30_000 }, () => {
+  const TOKEN = "made-up-token-value", stamp = "2026-01-02_033000", dump = `atlas-${stamp}.dump`, library = "library-0123456789abcdef.tar";
+  const server = () => readdirSync(at("server"));
+  const send = (args: string[] = [], more: Env = {}) => run("backup-pbs.sh", args, more);
+  beforeAll(() => {
+    root = realpathSync(mkdtempSync(join(tmpdir(), "atlas-pbs-")));
+    for (const d of ["bin", "server", "state"]) mkdirSync(at(d));
+    put(`backup/${dump}`, "a database"); put(`backup/${library}`, "a textbook");
+    execFileSync("bash", ["-c", `sha256sum ${dump} ${library} > manifest-${stamp}.sha256`], { cwd: at("backup") });
+    put("config/pbs.key", "a key");
+    writeFileSync(at("config/.env.pbs"), `PBS_REPOSITORY='atlas@pbs!nightly@server:store'\nPBS_PASSWORD='${TOKEN}'\nPBS_FINGERPRINT='aa'\nATLAS_PBS_KEY='${at("config/pbs.key")}'\n`, { mode: 0o600 });
+    // The server: one folder for each time.
+    writeFileSync(at("bin/proxmox-backup-client"), `#!/bin/bash
+[ -z "$FAKE_DOWN" ] || { echo "error trying to connect" >&2; exit 255; }
+case "$1 $2" in
+ "snapshot list") [ -d ${at("server")} ] || { echo "Error: ENOENT: No such file or directory" >&2; exit 255; }; printf '['; c=; for t in $(ls ${at("server")}); do printf '%s{"backup-id":"ielts-atlas","backup-time":%s,"files":[{"filename":"set.pxar.didx"}]}' "$c" $t; c=,; done; echo ']';;
+ backup*) [[ "$*" == *"--crypt-mode encrypt"* && "$*" == *"--keyfile"* ]] || exit 9; from=\${2#set.pxar:}; t=$(sed 's/.*--backup-time \\([0-9]*\\).*/\\1/' <<<"$*"); cp -r "$from" ${at("server")}/$t; echo "set.pxar: had to backup 1 KiB of 2 KiB (compressed 1 KiB) in 0.01 s";;
+ restore*) t=$(date -d "\${2##*/}" +%s) to=$4; if [[ "$*" == *--pattern* ]]; then shift 4; while [ $# -gt 0 ]; do [ "$1" != --pattern ] || cp "${at("server")}/$t/$2" "$to/"; shift; done; else cp ${at("server")}/$t/* "$to/"; fi;;
+esac
+`, { mode: 0o755 });
+    env = { PATH: `${at("bin")}:${process.env.PATH}`, HOME: root, ATLAS_CONFIG_DIR: at("config"), ATLAS_BACKUP_DIR: at("backup"), ATLAS_STATE_DIR: at("state") };
+  });
+  afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+  it("sends a set once, encrypted, reads it back and shows no secret", () => {
+    const first = send();
+    expect(first.why).toBe("");
+    expect(first.out).toMatch(/2026-01-02_033000 is on the backup server \(1 KiB of 2 KiB sent\); everything read back/);
+    expect(readdirSync(at("server", server()[0])).sort()).toEqual([dump, library, `manifest-${stamp}.sha256`]);
+    expect(readFileSync(at("state/last-copy"), "utf8")).toContain(stamp);
+    mkdirSync(at("backup/.pbs.killed")); // a run that was killed
+    const second = send();
+    expect(second.out).toMatch(/was there already\); manifest and database read back/);
+    expect(server()).toHaveLength(1);
+    expect(readdirSync(at("backup")).filter((f) => f.startsWith(".pbs."))).toEqual([".pbs.lock"]);
+    expect(first.out + second.out).not.toContain(TOKEN);
+  });
+
+  it("notices when copies disappear from the server, and stays loud until somebody has looked", () => {
+    const next = "2026-01-03_033000", last = () => readFileSync(at("state/last-copy"), "utf8");
+    rmSync(at("server", server()[0]), { recursive: true });
+    put(`backup/atlas-${next}.dump`, "a database, one day later");
+    execFileSync("bash", ["-c", `sha256sum atlas-${next}.dump ${library} > manifest-${next}.sha256`], { cwd: at("backup") });
+    for (const night of [1, 2]) expect(send(), `night ${night}`).toMatchObject({ code: 1, why: expect.stringContaining(`${stamp} is GONE`) });
+    expect(server()).toHaveLength(1); // the new set was sent all the same
+    expect(last()).toContain(stamp);
+    expect(send(["--check"])).toMatchObject({ code: 0, why: "" });
+    expect(last()).toContain(next);
+    expect(send().code).toBe(0);
+    execFileSync("mv", [at("server"), at("elsewhere")]);
+    expect(send()).toMatchObject({ code: 1, why: expect.stringContaining("the place of Atlas on the server is GONE") });
+    execFileSync("mv", [at("elsewhere"), at("server")]);
+  });
+
+  it("counts nothing as a copy that did not arrive or cannot be opened", () => {
+    rmSync(at("state/last-copy"));
+    expect(send([], { FAKE_DOWN: "1" })).toMatchObject({ code: 1, why: expect.stringContaining("Nothing was sent") });
+    writeFileSync(at("server", server()[0], library), "damaged");
+    expect(send(["--check"])).toMatchObject({ code: 1, why: expect.stringContaining("DAMAGED") });
+    appendFileSync(at("backup", library), "x");
+    expect(send().why).toContain("does not match its manifest");
+    writeFileSync(at("backup", library), "a textbook");
+    execFileSync("mv", [at("config/pbs.key"), at("away")]);
+    expect(send().why).toContain("a new key cannot open the old copies");
+    execFileSync("mv", [at("away"), at("config/pbs.key")]);
+    chmodSync(at("config/.env.pbs"), 0o644);
+    expect(send().why).toContain("readable by its owner only");
+    rmSync(at("config/.env.pbs"));
+    expect(send().why).toContain("not set up yet");
+    expect(existsSync(at("state/last-copy"))).toBe(false);
+  });
+});
