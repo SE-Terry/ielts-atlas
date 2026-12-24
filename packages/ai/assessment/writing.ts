@@ -162,7 +162,7 @@ function referencesBlock(hits: Hit[]) {
     .join("\n\n---\n\n");
 }
 
-const STANDARD = `Return JSON: criteria (exactly 4: criterion, band, rationale [at most 900 characters], evidence [max 3 plain strings, exact quotes], strengths [max 3 plain strings], weaknesses [max 3 plain strings]); annotations (max 10: category [exactly one of "grammar", "vocabulary", "collocation", "spelling", "punctuation", "cohesion", "task"], quote [exact], suggestion, explanation, severity ["minor", "moderate" or "major"]); priorities (1-3 most important improvements, plain strings); summary [at most 900 characters]; limitations [max 4 plain strings].`;
+const STANDARD = `Return JSON: criteria (exactly 4: criterion, band, rationale [2-4 sentences, at most 900 characters], evidence [max 3 plain strings, exact quotes], strengths [max 3 plain strings], weaknesses [max 3 plain strings]); annotations (max 10: category [exactly one of "grammar", "vocabulary", "collocation", "spelling", "punctuation", "cohesion", "task"], quote [exact], suggestion, explanation, severity ["minor", "moderate" or "major"]); priorities (1-3 most important improvements, plain strings); summary [2-4 sentences, at most 900 characters]; limitations [max 4 plain strings].`;
 
 export function reviewMessages(
   ctx: WritingContext,

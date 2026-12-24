@@ -338,6 +338,7 @@ describe("the format line names what the check accepts", () => {
       for (const value of [...note.category.options, ...note.severity.options]) expect(text).toContain(`"${value}"`);
       expect(text).toContain("evidence [max 3 plain strings, exact quotes]");
       expect(text).toContain("priorities (1-3 most important improvements, plain strings)");
+      expect(text).toContain("summary [2-4 sentences, at most 900 characters]"); // a limit in characters alone was overrun
     }
   });
 });
