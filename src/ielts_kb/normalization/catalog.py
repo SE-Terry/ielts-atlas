@@ -77,6 +77,41 @@ def add(
     return row.id
 
 
+def practice_text(description):
+    return (
+        f"{description}\n\nSummarise the main features and make relevant comparisons. "
+        "Spend about 20 minutes on this task. Write at least 150 words."
+    )
+
+
+def original_practice(out, item, review):
+    info = review.get(item["sha256"], {})
+    description = info.get("description", "").strip()
+    if (
+        not info.get("approved")
+        or not description
+        or item["mime"] not in {"image/png", "image/jpeg"}
+        or info.get("visual_type")
+        not in {"pie", "line", "bar", "table", "multiple", "process", "map"}
+        or not info.get("data")
+    ):
+        raise ValueError("Incomplete practice review for " + item["key"])
+    text = practice_text(description) + "\n\nAtlas original practice"
+    add(
+        out,
+        item,
+        1,
+        "Academic Writing Task 1",
+        text,
+        visual=info["visual_type"],
+        category="original_practice",
+    )
+    return {
+        "mode": "native",
+        "pages": [text + "\n" + json.dumps(info["data"], ensure_ascii=False)],
+    }
+
+
 def legacy(out, docs, ps):
     review_path = ROOT / "legacy-msg/review.json"
     review = json.loads(review_path.read_text()) if review_path.exists() else {}
@@ -93,8 +128,11 @@ def legacy(out, docs, ps):
                     x,
                     1,
                     "Academic Writing Task 1",
-                    page,
-                    info.get("full_instructions", False),
+                    practice_text(info["description"])
+                    if info.get("description")
+                    else page,
+                    bool(info.get("description") or info.get("full_instructions"))
+                    and not info.get("excluded_reason"),
                     info["visual_type"],
                     label=info.get("reported_label"),
                     category="local_practice_unverified",
@@ -238,6 +276,8 @@ def build():
     docs = {}
     ps = {}
     private = []
+    review_path = ROOT / "atlas-practice/review.json"
+    review = json.loads(review_path.read_text()) if review_path.exists() else {}
     for k, s in SOURCES.items():
         for key, x in manifest(k).items():
             if "path" not in x:
@@ -249,8 +289,12 @@ def build():
                 continue
             docs[k, key] = x
             sha = x["sha256"]
+            text = (
+                original_practice(out, x, review)
+                if k == "atlas-practice"
+                else extract(x)
+            )
             if sha not in ps:
-                text = extract(x)
                 ps[sha] = text["pages"]
                 out["assets"].append(
                     {
@@ -286,6 +330,8 @@ def build():
                         "pdf_created": version,
                     }
                 )
+            elif k == "atlas-practice":
+                kind = "visual"
             elif k == "legacy-msg":
                 kind = {
                     ".xlsx": "bilingual phrases",
@@ -313,7 +359,7 @@ def build():
                     "acquired_at": x["acquired_at"],
                     "pdf_created": version,
                     "pages": ps[sha],
-                    "extraction": extract(x)["mode"],
+                    "extraction": text["mode"],
                 }
             )
     lines(Path("data/private/records.jsonl"), private)

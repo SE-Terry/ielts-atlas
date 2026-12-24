@@ -25,6 +25,14 @@ passport_academic_task1:
   access: metadata only
   terms: https://ieltspassport.com/terms
 expansion:
+  atlas-practice:
+    name: Atlas original Academic Task 1 practice
+    type: local_directory
+    location: data/practice
+    permission: Original study exercises. Historical figures rounded and adapted from World Bank World Development Indicators (https://datatopics.worldbank.org/world-development-indicators/) and free Gapminder data (https://www.gapminder.org/ via https://jennybc.github.io/gapminder/), CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+    classification: original_practice
+    verified: '2026-12-19'
+    resources: {}
   legacy-msg:
     name: Legacy MsG
     type: local_directory
@@ -131,6 +139,9 @@ expansion:
     resources:
       graphics: https://takeielts.britishcouncil.org/sites/default/files/writing_task_1_-_which_graphics.pdf
 research:
+  task1-images: [requires_review, https://huggingface.co/datasets/TraTacXiMuoi/Ielts_writing_task1_academic, 13925 responses across three splits with images. Repeated prompts and unclear image rights.]
+  task1-feedback: [requires_review, https://huggingface.co/datasets/hai2131/IELTS-essays-task-1, 13925 responses with image descriptions and criterion feedback. Potential overlap with task1-images. No verified reuse grant or examiner provenance.]
+  task1-maps: [requires_review, https://huggingface.co/datasets/NicholasHuang/ieltsmaptask, Map sample answers CSV. Reuse terms and matching visuals unverified.]
   ielts-passport: [authorization_required, https://ieltspassport.com/terms, Automated extraction prohibited. Metadata only.]
   vietop: [requires_review, https://vietop.edu.vn/blog/tong-hop-de-thi-ielts-writing-2025/, Vietnamese 2025 reports and model answers. No verified exam attribution or bulk license.]
   liz: [requires_review, https://ieltsliz.com/ielts-speaking-topics-2026/, Teacher topic lists for 2026. No verified reuse license or confirmed exam dates.]
