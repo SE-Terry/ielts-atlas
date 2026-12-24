@@ -17,7 +17,7 @@
    deep (≥ 1.5: cross-review, uncertainty kept); contradictory corrections trigger cross-review.
 6. **Consolidation**: Gemini when consented (receives only the two reviews and the learner's
    text), otherwise local; bands must lie within the reviewers' final range; never averaged.
-7. **Outcome**: `completed`, `completed_with_uncertainty`, `partially_completed` (one review),
+7. **Outcome**: `completed`, `completed_with_uncertainty`, `partially_completed` (one review where two were asked for),
    or `failed`; notification; results show the consolidated view and each provider's own review.
 
 Failure handling: leases with heartbeats; a crashed worker's runs are reclaimed; retries are

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { disclosureV1, syntheticEventsV1, type DisclosureV1 } from "@atlas/contracts/ai";
 import { passagePosition, transcriptPosition } from "@atlas/contracts/education";
 import { applyEvent, blocks, exchanges, NO_EVENTS, readEvents, refFrom, tutorHref } from "@/lib/companion";
-import { claimsOf, evidenceOf, PLACE } from "@/lib/evidence";
+import { claimsOf, evidenceOf, oneReviewer, PLACE } from "@/lib/evidence";
 import { patience, pickVoice } from "@/lib/speech";
 import { cueLines, lineOf } from "@/components/speaking/script";
 
@@ -91,6 +91,13 @@ describe("what is said about evidence", () => {
   it("says who heard a recording", () => {
     expect(text(reviewer({ received: ["text", "audio"], visual: "not_applicable" }), "speaking")).toBe("Heard your recording.");
     expect(text(reviewer({ visual: "not_applicable" }), "speaking")).toContain("did not hear you");
+  });
+  it("warns about a missing second review only when one was asked for", () => {
+    expect(oneReviewer("dual")).toMatchObject({ tone: "warn", text: expect.stringContaining("only one finished") });
+    for (const mode of ["local", "cloud"]) {
+      expect(oneReviewer(mode)).toMatchObject({ tone: "info" });
+      expect(oneReviewer(mode).text).not.toMatch(/only|finish|complete/i);
+    }
   });
   it("shows partial and disputed reports and the limits of pronunciation, and says when nothing was recorded", () => {
     expect(evidenceOf(report([], { partial: true, disagreement: true, pronunciationLimited: true }), "speaking", null)?.notes).toHaveLength(3);

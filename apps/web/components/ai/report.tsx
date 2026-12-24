@@ -4,7 +4,7 @@ import type { AssessmentDetail } from "@atlas/contracts";
 import Link from "next/link";
 import { useId, useRef, useState } from "react";
 import { useAssessmentReviews } from "@/lib/queries";
-import { claimsOf } from "@/lib/evidence";
+import { claimsOf, oneReviewer } from "@/lib/evidence";
 import { Claims, ReviewEvidence } from "@/components/ai/evidence";
 import { Failure, Notice, SectionTitle, Skeleton, Tag, cx, segments, showCurrent, WideTable } from "@/components/ui";
 
@@ -105,7 +105,7 @@ export function AssessmentReport({ assessment }: { assessment: AssessmentDetail 
           report && (report as unknown as { kind?: string }).kind === "speaking" ? (
             <SpeakingBody report={report as unknown as SpeakingReport} audio={assessment.audio} />
           ) : report ? (
-            <ReportBody report={report} response={assessment.response} />
+            <ReportBody report={report} response={assessment.response} mode={assessment.mode} />
           ) : (
             <Notice tone="warn" title="No consolidated report">
               The independent reviews could not be combined into one report. Open each reviewer&apos;s tab to read their review.
@@ -168,7 +168,8 @@ function BandHeader({ band, average, task, note, label = "Estimated task band" }
   );
 }
 
-function ReportBody({ report, response }: { report: Report; response: string }) {
+function ReportBody({ report, response, mode }: { report: Report; response: string; mode: string }) {
+  const single = report.dual ? null : oneReviewer(mode);
   return (
     <div className="space-y-10">
       <BandHeader
@@ -176,11 +177,11 @@ function ReportBody({ report, response }: { report: Report; response: string }) 
         average={report.bandAverage}
         task={report.task}
         label={report.dual ? "Consolidated estimated task band" : "Estimated task band (one reviewer)"}
-        note="Combined from the independent reviews. One task is not your Writing band."
+        note={`${single ? "From one AI review." : "Combined from the independent reviews."} One task is not your Writing band.`}
       />
-      {!report.dual ? (
-        <Notice tone="warn" title="Single reviewer">
-          Only one AI reviewer completed this assessment, so it is not a dual review.
+      {single ? (
+        <Notice tone={single.tone} title={single.title}>
+          {single.text}
         </Notice>
       ) : null}
       <section aria-labelledby="summary">

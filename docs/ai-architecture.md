@@ -24,6 +24,6 @@ PostgreSQL (127.0.0.1) ◄── assessment worker (no listener) ──► Googl
 | Tutor | `packages/ai/tutor.ts`, `apps/api/src/tutor.ts` | one provider per message; async |
 | Vocabulary enrichment | `packages/ai/enrichment.ts`, `scripts/ai-enrich-vocabulary.ts` | separate unverified layer |
 
-Both reviewers are first-class: neither is a fallback for the other. A job is `completed` only
-when both reviews and consolidation succeed; with one review it is `partially_completed` and
+Both reviewers are first-class: neither is a fallback for the other. When two were asked for,
+a job is `completed` only when both reviews and consolidation succeed; with one it is `partially_completed` and
 labelled as single-provider, never as consensus.

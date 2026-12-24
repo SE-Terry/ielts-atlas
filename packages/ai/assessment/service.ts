@@ -516,6 +516,9 @@ export function mayRead<R, C>(which: ReviewProvider, job: Job, reviews: Partial<
 }
 
 /** Orchestrator handlers for Writing jobs. */
+/** One review is the whole report when only one was asked for (this server only, or Gemini only). */
+const oneReview = (job: Job) => (job.mode === "dual" ? "partially_completed" : "completed");
+
 export function writingHandlers(ctx: Ctx): Handlers {
   return {
     async available(job) {
@@ -549,9 +552,9 @@ export function writingHandlers(ctx: Ctx): Handlers {
     },
     consolidator: (_job, available) =>
       privateReview(_job) && available.includes("local") ? "local" : available.includes("gemini") ? "gemini" : "local",
-    outcome: (_job, consolidated) => {
+    outcome: (job, consolidated) => {
       const report = consolidated as WritingReport;
-      if (!report.dual) return "partially_completed";
+      if (!report.dual) return oneReview(job);
       return report.criteria.some((c) => c.agreement === "unresolved") ? "completed_with_uncertainty" : "completed";
     },
   };
@@ -740,8 +743,7 @@ export function assessmentHandlers(ctx: Ctx): Handlers {
     outcome: (job, consolidated, ok) => {
       if (job.skill !== "speaking") return writing.outcome(job, consolidated, ok);
       const report = consolidated as { dual: boolean; criteria: { providerBands: Record<string, number | null> }[] };
-      // Local-only (or cloud-only) by the learner's choice is complete with its one reviewer.
-      if (!report.dual) return job.mode === "dual" ? "partially_completed" : "completed";
+      if (!report.dual) return oneReview(job);
       const disputed = report.criteria.some((c) => {
         const v = Object.values(c.providerBands).filter((b): b is number => b !== null);
         return v.length === 2 && Math.abs(v[0] - v[1]) >= ctx.config.AI_DISAGREEMENT_THRESHOLD;

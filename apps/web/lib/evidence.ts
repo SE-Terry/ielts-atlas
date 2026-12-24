@@ -41,6 +41,12 @@ export function evidenceOf(d: DisclosureV1 | undefined, skill: string, area: str
   return { reviewers: d.reviewers.map((r) => ({ name: nameOf(r.provider), text: received(r, skill) })), notes, unknown: false };
 }
 
+/** A report from one reviewer. It lacks something only when two were asked for. */
+export const oneReviewer = (mode: string) =>
+  mode === "dual"
+    ? { tone: "warn" as const, title: "Single reviewer", text: "Two AI reviewers were asked for, but only one finished, so there is no second opinion." }
+    : { tone: "info" as const, title: "One AI reviewer", text: "One AI reviewer marked this answer, so there is no second opinion to compare it with." };
+
 /** Claims are one reviewer's reading of your text, not facts Atlas checked. */
 export const VERDICT: Record<ClaimV1["verdict"], string> = { verified: "The reviewer thinks this is right", contradicted: "The reviewer thinks this is wrong", unverifiable: "The reviewer could not check this" };
 export function claimsOf(value: unknown): ClaimV1[] {
