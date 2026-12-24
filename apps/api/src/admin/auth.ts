@@ -1,7 +1,7 @@
 import { betterAuth } from "better-auth";
 import { APIError, createAuthMiddleware, isAPIError } from "better-auth/api";
 import { deleteSessionCookie } from "better-auth/cookies";
-import { auth as learnerAuth, db, lockout, log, pool, refuseInactive, rows, sql } from "../../../../packages/database";
+import { activeOnly, auth as learnerAuth, db, lockout, log, pool, rows, sql } from "../../../../packages/database";
 import { adminEnv } from "./env";
 
 /**
@@ -29,6 +29,7 @@ export const adminAuth = betterAuth({
     defaultCookieAttributes: { sameSite: "strict", httpOnly: true, path: "/" },
     ipAddress: { ipAddressHeaders: ["x-atlas-client-ip"] },
   },
+  databaseHooks: { session: { create: { before: activeOnly } } },
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
       // Only sign-in, sign-out and session reads are offered.
@@ -36,7 +37,6 @@ export const adminAuth = betterAuth({
         throw new APIError("NOT_FOUND", { message: "Not found" });
       if (ctx.path !== "/sign-in/email") return;
       const email = String(ctx.body?.email ?? "");
-      await refuseInactive(email);
       const wait = lockout.remaining(email);
       if (wait)
         throw new APIError("TOO_MANY_REQUESTS", {

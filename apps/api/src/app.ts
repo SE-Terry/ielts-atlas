@@ -23,6 +23,7 @@ import "./exams/routes";
 import "./companion/coaching";
 import "./companion/interviews";
 import { registerRecordingRoutes } from "./recordings";
+import { requestAccount } from "./sign-up";
 function schema(s: z.ZodType) {
   const { $schema: _, ...json } = z.toJSONSchema(s, { target: "draft-2020-12" });
   return json;
@@ -129,20 +130,19 @@ export async function application() {
   const server = app.getHttpAdapter().getInstance() as express.Express;
   server.disable("x-powered-by");
   app.enableCors({ credentials: true, origin: env.ALLOWED_ORIGINS });
-  server.all(
-    "/api/auth/*splat",
-    (req, _res, next) => {
-      // Only the local web server may say who the client is (it overwrites the header
-      // for every request). Anything else is identified by its socket address.
-      const socket = req.socket.remoteAddress ?? "";
-      const loopback = socket === "127.0.0.1" || socket === "::1" || socket === "::ffff:127.0.0.1";
-      const claimed = req.headers["x-atlas-client-ip"];
-      req.headers["x-atlas-client-ip"] = loopback && typeof claimed === "string" && claimed ? claimed : socket;
-      delete req.headers["x-real-ip"];
-      next();
-    },
-    toNodeHandler(auth),
-  );
+  server.use("/api/auth", (req, _res, next) => {
+    // Only the local web server may say who the client is (it overwrites the header
+    // for every request). Anything else is identified by its socket address.
+    const socket = req.socket.remoteAddress ?? "";
+    const loopback = socket === "127.0.0.1" || socket === "::1" || socket === "::ffff:127.0.0.1";
+    const claimed = req.headers["x-atlas-client-ip"];
+    req.headers["x-atlas-client-ip"] = loopback && typeof claimed === "string" && claimed ? claimed : socket;
+    delete req.headers["x-real-ip"];
+    next();
+  });
+  // Before Better Auth, which answers everything else under this path.
+  server.post("/api/auth/sign-up/request", express.json({ limit: "8kb" }), requestAccount);
+  server.all("/api/auth/*splat", toNodeHandler(auth));
   // Raw audio uploads have their own size limit and parser; register before the JSON parser.
   registerRecordingRoutes(server);
   server.use(express.json({ limit: "512kb" }));

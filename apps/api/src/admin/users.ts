@@ -9,6 +9,7 @@ import { first, handle, idParam, none, Problem } from "./http";
 
 export const users = Router();
 const role = z.enum(["owner", "learner"]);
+/** What the owner can set. 'pending' only comes from the sign-up form and ends with approve or decline. */
 const status = z.enum(["active", "disabled", "archived"]);
 const email = z.email().max(254).transform((e) => e.trim().toLowerCase());
 const name = z.string().trim().min(1).max(100);
@@ -30,7 +31,7 @@ handle(
   "get",
   "/users",
   none,
-  z.object({ q: z.string().trim().max(200).optional(), status: status.optional(), role: role.optional() }),
+  z.object({ q: z.string().trim().max(200).optional(), status: z.enum(["pending", ...status.options]).optional(), role: role.optional() }),
   async ({ q }) => {
     const config = aiConfig();
     const list = await rows<{ id: string; name: string; email: string; role: string; status: string; created: string; last: string | null; module: string | null; ai_mode: string | null }>(sql`
@@ -117,6 +118,7 @@ handle(
   z.strictObject({ name: name.optional(), email: email.optional(), role: role.optional(), preferences: preferences.optional() }),
   async ({ p, q, audit, owner }) => {
     await guardLastOwner(p.id, { role: q.role });
+    if (q.role === "owner" && (await rows(sql`select 1 from "user" where id=${p.id} and status='pending'`)).length) throw new Problem(409, "Approve the request before you make this person an owner.");
     if (q.role && p.id === owner.id && q.role !== "owner") throw new Problem(409, "You cannot remove your own owner role. Ask another owner.");
     const before = await first<{ name: string; email: string; role: string }>(sql`select name,email,role from "user" where id=${p.id}`);
     if (q.email && q.email !== before.email && (await rows(sql`select 1 from "user" where lower(email)=${q.email} and id<>${p.id}`)).length)
@@ -146,12 +148,32 @@ handle(users, "post", "/users/:id/status", idParam, z.strictObject({ status }), 
   await guardLastOwner(p.id, { status: q.status });
   const [u] = await rows<{ status: string }>(sql`select status from "user" where id=${p.id}`);
   if (!u) throw new Problem(404, "Not found");
+  if (u.status === "pending") throw new Problem(409, "This person is waiting for approval. Approve or decline the request.");
   await db.transaction(async (tx) => {
     await tx.execute(sql`update "user" set status=${q.status},status_changed=now(),"updatedAt"=now() where id=${p.id}`);
     // Study history is untouched; only the ability to sign in changes.
     if (q.status !== "active") await tx.execute(sql`delete from session where "userId"=${p.id}`);
   });
   await audit({ action: q.status === "active" ? "user.restore" : q.status === "archived" ? "user.archive" : "user.disable", type: "user", target: p.id, summary: { from: u.status, to: q.status } });
+  return { ok: true };
+});
+
+/**
+ * The answer to a request from the sign-up form. Both act only while it is waiting, so a request that was answered in
+ * another tab stays as it was answered. Approving keeps the password the person chose. Declining removes the account:
+ * it never had a session, so there is nothing to keep, and the person may ask again.
+ */
+const answered = () => new Problem(409, "This request is not waiting any more. Reload the page.");
+handle(users, "post", "/users/:id/approve", idParam, none, async ({ p, audit }) => {
+  const [u] = await rows<{ email: string }>(sql`update "user" set status='active',status_changed=now(),"updatedAt"=now() where id=${p.id} and status='pending' returning email`);
+  if (!u) throw answered();
+  await audit({ action: "user.approve", type: "user", target: p.id, summary: { email: u.email } });
+  return { ok: true };
+});
+handle(users, "post", "/users/:id/decline", idParam, none, async ({ p, audit }) => {
+  const [u] = await rows<{ email: string }>(sql`delete from "user" where id=${p.id} and status='pending' returning email`);
+  if (!u) throw answered();
+  await audit({ action: "user.decline", type: "user", target: p.id, summary: { email: u.email } });
   return { ok: true };
 });
 

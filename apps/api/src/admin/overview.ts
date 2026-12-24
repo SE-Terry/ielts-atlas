@@ -9,7 +9,7 @@ import { handle, none } from "./http";
 export const overview = Router();
 
 handle(overview, "get", "/overview", none, none, async () => {
-  const [users] = await rows(sql`select count(*) filter (where role='learner')::int learners, count(*) filter (where role='owner')::int owners,
+  const [users] = await rows(sql`select count(*) filter (where role='learner' and status<>'pending')::int learners, count(*) filter (where status='pending')::int waiting, count(*) filter (where role='owner')::int owners,
       count(*) filter (where status='active')::int active, count(*) filter (where status='disabled')::int disabled,
       count(*) filter (where status='archived')::int archived,
       (select count(distinct owner)::int from practices where started >= now()-interval '7 days') active_week

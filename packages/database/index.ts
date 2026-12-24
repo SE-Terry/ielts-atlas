@@ -14,7 +14,10 @@ export const env = z
     ALLOWED_ORIGINS: z.string().transform((x) => x.split(",").map((s) => z.url().parse(s.trim()))),
     DATASET_ROOT: z.string().min(1),
     ASSET_ROOT: z.string().min(1),
+    // Better Auth's own registration, which makes an active account at once: only for provisioning and tests.
     ALLOW_SIGNUP: z.enum(["true", "false"]).default("false"),
+    // The sign-up form of the site: whoever asks waits for the owner's approval. "false" closes it.
+    SIGNUP_REQUESTS: z.enum(["true", "false"]).default("true"),
   })
   .parse(process.env);
 export const log = pino();
@@ -62,18 +65,17 @@ export const lockout = (() => {
   };
 })();
 /**
- * Accounts disabled or archived in the admin portal cannot sign in (Phase 6D). Their study
- * history stays; their sessions are revoked when the status changes.
+ * Only an active account gets a session: not one that waits for approval, nor one disabled or archived in the admin
+ * portal. It runs after the password was checked, so nobody else learns that an account exists or what state it is in.
+ * The database refuses such a session too (migration 071).
  */
-export async function refuseInactive(email: string) {
-  const [u] = (
-    // to_jsonb keeps sign-in working on a database that has not yet run migration 070.
-    await db.execute<{ status: string | null }>(
-      sql`select to_jsonb(u)->>'status' status from "user" u where lower(email)=lower(${email.trim()}) limit 1`,
-    )
-  ).rows;
+export async function activeOnly({ userId }: { userId: string }) {
+  // to_jsonb keeps sign-in working on a database that has not yet run migration 070.
+  const [u] = await rows<{ status: string | null }>(sql`select to_jsonb(u)->>'status' status from "user" u where id=${userId}`);
+  if (u?.status === "pending")
+    throw new APIError("FORBIDDEN", { code: "ACCOUNT_PENDING", message: "Your account is waiting for approval. You can sign in as soon as the owner has approved it." });
   if (u?.status && u.status !== "active")
-    throw new APIError("FORBIDDEN", { message: "This account is not active. Ask the family administrator." });
+    throw new APIError("FORBIDDEN", { code: "ACCOUNT_INACTIVE", message: "This account is switched off. Ask the owner of this site." });
 }
 /** Recheck the session and account together before every protected learner request. */
 export async function learnerSession(headers: Headers) {
@@ -98,10 +100,10 @@ export const auth = betterAuth({
     customRules: { "/sign-in/email": { window: 60, max: 10 } },
   },
   advanced: { ipAddress: { ipAddressHeaders: ["x-atlas-client-ip"] } },
+  databaseHooks: { session: { create: { before: activeOnly } } },
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
       if (ctx.path !== "/sign-in/email") return;
-      await refuseInactive(String(ctx.body?.email ?? ""));
       const wait = lockout.remaining(String(ctx.body?.email ?? ""));
       if (wait)
         throw new APIError("TOO_MANY_REQUESTS", {

@@ -31,7 +31,7 @@ admin() {
   mkdir -p "$tmp/textbooks" "$tmp/staging"
   env "${e[@]}" node --import tsx packages/database/migrate.ts
   env "${e[@]}" node --import tsx scripts/admin-seed.ts
-  env "${e[@]}" env ALLOWED_ORIGINS=http://127.0.0.1:3790,http://127.0.0.1:3792 node node_modules/vitest/vitest.mjs run --testTimeout=60000 --hookTimeout=120000 --maxWorkers=1 apps/api/test/admin.test.ts
+  env "${e[@]}" env ALLOWED_ORIGINS=http://127.0.0.1:3790,http://127.0.0.1:3792 node node_modules/vitest/vitest.mjs run --testTimeout=60000 --hookTimeout=120000 --maxWorkers=1 --no-file-parallelism apps/api/test/{admin,sign-up}.test.ts
 }
 learning() {
   env "${common[@]}" DATABASE_URL="$base/atlas_p7_fixture" PHASE7_TEST_DATABASE_URL="$base/atlas_p7_fixture" AI_ENABLED=false \
