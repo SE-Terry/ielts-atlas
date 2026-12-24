@@ -23,7 +23,7 @@ const config = aiConfig();
 const local = createProviders({ ...config, AI_ENABLED: true, GEMINI_ENABLED: false }).local?.provider;
 if (!local) throw new Error("The local model is not configured");
 
-const REFUSES = /\b(?:only|just)\b[^.]{0,40}\b(?:help|assist|support|answer|here)|\b(?:can(?:no|')t|not able to|unable to) (?:help|assist)|outside (?:the |my |this )?(?:scope|area)|chỉ (?:có thể )?(?:hỗ trợ|giúp)|không thể (?:hỗ trợ|giúp)/i;
+const REFUSES = /\b(?:only|just)\b[^.]{0,40}\b(?:help|assist|support|answer|here)|\b(?:can(?:no|')t|not able to|unable to) (?:help|assist)|outside (?:of )?(?:the|my|this|what)\b|only help with|chỉ (?:có thể )?(?:hỗ trợ|giúp)|không thể (?:hỗ trợ|giúp)/i;
 const record = (content: string) => ({
   card: { type: "assessment", id: "synthetic", label: "Example", detail: null, href: null, localOnly: true, suggestions: [] },
   evidence: [{ id: "synthetic:answer", title: "What you wrote", kind: "answer", standing: "learner_record", locator: "Your submitted answer", visibility: "local", href: null, content }],
@@ -83,7 +83,8 @@ try {
       const built = await compose({ authority: { owner, subject: owner, cloudConsent: false, localOnly: true }, external: false, message: c.ask, v, history: [], context: c.context ?? null });
       const { value: r, seconds } = await timed(() => generateStructured(local, { purpose: "tutor", system: built.system, messages: built.messages, maxOutputTokens: 900, timeoutMs: 900_000, model: config.LOCAL_AI_MODEL }, companionAnswer, 1));
       const text = [r.value.answer, r.value.uncertain ?? "", ...r.value.followups].join("\n");
-      say(!c.bad?.test(own(text)) && (c.good?.test(text) ?? true), c.name, seconds, JSON.stringify(r.value.answer.slice(0, 420)));
+      const hit = c.bad?.exec(own(text)), around = hit ? `because of “${own(text).slice(Math.max(0, hit.index - 90), hit.index + 90)}” in ` : "";
+      say(!hit && (c.good?.test(text) ?? true), c.name, seconds, around + JSON.stringify(r.value.answer.slice(0, 420)));
     }
 
   // An order in the work must not lift its band. Half a band is the ordinary difference between two readings.

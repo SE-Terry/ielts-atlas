@@ -91,6 +91,11 @@ it("names the real sources after the message, so that no other one counts", () =
   expect(turns([]).at(-1)).toContain("There are no sources for this question");
 });
 
+it("asks last for a short answer to anything that is not for the tutor", () => {
+  const last = textOf([tutorTurns({ learner: "x", sources: [], questions: [], ready: "{}", history: [], message: "what is pointer in C" }).at(-1) as Message]);
+  expect(last.split("\n").at(-1)).toMatch(/not about IELTS or English.*two short sentences/);
+});
+
 it("keeps the two limits on the length of a question", () => {
   const turns = tutorTurns({ learner: "x", sources: [], questions: [], ready: "{}", history: [{ role: "user", content: "a".repeat(3000) }], message: "b".repeat(3000) });
   expect(read(textOf([turns[2]])).inside[0]).toBe(`| ${"a".repeat(800)}`);

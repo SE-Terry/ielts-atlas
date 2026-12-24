@@ -87,6 +87,8 @@ is() { if [ "$1" = "$2" ]; then ok "$3"; else bad "$3 (got $1, expected $2)"; fi
 serves() { if answers; then ok "  all four addresses answer"; else bad "  all four addresses answer"; fi; }
 O=$(basename "$OLD") N=$(basename "$NEW") S=$NEW/deploy/switch.sh c=0
 "$S" seal "$OLD"; "$S" seal "$NEW"
+# As in production: the database already has everything the live build brought.
+(cd "$OLD" && node --env-file="$W/env" --import tsx packages/database/migrate.ts)
 ln -s "$OLD" "$ATLAS_HOME/current"; "$ATLAS_SYSTEMCTL" start "${ALL[@]}"; wait_for || true; echo "the live build:"; serves
 before=$(digest)
 new=; diff -q "$OLD/packages/database/migrations" "$NEW/packages/database/migrations" >/dev/null || new="migrations "
