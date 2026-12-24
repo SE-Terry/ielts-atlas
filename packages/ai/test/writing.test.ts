@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { taskBand } from "../assessment/rubric";
-import { buildReport, consolidationMessages, type Consolidation, locate, reviewMessages, validateReview, type WritingContext, type WritingReview, writingDisagreement } from "../assessment/writing";
+import { buildReport, consolidationMessages, type Consolidation, locate, reviewMessages, validateReview, writingReview, type WritingContext, type WritingReview, writingDisagreement } from "../assessment/writing";
 
 const response = `Governments should invest in public transport. Rural areas often has few passengers, so buses are rarely used.
 
@@ -325,5 +325,19 @@ describe("reviews written from private material", () => {
       expect(mayRead("local", job(context), reviews, crosses)).toEqual({ reviews, crosses });
     }
     expect(mayRead("gemini", job({ visual: { cloudEligible: true }, referenceDifferences: [] }), reviews, crosses)).toEqual({ reviews, crosses });
+  });
+});
+
+describe("the format line names what the check accepts", () => {
+  // A server that does not enforce the JSON schema (Strata) only knows the format from this text.
+  it("lists every annotation category and severity, and says which lists hold plain strings", () => {
+    for (const provider of ["gemini", "local"] as const) {
+      const { system, messages } = reviewMessages(ctx, provider);
+      const text = system + JSON.stringify(messages).replaceAll('\\"', '"');
+      const note = writingReview.shape.annotations.element.shape;
+      for (const value of [...note.category.options, ...note.severity.options]) expect(text).toContain(`"${value}"`);
+      expect(text).toContain("evidence [max 3 plain strings, exact quotes]");
+      expect(text).toContain("priorities (1-3 most important improvements, plain strings)");
+    }
   });
 });

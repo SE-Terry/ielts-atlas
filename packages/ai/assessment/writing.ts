@@ -4,7 +4,7 @@ import type { Hit } from "../retrieval";
 import type { Message } from "../types";
 import { CRITERION_NAMES, isBand, RUBRIC_VERSION, taskBand, taskFocus, WRITING_CRITERIA, type WritingTask } from "./rubric";
 
-export const WRITING_PROMPT_VERSION = "writing-review-7";
+export const WRITING_PROMPT_VERSION = "writing-review-8";
 
 const band = z.number().refine(isBand, "must be a whole or half band from 0 to 9");
 const quote = z.string().min(2).max(400);
@@ -162,7 +162,7 @@ function referencesBlock(hits: Hit[]) {
     .join("\n\n---\n\n");
 }
 
-const STANDARD = `Return JSON: criteria (exactly 4: criterion, band, rationale, evidence [exact quotes, max 3], strengths [max 3], weaknesses [max 3]); annotations (max 10: category, quote [exact], suggestion, explanation, severity); priorities (1-3 most important improvements); summary; limitations.`;
+const STANDARD = `Return JSON: criteria (exactly 4: criterion, band, rationale [at most 900 characters], evidence [max 3 plain strings, exact quotes], strengths [max 3 plain strings], weaknesses [max 3 plain strings]); annotations (max 10: category [exactly one of "grammar", "vocabulary", "collocation", "spelling", "punctuation", "cohesion", "task"], quote [exact], suggestion, explanation, severity ["minor", "moderate" or "major"]); priorities (1-3 most important improvements, plain strings); summary [at most 900 characters]; limitations [max 4 plain strings].`;
 
 export function reviewMessages(
   ctx: WritingContext,
