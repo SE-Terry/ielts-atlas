@@ -1,6 +1,6 @@
 # Backup and recovery
 
-Status 2026-12-24: the scripts here are tested with made-up data. **No copy exists outside the Atlas computer yet.** A backup counts as independent only when it is on another machine, was written there by `backup-pbs.sh` or `backup-copy.sh`, and was opened and restored from there once.
+Status 2026-12-24: an encrypted copy goes to a Proxmox Backup Server every night. The first one was fetched back the same day; its database was restored beside the live one and every archive opened. **Not done yet:** the same on another computer, with the key from the place where it is kept. A backup counts as independent only when it is on another machine, was written there by `backup-pbs.sh` or `backup-copy.sh`, and was opened and restored from there once.
 
 ## What is protected against what
 
