@@ -13,6 +13,7 @@ Node 24, pnpm 10.34, Docker Compose and Poppler (`pdftoppm`) on Linux. Install a
 | `pnpm start:api` / `pnpm start:web` | Run the production builds in the foreground. Persistent services: [tailnet access](tailnet-access.md). |
 | `pnpm test` | Backend and web unit tests (see Tests). |
 | `pnpm test:e2e` | Playwright end-to-end tests on an isolated stack (see Tests). |
+| `scripts/db-restart-test.sh` | Checks on throwaway databases that a slow answer, a failed leftover process or a kill does not bring PostgreSQL down (about half a minute). Run it after a change to `docker-compose.yml`. |
 | `pnpm typecheck` | TypeScript for the workspace and the web app. |
 | `pnpm lint` | Biome. |
 

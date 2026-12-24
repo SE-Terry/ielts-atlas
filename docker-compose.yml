@@ -1,6 +1,9 @@
 services:
   postgres:
     image: postgres:17
+    # Process 1 must not be PostgreSQL: it takes the failure of any process left behind in the container for a crash of
+    # its own and restarts the whole database (twice on 2026-12-24). Checked by scripts/db-restart-test.sh.
+    init: true
     restart: unless-stopped
     environment:
       POSTGRES_DB: atlas
@@ -11,9 +14,10 @@ services:
     volumes:
       - atlas_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U atlas -d atlas"]
+      # The check gives up by itself (5 s) well before Docker ends it (15 s), so nothing is left behind on a busy disk.
+      test: ["CMD-SHELL", "pg_isready -U atlas -d atlas -t 5"]
       interval: 3s
-      timeout: 3s
+      timeout: 15s
       retries: 10
 volumes:
   atlas_data:
