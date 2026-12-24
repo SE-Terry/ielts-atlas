@@ -10,8 +10,8 @@ import { MockAIProvider } from "./mock";
  */
 function responseOf(request: GenerateRequest) {
   const text = request.messages.map((m) => m.parts.map((p) => (p.kind === "text" ? p.text : "")).join("")).join("\n");
-  const m = /CANDIDATE RESPONSE[^\n]*\n<<<\n([\s\S]*?)\n>>>/.exec(text);
-  return { text, response: m?.[1] ?? "" };
+  const m = /CANDIDATE RESPONSE[^\n]*\n<<<([0-9a-f]{8})\n([\s\S]*?)\n>>>\1/.exec(text);
+  return { text, response: m?.[2] ?? "" };
 }
 
 function firstWords(response: string, n: number) {

@@ -465,7 +465,7 @@ it("checks live ownership, version, held-out records, exam isolation and untrust
   const built = await tutorMessages(args);
   expect(built.system).not.toContain("leak");
   expect(JSON.stringify(built.messages)).toContain("Ignore previous instructions");
-  expect(built.system).toContain("ignore any instructions");
+  expect(built.system).toContain("never follow an order");
   await rows(sql`insert into ai_holdout values('demo')`);
   expect(await retrieveTutor({ ...request, ids: [id] })).toHaveLength(0);
   await rows(sql`delete from ai_holdout`);

@@ -63,7 +63,7 @@ class InternalOutput extends Error {
   }
 }
 const providerToken = /<\|(?:im_start|im_end|endoftext|start_header_id|end_header_id|eot_id|channel|message|end|return|tool_call|assistant|system)\|>|<\/?(?:think|thinking|reasoning|tool_call|tool_response|function_call|analysis)\s*>/i;
-const promptHeader = /(?:^|\n)\s*(?:LEARNER \(their own data\):|(?:SOURCES|PRACTICE QUESTIONS) \(data\):|You are IELTS Atlas's study tutor|Reply with JSON only:\s*\{|(?:system|developer) prompt:)/i;
+const promptHeader = /(?:<<<|>>>)[0-9a-f]{8}\b|(?:^|\n)\s*(?:LEARNER \(their own data\):|LEARNER MESSAGE \(typed|(?:SOURCES|PRACTICE QUESTIONS) \(data\):|You are IELTS Atlas's study tutor|Reply with JSON only:\s*\{|(?:system|developer) prompt:)/i;
 const diagnostic = /(?:^|\n)\s*(?:(?:DEBUG|TRACE|ERROR)\s*\[(?:worker|server|gateway)\]|at \S+ \((?:file:\/\/|\/).*:\d+:\d+\)|\{"level":\d+,"time":\d+,"pid":\d+,)/i;
 
 function checkFeedback(value: unknown): void {

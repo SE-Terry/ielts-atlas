@@ -24,5 +24,12 @@
   180-day retention; transcripts, reviews and tutor conversations are learner-owned rows deleted
   with the account.
 - **Reports and Git:** no learner submissions, credentials or licensed rubric text.
-- **Prompt injection:** learner text, transcripts and references are delimited data; models have
-  no tools or access to files, database, shell or network.
+- **Prompt injection:** models have no tools and no access to files, the database, a shell or the
+  network, and get the asking learner's own records only. What a learner or a document says stands
+  between marks with a code that is new in every request (`packages/ai/fence.ts`), so a text cannot
+  close them and go on in the application's name; a reminder follows it, so it does not have the last
+  word. An answer with the marks in it is refused. The tutor helps with IELTS and English only.
+  This makes a trick harder, not impossible: a model can still be talked into a wrong sentence, which
+  only the learner who asked sees. `packages/ai/test/fence.test.ts` checks how requests are built;
+  `scripts/ai-tricks.ts` puts tricks, off-topic questions, essays and speech to the real local model
+  and is run before a release that changes a prompt or the model.
