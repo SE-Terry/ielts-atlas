@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Once: gives Atlas its own place and login on a Proxmox Backup Server, makes the first copy and switches the nightly one on.
 #   backup-pbs-setup.sh root@<server> [--server <address for backups>] [--datastore <name>] [--identity <ssh key>] [--ssh-port <n>] [--port <n>]
+# Without --datastore it takes the best one: never one where a sync job would delete the copies.
 # On the server it creates what is missing and changes nothing else: the namespace "atlas"; the user atlas@pbs, which has
 # no password; its token "nightly", which may add and read backups in that namespace, not delete them.
 # Here it writes .env.pbs and pbs.key beside the active settings. No secret is printed.
@@ -22,18 +23,37 @@ there=$(cat <<'SERVER'
 set -euo pipefail; m=proxmox-backup-manager; u=atlas@pbs t=nightly; want=${1:-}
 command -v $m >/dev/null || { echo "this is not a Proxmox Backup Server" >&2; exit 1; }
 flat() { tr -d ' \n'; }
-names=$($m datastore list --output-format json | flat | grep -oE '"name":"[^"]+"' | cut -d'"' -f4)
-[ -n "$want" ] || { [ "$(echo "$names" | wc -l)" = 1 ] && want=$names; } || { echo "There are several datastores. Choose one with --datastore:" $names >&2; exit 1; }
-echo "$names" | grep -qxF -- "$want" || { echo "There is no datastore $want. There are:" $names >&2; exit 1; }
-path=$($m datastore show "$want" --output-format json | flat | grep -oE '"path":"[^"]+"' | cut -d'"' -f4)
-echo "   datastore $want, $(df -h --output=avail "$path" 2>/dev/null | tail -1 | tr -d ' ') free" >&2
-# The jobs of one kind that include Atlas's place in this datastore.
-jobs_here() { { $m "$1-job" list --output-format json 2>/dev/null || true; } | flat | { grep -oE '\{[^{}]*\}' || true; } | while IFS= read -r j; do case "$j" in
-  *'"disable":true'*) ;; *"\"store\":\"$want\""*) case "$j" in *'"ns":"atlas"'*) echo "$j";; *'"ns":"'[!\"]*|*'"max-depth":0'*) ;; *) echo "$j";; esac;; esac; done; }
+objects() { flat | { grep -oE '\{[^{}]*\}' || true; }; }
+value() { { grep -oE "\"$1\":\"[^\"]*\"" || true; } | cut -d'"' -f4; }
+stores=$($m datastore list --output-format json | objects); names=$(value name <<<"$stores")
+sync=$({ $m sync-job list --output-format json 2>/dev/null || true; } | objects); prune=$({ $m prune-job list --output-format json 2>/dev/null || true; } | objects)
+# The jobs (one in a line) that work in datastore $1 on the place of Atlas too.
+at() { while IFS= read -r j; do case "$j" in
+  *'"disable":true'*) ;; *"\"store\":\"$1\""*) case "$j" in *'"ns":"atlas"'*) echo "$j";; *'"ns":"'[!\"]*|*'"max-depth":0'*) ;; *) echo "$j";; esac;; esac; done; }
+pulls() { at "$1" <<<"$sync" | { grep -vF '"sync-direction":"push"' || true; }; }
 # Seen in a rehearsal: a sync job that removes here what is missing at its source removes Atlas's copies as well.
-eats=$(jobs_here sync | grep -F '"remove-vanished":true' | grep -vF '"sync-direction":"push"' | grep -oE '"id":"[^"]+"' | cut -d'"' -f4 | paste -sd' ' || true)
-[ -z "$eats" ] || { echo "The sync job \"$eats\" fills the datastore $want and removes what is missing at its source. It would delete the copies of Atlas. Take another datastore (--datastore), or limit that job to its own namespace. Nothing was changed." >&2; exit 1; }
-keep=$(jobs_here prune | { grep -oE '"keep-[a-z]+":[0-9]+' || true; } | sed -E 's/"keep-([a-z]+)":([0-9]+)/\1 \2/' | paste -sd, | sed 's/,/, /g')
+eats() { pulls "$1" | { grep -F '"remove-vanished":true' || true; } | value id | paste -sd' '; }
+# The other datastores of this server that a job fills with everything in $1, the copies of Atlas included.
+also() { while IFS= read -r j; do case "$j" in
+  *'"disable":true'*|*'"remote":"'*|*'"remote-ns":"'[!\"]*|*'"max-depth":0'*|*'"group-filter"'*|*'"sync-direction":"push"'*) ;; *"\"remote-store\":\"$1\""*) value store <<<"$j";; esac; done <<<"$sync" | paste -sd' '; }
+# A removable datastore has only the path inside its disk in the settings.
+path() { local p; p=$(grep -F "\"name\":\"$1\"" <<<"$stores" | value path); for p in "$p" "/mnt/datastore/$1/${p#/}"; do [ ! -d "$p/.chunks" ] || break; done; echo "$p"; }
+ready() { [ -d "$(path "$1")/.chunks" ] && ! grep -F "\"name\":\"$1\"" <<<"$stores" | grep -q '"maintenance-mode":"[^"]'; }
+if [ -z "$want" ]; then
+  # Best is a datastore that is copied to another one, then one that no job fills, then the one with the most room.
+  top=-1
+  for s in $names; do
+    if ! ready "$s"; then echo "   not $s: it is switched off or not mounted" >&2; continue; fi
+    e=$(eats "$s"); if [ -n "$e" ]; then echo "   not $s: the sync job \"$e\" deletes there what is missing at its source" >&2; continue; fi
+    n=$(df --output=avail -k "$(path "$s")" | tail -1); [ -n "$(pulls "$s")" ] || n=$((n + 10**15)); [ -z "$(also "$s")" ] || n=$((n + 10**16))
+    [ "$n" -le "$top" ] || { top=$n; want=$s; }
+  done
+  [ -n "$want" ] || { echo "None of the datastores is safe for the copies. Nothing was changed." >&2; exit 1; }
+fi
+echo "$names" | grep -qxF -- "$want" || { echo "There is no datastore $want. There are:" $names >&2; exit 1; }
+e=$(eats "$want"); [ -z "$e" ] || { echo "The sync job \"$e\" fills the datastore $want and removes what is missing at its source. It would delete the copies of Atlas. Take another datastore (--datastore), or limit that job to its own namespace. Nothing was changed." >&2; exit 1; }
+more=$(also "$want"); echo "   datastore $want, $(df -h --output=avail "$(path "$want")" 2>/dev/null | tail -1 | tr -d ' ') free${more:+; a job of the server also copies it to $more}" >&2
+keep=$(at "$want" <<<"$prune" | { grep -oE '"keep-[a-z]+":[0-9]+' || true; } | sed -E 's/"keep-([a-z]+)":([0-9]+)/\1 \2/' | paste -sd, | sed 's/,/, /g')
 if [ -n "$keep" ]; then echo "   old copies: a job of the server thins them out; it keeps $keep" >&2; else echo "   old copies: no job of the server removes them, so all of them stay" >&2; fi
 api() { proxmox-backup-debug api "$@"; }
 space() { api get "/admin/datastore/$want/namespace" --output-format json | flat | grep -q '"ns":"atlas"'; }

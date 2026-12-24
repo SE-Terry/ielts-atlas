@@ -11,6 +11,7 @@
 set -Eeuo pipefail; umask 077
 CONFIG=${ATLAS_CONFIG_DIR:-$HOME/.config/atlas-release} SRC=${ATLAS_BACKUP_DIR:-$HOME/Backups/ielts-atlas} STATE=${ATLAS_STATE_DIR:-$HOME/.local/state/atlas}
 no() { echo "backup-pbs: $*" >&2; exit 1; }
+say() { [ ! -t 1 ] || echo "   $(date +%H:%M) $*"; } # only for somebody who is watching
 [ $# = 0 ] || [ "$*" = --check ] || no "usage: backup-pbs.sh [--check]"
 settings=$CONFIG/.env.pbs; [ -f "$settings" ] || no "not set up yet: run deploy/backup-pbs-setup.sh"
 [ "$(stat -c %a "$settings")" = 600 ] || no "$settings must be readable by its owner only (chmod 600)"
@@ -21,6 +22,7 @@ NS=${ATLAS_PBS_NAMESPACE:-atlas} ID=${ATLAS_PBS_ID:-ielts-atlas}
 
 manifest=$(find "$SRC" -maxdepth 1 -name 'manifest-*.sha256' -printf '%f\n' | sort | tail -1); [ -n "$manifest" ] || no "there is no complete backup set in $SRC"
 stamp=${manifest#manifest-}; stamp=${stamp%.sha256}; dump=atlas-$stamp.dump
+say "checking the set of $stamp on this computer"
 (cd "$SRC" && sha256sum --quiet -c "$manifest") || no "the set on this computer does not match its manifest. Nothing was sent"
 exec 9>"$SRC/.pbs.lock"; flock -n 9 || no "another copy is running"
 find "$SRC" -maxdepth 1 -type d -name '.pbs.??????' -exec rm -rf -- {} + # left by a run that was killed
@@ -43,6 +45,7 @@ if there "$stamp"; then sent="was there already"
 else
   # Hard links: the files of this one set together, without a second copy of 4 GB.
   while IFS= read -r f; do ln "$SRC/$f" "$W/set/$f"; done < <(cut -c67- "$SRC/$manifest"; echo "$manifest")
+  say "sending it, encrypted"
   client backup "set.pxar:$W/set" --backup-type host --backup-id "$ID" --backup-time "$when" --keyfile "$ATLAS_PBS_KEY" --crypt-mode encrypt >"$W/log" 2>&1 || { tail -5 "$W/log" >&2; no "the server did not take the set"; }
   sent=$(sed -nE 's/^set\.pxar: had to (backup|upload) ([0-9.]+ [KMGT]?i?B) of ([0-9.]+ [KMGT]?i?B).*/\2 of \3 sent/p' "$W/log" | tail -1)
 fi
@@ -52,6 +55,7 @@ full=$STATE/last-pbs-check
 if [ "${1:-}" = --check ] || [ -z "$(find "$full" -mtime -7 2>/dev/null)" ]; then
   need=$(cd "$SRC" && cut -c67- "$manifest" | tr '\n' '\0' | du -ck --files0-from=- | tail -1 | cut -f1)
   [ "$(df --output=avail -k "$W" | tail -1)" -gt $((need + 5 * 1024 * 1024)) ] || no "not enough room here to read the whole set back"
+  say "reading everything back"
   back; read=everything
 else back --pattern "$manifest" --pattern "$dump"; read="manifest and database"; fi
 cmp -s "$SRC/$manifest" "$W/back/$manifest" || no "the copy of $stamp has another manifest"

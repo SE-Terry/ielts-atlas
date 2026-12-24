@@ -201,3 +201,50 @@ esac
     expect(existsSync(at("state/last-copy"))).toBe(false);
   });
 });
+
+/** The setup asks the server which jobs it has. Here a server that only answers questions; the real commands were rehearsed. */
+describe("the datastore for that copy", { timeout: 30_000 }, () => {
+  const mirror = { id: "s-1", store: "large", "remote-store": "small", "remove-vanished": true, schedule: "05:00" };
+  const setup = (jobs: object[], ...args: string[]) => {
+    writeFileSync(at("sync-job"), JSON.stringify(jobs, null, 2));
+    rmSync(at("made"), { force: true });
+    return run("backup-pbs-setup.sh", ["root@server", ...args]).why;
+  };
+  beforeAll(() => {
+    root = realpathSync(mkdtempSync(join(tmpdir(), "atlas-pbs-setup-")));
+    for (const d of ["bin", "config", "small/.chunks", "large/.chunks"]) mkdirSync(at(d), { recursive: true });
+    writeFileSync(at("datastore"), JSON.stringify(["large", "small"].map((name) => ({ name, path: at(name), comment: "a disk" })), null, 2));
+    writeFileSync(at("prune-job"), JSON.stringify([{ id: "p-1", store: "small", "keep-daily": 7, "keep-weekly": 4 }]));
+    const fake = (name: string, body: string) => writeFileSync(at("bin", name), `#!/bin/bash\n${body}\n`, { mode: 0o755 });
+    fake("ssh", 'exec bash -c "${@: -1}"');
+    fake("proxmox-backup-manager", `[ "$2" = list ] && [ -f "${root}/$1" ] && exec cat "${root}/$1"; echo "$*" >> ${root}/made; exit 1`);
+    fake("proxmox-backup-debug", `[ "$2" = get ] || echo "$*" >> ${root}/made; exit 1`);
+    fake("proxmox-backup-client", "exit 1");
+    fake("df", 'echo Avail; case "$*" in *large*) echo 900;; *) echo 100;; esac');
+    env = { PATH: `${at("bin")}:${process.env.PATH}`, HOME: root, ATLAS_CONFIG_DIR: at("config") };
+  });
+  afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+  it.each([
+    ["no jobs: the one with the most room", [], "large"],
+    ["the one that is mirrored, not the mirror", [mirror], "small"],
+    ["also when the mirror removes nothing", [{ ...mirror, "remove-vanished": false }], "small"],
+    ["the other way round", [{ ...mirror, store: "small", "remote-store": "large" }], "large"],
+    ["a mirror of the top level only does no harm", [{ ...mirror, "max-depth": 0 }], "large"],
+    ["a job that is switched off does no harm", [{ ...mirror, disable: true }], "large"],
+    ["a job that sends to another server does no harm", [{ ...mirror, remote: "far", "sync-direction": "push" }], "large"],
+  ])("%s", (_, jobs, best) => {
+    expect(setup(jobs)).toContain(`datastore ${best}, `);
+  });
+
+  it("changes nothing on the server when no datastore is safe, or an unsafe one is asked for", () => {
+    const both = [mirror, { ...mirror, id: "s-2", remote: "far", "remote-store": "x", store: "small" }];
+    expect(setup(both)).toContain("None of the datastores is safe");
+    expect(existsSync(at("made"))).toBe(false);
+    expect(setup([mirror], "--datastore", "large")).toContain('The sync job "s-1" fills the datastore large');
+    expect(existsSync(at("made"))).toBe(false);
+    expect(setup([mirror])).toMatch(/also copies it to large[\s\S]*it keeps daily 7, weekly 4/);
+    expect(existsSync(at("made"))).toBe(true);
+    expect(existsSync(at("config/.env.pbs"))).toBe(false);
+  });
+});

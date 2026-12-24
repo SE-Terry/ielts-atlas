@@ -38,7 +38,7 @@ deploy/backup-pbs.sh [--check]   # what atlas-backup-pbs.timer runs every night 
 
 The setup gives Atlas a namespace and a login that may add and read, but **not delete**; how long copies are kept is a prune job on the server. It can be repeated: the key stays, the login is made new. Each night sends only what is new, encrypted on this computer, then reads manifest and database back; once a week it reads everything back. `~/.local/state/atlas/last-copy` tells the monitor, which reports a copy older than 54 hours.
 
-**Sync jobs can delete the copies.** A job that fills this datastore from another one with "remove vanished" deletes every namespace that is missing at its source ✓. The setup refuses such a datastore. If the copy of the night before is gone, the nightly run says so and counts as failed until somebody has looked and run `backup-pbs.sh --check`.
+**Sync jobs can delete the copies.** A job that fills this datastore from another one with "remove vanished" deletes every namespace that is missing at its source ✓. The setup never takes such a datastore. With several datastores it prefers one that a job mirrors to another disk: the copies are then on both, and open from both ✓. `--datastore` chooses another one. If the copy of the night before is gone, the nightly run says so and counts as failed until somebody has looked and run `backup-pbs.sh --check`.
 
 **The key** is `~/.config/atlas-release/pbs.key`. It must stay here, because every night needs it, **and** be kept somewhere else: the password manager, and a printed copy (`proxmox-backup-client key paperkey <file> --output-format html`). A new key cannot open old copies.
 
