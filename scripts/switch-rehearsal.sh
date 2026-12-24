@@ -89,14 +89,22 @@ O=$(basename "$OLD") N=$(basename "$NEW") S=$NEW/deploy/switch.sh c=0
 "$S" seal "$OLD"; "$S" seal "$NEW"
 ln -s "$OLD" "$ATLAS_HOME/current"; "$ATLAS_SYSTEMCTL" start "${ALL[@]}"; wait_for || true; echo "the live build:"; serves
 before=$(digest)
+new=; diff -q "$OLD/packages/database/migrations" "$NEW/packages/database/migrations" >/dev/null || new="migrations "
 one() { local t0; t0=$(date +%s); c=0; "$S" "$1" >"$W/run/out" 2>&1 || c=$?; echo "      $(tail -1 "$W/run/out") [$(($(date +%s) - t0)) s]"; }
 refused() { local p; p=$(pids); one "$1"; is "$c $(live)" "1 $O" "refused: $2"; is "$(pids)" "$p" "  nothing was stopped"; }
 cut_off() { # <signal>: as soon as the new release is current
   local p; "$S" "$NEW" >"$W/run/out" 2>&1 & p=$!
   for _ in $(seq 1200); do [ "$(live)" = "$N" ] && break; sleep 0.05; done; kill "-$1" $p; c=0; wait $p 2>/dev/null || c=$?; }
 
+# Somebody who asked for an account (migration 140) and waits: neither release may let them in.
+who='"email":"waits@atlas.invalid","password":"a made-up password"'
+send() { curl -s -m 20 -o "$W/run/answer" -w '%{http_code}' -H 'Origin: http://127.0.0.1:3730' -H 'Content-Type: application/json' -d "$2" "http://127.0.0.1:3730/api/auth/$1"; }
 one "$NEW"; is "$c $(live)" "0 $N" "forward to the candidate"; serves
+is "$(send sign-up/request "{\"name\":\"Waits\",$who}")" 200 "  somebody asks for an account"
+is "$(send sign-in/email "{$who}") $(grep -o ACCOUNT_PENDING "$W/run/answer")" "403 ACCOUNT_PENDING" "  and is told to wait"
 one "$OLD"; is "$c $(live)" "0 $O" "back to the live build"; serves
+is "$(send sign-in/email "{$who}") $(sql -d $DB -c "select status, (select count(*) from session where \"userId\"=u.id) from \"user\" u where email='waits@atlas.invalid'")" "403 pending|0" "  it does not let them in either"
+sql -d $DB -c "delete from \"user\" where email='waits@atlas.invalid'"
 refused "$R/releases/none" "a release that is not there"
 B=$R/releases/broken-$(basename "$W"); cp -al "$NEW" "$B"; rm "$B/release.sha256" "$B/apps/api/dist/main.js"
 echo 'process.exit(1)' >"$B/apps/api/dist/main.js"
@@ -107,5 +115,5 @@ unset ATLAS_HEALTH_CHECKS
 cut_off HUP; is "$c $(live)" "1 $O" "the terminal closes half way: the release before is back"; serves
 cut_off KILL; "$ATLAS_SYSTEMCTL" start "${ALL[@]}"; wait_for || true; is "$(live)" "$N" "killed outright after the switch: starting the services is enough"; serves
 one "$OLD"; is "$c $(live)" "0 $O" "and back again"; serves
-is "$(diff <(echo "$before") <(digest) | grep '^>' | cut -d: -f1 | tr -d '> ' | tr '\n' ' ')" "" "no table changed in all of this"
+is "$(diff <(echo "$before") <(digest) | grep '^>' | cut -d: -f1 | tr -d '> ' | tr '\n' ' ')" "$new" "no table changed in all of this${new:+, except the list of migrations}"
 echo "records: $W"; exit $failed
