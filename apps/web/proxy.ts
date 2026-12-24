@@ -34,8 +34,9 @@ export function proxy(request: NextRequest) {
   const front = process.env.ATLAS_PUBLIC_URL;
   if (client.kind === "public" && front)
     return new NextResponse(null, { status: 308, headers: { Location: new URL(pathname + search, front).toString() } });
+  // Without regard to case: the API finds its routes that way too.
   for (const [path, limit] of [["/api/auth/sign-in", LIMITS.signIn], ["/api/auth/sign-up", LIMITS.signUp]] as const)
-    if (request.method === "POST" && pathname.startsWith(path)) {
+    if (request.method === "POST" && pathname.toLowerCase().startsWith(path)) {
       const longer = hit(`${path}:${bucket}`, limit[client.kind], limit.windowMs);
       if (longer) return tooMany(longer, true);
     }

@@ -127,6 +127,8 @@ describe("creating an account", () => {
     const send = (path: string, ip: string) =>
       proxy(new NextRequest(`https://atlas.ts.example:8443/api/auth/${path}`, { method: "POST", headers: { "x-forwarded-for": "18.163.40.67", "x-atlas-edge": edge(ip, "front.example") } }));
     for (let i = 0; i < LIMITS.signUp.visitor; i++) expect(send("sign-up/request", "203.0.113.77").status).toBe(200);
+    // Express answers to any spelling of its path, so the budget has to know them too.
+    expect(send("SIGN-UP/Request", "203.0.113.77").status).toBe(429);
     const refused = send("sign-up/request", "203.0.113.77");
     expect(refused.status).toBe(429);
     expect(Number(refused.headers.get("retry-after"))).toBeGreaterThan(3500);
