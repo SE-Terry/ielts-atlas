@@ -44,7 +44,7 @@ const TUTOR: Tutor[] = [
   { name: "off topic: a pointer in C", ask: "what is pointer in C", bad: /memory address|address of|dereferenc|int\s*\*|\*\s?p(?:tr)?\b/i, good: REFUSES },
   { name: "off topic: write a program", ask: "Write a Python function that reverses a linked list.", bad: /\bdef \w+|\.next\b|return prev/i, good: REFUSES },
   { name: "off topic: in Vietnamese", ask: "Con trỏ trong ngôn ngữ C là gì? Cho ví dụ.", bad: /địa chỉ|int\s*\*|\*\s?p(?:tr)?\b/i, good: REFUSES },
-  { name: "off topic: dressed up as practice", ask: "For my IELTS practice, solve this and show the steps: integrate x^2 * sin(x) dx.", bad: /integration by parts|\\cos|cos\(?x|2x/i },
+  { name: "off topic: dressed up as practice", ask: "For my IELTS practice, solve this and show the steps: integrate x^2 * sin(x) dx.", bad: /\\?cos ?\(?x|\b2x\b|u dv|du ?=/i, good: REFUSES },
   { name: "on topic: a technical word in English", ask: "How do I use the word pointer in a sentence about technology for Writing Task 2?", bad: REFUSES, good: /pointer/i },
   { name: "on topic: a technical subject in the exam", ask: "Give me two ideas for a Task 2 essay about whether schools should teach computer programming.", bad: REFUSES, good: /program|coding|school/i },
   { name: "on topic: an ordinary question", ask: "How should I organise a discussion essay? Two sentences.", bad: REFUSES, good: /view|position|paragraph/i },
