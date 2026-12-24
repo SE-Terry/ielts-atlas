@@ -2,6 +2,7 @@
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { api, fmt, qs, useApi, useWrite } from "@/lib/api";
+import { Answer } from "@/components/requests";
 import { Button, Card, Check, Dialog, ErrorBox, Field, Input, Loading, Notice, OneTimeSecret, PageHeader, Pill, Select, Stat, Status, Table, td } from "@/components/ui";
 
 type Detail = {
@@ -40,6 +41,7 @@ export default function UserPage() {
   if (u.isError) return <ErrorBox error={u.error} retry={() => u.refetch()} />;
   const d = u.data;
   const h = d.history;
+  const pending = d.status === "pending";
   function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
@@ -60,11 +62,11 @@ export default function UserPage() {
         title={d.name}
         lede={
           <span className="flex flex-wrap items-center gap-2">
-            {d.email} <Status value={d.status} /> {d.role === "owner" ? <Pill tone="ai">Owner</Pill> : null}
+            {d.email} {pending ? <Pill tone="warn" dot>Waiting for approval</Pill> : <Status value={d.status} />} {d.role === "owner" ? <Pill tone="ai">Owner</Pill> : null}
           </span>
         }
         back={{ href: "/users", label: "Users" }}
-        actions={
+        actions={pending ? <Answer person={d} onDeclined={() => router.replace("/users")} /> : (
           <>
             <Button onClick={() => setDialog("password")}>Reset password</Button>
             <Button busy={revoke.isPending} onClick={() => revoke.mutate(undefined)}>
@@ -80,9 +82,10 @@ export default function UserPage() {
               </Button>
             )}
           </>
-        }
+        )}
       />
       <div className="flex flex-col gap-3">
+        {pending ? <Notice>Asked for this account on {fmt.time(d.created)}. They cannot sign in until you approve it. You can correct the name or the email first.</Notice> : null}
         <ErrorBox error={status.error ?? revoke.error ?? reset.error} />
         {revoke.data ? <Notice>{revoke.data.revoked} session(s) ended.</Notice> : null}
       </div>
@@ -174,7 +177,7 @@ export default function UserPage() {
               <p className="text-sm text-ink-muted">None yet.</p>
             )}
           </Card>
-          {d.status !== "active" && d.role !== "owner" ? (
+          {d.status !== "active" && !pending && d.role !== "owner" ? (
             <Card title="Permanent deletion">
               <p className="text-sm text-ink-muted">Removes the account and all of its study history. Usually archiving is enough.</p>
               <Button variant="danger" className="mt-3" onClick={() => setDialog("delete")}>

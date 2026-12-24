@@ -16,7 +16,7 @@ PostgreSQL 17 (Docker, named volume)           local asset files (read by the AP
 ```
 
 - One origin for everything the browser sees, so session cookies are first-party and `SameSite=Lax`, and there is no CORS.
-- IELTS Atlas is an internet-accessible, invitation-only platform: the Vercel front door is the public entry point, Funnel carries its traffic, and only Tailscale listens beyond this machine. The web server, API and database bind to 127.0.0.1. Public registration is disabled.
+- IELTS Atlas is an internet-accessible platform for people the owner has approved: the Vercel front door is the public entry point, Funnel carries its traffic, and only Tailscale listens beyond this machine. The web server, API and database bind to 127.0.0.1. Public registration is disabled.
 - The web server's proxy (`apps/web/proxy.ts`) classifies each request by the address Tailscale writes into `X-Forwarded-For`: loopback or this machine, a tailnet device, or internet traffic through Funnel. Internet traffic with a valid signed `x-atlas-edge` header from the Vercel front door uses the signed visitor address; without one it is redirected to the front door. The proxy throttles, then passes the client address to the API as `x-atlas-client-ip`. The API accepts that header only from loopback and drops `X-Real-IP`. Details: [deployment](tailnet-access.md#how-traffic-is-told-apart).
 - Better Auth uses a static base URL (the tailnet HTTPS origin), so cookies carry the `__Secure-` prefix. Origin checks for mutations and sign-in accept only `ALLOWED_ORIGINS`.
 - The web server holds no secrets and no database access. Server-side layouts call the API with the incoming cookie, only to confirm the session.

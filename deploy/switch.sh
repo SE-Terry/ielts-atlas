@@ -2,8 +2,9 @@
 # From one release to another that uses the same database, forward or back, from Phase 10 on:
 #   deploy/switch.sh seal <release directory>    after building: records what was built
 #   deploy/switch.sh <release directory>         run from the release that is live now
-# Migrations are not run here: both releases must bring exactly the same ones. Everything is checked while the site
-# still runs; if the new release does not answer, the one before is put back.
+# Everything is checked while the site still runs; if the new release does not answer, the one before is put back.
+# So a new migration is only run here if the release before works with it too (its first line says so, "-- both ways:");
+# it then stays in the database, also on the way back. Any other migration needs a release plan of its own.
 set -Eeuo pipefail; umask 077
 cd "$(dirname "$0")/.."
 . deploy/release-common.sh
@@ -19,7 +20,7 @@ target=$(readlink -f "${1:?the release}"); before=$(readlink -f "$HOME_DIR/curre
 [ "$target" != "$before" ] || refuse "$target is the release that is running"
 lacks=$(missing_from "$target"); [ -z "$lacks" ] || refuse "$target is not a complete release: $lacks is missing"
 knows_privacy "$target" && knows_privacy "$before" || refuse "one of the two is from before Phase 10: use deploy/rollback.sh"
-[ "$(migrations "$target")" = "$(migrations "$before")" ] || refuse "the two releases do not have the same migrations: follow the release plan"
+apart=$(one_way "$before" "$target"); [ -z "$apart" ] || refuse "the two releases do not have the same migrations ($(echo $apart)): follow the release plan"
 [ -f "$target/release.sha256" ] || refuse "$(basename "$target") is not sealed: deploy/switch.sh seal"
 [ "$(contents "$target")" = "$(cat "$target/release.sha256")" ] || refuse "$(basename "$target") is not as it was built"
 open=$(gated); [ -z "$open" ] || refuse "$open has no privacy gate"
@@ -30,6 +31,8 @@ healthy || refuse "the running release does not answer, so a failure of the new 
 find "$target" -path '*/.next/cache' -prune -o -type f \( -name '*.js' -o -name '*.cjs' -o -name '*.mjs' -o -name '*.json' -o -name '*.node' \) -print0 | xargs -0r cat >/dev/null || refuse "the files of $(basename "$target") cannot be read"
 left=$(open_work all); [ "$left" = 0 ] || refuse "$left assessments or answers are being worked on: try again later"
 ${ATLAS_BACKUP:-deploy/backup.sh} database || refuse "the database could not be copied"
+# All or nothing, and nothing to do if the release brings no new one. The site that runs goes on with the changed tables.
+(cd "$target" && node --env-file="$ENV" --import tsx packages/database/migrate.ts) || refuse "the migrations of $(basename "$target") did not run"
 
 # Whatever stops this half way, a failing stop, a closed terminal or Ctrl-C included, ends in back(); -E carries the trap into functions.
 back() { trap - ERR; trap "" INT TERM HUP; echo "$(basename "$target") failed: putting $(basename "$before") back" >&2

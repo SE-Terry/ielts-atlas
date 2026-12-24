@@ -37,7 +37,8 @@ The API listens at [127.0.0.1 port 3100](http://127.0.0.1:3100/api/v1/health). L
 | AUTH_BASE_URL, API_PORT | Browser-visible origin of the web app (the API is reached through it, same origin) and the API's loopback listening port. An `https` origin gives `__Secure-` cookies. See [tailnet access](tailnet-access.md). |
 | ALLOWED_ORIGINS | Comma-separated exact trusted origins for credentials: the tailnet origin plus the loopback web origins. |
 | API_INTERNAL_URL | Where the Next.js server forwards `/api/v1` and `/api/auth` (default `http://127.0.0.1:3100`). Read at web build time. |
-| ALLOW_SIGNUP | Defaults to false. Only enable for a trusted local registration window. |
+| ALLOW_SIGNUP | Defaults to false. Better Auth's own registration, which makes an account that is active at once: only for `pnpm user:create` and tests. |
+| SIGNUP_REQUESTS | Defaults to true: anyone can ask for an account on the site, and the owner approves it in the portal. `false` closes the form; restart the API after a change. |
 | DATASET_ROOT, ASSET_ROOT | Normally `data` and `data/attachments`. The sibling `reports` directory must belong to the same export. |
 
 ## Accounts and requests
@@ -66,7 +67,9 @@ curl -fsS -b "$jar" -H "Origin: $api" --json '{}' "$api/api/auth/sign-out"
 rm -f "$jar"
 ```
 
-Better Auth owns `/api/auth`, including `POST /sign-up/email` with name, email and password when enabled, `POST /sign-in/email`, `GET /get-session`, `GET /list-sessions` and `POST /sign-out`. Swagger describes the versioned application. In a browser use credentials with requests. Swagger uses the browser session on that origin.
+`POST /api/auth/sign-up/request` (`apps/api/src/sign-up.ts`) takes `name`, `email` and `password` and makes an account with the status `pending`. It gets no session until the owner approves it. The answer is `{"ok":true}` whether the address is new, waiting or has an account; a second request changes nothing. At most 50 requests can wait (then 429, `SIGN_UP_FULL`). Signing in with the right password of an account that waits gives 403 `ACCOUNT_PENDING`, of one that is disabled or archived 403 `ACCOUNT_INACTIVE`; a wrong password gives 401 in every case.
+
+Better Auth owns the rest of `/api/auth`, including `POST /sign-up/email` with name, email and password when enabled, `POST /sign-in/email`, `GET /get-session`, `GET /list-sessions` and `POST /sign-out`. Swagger describes the versioned application. In a browser use credentials with requests. Swagger uses the browser session on that origin.
 
 ## API conventions
 

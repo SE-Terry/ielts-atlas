@@ -1,6 +1,8 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { LIMITS, classify, hit } from "@/lib/guard";
 
+// The pages for people without a session.
+const DOORS = ["/login", "/signup"];
 const SESSION = ["__Secure-better-auth.session_token", "better-auth.session_token"];
 // Read per request, so one build can serve the real API or an isolated test API.
 const API = () => process.env.API_INTERNAL_URL ?? "http://127.0.0.1:3100";
@@ -15,7 +17,7 @@ function tooMany(seconds: number, api: boolean) {
 // Runs before every page and API request.
 // 1. Throttle by client (see lib/guard.ts).
 // 2. Redirect public traffic that skipped the signed front door to it (ATLAS_PUBLIC_URL).
-// 3. Apply the stricter sign-in budget.
+// 3. Apply the stricter budgets for signing in and signing up.
 // 4. Tell the API who the client is, overwriting anything the browser sent.
 // 5. Send visitors without a session cookie to the sign-in page (the server layout
 //    still verifies the session with the API).
@@ -32,14 +34,15 @@ export function proxy(request: NextRequest) {
   const front = process.env.ATLAS_PUBLIC_URL;
   if (client.kind === "public" && front)
     return new NextResponse(null, { status: 308, headers: { Location: new URL(pathname + search, front).toString() } });
-  if (request.method === "POST" && pathname.startsWith("/api/auth/sign-in")) {
-    const waitSignIn = hit(`signin:${bucket}`, LIMITS.signIn[client.kind], LIMITS.signIn.windowMs);
-    if (waitSignIn) return tooMany(waitSignIn, true);
-  }
+  for (const [path, limit] of [["/api/auth/sign-in", LIMITS.signIn], ["/api/auth/sign-up", LIMITS.signUp]] as const)
+    if (request.method === "POST" && pathname.startsWith(path)) {
+      const longer = hit(`${path}:${bucket}`, limit[client.kind], limit.windowMs);
+      if (longer) return tooMany(longer, true);
+    }
 
   // A form sent without its script would put what was typed into the address. The form no longer does that, but a tab
   // opened before the fix, or anything else, must not leave a password in the history either.
-  if (pathname === "/login" && ["password", "email"].some((k) => request.nextUrl.searchParams.has(k))) {
+  if (DOORS.includes(pathname) && ["password", "email", "name"].some((k) => request.nextUrl.searchParams.has(k))) {
     const clean = new URL(pathname, client.host ? `https://${client.host}` : request.nextUrl.origin);
     const next = request.nextUrl.searchParams.get("next");
     if (next) clean.searchParams.set("next", next);
@@ -55,7 +58,7 @@ export function proxy(request: NextRequest) {
 
   const signedIn = SESSION.some((name) => request.cookies.has(name));
   const branding = pathname === "/og-image.jpg" || pathname === "/apple-touch-icon.png";
-  if (pathname !== "/login" && !branding && !signedIn) {
+  if (!DOORS.includes(pathname) && !branding && !signedIn) {
     // Stay on the host the visitor used: the front door's domain, or this server's own name.
     const origin = client.host ? `https://${client.host}` : request.nextUrl.origin;
     const target = pathname === "/" ? "/login" : `/login?next=${encodeURIComponent(pathname + search)}`;

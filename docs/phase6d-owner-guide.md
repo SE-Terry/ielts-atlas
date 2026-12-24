@@ -4,7 +4,13 @@ The Admin Portal is where you run IELTS Atlas for the family. Open it from a dev
 
 ## Everyday tasks
 
-**Add a family member.** Go to Users, then New learner. Enter a name and email. Leave "Set the first password myself" off to get a temporary password, and give it to them in person: it is shown only once. They see every published textbook, course and question straight away.
+**Someone asked for an account.** Anyone can choose Create an account on the sign-in page and give a name, an email and a password. They cannot get in until you approve them. The number beside Users in the menu, and Needs attention on the Overview, show how many are waiting; open Users and choose Approve or Decline.
+- Atlas sends no email, to them or to you. Look here now and then, and tell people when you have approved them.
+- Approve gives them everything a learner has, AI features included, with the password they chose. You can switch the account off again later.
+- Decline removes the request. They are not told, and they can ask again. Decline people you do not know: an email address alone proves nothing.
+- To correct a name or an email first, open the person by their name.
+
+**Add a family member yourself.** Go to Users, then New learner. Enter a name and email. Leave "Set the first password myself" off to get a temporary password, and give it to them in person: it is shown only once. They see every published textbook, course and question straight away.
 
 **Someone forgot their password.** Open their account and choose Reset password. Their old password and open sessions stop working.
 

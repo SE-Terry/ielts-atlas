@@ -10,7 +10,13 @@ missing_from() {
   local f; for f in apps/api/dist/main.js apps/api/dist/admin.js apps/worker/dist/main.js apps/web/.next/BUILD_ID apps/admin/.next/BUILD_ID apps/web/node_modules/next/package.json apps/admin/node_modules/next/package.json packages/database/migrations; do
     [ -e "$1/$f" ] || { echo "$f"; return; }; done; }
 knows_privacy() { [ -f "$1/packages/database/migrations/130_shared_ai.sql" ]; }
-migrations() { (cd "$1/packages/database/migrations" && sha256sum -- *.sql); }
+# The migrations that keep a database from serving both releases: one that differs, or that only one of them brings and
+# whose first line does not say that the release before works with it.
+one_way() {
+  local a=$1/packages/database/migrations b=$2/packages/database/migrations f only
+  for f in $(ls "$a" "$b" | grep '\.sql$' | sort -u); do
+    if [ -f "$a/$f" ] && [ -f "$b/$f" ]; then cmp -s "$a/$f" "$b/$f" || echo "$f"
+    else only=$a/$f; [ -f "$only" ] || only=$b/$f; head -1 "$only" | grep -q '^-- both ways:' || echo "$f"; fi; done; }
 gated() { local s; for s in atlas-api atlas-admin-api atlas-assessment-worker; do grep -qs privacy-gate.mjs "$UNITS/$s.service.d/"*.conf || { echo "$s"; return; }; done; }
 point() { ln -sfn "$1" "$HOME_DIR/current.new"; mv -T "$HOME_DIR/current.new" "$HOME_DIR/current"; }
 stop_sites() { $CTL stop atlas-web atlas-admin-web atlas-api atlas-admin-api; }

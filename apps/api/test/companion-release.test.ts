@@ -272,8 +272,14 @@ describe("release tools", () => {
     writeFileSync(join(second, "apps/api/dist/main.js"), "");
     const extra = join(second, "packages/database/migrations/999_new.sql");
     writeFileSync(extra, "select 1;");
-    expect((await to(second)).err).toContain("same migrations");
-    rmSync(extra);
+    expect((await to(second)).err).toContain("same migrations (999_new.sql)");
+    // One that says the release before works with it is run after the copy, while the site is up.
+    const bring = async (text: string) => { writeFileSync(extra, `-- both ways: a table nobody knows\n${text}`); await run("switch.sh", ["seal", second]); };
+    await bring("create table switch_probe(id int); select 1/0;");
+    const migrated = async () => (await q<{ n: number }>("select (select count(*) from migrations where file='999_new.sql')::int + (to_regclass('switch_probe') is not null)::int n"))[0].n;
+    expect((await to(second)).err).toContain("did not run");
+    expect([await migrated(), existsSync(log), live()]).toEqual([0, false, release]);
+    await bring("create table switch_probe(id int);");
     const talk = (await q<{ id: string }>("insert into tutor_conversations(owner,title) values('kid','open') returning id"))[0].id;
     await q("insert into tutor_messages(conversation_id,role,content,status) values($1,'assistant','','pending')", [talk]);
     expect((await to(second)).err).toContain("being worked on");
@@ -304,6 +310,7 @@ describe("release tools", () => {
     const ok = await to(second);
     expect([ok.code, ok.err]).toEqual([0, ""]);
     expect(live()).toBe(second);
+    expect(await migrated()).toBe(2);
     expect(existsSync(join(second, "apps/web/.next/static/chunks/release.js"))).toBe(true); // for tabs opened before
     // No privacy step was made on the way: Phase 10 still starts, and the earlier release still does not.
     expect([gate(second).ok, gate(earlier).ok]).toEqual([true, false]);

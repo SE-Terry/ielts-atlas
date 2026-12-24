@@ -6,7 +6,7 @@ import { Card, ErrorBox, Loading, PageHeader, Pill, Stat } from "@/components/ui
 type Overview = {
   approved: Record<string, number>;
   coverage: { academic: Record<string,number>; candidates: {area:string}[]; sections: {area:string;total:number;missing_assets:number;missing_transcripts:number;review:number}[] };
-  users: { learners: number; owners: number; active: number; disabled: number; archived: number; active_week: number };
+  users: { waiting: number; learners: number; owners: number; active: number; disabled: number; archived: number; active_week: number };
   recent: { name: string; last: string }[];
   library: { books: number; pdfs: number; pdfs_published: number; recordings: number; recordings_published: number; audio_seconds: number; unpublished: number; pages: number };
   bank: { version: string; writing: number; speaking: number; reading: number; listening: number; vocabulary: number; pending_edits: number };
@@ -27,6 +27,7 @@ export default function OverviewPage() {
   const d = o.data;
   const a = d.coverage.academic;
   const attention = [
+    d.users.waiting ? { text: `${d.users.waiting} ${d.users.waiting === 1 ? "person is" : "people are"} waiting for your approval`, href: "/users" } : null,
     d.users.disabled ? { text: `${d.users.disabled} disabled account(s)`, href: "/users?status=disabled" } : null,
     d.bank.pending_edits ? { text: `${d.bank.pending_edits} question bank edit(s) not yet published`, href: "/questions/revision" } : null,
     d.imports.reviewing ? { text: `${d.imports.reviewing} import(s) waiting for your review`, href: "/imports" } : null,
@@ -39,6 +40,21 @@ export default function OverviewPage() {
   return (
     <>
       <PageHeader title="Overview" lede="Current figures from the database. Nothing here calls a model." />
+      <Card title="Needs attention" className="mb-5">
+        {attention.length ? (
+          <ul className="flex flex-col gap-1.5">
+            {attention.map((a) => (
+              <li key={a.text}>
+                <Link href={a.href} className="text-sm text-primary-ink underline-offset-2 hover:underline">
+                  {a.text}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-ink-muted">{h.isPending ? "Checking services…" : "Nothing needs attention right now."}</p>
+        )}
+      </Card>
       <Card title="Reading and Listening coverage" className="mb-5">
         <h2 className="mb-2 font-bold">Academic practice · published catalogue</h2>
         <p>Compared with their sources: {a.certifiedReading} of {a.reading} Reading papers and {a.certifiedListening} of {a.listening} Listening tests. Approved by you for exams: {d.approved.reading_paper ?? 0} Reading, {d.approved.listening_paper ?? 0} Listening, {d.approved.writing_task ?? 0} Writing tasks, {d.approved.speaking_scenario ?? 0} Speaking scenarios. <Link className="font-bold text-primary-ink underline" href="/exams">Review and approve</Link></p>
@@ -55,21 +71,6 @@ export default function OverviewPage() {
           <Link className="underline" href="/questions/reading">{d.coverage.sections.find(s=>s.area==="General Training Reading")?.total ?? 0} Reading sections</Link>
         </details>
         <p className="mt-3 text-sm">Candidates require 40 ordered answers. Check source quality before using them in an exam.</p>
-      </Card>
-      <Card title="Needs attention" className="mb-5">
-        {attention.length ? (
-          <ul className="flex flex-col gap-1.5">
-            {attention.map((a) => (
-              <li key={a.text}>
-                <Link href={a.href} className="text-sm text-primary-ink underline-offset-2 hover:underline">
-                  {a.text}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-sm text-ink-muted">{h.isPending ? "Checking services…" : "Nothing needs attention right now."}</p>
-        )}
       </Card>
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Card title="Accounts" actions={<Link className="tap text-sm font-semibold text-primary-ink hover:underline" href="/users">Manage</Link>}>

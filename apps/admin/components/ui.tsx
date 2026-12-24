@@ -303,11 +303,11 @@ export function OneTimeSecret({ value }: { value: string }) {
 }
 
 /** A danger button that asks first, naming exactly what happens, for actions that cannot be undone. */
-export function ConfirmButton({ label, title, children, confirm, onConfirm, busy }: { label: string; title: string; children: ReactNode; confirm: string; onConfirm: () => void; busy?: boolean }) {
+export function ConfirmButton({ label, name, title, children, confirm, onConfirm, busy }: { label: string; /** Whom or what it is about, where the same button stands in several rows. */ name?: string; title: string; children: ReactNode; confirm: string; onConfirm: () => void; busy?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button variant="danger" onClick={() => setOpen(true)}>
+      <Button variant="danger" busy={busy} aria-label={name && `${label} ${name}`} onClick={() => setOpen(true)}>
         {label}
       </Button>
       <Dialog

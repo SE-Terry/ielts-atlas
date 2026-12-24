@@ -45,6 +45,9 @@ export function useApi<T>(key: QueryKey, path: string | null, opts: { refetchInt
   });
 }
 
+/** People who asked for an account on the site. The menu, the overview and the Users page share it; it looks again every minute. */
+export const useWaiting = () => useApi<{ id: string; name: string; email: string; created: string }[]>(["users", "waiting"], "/users?status=pending", { refetchInterval: 60_000 });
+
 /** A write that refreshes the given query keys when it succeeds. */
 export function useWrite<I, O = unknown>(fn: (input: I) => Promise<O>, invalidate: QueryKey[] = []) {
   const qc = useQueryClient();

@@ -53,6 +53,8 @@ export const adminAuth = betterAuth({
           else log.info({ event: "admin-sign-in-failed", email: lockout.key(email) });
           await audit({ actor: null, label: lockout.key(email), action: "admin.sign_in", type: "session", outcome: "failed" });
         }
+        // The right password of an account that waits for approval or is switched off (activeOnly).
+        if (result.statusCode === 403) await audit({ actor: null, label: lockout.key(email), action: "admin.sign_in", type: "session", outcome: "denied" });
         return;
       }
       lockout.clear(email);

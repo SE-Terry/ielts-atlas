@@ -8,7 +8,7 @@ web
 
 ## Users
 
-A small group of independent IELTS candidates: the operator and a few family members or friends whose accounts the operator provisions by hand. They study alone, without a teacher, and most are aiming for high bands. Long sessions (essays, reading papers, listening) happen on a laptop or desktop; short sessions (vocabulary review, a speaking cue card, checking what is due) happen on a phone. Learners reach the app at one public address and sign in; the operator's portal is on the operator's Tailscale tailnet only.
+A small group of independent IELTS candidates: the operator and a few family members or friends, each approved by the operator. They study alone, without a teacher, and most are aiming for high bands. Long sessions (essays, reading papers, listening) happen on a laptop or desktop; short sessions (vocabulary review, a speaking cue card, checking what is due) happen on a phone. Learners reach the app at one public address and sign in; the operator's portal is on the operator's Tailscale tailnet only.
 
 ## Product Purpose
 
@@ -20,7 +20,7 @@ The catalog is real, versioned and honest about its own gaps. Every count comes 
 
 ## Operating Context
 
-- Authentication: Better Auth email and password, accounts created by the operator from the shell. Public sign-up is off.
+- Authentication: Better Auth email and password, Anyone can ask for an account with a display name, an email and a password; it works only after the operator approves it in the portal. The operator can also create accounts there or from the shell.
 - A learner works through: Overview, a question bank (Writing, Speaking), a paper or exercise (Reading, Listening), Vocabulary and its FSRS review queue, a Library of assessment criteria, examiner scripts, phrases and supplementary documents, Bookmarks, History and Progress.
 - Practice sessions are server-side with draft saving; one Writing prompt, one Reading paper or passage, one Listening exercise, or up to 20 Speaking prompts per session.
 - Timers are informational. Learners may keep writing after time runs out, seek in audio, and replay. Reference material (samples, transcripts) is never shown automatically during practice.
@@ -32,7 +32,7 @@ The catalog is real, versioned and honest about its own gaps. Every count comes 
 - Every active learner has the same features, the AI ones included (`docs/ai-capabilities.md`); only the owner administers. Speaking can be recorded, transcribed and assessed, and practised with an examiner made of prepared questions and the browser's voice.
 - Reading and Listening question groups keep their source layout as text; the API supplies numbered answer positions and source page numbers but not structured options. Interactive controls are only offered where the structure is unambiguous (True/False/Not Given, Yes/No/Not Given); every other position is a typed answer next to the source text and page image.
 - Vocabulary entries may have a confirmed dictionary sense, probable or multiple candidates, or none. Only confirmed senses are presented as definitions.
-- The app is private: only accounts the operator made can sign in, registration is off. The learner site has a public address; the portal is tailnet only, never Funnel. The repository is public, so no data, screenshots with learner data, or secrets are committed.
+- The app is private: only accounts the operator made or approved can sign in. The learner site has a public address; the portal is tailnet only, never Funnel. The repository is public, so no data, screenshots with learner data, or secrets are committed.
 
 ## Brand Commitments
 

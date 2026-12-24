@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
+import { Requests } from "@/components/requests";
 import { fmt, qs, useApi } from "@/lib/api";
 import { Empty, ErrorBox, Field, Input, LinkButton, Loading, PageHeader, Pill, Select, Status, Table, td, th } from "@/components/ui";
 
@@ -31,6 +32,8 @@ function List() {
     router.replace(`/users?${next}`);
   };
   const list = useApi<User[]>(["users", q, status, role], `/users${qs({ q, status, role })}`);
+  // People who wait for approval have their own place above the list.
+  const accounts = list.data?.filter((u) => u.status !== "pending");
   return (
     <>
       <PageHeader
@@ -38,6 +41,7 @@ function List() {
         lede="Family accounts. Disabling keeps every study record; nothing here shows a password."
         actions={<LinkButton href="/users/new" variant="primary">New learner</LinkButton>}
       />
+      <Requests />
       <form className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_10rem_10rem]" onSubmit={(e) => e.preventDefault()}>
         <Field label="Search">{(id) => <Input id={id} type="search" defaultValue={q} placeholder="Name or email" onChange={(e) => set("q", e.target.value)} />}</Field>
         <Field label="Status">
@@ -64,7 +68,7 @@ function List() {
         <Loading />
       ) : list.isError ? (
         <ErrorBox error={list.error} retry={() => list.refetch()} />
-      ) : !list.data.length ? (
+      ) : !accounts?.length ? (
         <Empty title="No accounts match">Change the filters, or create a learner.</Empty>
       ) : (
         <Table caption="Accounts">
@@ -80,7 +84,7 @@ function List() {
             </tr>
           </thead>
           <tbody>
-            {list.data.map((u) => (
+            {accounts.map((u) => (
               <tr key={u.id} className="hover:bg-surface-hover">
                 <td className={td}>
                   <Link href={`/users/${u.id}`} className="font-semibold text-primary-ink hover:underline">

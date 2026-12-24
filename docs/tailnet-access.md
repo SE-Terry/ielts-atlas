@@ -1,6 +1,6 @@
 # Deployment: public front door, Funnel and tailnet
 
-**Decision (2026-12-17, supersedes the earlier tailnet-only requirement):** IELTS Atlas is an internet-accessible, invitation-only learning platform. Its primary public entry point is the Vercel front door (`<project>.vercel.app`, project `ielts-atlas`, folder `apps/edge`). Tailscale Funnel stays on for port 8443 because the front door reaches the server through it. Tailnet devices may also use `https://<machine>.<tailnet>.ts.net:8443` directly. Everything stays on the owner's machine; Next.js, NestJS and PostgreSQL listen on loopback only. Accounts are created by the operator (`pnpm user:create`); public registration stays disabled (`ALLOW_SIGNUP=false`).
+**Decision (2026-12-17, supersedes the earlier tailnet-only requirement):** IELTS Atlas is an internet-accessible learning platform for people the owner has approved. Its primary public entry point is the Vercel front door (`<project>.vercel.app`, project `ielts-atlas`, folder `apps/edge`). Tailscale Funnel stays on for port 8443 because the front door reaches the server through it. Tailnet devices may also use `https://<machine>.<tailnet>.ts.net:8443` directly. Everything stays on the owner's machine; Next.js, NestJS and PostgreSQL listen on loopback only. Since migration 140 anyone can ask for an account on the site; it can be used only after the owner has approved it in the admin portal. Better Auth's own registration, active at once, stays disabled (`ALLOW_SIGNUP=false`).
 
 ## How it is set up
 
@@ -55,13 +55,14 @@ No, as tested over a genuine public path: requests sent from outside the tailnet
 
 The same checks are automated in `apps/web/test/guard.test.ts`. Even when `ATLAS_PUBLIC_URL` is unset, direct requests are not privileged: they get per-address limits, and every protected route still needs a session.
 
-What stays public by design: the sign-in page, static build files (`/_next/…`, fonts, icon), `robots.txt`, and `/api/v1/health` (returns `{"ok":true}`).
+What stays public by design: the sign-in page, the page to ask for an account, static build files (`/_next/…`, fonts, icon), `robots.txt`, and `/api/v1/health` (returns `{"ok":true}`).
 
 ## Protection
 
-- **Authentication:** every page except sign-in, and every API route except health, requires a session; learner data is filtered by account and other accounts' ids return 404 (`apps/api/test/http.test.ts`). Files are served only through the authenticated asset route; restricted ones return 404.
+- **Authentication:** every page except sign-in and `/signup`, and every API route except health and the request for an account, requires a session; learner data is filtered by account and other accounts' ids return 404 (`apps/api/test/http.test.ts`). Files are served only through the authenticated asset route; restricted ones return 404.
 - **Request throttle** (web server): 600 requests a minute per front-door visitor or direct public address, 1,500 per tailnet device. Over the limit: HTTP 429 with `Retry-After`.
 - **Sign-in throttle:** 10 attempts per 5 minutes per visitor or public address, 20 per tailnet device, plus Better Auth's limit of 10 a minute per address.
+- **Requests for an account:** 10 an hour per visitor or public address, 20 per tailnet device, and at most 50 waiting. A request makes an account with the status `pending`: the API gives it no session, and a database trigger refuses one too. The answer never tells whether an address has an account. Close the form with `SIGNUP_REQUESTS=false` in the settings file and `systemctl --user restart atlas-api`.
 - **Account lockout** (API): 5 wrong passwords for one email within 15 minutes lock that email for 15 minutes, from anywhere. Failures and lockouts are logged with the client address (`journalctl --user -u atlas-api | grep -E 'sign-in-failed|account-locked'`). Restarting `atlas-api` clears lockouts and limits.
 - **Sessions and CSRF:** `__Secure-` HttpOnly SameSite=Lax cookies; Better Auth origin checks against `ALLOWED_ORIGINS` (a foreign origin gets 403).
 - **Headers:** HSTS, a same-origin Content Security Policy, `X-Frame-Options: DENY`, nosniff, `robots.txt` disallowing all crawlers.
@@ -84,7 +85,7 @@ Never restore over the live database while the API is running.
 
 ## Who can open it
 
-Anyone on the internet sees the sign-in page through the front door. Only accounts the operator provisioned get in. Give a family member access by sharing the machine with them in Tailscale (or adding their device), then create their account with `pnpm user:create`. Tailnet policy changes are made by the tailnet admin in the Tailscale console, not by this project.
+Anyone on the internet sees the sign-in page through the front door. Only accounts the owner made or approved get in. A new person chooses Create an account on the sign-in page, and the owner approves the request in the portal under Users; or the owner makes the account there (New learner) or with `pnpm user:create`. Nobody needs Tailscale for the learner site. Tailnet policy changes are made by the tailnet admin in the Tailscale console, not by this project.
 
 ## Check
 

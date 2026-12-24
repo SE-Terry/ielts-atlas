@@ -75,6 +75,10 @@ it("a request waits, cannot sign in, and gets in with its own password once the 
   expect(early.headers.getSetCookie().join()).not.toMatch(/session_token=[^;]/);
   expect((await stored(p.email)).sessions).toBe(0);
 
+  // Nor in the portal, where the attempt is written down.
+  expect((await post(`${portalUrl}/api/admin/auth/sign-in/email`, { email: p.email, password: p.password }, { origin: adminEnv.ADMIN_ORIGIN })).status).toBe(403);
+  expect(await rows(sql`select outcome from admin_audit where actor_label=${p.email} and action='admin.sign_in'`)).toEqual([{ outcome: "denied" }]);
+
   const waiting = (await admin("GET", "/users?status=pending")).json;
   expect(waiting).toEqual([expect.objectContaining({ id: user.id, name: "New Person", email: p.email, status: "pending" })]);
   expect((await admin("GET", "/overview")).json.users.waiting).toBe(1);

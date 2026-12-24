@@ -85,4 +85,6 @@ export function hit(key: string, limit: number, windowMs: number, now = Date.now
 export const LIMITS = {
   requests: { visitor: 600, public: 600, tailnet: 1500, local: 100_000, windowMs: 60_000 },
   signIn: { visitor: 10, public: 10, tailnet: 20, local: 1000, windowMs: 5 * 60_000 },
+  // Room for a family behind one address. The API also stops at a number of requests that wait (apps/api/src/sign-up.ts).
+  signUp: { visitor: 10, public: 10, tailnet: 20, local: 1000, windowMs: 60 * 60_000 },
 } as const;

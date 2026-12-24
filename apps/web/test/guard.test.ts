@@ -109,6 +109,30 @@ describe("credentials in the address", () => {
       expect(response.headers.get("cache-control")).toBe("no-store");
     }
     expect(proxy(new NextRequest("http://127.0.0.1:3000/login?next=%2Fhistory&expired=1")).headers.get("x-middleware-next")).toBe("1");
+    const response = proxy(new NextRequest("http://127.0.0.1:3000/signup?name=A&email=a%40atlas.invalid&password=made-up-value"));
+    const to = new URL(response.headers.get("location") ?? "");
+    expect([response.status, to.pathname, to.search]).toEqual([303, "/signup", ""]);
+  });
+});
+
+describe("creating an account", () => {
+  it("has its page without a session, and nothing beside it", async () => {
+    const { proxy } = await import("../proxy");
+    expect(proxy(new NextRequest("http://127.0.0.1:3000/signup")).headers.get("x-middleware-next")).toBe("1");
+    for (const path of ["/signup/more", "/signups"]) expect(proxy(new NextRequest(`http://127.0.0.1:3000${path}`)).headers.get("location")).toContain("/login?next=");
+  });
+  it("has its own budget per visitor, and does not use up the one for signing in", async () => {
+    vi.stubEnv("ATLAS_EDGE_SECRET", SECRET);
+    const { proxy } = await import("../proxy");
+    const send = (path: string, ip: string) =>
+      proxy(new NextRequest(`https://atlas.ts.example:8443/api/auth/${path}`, { method: "POST", headers: { "x-forwarded-for": "18.163.40.67", "x-atlas-edge": edge(ip, "front.example") } }));
+    for (let i = 0; i < LIMITS.signUp.visitor; i++) expect(send("sign-up/request", "203.0.113.77").status).toBe(200);
+    const refused = send("sign-up/request", "203.0.113.77");
+    expect(refused.status).toBe(429);
+    expect(Number(refused.headers.get("retry-after"))).toBeGreaterThan(3500);
+    expect(send("sign-in/email", "203.0.113.77").status).toBe(200);
+    expect(send("sign-up/request", "203.0.113.78").status).toBe(200);
+    vi.unstubAllEnvs();
   });
 });
 

@@ -4,11 +4,13 @@
 
 | From → to | Tool |
 |---|---|
-| Between releases of Phase 10 or later with the same migrations, forward or back | `deploy/switch.sh <release>` |
+| Between releases of Phase 10 or later, forward or back, with the same migrations or with new ones marked `-- both ways:` | `deploy/switch.sh <release>` |
 | Back to a release from before Phase 10 | `deploy/rollback.sh <release> <authorization>` |
-| With a new migration | the release plan of that release |
+| With any other new migration | the release plan of that release |
 
-After building: `deploy/switch.sh seal <release>` carries over the static files of the last five builds and records what was built. `switch.sh` refuses a release that is incomplete, changed since it was sealed, has other migrations, or while an assessment or answer is being worked on. It reads the new release into memory and copies the database while the site still runs, switches, waits until all four addresses answer (at most 90 s each), and otherwise puts the release before back.
+After building: `deploy/switch.sh seal <release>` carries over the static files of the last five builds and records what was built. `switch.sh` refuses a release that is incomplete, changed since it was sealed, has other migrations it cannot run, or while an assessment or answer is being worked on. It reads the new release into memory and copies the database while the site still runs, switches, waits until all four addresses answer (at most 90 s each), and otherwise puts the release before back.
+
+**A new migration.** If the release before also works with the changed database, say so in its first line (`-- both ways: why`). `switch.sh` then runs it after the copy of the database, while the site is up, and it stays there on the way back. Run `switch.sh` from the release that brings the migration: an earlier one does not know the rule and refuses.
 
 **The first switch away from a release built before 1.0.** Those have no `deploy/switch.sh` and no record of what was built. Run both commands from the new release: `deploy/switch.sh seal ~/atlas/current/` once (it adds `release.sha256` and the static files of earlier builds to that folder, nothing else), then `deploy/switch.sh <new release>`. Without the first there is no way back by `switch.sh`. Run `deploy/backup.sh` afterwards: the monitor counts only sets with a manifest, which older releases did not write.
 

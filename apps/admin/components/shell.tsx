@@ -22,7 +22,7 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { api, useApi } from "@/lib/api";
+import { api, useApi, useWaiting } from "@/lib/api";
 import { Loading, cx } from "./ui";
 
 type Me = { id: string; name: string; email: string; learnerUrl: string | null };
@@ -67,6 +67,7 @@ function useTheme() {
 function Nav({ onNavigate }: { onNavigate?: () => void }) {
   const path = usePathname();
   const active = (href: string, match?: string) => (href === "/" ? path === "/" : path.startsWith(match ?? href));
+  const waiting = useWaiting().data?.length ?? 0;
   return (
     <nav aria-label="Admin" className="flex flex-col gap-4">
       {groups.map((g, i) => (
@@ -88,6 +89,12 @@ function Nav({ onNavigate }: { onNavigate?: () => void }) {
                   >
                     <Icon aria-hidden className="size-4 shrink-0" />
                     {label}
+                    {href === "/users" && waiting ? (
+                      <span className="ml-auto rounded-full bg-foil px-2 py-0.5 text-xs font-bold text-cover">
+                        {waiting}
+                        <span className="sr-only"> waiting for approval</span>
+                      </span>
+                    ) : null}
                   </Link>
                 </li>
               );
