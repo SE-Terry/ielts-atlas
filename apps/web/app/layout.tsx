@@ -27,6 +27,8 @@ export const dynamic = "force-dynamic";
 
 // Shared links always describe the site, even when a learner shares a private route.
 const site = "https://ieltsatlas.vercel.app/";
+// The address a preview gives must answer by itself: the home page redirects here, and a crawler sent back to it goes in a circle.
+const entry = new URL("login", site).toString();
 const title = "IELTS Atlas — Your Passport to IELTS Success";
 const description =
   "A personal IELTS learning space for structured study, four-skill practice, AI-powered feedback and continuous progress.";
@@ -39,7 +41,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(site),
   title: { default: title, template: "%s · IELTS Atlas" },
   description,
-  alternates: { canonical: site },
+  alternates: { canonical: entry },
   icons: {
     icon: { url: "/icon.svg", type: "image/svg+xml", sizes: "any" },
     apple: { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
@@ -49,7 +51,7 @@ export const metadata: Metadata = {
     siteName: "IELTS Atlas",
     title,
     description,
-    url: site,
+    url: entry,
     images: [{ ...image, type: "image/jpeg", width: 1200, height: 630 }],
   },
   twitter: { card: "summary_large_image", title, description, images: [image] },

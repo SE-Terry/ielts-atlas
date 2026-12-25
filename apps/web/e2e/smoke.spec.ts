@@ -28,7 +28,9 @@ test("security headers and crawler policy are served", async ({ request }) => {
   expect(h["x-frame-options"]).toBe("DENY");
   expect(h["x-content-type-options"]).toBe("nosniff");
   expect(h["content-security-policy"]).toContain("frame-ancestors 'none'");
-  expect(await (await request.get("/robots.txt")).text()).toContain("Disallow: /");
+  const policy = await (await request.get("/robots.txt")).text();
+  expect(policy).toMatch(/User-Agent: facebookexternalhit\n(?:User-Agent: .+\n)+Allow: \/\nDisallow: \/api\/\n/);
+  expect(policy).toMatch(/User-Agent: \*\n(?:Allow: .+\n)+Disallow: \/\n/);
 });
 
 test("no page is kept by a shared cache; hashed files are", async ({ request }) => {
@@ -60,7 +62,7 @@ test("shared links expose only generic server-rendered branding without a sessio
       expect(new URL(page.url()).pathname).toBe("/login");
       await expect(page).toHaveTitle(title);
       const head = page.locator("head");
-      await expect(head.locator('link[rel="canonical"]')).toHaveAttribute("href", site);
+      await expect(head.locator('link[rel="canonical"]')).toHaveAttribute("href", `${site}/login`);
       await expect(head.locator('link[rel="icon"]')).toHaveAttribute("href", "/icon.svg") // its own address: the policy allows no other;
       await expect(head.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
       const description = await head.locator('meta[name="description"]').getAttribute("content");
@@ -68,7 +70,7 @@ test("shared links expose only generic server-rendered branding without a sessio
       for (const [key, value] of Object.entries({
         "og:type": "website",
         "og:site_name": "IELTS Atlas",
-        "og:url": site,
+        "og:url": `${site}/login`,
         "og:title": title,
         "og:description": description,
         "og:image": `${site}/og-image.jpg`,
@@ -86,6 +88,8 @@ test("shared links expose only generic server-rendered branding without a sessio
       await expect(head.locator('meta[property="og:image:alt"]')).toHaveAttribute("content", /IELTS Atlas/);
       expect(await head.innerHTML()).not.toMatch(/private-canary|\.ts\.net|127\.0\.0\.1/);
     }
+    // The address the preview gives answers by itself; a redirect here would send the crawler in a circle.
+    expect((await context.request.get("/login", { maxRedirects: 0 })).status()).toBe(200);
     const image = await context.request.get("/og-image.jpg", { maxRedirects: 0 });
     expect(image.status()).toBe(200);
     expect(image.headers()["content-type"]).toBe("image/jpeg");
