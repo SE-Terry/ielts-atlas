@@ -9,6 +9,7 @@ import { SessionReview } from "@/components/practice/review";
 import { SpeakingWorkspace } from "@/components/practice/speaking";
 import { WritingWorkspace } from "@/components/practice/writing";
 import { Failure, LinkButton, Skeleton } from "@/components/ui";
+import { LookUp } from "@/components/words/look-up";
 
 const valid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -52,8 +53,18 @@ export function SessionView({ id }: { id: string }) {
     );
   const s = session.data;
   const expired = s.seconds !== null && Date.now() > Date.parse(s.started) + s.seconds * 1000;
-  if (s.status !== "in_progress" || expired) return <SessionReview session={s} expired={expired && s.status === "in_progress"} />;
-  if (s.skill === "writing") return <WritingWorkspace session={s} />;
-  if (s.skill === "speaking") return <SpeakingWorkspace session={s} />;
-  return <ObjectiveWorkspace session={s} />;
+  if (s.status !== "in_progress" || expired)
+    return (
+      <LookUp practice>
+        <SessionReview session={s} expired={expired && s.status === "in_progress"} />
+      </LookUp>
+    );
+  const Workspace = s.skill === "writing" ? WritingWorkspace : s.skill === "speaking" ? SpeakingWorkspace : ObjectiveWorkspace;
+  // Under test conditions, and in a diagnostic test, there is no word look-up. When in doubt, there is none.
+  if (s.seconds !== null || s.diagnostic !== false) return <Workspace session={s} />;
+  return (
+    <LookUp practice>
+      <Workspace session={s} />
+    </LookUp>
+  );
 }

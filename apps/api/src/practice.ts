@@ -6,7 +6,8 @@ import { sections } from "./materials";
 import { score, type Item } from "./scoring";
 const { empty, sessionId, practice } = c;
 const history = sql`select p.*, (select json_agg(json_build_object('id',entity,'index',prompt_index) order by ordinal) from selections where session_id=p.id) selection,
-  (select exam_id from exam_components x where x.practice_id=p.id) exam from practices p`;
+  (select exam_id from exam_components x where x.practice_id=p.id) exam,
+  exists(select 1 from learning_diagnostics d where d.practice_id=p.id) diagnostic from practices p`;
 /** Exam work is saved, submitted and timed by the exam engine only (exams/service.ts). */
 async function refuseExam(id: string, tx: Connection = db) {
   if ((await rows(sql`select 1 from exam_components where practice_id=${id}`, tx)).length)

@@ -120,8 +120,8 @@ per text and reused for everybody. Stored text is not tied to a learner.
   machine-translation markup.
 
 **Cambridge.** An ordinary link to `https://dictionary.cambridge.org/search/english/direct/?q=<word>`, the address its
-own free search box uses. On a computer it opens a small separate window; on a phone a new tab. The window is reused
-for the next word where the browser allows it; after Cambridge's bot check a second one may open. Atlas's `Referrer-Policy: same-origin` already keeps page addresses from Cambridge. The name is plain text.
+own free search box uses. On a computer it opens a small separate window; on a phone a new tab. Every press opens its own
+window, which cannot reach back into Atlas. Atlas's `Referrer-Policy: same-origin` already keeps page addresses from Cambridge. The name is plain text.
 
 **API.** One signed-in endpoint for the simple meaning and stored Vietnamese, and one that may call Google. The card
 draws the first at once and fills the Vietnamese when it comes.

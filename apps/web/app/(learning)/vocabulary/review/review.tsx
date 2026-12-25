@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ApiError, messageOf } from "@/lib/api";
 import { useDue, useEntry, useEntrySenses, useReview, useSense } from "@/lib/queries";
 import { VocabNav } from "@/components/vocab-nav";
+import { WordBlock } from "@/components/words/block";
 import { Button, Empty, Failure, LinkButton, PageHeader, Skeleton, cx } from "@/components/ui";
 import { Sense } from "../[id]/entry";
 
@@ -147,7 +148,7 @@ function Flashcard({ card, onDone }: { card: Card; onDone: (grade: number | null
   });
 
   return (
-    <section aria-label="Flashcard" className="mx-auto max-w-xl">
+    <section aria-label="Flashcard" className="mx-auto max-w-xl" data-no-look-up={shown ? undefined : ""}>
       <div className="rounded-lg border border-rule-strong/60 bg-surface shadow-[0_2px_6px_rgb(0_0_0/0.06)]">
         <div className="flex min-h-44 flex-col items-center justify-center gap-1 border-b border-dashed border-rule px-6 py-8 text-center">
           {entry.data ? (
@@ -165,7 +166,10 @@ function Flashcard({ card, onDone }: { card: Card; onDone: (grade: number | null
         </div>
         <div className={cx("px-5 py-5", !shown && "flex justify-center")}>
           {shown ? (
-            <Answer card={card} />
+            <>
+              <WordBlock query={{ entry: card.id }} className="mb-4" />
+              <Answer card={card} />
+            </>
           ) : (
             <Button ref={reveal} variant="primary" onClick={() => setShown(true)} className="min-w-48">
               Show meaning

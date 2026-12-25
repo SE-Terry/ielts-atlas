@@ -4,7 +4,9 @@ import { useEffect, useId, useState } from "react";
 import { messageOf } from "@/lib/api";
 import { useDictionary } from "@/lib/queries";
 import { useUrlState } from "@/lib/url";
+import { selectable } from "@/lib/words";
 import { VocabNav } from "@/components/vocab-nav";
+import { WordBlock } from "@/components/words/block";
 import { Empty, Failure, Input, Label, PageHeader, Pager, RowsSkeleton } from "@/components/ui";
 import { Sense } from "../[id]/entry";
 
@@ -19,6 +21,7 @@ export function Dictionary() {
     return () => clearTimeout(t);
   }, [q, values.q, set]);
   const results = useDictionary(values.q, offset);
+  const word = selectable(values.q);
   return (
     <>
       <PageHeader title="Vocabulary" lede="Search English definitions and examples from Open English WordNet." />
@@ -30,6 +33,7 @@ export function Dictionary() {
           <Input id={`${id}-q`} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="e.g. reduce gradually" className="pl-9" autoFocus />
         </div>
       </form></search>
+      {word ? <WordBlock key={word} query={{ text: word }} className="mb-6 max-w-3xl" /> : null}
       {!values.q ? (
         <p className="text-ink-muted">Type a word or a phrase to search.</p>
       ) : results.isPending ? (

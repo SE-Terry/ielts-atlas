@@ -28,6 +28,8 @@ case "${1:-}" in
     # Published files are read through hard links; synthetic files are new files beside them.
     cp -aln "${ATLAS_SOURCE_ASSETS:-/home/terry/Project/ielts-atlas/data/attachments}/." "$ASSETS/" 2>/dev/null || true
     node --import tsx packages/database/migrate.ts >/dev/null
+    # The simple English dictionary for the word look-up, if its file is named.
+    [ -z "${SIMPLE_DICTIONARY:-}" ] || node --import tsx scripts/import-simple-dictionary.ts "$SIMPLE_DICTIONARY" >/dev/null
     ASSET_ROOT="${PHASE10_ASSET_ROOT:?the published pictures}" node --import tsx scripts/phase10d-publish.ts --database "$DB" >/dev/null
     : >"$AUTH/p10a-learners.json"
     for who in learner fresh sitter speaker mobile owner; do

@@ -2,6 +2,7 @@ import { profile, type Profile } from "@atlas/contracts";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { Shell } from "@/components/shell";
+import { LookUp } from "@/components/words/look-up";
 import { Failure } from "@/components/ui";
 import { serverApi } from "@/lib/server";
 
@@ -25,5 +26,9 @@ export default async function LearningLayout({ children }: { children: React.Rea
       </main>
     );
   }
-  return <Shell name={me.data.name}>{children}</Shell>;
+  return (
+    <Shell name={me.data.name}>
+      <LookUp>{children}</LookUp>
+    </Shell>
+  );
 }

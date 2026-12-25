@@ -2,12 +2,16 @@
 import { Highlighter, NotebookPen, StickyNote, Trash2, X } from "lucide-react";
 import { type ReactNode, createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { cx } from "@/components/ui";
+import { WordInMenu } from "@/components/words/in-menu";
+import { useOpenCard } from "@/components/words/look-up";
+import { type Box, selectable } from "@/lib/words";
 
 /*
  * Highlight and notes, as in the computer-delivered test: select words in a passage or the
  * questions, then choose Highlight or Note (right-click opens the same menu; right-clicking a
  * highlight offers Clear). Marks are drawn with the CSS Custom Highlight API, so the passage's
  * DOM and words are never touched. They are kept on this device per session and text block.
+ * Where word look-up is on (never in a test), the menu also shows the word's Vietnamese.
  */
 
 type Mark = { id: string; block: string; start: number; end: number; quote: string; note?: string };
@@ -101,7 +105,8 @@ function repaint() {
 export function Markable({ block, children, className }: { block: string; children: ReactNode; className?: string }) {
   const store = useContext(MarksContext);
   const root = useRef<HTMLDivElement>(null);
-  const [menu, setMenu] = useState<{ x: number; y: number; start: number; end: number; quote: string; hits: string[] } | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number; start: number; end: number; quote: string; hits: string[]; word?: Box } | null>(null);
+  const openCard = useOpenCard();
   const [editing, setEditing] = useState<Mark | null>(null);
   const instance = useId();
   const mine = store?.marks.filter((m) => m.block === block) ?? [];
@@ -145,7 +150,7 @@ export function Markable({ block, children, className }: { block: string; childr
     }
     const hits = mine.filter((m) => at >= m.start && at <= m.end).map((m) => m.id);
     if ((!s || s.start === s.end || !s.quote.trim()) && !hits.length) return false;
-    setMenu({ x, y, start: s?.start ?? 0, end: s?.end ?? 0, quote: s?.quote ?? "", hits });
+    setMenu({ x, y, start: s?.start ?? 0, end: s?.end ?? 0, quote: s?.quote ?? "", hits, word: s?.rect });
     return true;
   };
 
@@ -160,12 +165,12 @@ export function Markable({ block, children, className }: { block: string; childr
       }}
       onMouseUp={() => {
         const s = selection();
-        if (s && s.end > s.start && s.quote.trim()) setMenu({ x: s.rect.left + s.rect.width / 2, y: s.rect.top, start: s.start, end: s.end, quote: s.quote, hits: [] });
+        if (s && s.end > s.start && s.quote.trim()) setMenu({ x: s.rect.left + s.rect.width / 2, y: s.rect.top, start: s.start, end: s.end, quote: s.quote, hits: [], word: s.rect });
       }}
       onKeyUp={(e) => {
         if (!e.shiftKey) return;
         const s = selection();
-        if (s && s.end > s.start && s.quote.trim()) setMenu({ x: s.rect.left + s.rect.width / 2, y: s.rect.top, start: s.start, end: s.end, quote: s.quote, hits: [] });
+        if (s && s.end > s.start && s.quote.trim()) setMenu({ x: s.rect.left + s.rect.width / 2, y: s.rect.top, start: s.start, end: s.end, quote: s.quote, hits: [], word: s.rect });
       }}
     >
       {children}
@@ -175,6 +180,13 @@ export function Markable({ block, children, className }: { block: string; childr
           y={menu.y}
           canMark={menu.end > menu.start && !!menu.quote.trim()}
           canClear={menu.hits.length > 0}
+          text={openCard && menu.word && menu.end > menu.start ? selectable(menu.quote) : null}
+          bottom={menu.word ? menu.word.top + menu.word.height : menu.y}
+          onMeaning={() => {
+            const word = menu.word;
+            setMenu(null);
+            if (word) openCard?.(menu.quote, () => word);
+          }}
           onClose={() => setMenu(null)}
           onHighlight={() => {
             store.add({ block, start: menu.start, end: menu.end, quote: menu.quote });
@@ -198,11 +210,17 @@ export function Markable({ block, children, className }: { block: string; childr
   );
 }
 
+/** Height the menu may need above the selection once the word has come. */
+const WORD_ROOM = 290;
+
 function MarkMenu({
   x,
   y,
   canMark,
   canClear,
+  text,
+  bottom,
+  onMeaning,
   onHighlight,
   onNote,
   onClear,
@@ -212,6 +230,10 @@ function MarkMenu({
   y: number;
   canMark: boolean;
   canClear: boolean;
+  /** The word to look up; null where look-up is off. */
+  text: string | null;
+  bottom: number;
+  onMeaning: () => void;
   onHighlight: () => void;
   onNote: () => void;
   onClear: () => void;
@@ -237,14 +259,9 @@ function MarkMenu({
     };
   }, [onClose]);
   const item = "flex min-h-10 w-full items-center gap-2 px-3 text-left text-sm font-bold text-exam-ink hover:bg-exam-bar focus-visible:bg-exam-bar";
-  return (
-    <div
-      ref={ref}
-      role="menu"
-      aria-label="Text tools"
-      className="fixed z-50 min-w-40 -translate-x-1/2 -translate-y-full overflow-hidden rounded-[4px] border border-exam-rule-strong bg-exam-surface py-1 shadow-[0_6px_18px_rgb(0_0_0/0.2)]"
-      style={{ left: Math.min(Math.max(x, 90), window.innerWidth - 90), top: Math.max(y - 8, 70) }}
-    >
+  const frame = "fixed z-50 -translate-x-1/2 overflow-hidden rounded-[4px] border border-exam-rule-strong bg-exam-surface shadow-[0_6px_18px_rgb(0_0_0/0.2)]";
+  const menu = (
+    <div role="menu" aria-label="Text tools" className="min-w-40 py-1">
       {canMark ? (
         <>
           <button type="button" role="menuitem" className={item} onClick={onHighlight}>
@@ -260,6 +277,25 @@ function MarkMenu({
           <X aria-hidden className="size-4" /> Clear
         </button>
       ) : null}
+    </div>
+  );
+  if (!text)
+    return (
+      <div ref={ref} data-marks-menu className={cx(frame, "-translate-y-full")} style={{ left: Math.min(Math.max(x, 90), window.innerWidth - 90), top: Math.max(y - 8, 70) }}>
+        {menu}
+      </div>
+    );
+  // The word comes in on the far side of the buttons, so that they do not move under the pointer.
+  const above = y > WORD_ROOM;
+  return (
+    <div
+      ref={ref}
+      data-marks-menu
+      className={cx(frame, "flex", above ? "-translate-y-full flex-col-reverse [&>*+*]:border-b" : "flex-col [&>*+*]:border-t")}
+      style={{ left: Math.min(Math.max(x, 140), window.innerWidth - 140), top: above ? y - 8 : bottom + 8 }}
+    >
+      {menu}
+      <WordInMenu text={text} onMeaning={onMeaning} />
     </div>
   );
 }

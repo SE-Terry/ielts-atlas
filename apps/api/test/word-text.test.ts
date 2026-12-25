@@ -38,6 +38,7 @@ describe("a pattern of the word list, as one phrase to translate", () => {
     ["shut (sb) up", "shut up"],
     ["a/one hell of a", "a hell of a"],
     ["get down/into/off, etc.", "get down"],
+    ["accident-/injury-, etc. prone", "accident-prone"],
   ])("%j becomes %j", (entry, phrase) => expect(tidy(entry)).toBe(phrase));
 });
 

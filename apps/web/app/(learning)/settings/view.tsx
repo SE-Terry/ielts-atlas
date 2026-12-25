@@ -2,7 +2,8 @@
 import type { Preferences } from "@atlas/contracts";
 import { useEffect, useId, useState } from "react";
 import { messageOf } from "@/lib/api";
-import { useAIPreferences, useMe, useSaveAIPreferences, useSaveAudioConsent, useSavePreferences } from "@/lib/queries";
+import { GOOGLE_NOTICE } from "@/lib/google-notice";
+import { useAIPreferences, useMe, useSaveAIPreferences, useSaveAudioConsent, useSavePreferences, useSaveWordSettings, useWordSettings } from "@/lib/queries";
 import { AudioDisclosure, CloudDisclosure, TutorDisclosure } from "@/components/ai/request";
 import { Button, Failure, Input, Label, LinkButton, PageHeader, SectionTitle, Segmented, Select, Skeleton, cx } from "@/components/ui";
 
@@ -23,6 +24,7 @@ export function Settings() {
         {me.isPending ? <Skeleton className="h-[38rem] sm:h-[27.25rem]" /> : me.error ? <Failure message={messageOf(me.error)} retry={() => me.refetch()} /> : <StudyForm initial={me.data.preferences} name={me.data.name} email={me.data.email} />}
         <Display />
       </div>
+      <WordSettings />
       <AISettings />
     </>
   );
@@ -168,6 +170,68 @@ function Display() {
           Some people believe that unpaid community service should be a compulsory part of high school programmes.
         </p>
       </div>
+    </section>
+  );
+}
+
+/** Word look-up: what goes to Google, a switch for it, and the credits its sources ask for. */
+function WordSettings() {
+  const settings = useWordSettings();
+  const save = useSaveWordSettings();
+  // The box follows the learner at once and goes back if it could not be saved.
+  const [wanted, setWanted] = useState<boolean | null>(null);
+  const link = "underline underline-offset-2";
+  return (
+    <section id="look-up" aria-labelledby="look-up-title" className="mt-12 max-w-3xl space-y-4">
+      <SectionTitle id="look-up-title">Word look-up</SectionTitle>
+      <p className="text-sm">
+        Select a word on a page to see its Vietnamese, a simple meaning and a link to Cambridge. It is off in mock exams, diagnostic tests and practice under test conditions.
+      </p>
+      {settings.data ? (
+        <label className="flex min-h-11 w-fit cursor-pointer items-center gap-3 text-sm font-bold">
+          <input
+            type="checkbox"
+            checked={wanted ?? settings.data.vietnamese}
+            onChange={(e) => {
+              setWanted(e.target.checked);
+              save.mutate({ vietnamese: e.target.checked }, { onError: () => setWanted(null) });
+            }}
+            className="size-4 accent-[var(--primary)]"
+          />
+          Show Vietnamese from Google Translate
+        </label>
+      ) : null}
+      <span className="block text-sm" role="status">
+        {save.isSuccess ? <span className="text-correct">Saved</span> : null}
+      </span>
+      {save.error ? (
+        <p role="alert" className="text-sm text-wrong">
+          {messageOf(save.error)}
+        </p>
+      ) : null}
+      <p className="text-sm">
+        For the Vietnamese, this server sends the word alone to Google: never the sentence, the page or who asked. A selection that no dictionary knows is never sent. Each answer is kept and used
+        for everybody. This is separate from your choices about AI feedback.
+      </p>
+      <p className="text-sm text-ink-muted">
+        Simple meanings come from{" "}
+        <a href="https://simple.wiktionary.org/" target="_blank" rel="noreferrer noopener" className={link}>
+          Simple English Wiktionary
+        </a>{" "}
+        (
+        <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer noopener" className={link}>
+          CC BY-SA 4.0
+        </a>
+        ), as extracted by{" "}
+        <a href="https://kaikki.org/" target="_blank" rel="noreferrer noopener" className={link}>
+          kaikki.org
+        </a>{" "}
+        and shortened here. Cambridge opens on its own site; Atlas shows none of its text.
+      </p>
+      <details className="text-xs text-ink-muted">
+        <summary className="tap cursor-pointer font-bold">Google Translate notice</summary>
+        <p className="mt-2">{GOOGLE_NOTICE}</p>
+      </details>
     </section>
   );
 }

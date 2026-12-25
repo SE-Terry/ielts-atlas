@@ -172,6 +172,15 @@ describe.skipIf(!enabled)("word look-up", () => {
     });
   });
 
+  it("tells the practice screen which work is a diagnostic, so that it stays quiet there", async () => {
+    const [prompt] = await q("select a.id from prompts a join publication p on p.v=a.v where a.skill='writing' and a.ready order by a.id limit 1");
+    const start = () => call("ann", "practice", { skill: "writing", selection: [{ id: prompt.id }] });
+    const [ordinary, diagnostic] = [await start(), await start()];
+    await q("insert into learning_diagnostics(owner, skill, practice_id) values($1,'writing',$2)", [await ownerOf("ann"), diagnostic.id]);
+    expect((await call("ann", `practice/${ordinary.id}`)).diagnostic).toBe(false);
+    expect((await call("ann", `practice/${diagnostic.id}`)).diagnostic).toBe(true);
+  });
+
   describe("Vietnamese from Google", () => {
     beforeEach(async () => {
       sent.length = 0;

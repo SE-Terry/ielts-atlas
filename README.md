@@ -128,6 +128,8 @@ The readiness flag is a conservative structural screen. BlackTim essays require 
 
 Vocabulary candidates come from [Open English Wordnet 2026](https://en-word.net/downloads), derived from Princeton WordNet and distributed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). IELTS Atlas filters the XML and links its senses to local entries. A single compatible spelling, part of speech and sense without a disambiguating guideword can match automatically. A unique guideword hit remains probable. Unresolved candidates never populate matches.sense_id. Examples, forms and pronunciation varieties are retained only where supplied.
 
+Simple meanings in the word look-up come from [Simple English Wiktionary](https://simple.wiktionary.org/), distributed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), as extracted by [kaikki.org](https://kaikki.org/) and shortened by Atlas. The Vietnamese is an automatic translation by Google.
+
 ```sql
 SELECT p.area, count(DISTINCT p.canonical_id)
 FROM prompts p WHERE p.ready GROUP BY p.area;

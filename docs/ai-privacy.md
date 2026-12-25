@@ -18,6 +18,13 @@
   details, passwords, sessions, other learners' data, unrelated history, private files, Legacy MsG
   content or other local-only sources (default-deny source policy, enforced in SQL, in the
   vector filter and after fusion).
+- **Word look-up (Google Cloud Translation, not Gemini).** Selecting a word sends that word alone to
+  Google, and only if a dictionary or the word list has it, in the dictionary's spelling. Never the
+  sentence, the page, a learner's writing or who asked. The answer is kept without a learner and used
+  for everybody. What is kept about a learner: how many new words they asked for on a day, for the
+  daily limit, and whether they switched the Vietnamese off (Settings). This is separate from the
+  consents above. The Cambridge button opens Cambridge's own site with the word in the address;
+  nothing goes there before it is pressed. See `docs/word-look-up.md`.
 - **Google's terms (paid tier):** not used to improve products; limited logging for abuse
   detection; requests are sent with `store: false`.
 - **Storage:** recordings mode 600 outside any web root, owner-only streaming and deletion,

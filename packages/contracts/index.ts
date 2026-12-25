@@ -211,6 +211,8 @@ export const practice = z.object({
   selection: z.array(z.object({ id, index: integer.nullable() })),
   /** Phase 8: the exam this practice is a component of. */
   exam: z.uuid().nullable().optional(),
+  /** A diagnostic test: its screen offers no word look-up. */
+  diagnostic: z.boolean().optional(),
 });
 export const card = z.object({
   id,

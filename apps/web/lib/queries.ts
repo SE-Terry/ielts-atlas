@@ -3,6 +3,7 @@ import * as c from "@atlas/contracts";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { z } from "zod";
 import { api, qs } from "./api";
+import { vietnameseOf } from "./words";
 
 type Params = Record<string, string | number | boolean | undefined | null>;
 
@@ -338,3 +339,38 @@ export const useVocabularyEnrichment = (id: string) =>
     queryKey: ["vocabulary", "enrichment", id],
     queryFn: () => api<c.VocabularyEnrichment | null>(`vocabulary/${id}/enrichment`, { schema: c.vocabularyEnrichment.nullable() }),
   });
+
+// Word look-up ---------------------------------------------------------------
+export type WordQuery = { text: string } | { entry: string };
+const once = { retry: false, refetchOnWindowFocus: false } as const;
+/** A word's meaning at once, and its Vietnamese when it comes. Each answer is kept under its own word, so a late one never shows for another. */
+export function useWord(query: WordQuery) {
+  const method = "POST";
+  const look = useQuery({
+    ...once,
+    queryKey: ["words", "look-up", query],
+    queryFn: () => api<c.WordLookUp>("words/look-up", { method, body: query, schema: c.wordLookUp }),
+    // "Paused" ends with the exam.
+    staleTime: (q) => (q.state.data?.state === "paused" ? 0 : 5 * 60_000),
+  });
+  const found = look.data?.state === "found" ? look.data : null;
+  const answer = useQuery({
+    ...once,
+    queryKey: ["words", "vietnamese", query],
+    enabled: found?.vietnamese.state === "ask",
+    queryFn: () => api<c.WordTranslation>("words/translate", { method, body: query, schema: c.wordTranslation }),
+    staleTime: (q) => (q.state.data?.state === "ready" ? Infinity : 30_000),
+  });
+  return { look, vietnamese: found ? vietnameseOf(found, answer.data, answer.isError) : null };
+}
+export const useWordSettings = () => useQuery({ queryKey: ["word-settings"], queryFn: () => api<c.WordSettings>("words/settings", { schema: c.wordSettings }) });
+export function useSaveWordSettings() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (s: c.WordSettings) => api<c.WordSettings>("words/settings", { method: "PUT", body: s, schema: c.wordSettings }),
+    onSuccess: (s) => {
+      client.setQueryData(["word-settings"], s);
+      client.removeQueries({ queryKey: ["words"] });
+    },
+  });
+}

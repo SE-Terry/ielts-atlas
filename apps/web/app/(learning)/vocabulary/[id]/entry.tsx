@@ -5,6 +5,7 @@ import { useDeck, useEntry, useEntrySenses, useLearn, useSources, useSuspend, us
 import { SaveButton } from "@/components/bookmark";
 import { VocabNav, matchLabel } from "@/components/vocab-nav";
 import { AskTutor } from "@/components/companion/ask";
+import { WordBlock } from "@/components/words/block";
 import { Button, Empty, Failure, LinkButton, Notice, PageHeader, SectionTitle, Skeleton, Tag } from "@/components/ui";
 import Link from "next/link";
 
@@ -64,6 +65,7 @@ export function Entry({ id }: { id: string }) {
           {new Date(card.due).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}
         </p>
       ) : null}
+      <WordBlock query={{ entry: e.id }} className="mb-8 max-w-3xl" />
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
         <section aria-labelledby="senses">
           <SectionTitle id="senses" aside={<Tag tone={e.status === "exact_match" ? "ready" : "plain"}>{matchLabel[e.status]}</Tag>}>

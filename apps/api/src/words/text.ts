@@ -27,6 +27,7 @@ export function tidy(entry: string): string {
   return t
     .replace(/([^\s/]+)\/[^,]*, etc\.?/g, "$1")
     .replace(/, etc\.?|\betc\.?/g, "")
+    .replace(/(\w-)\/[^\s/]+(?=\s)/g, "$1").replace(/(\w-)\s+(?=\w)/g, "$1")
     .replace(/\bsth\/doing sth\b/g, "sth")
     .replace(/([^\s/]+)(\/[^\s/]+)+/g, "$1")
     .replace(/\bsb\b/g, "somebody")

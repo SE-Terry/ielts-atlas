@@ -11,4 +11,4 @@ unset EDUCATION_PACKAGE_ROOT EDUCATION_OFFSETS_FILE EDUCATION_TEST_PIN # the ope
 export AUTH_SECRET=$(openssl rand -hex 32) AUTH_BASE_URL=http://127.0.0.1:3720 ALLOWED_ORIGINS=http://127.0.0.1:3720 API_PORT=3721 DATASET_ROOT=/nonexistent ASSET_ROOT=/nonexistent
 # The API module reads DATABASE_URL at import; the test replaces it with its own clone first.
 export DATABASE_URL="$PHASE10_TEST_DATABASE_URL"
-exec node node_modules/vitest/vitest.mjs run "${COMPANION_TESTS:-apps/api/test/companion}" --testTimeout=60000 --hookTimeout=120000 --maxWorkers=2 "$@"
+exec node node_modules/vitest/vitest.mjs run ${COMPANION_TESTS:-apps/api/test/companion apps/api/test/word-} --testTimeout=60000 --hookTimeout=120000 --maxWorkers=2 "$@"
