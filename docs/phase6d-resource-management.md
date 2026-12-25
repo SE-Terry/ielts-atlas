@@ -40,6 +40,8 @@ The owner can also withdraw prompts, sections and vocabulary (a note is required
 2. Apply every active edit in order. A new body creates a `curated-<edit>` canonical text, and a withdrawal removes dependants.
 3. Switch the `publication` and record the revision in `catalog_revisions`.
 
+What was reviewed against the import is not copied. The revision's manifest names the import (`curated.origin`), and the lesson notes and Task 1 chart descriptions are found through it (`packages/ai/edition.ts`). Practice handed in on an earlier version of the same import still counts. Notes of a section the revision changed or removed are withheld, and so is the description of a replaced picture. The worker rebuilds the search index within a minute; until then the texts of the previous version stay in use.
+
 Practices already started keep the version they began with. Discarding an edit and publishing again undoes it. Learners' review schedules for vocabulary are never changed by catalogue edits.
 
 Not implemented: attaching a new Task 1 chart image to a new prompt. The screen says so.

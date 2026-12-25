@@ -256,6 +256,9 @@ describe("catalogue revisions", () => {
     expect(pub.status).toBe(200);
     const after = (await owner.req("GET", "/catalog-revision")).json.v as string;
     expect(after).not.toBe(before);
+    // What was reviewed against the import (lesson notes, chart descriptions) is found through these two names.
+    const [{ curated }] = await rows<{ curated: object }>(sql`select manifest->'curated' curated from versions where v=${after}`);
+    expect(curated).toMatchObject({ origin: before, base: before });
     const [removed] = await rows(sql`select
       exists(select from sections where v=${before} and id=${section.id}) historical,
       exists(select from sections where v=${after} and id=${section.id}) published,

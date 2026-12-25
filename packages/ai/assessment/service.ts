@@ -17,6 +17,7 @@ import { metered } from "../gateway";
 import { event } from "../queue";
 import type { Providers } from "../index";
 import type { Handlers, Job, ReviewProvider } from "../orchestrator";
+import { importOf, onPublishedImport } from "../edition";
 import { currentChunk, type Hit, searchProfile } from "../retrieval";
 import { officialRubric, rubricRef, rubricText } from "./registry";
 import { generateStructured, jsonSchemaOf } from "../structured";
@@ -80,13 +81,13 @@ async function visualBytes(asset: string, page: number | null): Promise<{ mime: 
 
 export async function reviewerEvidence(job: Job, ctx: Ctx, which: ReviewProvider, model: string) {
   const [source] = await rows<Source & { consent: boolean }>(sql`
-    select p.id "promptId",p.v version,p.asset,p.page,p.source origin,pol.cloud_eligible policy,
+    select p.id "promptId",coalesce(e.v,p.v) version,p.asset,p.page,p.source origin,pol.cloud_eligible policy,
       e.sha256 digest,e.metadata,exists(select 1 from "user" u where u.id=e.cloud_approved_by and u.role='owner' and u.status='active') approved,
       coalesce(j.consent_version=any(${WRITING_CONSENTS_SQL}::text[]) and pref.cloud_consent_version=any(${WRITING_CONSENTS_SQL}::text[]) and pref.mode<>'local' and j.mode<>'local',false) consent
     from assessment_jobs j join submission_revisions r on r.id=j.revision_id and r.owner=j.owner
     join practices pr on pr.id=r.session_id and pr.owner=j.owner
-    join prompts p on p.id=r.prompt_id and p.v=pr.v join publication pub on pub.v=p.v
-    left join ai_visual_evidence e on e.prompt_id=p.id and e.v=p.v and e.asset=p.asset
+    join publication pub on ${onPublishedImport(sql`pr.v`)} join prompts p on p.v=pub.v and p.id=r.prompt_id
+    left join ai_visual_evidence e on e.prompt_id=p.id and e.v=${importOf(sql`p.v`)} and e.asset=p.asset
     left join learner_ai_preferences pref on pref.owner=j.owner
     left join ai_source_policy pol on pol.source=p.source
     where j.id=${job.id} and j.owner=${job.owner} and p.ready

@@ -11,6 +11,7 @@ import {
   speakingCoachingResourceV1,
 } from "../contracts/education";
 import { log, rows, sql } from "../database";
+import { importOf } from "./edition";
 import { chunkId, type EducationalGrant, educationPins, offsetsFingerprint, packageDigest, sha256 } from "./education-access";
 
 /**
@@ -189,7 +190,7 @@ export async function education(): Promise<Education | null> {
   const root = process.env.EDUCATION_PACKAGE_ROOT;
   if (!root) return null;
   const file = process.env.EDUCATION_OFFSETS_FILE || undefined;
-  const [p] = await rows<{ v: string }>(sql`select v from publication`);
+  const [p] = await rows<{ v: string }>(sql`select ${importOf(sql`pub.v`)} v from publication pub`);
   const key = `${root}:${file}:${p?.v}:${educationPins().fingerprint}`;
   if (held?.key !== key)
     held = {

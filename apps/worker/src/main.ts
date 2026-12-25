@@ -1,10 +1,10 @@
 import { aiConfig, createProviders, embeddingOptions, indexEmbeddings } from "../../../packages/ai";
 import { assessmentExecutors, assessmentHandlers, workerLimits } from "../../../packages/ai/assessment/service";
-import { reindex, useEmbeddings } from "../../../packages/ai/retrieval";
+import { refreshIndex, useEmbeddings } from "../../../packages/ai/retrieval";
 import { startWorker } from "../../../packages/ai/worker";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { log, pool, rows, sql } from "../../../packages/database";
+import { log, pool } from "../../../packages/database";
 
 /**
  * IELTS Atlas assessment worker (systemd: atlas-assessment-worker). No network listener:
@@ -21,18 +21,31 @@ log.info({
 });
 
 // Keep the knowledge index in step with the published catalogue (incremental, cheap when unchanged).
-const [{ stale }] = await rows<{ stale: boolean }>(sql`
-  select not exists(select 1 from knowledge_chunks k join publication p on p.v = k.v)
-      or exists(select 1 from knowledge_chunks k join publication p on p.v <> k.v where k.locator not like 'p10c:%') stale`);
-if (stale) log.info({ event: "knowledge-reindexed", ...(await reindex()) });
+const refresh = async () => {
+  const done = await refreshIndex();
+  if (done) log.info({ event: "knowledge-reindexed", ...done });
+  return done !== null;
+};
+await refresh();
 
 // Search by meaning: add vectors for new chunks in the background; search falls back to keywords meanwhile.
 const embeddings = embeddingOptions(config);
 useEmbeddings(embeddings);
-if (embeddings)
-  indexEmbeddings(embeddings)
+const embed = async () => {
+  if (!embeddings) return;
+  await indexEmbeddings(embeddings)
     .then((n) => log.info({ event: "embeddings-indexed", added: n }))
     .catch((e) => log.warn({ event: "embeddings-index-failed", reason: e instanceof Error ? e.message : String(e) }));
+};
+let indexing: Promise<void> | null = embed().finally(() => (indexing = null));
+
+// The owner can publish a revision at any time: follow it within a minute, without a restart.
+const follow = setInterval(() => {
+  indexing ??= refresh()
+    .then((changed) => (changed ? embed() : undefined))
+    .catch((e) => log.warn({ event: "knowledge-refresh-failed", reason: e instanceof Error ? e.message : String(e) }))
+    .finally(() => (indexing = null));
+}, 60_000);
 
 const ctx = { config, providers };
 const worker = startWorker({
@@ -50,6 +63,7 @@ for (const signal of ["SIGTERM", "SIGINT"] as const)
   process.on(signal, async () => {
     if (stopping) return;
     stopping = true;
+    clearInterval(follow);
     await worker.stop();
     await pool.end();
     process.exit(0);

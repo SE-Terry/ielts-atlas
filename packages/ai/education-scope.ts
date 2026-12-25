@@ -1,4 +1,5 @@
 import { type Connection, rows, sql } from "../database";
+import { importOf, onPublishedImport } from "./edition";
 import { allowsEducation, type EducationalGrant, type EducationScope } from "./education-access";
 import { education } from "./education-package";
 import { protectedRecords } from "./protected-records";
@@ -8,6 +9,9 @@ import { protectedRecords } from "./protected-records";
  * at the moment of asking: the account, an open exam, the work handed in, withdrawn material, held-out
  * records, the publication and the source policy. Search, direct requests, tutor context and the check
  * before each dispatch all go through here; there is no other way to a `p10c:` row.
+ *
+ * The notes were reviewed against one import. A revision of it published by the owner keeps them, except
+ * those of a section whose text, questions or key it changed or removed.
  */
 export type EducationGate = {
   /** Chunk ids that may be read, for a request that stays here or goes to an external provider. */
@@ -31,6 +35,18 @@ type Row = {
   cloudPolicy: boolean;
 };
 
+/** Sections that are not the same in the published revision as in the import the notes were written for. */
+const changedSections = (imported: string, current: string, tx?: Connection) =>
+  rows<{ entity: string }>(
+    sql`select s.id entity from sections s left join sections n on n.v=${current} and n.id=s.id
+      where s.v=${imported} and (n.id is null or (n.passage,n.transcript) is distinct from (s.passage,s.transcript)
+        or exists(select 1 from blocks b left join blocks m on m.v=${current} and m.id=b.id where b.v=s.v and b.section_id=s.id
+          and (m.id is null or m.instructions_and_items is distinct from b.instructions_and_items))
+        or exists(select 1 from blocks b join items i on i.v=b.v and i.group_id=b.id left join items j on j.v=${current} and j.id=i.id
+          where b.v=s.v and b.section_id=s.id and (j.id is null or (j.answer,j.explanation) is distinct from (i.answer,i.explanation))))`,
+    tx,
+  );
+
 export async function educationGate(
   owner: string,
   request: { external: boolean; cloudConsent: boolean; localOnly: boolean },
@@ -38,14 +54,14 @@ export async function educationGate(
 ): Promise<EducationGate> {
   const lessons = await education();
   if (!lessons) return NONE;
-  const [me] = await rows<{ module: string; publication: string; strict: boolean }>(
-    sql`select coalesce(p.preferences->>'module','Academic') module, (select v from publication) publication,
+  const [me] = await rows<{ module: string; current: string; publication: string; strict: boolean }>(
+    sql`select coalesce(p.preferences->>'module','Academic') module, (select v from publication) current, (select ${importOf(sql`pub.v`)} from publication pub) publication,
         exists(select 1 from exams e where e.owner=u.id and e.tier='exam' and e.status in ('ready','in_progress')) strict
       from "user" u left join profiles p on p.owner=u.id where u.id=${owner} and u.status='active'`,
     tx,
   );
   if (!me || me.strict) return NONE;
-  const [found, done, attempts, holdouts, hidden, withdrawn] = await Promise.all([
+  const [found, done, attempts, holdouts, hidden, withdrawn, changed] = await Promise.all([
     // The text is hashed again: a row that was changed in place no longer matches the package.
     rows<Row>(
       sql`select k.id, k.v version, k.record, k.source, k.kind, k.locator, encode(sha256(convert_to(k.content,'UTF8')),'hex') checksum,
@@ -55,9 +71,9 @@ export async function educationGate(
       tx,
     ),
     rows<{ version: string; entity: string; skill: string }>(
-      sql`select distinct r.v version, x.entity, r.skill from practices r join selections x on x.session_id=r.id and x.v=r.v
+      sql`select distinct ${me.publication}::text version, x.entity, r.skill from practices r join selections x on x.session_id=r.id and x.v=r.v
           join submissions s on s.session_id=r.id and s.result is not null
-        where r.owner=${owner} and r.status='completed' and r.finished is not null and r.v=${me.publication}
+        where r.owner=${owner} and r.status='completed' and r.finished is not null and ${onPublishedImport(sql`r.v`)}
           and not exists(select 1 from exam_components c join exams e on e.id=c.exam_id where c.practice_id=r.id and e.status in ('ready','in_progress'))`,
       tx,
     ),
@@ -65,10 +81,11 @@ export async function educationGate(
     rows<{ record: string }>(sql`select record from ai_holdout`, tx),
     protectedRecords(owner, tx),
     rows<{ entity: string }>(sql`select distinct entity from catalog_edits where op='withdraw' and state<>'discarded'`, tx),
+    me.current === me.publication ? [] : changedSections(me.publication, me.current, tx),
   ]);
   const completed = new Map(done.map((d) => [`${d.skill}:${d.entity}`, d]));
   const attempted = new Set(attempts.map((a) => a.id));
-  const gone = new Set(withdrawn.map((w) => w.entity));
+  const gone = new Set([...withdrawn, ...changed].map((w) => w.entity));
   const scope: Omit<EducationScope, "completion" | "reviewAllowed" | "attemptedExercise" | "cloudPolicy"> = {
     authority: { owner, subject: owner, cloudConsent: request.cloudConsent, localOnly: request.localOnly },
     external: request.external,

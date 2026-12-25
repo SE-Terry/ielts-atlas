@@ -602,6 +602,35 @@ describe.skipIf(!enabled)("Phase 10A companion API", () => {
       await q(`update "user" set status='disabled' where id=$1`, [hal]);
       await expect(direct(hal)).rejects.toThrow();
 
+      // "Publish revision" gives the catalogue a new name. The notes stay, except those of a section it changed.
+      const revise = async (v: string) => {
+        await q("insert into versions(v,manifest) values($1,$2)", [v, JSON.stringify({ curated: { origin: f.v, base: f.v } })]);
+        for (const t of ["sources", "assets", "documents", "canonical", "prompts", "papers", "sections", "blocks", "items"]) {
+          const [{ list }] = await q("select string_agg(quote_ident(column_name),',' order by ordinal_position) list from information_schema.columns where table_schema='public' and table_name=$1 and column_name<>'v'", [t]);
+          await q(`insert into ${t}(v,${list}) select $1,${list} from ${t} where v=$2`, [v, f.v]);
+        }
+        await q("update publication set v=$1", [v]);
+      };
+      try {
+        await revise("curated-notes");
+        expect(await direct()).toEqual(everything); // the work was handed in before the revision
+        expect(await direct(ben)).toEqual(always);
+        const changed = async (change: string, undo: string, id: string, left: string[]) => {
+          await q(change, [id]);
+          expect(await direct(), change).toEqual(left);
+          await q(undo, [id]);
+          expect(await direct(), undo).toEqual(everything);
+        };
+        await changed("update items set answer=answer||' (corrected)' where v='curated-notes' and id=$1", "update items i set answer=o.answer from items o where i.v='curated-notes' and i.id=$1 and o.id=i.id and o.v<>i.v", item.id, without("reading"));
+        await changed("update sections set transcript=coalesce(transcript,'')||' corrected' where v='curated-notes' and id=$1", "update sections s set transcript=o.transcript from sections o where s.v='curated-notes' and s.id=$1 and o.id=s.id and o.v<>s.v", heard.section, without("listening"));
+        await q("insert into versions(v,manifest) values('another-import','{}')");
+        await q("update publication set v='another-import'");
+        expect(await direct()).toEqual([]); // nobody reviewed the notes against that edition
+      } finally {
+        await q("update publication set v=$1", [f.v]);
+      }
+      expect(await direct()).toEqual(everything);
+
       // Commercial and unapproved material never goes to an external provider, whatever the learner allows.
       const cloud = { owner: eve, subject: eve, cloudConsent: true, localOnly: false };
       await consent("eve", true);

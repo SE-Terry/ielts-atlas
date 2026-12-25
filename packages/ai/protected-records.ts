@@ -1,4 +1,5 @@
 import { type Connection, rows, sql } from "../database";
+import { onPublishedImport } from "./edition";
 
 /**
  * Records the tutor must not quote to this learner yet:
@@ -29,7 +30,7 @@ export async function protectedRecords(owner: string, c?: Connection): Promise<s
            select 1 from practices pr
            join selections sel on sel.session_id = pr.id and sel.v = pr.v
            join submissions done on done.session_id = pr.id and done.result is not null
-           where pr.owner = ${owner} and pr.status = 'completed' and pr.v = i.v
+           where pr.owner = ${owner} and pr.status = 'completed' and ${onPublishedImport(sql`pr.v`)}
              and not exists (select 1 from exam_components xc join exams xe on xe.id = xc.exam_id where xc.practice_id = pr.id and xe.status in ('ready','in_progress'))
              and (sel.entity = sec.id or (sec.test_id is not null and sel.entity = sec.test_id))
          )

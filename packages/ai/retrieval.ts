@@ -516,6 +516,14 @@ export async function reindex() {
   return { drafted: drafts.length, upserted: inserted, ...stats };
 }
 
+/** Bring the index in step with the published catalogue. Null when it already is; cheap to ask. */
+export async function refreshIndex() {
+  const [{ stale }] = await rows<{ stale: boolean }>(sql`
+    select not exists(select 1 from knowledge_chunks k join publication p on p.v = k.v)
+        or exists(select 1 from knowledge_chunks k join publication p on p.v <> k.v where k.locator not like 'p10c:%') stale`);
+  return stale ? reindex() : null;
+}
+
 export type SearchFilters = {
   kinds?: ChunkKind[];
   skill?: string;
@@ -574,8 +582,11 @@ export type SearchOptions = {
 };
 
 // Apply the same live policy to cached semantic hits and keyword results.
+// A revision keeps the texts of the version it was made from until the worker has followed it (refreshIndex):
+// without them there would be no official criteria to mark with. Lesson notes stay with the import for good.
 export function currentChunk(external: boolean) {
-  return sql`exists(select 1 from publication pub where pub.v=k.v)
+  return sql`k.v in (select x from publication pub join versions o on o.v=pub.v,
+      unnest(array[pub.v,o.manifest#>>'{curated,origin}',o.manifest#>>'{curated,base}']) x)
     and not exists(select 1 from ai_holdout h where h.record=k.record)
     and (k.source<>'commercial-textbook-intel' or (
       exists(select 1 from wb_textbook_units u join wb_resources r on r.v=u.v and r.asset=u.asset and r.published where u.unit_key=k.record
