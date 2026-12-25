@@ -117,5 +117,8 @@ unset ATLAS_HEALTH_CHECKS
 cut_off HUP; is "$c $(live)" "1 $O" "the terminal closes half way: the release before is back"; serves
 cut_off KILL; "$ATLAS_SYSTEMCTL" start "${ALL[@]}"; wait_for || true; is "$(live)" "$N" "killed outright after the switch: starting the services is enough"; serves
 one "$OLD"; is "$c $(live)" "0 $O" "and back again"; serves
-is "$(diff <(echo "$before") <(digest) | grep '^>' | cut -d: -f1 | tr -d '> ' | tr '\n' ' ')" "$new" "no table changed in all of this${new:+, except the list of migrations}"
+after=$(digest)
+# A migration may bring new tables. They are named here, and nothing else may differ.
+came=$(LC_ALL=C comm -13 <(cut -d: -f1 <<<"$before" | LC_ALL=C sort) <(cut -d: -f1 <<<"$after" | LC_ALL=C sort) | tr '\n' ' ')
+is "$(diff <(echo "$before") <(echo "$after") | grep '^>' | cut -d: -f1 | tr -d '> ' | LC_ALL=C sort | tr '\n' ' ')" "$(printf '%s\n' $new $came | sed '/^$/d' | LC_ALL=C sort | tr '\n' ' ')" "no table changed in all of this${new:+, except the list of migrations}${came:+ and the new tables: $came}"
 echo "records: $W"; exit $failed
