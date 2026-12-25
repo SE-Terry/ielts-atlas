@@ -111,7 +111,7 @@ export const aiConfigSchema = z.object({
   AI_MAX_REPAIR_ATTEMPTS: count(1),
 
   AI_DAILY_BUDGET_USD: positive(2),
-  AI_MONTHLY_BUDGET_USD: positive(20),
+  AI_MONTHLY_BUDGET_USD: positive(10),
   AI_USER_DAILY_ASSESSMENT_LIMIT: count(6),
   AI_USER_MAX_PENDING_ASSESSMENTS: count(2),
   AI_USER_DAILY_TUTOR_MESSAGES: count(60),

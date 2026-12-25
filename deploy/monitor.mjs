@@ -162,7 +162,7 @@ async function look(state) {
     e.ATLAS_PUBLIC_URL ? answers(new URL("/api/v1/health", e.ATLAS_PUBLIC_URL), 15_000) : null, e.AUTH_BASE_URL?.startsWith("https:") ? answers(new URL("/api/v1/health", e.AUTH_BASE_URL), 15_000) : null,
     lockouts(), frigate(), ...Object.values(local).map((x) => answers(x, 8000))]);
   return { at: new Date().toISOString(), units: u, local: Object.fromEntries(Object.keys(local).map((k, i) => [k, here[i]])), public: { front, funnel }, database: db,
-    budget: { day: Number(e.AI_DAILY_BUDGET_USD ?? 2), month: Number(e.AI_MONTHLY_BUDGET_USD ?? 20) }, disks: { system: disk("/"), data: disk(existsSync("/mnt/data") ? "/mnt/data" : "/") },
+    budget: { day: Number(e.AI_DAILY_BUDGET_USD ?? 2), month: Number(e.AI_MONTHLY_BUDGET_USD ?? 10) }, disks: { system: disk("/"), data: disk(existsSync("/mnt/data") ? "/mnt/data" : "/") },
     memory: memory(), backup: backup(e.ATLAS_BACKUP_DIR ?? join(homedir(), "Backups/ielts-atlas"), state), lockouts: locks, frigate: frig };
 }
 

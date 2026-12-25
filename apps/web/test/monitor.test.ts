@@ -7,7 +7,7 @@ type Look = any;
 const good = (): Look => ({
   units: { "atlas-api": { state: "active", restarts: 0, since: "1" }, "atlas-stt": { state: "active", restarts: 0, since: "1" } },
   local: { web: true, api: true }, public: { front: true, funnel: true },
-  database: { failed24h: 0, open: 0, oldestOpenMinutes: 0, stuckRuns: 0, stuckAnswers: 0, heldCalls: 0, usdDay: 0, usdMonth: 1 }, budget: { day: 2, month: 20 },
+  database: { failed24h: 0, open: 0, oldestOpenMinutes: 0, stuckRuns: 0, stuckAnswers: 0, heldCalls: 0, usdDay: 0, usdMonth: 1 }, budget: { day: 2, month: 10 },
   disks: { system: { free: 0.33, freeGb: 36 } }, memory: { availableGb: 15, swapUsedGb: 7.9, oomKills: 0 }, backup: { setHours: 10, copyHours: 12 }, lockouts: 0, frigate: { inferenceMs: 66514783 },
 });
 const having = (change: (l: Look) => void) => { const l = good(); change(l); return l; };

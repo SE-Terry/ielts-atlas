@@ -37,8 +37,8 @@ const productionState = () => {
 };
 const before = productionState();
 if (before.open) throw new Error("Production has an assessment in progress: not starting");
-const limits = { day: Number(process.env.AI_DAILY_BUDGET_USD ?? 2), month: Number(process.env.AI_MONTHLY_BUDGET_USD ?? 20) };
-if (limits.day > 2 || limits.month > 20) throw new Error("The configured limits are above 2 and 20 USD");
+const limits = { day: Number(process.env.AI_DAILY_BUDGET_USD ?? 2), month: Number(process.env.AI_MONTHLY_BUDGET_USD ?? 10) };
+if (limits.day > 2 || limits.month > 10) throw new Error("The configured limits are above 2 and 10 USD");
 const daily = Math.min(limits.day, before.day + outside + extra);
 if (before.month + outside + extra > limits.month) throw new Error("Not enough left this month");
 if (new Date().getUTCHours() >= 20) throw new Error("Too close to midnight UTC, when the daily total starts again");

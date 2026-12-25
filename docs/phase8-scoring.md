@@ -17,7 +17,7 @@ can never get a band, the page says that at once instead of asking the learner t
 ## AI work after a mock
 
 Two Writing tasks and three Speaking parts make five assessments. The existing limits apply
-unchanged: 2 open and 6 a day for each learner, $2 a day and $20 a month for the server.
+unchanged: 2 open and 6 a day for each learner, $2 a day and $10 a month for the server.
 
 * The learner asks once. The server sends the next answers as earlier ones finish, and checks every 20 seconds.
 * An answer that already has a job is never sent again. A failed job is retried from its own report.

@@ -15,7 +15,7 @@ worker only. `.env.ai.example` lists every key. Values are validated at start-up
 | `LOCAL_AI_PROMPT_BUDGET_TOKENS` | 40000 | optional references are dropped above this |
 | `STT_ENABLED`, `STT_BASE_URL` | true, 127.0.0.1:11437/v1 | whisper.cpp |
 | `EMBEDDINGS_ENABLED`, `EMBEDDINGS_BASE_URL` | true, 127.0.0.1:11436/v1 | bge-small |
-| `AI_DAILY_BUDGET_USD` / `AI_MONTHLY_BUDGET_USD` | 2 / 20 | Gemini spend caps |
+| `AI_DAILY_BUDGET_USD` / `AI_MONTHLY_BUDGET_USD` | 2 / 10 (since 2026-12-25) | Gemini spend caps; 10 is the monthly Google Cloud credit of Google AI Pro |
 
 ## llama-swap entry for `qwen4-35b-a3b` (changed 2026-12-18, owner's decision)
 

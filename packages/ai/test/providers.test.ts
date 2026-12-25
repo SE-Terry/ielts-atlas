@@ -268,6 +268,7 @@ describe("configuration", () => {
     const c = aiConfigSchema.parse({});
     expect(c.AI_ENABLED).toBe(false);
     expect(c.AI_DAILY_BUDGET_USD).toBeGreaterThan(0);
+    expect(c.AI_MONTHLY_BUDGET_USD).toBe(10); // the monthly Google credit
     expect(c.LOCAL_AI_MAX_CONCURRENT_REQUESTS).toBe(1);
   });
   it("only allows a loopback local endpoint", () => {

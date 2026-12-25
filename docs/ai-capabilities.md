@@ -11,7 +11,7 @@ A feature is available when all of these hold. The server checks them; the pages
 2. The feature is switched on for the server (see [the switches](ai-activation.md)).
 3. For anything sent to Google Gemini: this learner has agreed to it. Without agreement the model on this server does the work, where it can.
 4. The source may be used in that way. Private and commercial material is read only on this server.
-5. Budget is left: USD 2 a day and USD 20 a month for the whole application, 6 assessments and 60 tutor questions a day for each learner.
+5. Budget is left: USD 2 a day and USD 10 a month for the whole application, 6 assessments and 60 tutor questions a day for each learner.
 6. No strict exam is running. During one the tutor, coaching and the examiner are closed.
 
 The owner has the same learning features and limits as everybody else. Only the owner can enter the portal, and the portal shows no conversations.
