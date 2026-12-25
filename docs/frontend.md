@@ -8,7 +8,7 @@
 |---|---|
 | `/login` | Sign in. Only relative `next=` destinations are followed. |
 | `/` | Overview: the one next action (resume, due words, or the least recently practised skill), catalogue drawers with live counts and readiness, due words, recent sessions. |
-| `/writing`, `/writing/[id]` | Writing bank (module, task, theme, type, readiness, samples; filters in the URL) and question detail with visual, samples and start practice. |
+| `/writing`, `/writing/[id]` | Writing bank (module, task, theme, type, readiness, samples; filters in the URL) and question detail with visual, samples, a Google search for more samples (`lib/find-samples.ts`; also after submitting, never while writing) and start practice. |
 | `/speaking`, `/speaking/[id]` | Speaking bank, a random full test (one ready prompt per part), prompt detail, per-question practice. |
 | `/reading`, `/reading/[id]` | Papers and passages; a paper or passage outline without answers. |
 | `/listening`, `/listening/[id]` | Listening exercises and outline. |

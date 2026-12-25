@@ -8,6 +8,7 @@ import { AskTutor } from "@/components/companion/ask";
 import { LinkButton, Notice, PageHeader, SectionTitle, Tag } from "@/components/ui";
 import { AssessmentRequest, SpeakingAssessmentRequest } from "@/components/ai/request";
 import { useAIPreferences, useRecordings } from "@/lib/queries";
+import { FindSamples } from "./find-samples";
 import { ObjectiveReview } from "./objective";
 import { cleanQuestion } from "./speaking";
 import { TaskPrompt, tidy } from "./writing";
@@ -132,6 +133,7 @@ function WritingReferences({ id }: { id: string }) {
         ) : (
           <p className="text-sm text-ink-muted">No examiner-marked sample is linked to this question.</p>
         )}
+        {question.data ? <FindSamples prompt={question.data} /> : null}
       </div>
       <div>
         <h3 className="mb-2 text-sm font-bold text-ink-muted">Official assessment resources</h3>

@@ -5,6 +5,7 @@ import { promptHeadline } from "@/lib/titles";
 import { SaveButton } from "@/components/bookmark";
 import { StartButton } from "@/components/catalog/start";
 import { PromptText, TaskPrompt, tidy } from "@/components/practice/writing";
+import { FindSamples } from "@/components/practice/find-samples";
 import { SampleLink } from "@/components/practice/review";
 import { ShelfMark, markFor } from "@/components/shelf";
 import { Empty, Failure, LinkButton, PageHeader, SectionTitle, Skeleton } from "@/components/ui";
@@ -115,6 +116,7 @@ export function WritingQuestion({ id }: { id: string }) {
             ) : (
               <p className="text-sm text-ink-muted">The linked samples could not be loaded.</p>
             )}
+            <FindSamples prompt={p} remind={!p.samples} />
           </section>
           {p.assessment.length ? (
             <section aria-labelledby="assess">

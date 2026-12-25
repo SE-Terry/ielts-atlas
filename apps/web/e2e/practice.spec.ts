@@ -8,6 +8,9 @@ test("writing: draft autosaves, survives a reload, submits as unassessed", async
   const prompt = await first<Prompt>(page, "writing/questions?module=Academic&task=2&ready=true&limit=5");
   await startFrom(page, `/writing/${prompt.id}`);
   const editor = page.getByRole("textbox");
+  const samples = page.getByRole("link", { name: /samples on Google/ });
+  await expect(editor).toBeVisible();
+  await expect(samples).toHaveCount(0); // never while writing
   const text = `E2E essay ${Date.now()} ` + "Governments should weigh long-term benefits carefully. ".repeat(6);
   await editor.fill(text);
   await expect(page.getByText(/Saved/)).toBeVisible({ timeout: 10_000 });
@@ -17,6 +20,7 @@ test("writing: draft autosaves, survives a reload, submits as unassessed", async
   await page.getByRole("button", { name: "Submit answer" }).click();
   await expect(page.getByText("Not assessed")).toBeVisible();
   await expect(page.getByText(text.trim().slice(0, 30))).toBeVisible();
+  await expect(samples).toBeVisible();
 });
 
 test("writing: a draft typed while offline is kept and saved when back online", async ({ page, context }) => {

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { first } from "./helpers";
 
 test("overview shows live catalogue counts that match the API", async ({ page }) => {
   const coverage = await (await page.request.get("/api/v1/catalog/coverage")).json();
@@ -21,6 +22,24 @@ test("writing bank filters live in the URL and open a question", async ({ page }
   await rows.first().getByRole("link").first().click();
   await expect(page).toHaveURL(/\/writing\/[\w-]+$/);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+});
+
+test("a writing task opens a Google search for sample answers", async ({ page }) => {
+  type Row = { id: string; source: string };
+  const essay = await first<Row>(page, "writing/questions?module=Academic&task=2&limit=5");
+  await page.goto(`/writing/${essay.id}`);
+  const link = page.getByRole("link", { name: "Find samples on Google (opens in a new tab)" });
+  await expect(link).toHaveAttribute("href", /^https:\/\/www\.google\.com\/search\?q=IELTS\+Writing\+Task\+2\+sample\+answer\+\w/);
+  await expect(link).toHaveAttribute("target", "_blank");
+  await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  await expect(page.getByText("Atlas has not checked these pages.")).toBeVisible();
+  // Atlas drew this chart itself, so only samples for similar ones exist.
+  const chart = await first<Row>(page, "writing/questions?module=Academic&task=1&visual=line&source=atlas-practice&limit=5");
+  await page.goto(`/writing/${chart.id}`);
+  const similar = page.getByRole("link", { name: /^Find similar samples on Google/ });
+  await expect(similar).toBeVisible();
+  await page.setViewportSize({ width: 1024, height: 800 });
+  expect(await similar.evaluate((e) => e.getBoundingClientRect().right - (e.closest("section")?.getBoundingClientRect().right ?? 0))).toBeLessThanOrEqual(0);
 });
 
 test("every listed question can be practised, even from an old link that asked for the others", async ({ page }) => {
