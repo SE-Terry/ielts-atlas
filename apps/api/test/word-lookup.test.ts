@@ -3,11 +3,16 @@
  * and what may be sent to Google. The translator is a stand-in on this machine; nothing real is ever called.
  */
 import { randomUUID } from "node:crypto";
+import { once } from "node:events";
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { INestApplication } from "@nestjs/common";
 import { Pool } from "pg";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { WordLookUp, WordTranslation } from "../../../packages/contracts";
 import { phase10Target } from "./phase10-target";
 
 const enabled = Boolean(process.env.PHASE10_TEST_DATABASE_URL);
@@ -19,6 +24,8 @@ const DICTIONARY = [
   word("leaf", "A leaf is a flat green part of a plant.", ["leaves"]),
   word("leave", "If you leave, you go away.", ["leaves", "left"], "verb"),
   word("learner", "A learner is a person who is learning.", ["learners"]),
+  word("saw", "A saw is a tool with sharp teeth."),
+  word("see", "If you see something, you notice it with your eyes.", ["saw", "seen"], "verb"),
   word("take into account", "To think about something when you decide.", [], "verb"),
 ];
 async function* lines(list: string[]) {
@@ -29,8 +36,44 @@ describe.skipIf(!enabled)("word look-up", () => {
   let admin: Pool;
   let store: typeof import("../../../packages/database");
   let dictionary: typeof import("../src/words/dictionary");
+  let translate: typeof import("../src/words/translate");
+  let app: INestApplication, base: string, google: Server;
+  /** Everything the stand-in for Google was sent, and how it behaves. */
+  const sent: { path: string; key: unknown; body: { q: string[] } & Record<string, unknown> }[] = [];
+  let behaviour: "answers" | "fails" | "hangs" = "answers";
+  const KEY = "test-key-that-must-stay-secret";
+  const session: Record<string, string> = {};
+  const origin = String(process.env.AUTH_BASE_URL);
   const database = `atlas_test_words_${randomUUID().replaceAll("-", "").slice(0, 16)}`;
   const q = (text: string, values: unknown[] = []) => store.pool.query(text, values).then((r) => r.rows);
+
+  async function login(name: string) {
+    const password = randomUUID();
+    for (const action of ["sign-up", "sign-in"]) {
+      const r = await fetch(`${base}/api/auth/${action}/email`, { method: "POST", headers: { origin, "content-type": "application/json", "x-atlas-client-ip": `192.0.2.${Object.keys(session).length + 1}` }, body: JSON.stringify({ name, email: `${name}@example.test`, password }) });
+      expect(r.status, await r.clone().text()).toBe(200);
+      session[name] = String(r.headers.get("set-cookie")).split(";")[0];
+    }
+  }
+  // biome-ignore lint/suspicious/noExplicitAny: responses are checked by assertions
+  async function call<T = any>(who: string, path: string, body?: unknown, method = body ? "POST" : "GET", status = 200): Promise<T> {
+    const r = await fetch(`${base}/api/v1/${path}`, { method, headers: { origin, cookie: session[who] ?? "", "content-type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
+    const json = await r.json().catch(() => null);
+    expect(r.status, `${method} ${path} ${JSON.stringify(json).slice(0, 300)}`).toBe(status);
+    return json as T;
+  }
+  const lookUp = (who: string, text: string) => call<WordLookUp>(who, "words/look-up", { text });
+  const inVietnamese = (who: string, text: string) => call<WordTranslation>(who, "words/translate", { text });
+  const ownerOf = async (name: string) => (await q('select id from "user" where email=$1', [`${name}@example.test`]))[0].id as string;
+  const entryOf = async (text: string) => (await q("select v.id from vocabulary v join publication p on p.v=v.v where v.word=$1 order by v.id limit 1", [text]))[0].id as string;
+  async function withExam(who: string, tier: string, run: () => Promise<void>) {
+    const [e] = await q("insert into exams(owner,request,kind,tier,timing,v,seed,generator,composition,status) select $1,$2,'reading',$3,$4,v,'seed',1,'{}','ready' from publication returning id", [await ownerOf(who), randomUUID(), tier, tier === "exam" ? "strict" : "timed"]);
+    try {
+      await run();
+    } finally {
+      await q("delete from exams where id=$1", [e.id]);
+    }
+  }
 
   beforeAll(async () => {
     const url = phase10Target(process.env.PHASE10_TEST_DATABASE_URL);
@@ -42,9 +85,29 @@ describe.skipIf(!enabled)("word look-up", () => {
     expect((await q("select current_database() db"))[0].db).toBe(database);
     await (await import("../../../packages/database/migrate")).migrate();
     dictionary = await import("../src/words/dictionary");
+    google = createServer((req, res) => {
+      let body = "";
+      req.on("data", (d) => (body += d));
+      req.on("end", () => {
+        const json = JSON.parse(body);
+        sent.push({ path: String(req.url), key: req.headers["x-goog-api-key"], body: json });
+        if (behaviour === "hangs") return;
+        if (behaviour === "fails") return void res.writeHead(500).end(`{"error":{"message":"bad ${KEY}"}}`);
+        res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ data: { translations: json.q.map((x: string) => ({ translatedText: `vi ${x}` })) } }));
+      });
+    }).listen(0, "127.0.0.1");
+    await once(google, "listening");
+    translate = await import("../src/words/translate");
+    app = await (await import("../src/app")).application();
+    await app.listen(0, "127.0.0.1");
+    base = await app.getUrl();
+    for (const n of ["ann", "ben", "cat"]) await login(n);
   });
   afterAll(async () => {
     store?.pool.on("error", () => {});
+    google?.closeAllConnections();
+    google?.close();
+    await app?.close();
     await store?.pool.end();
     if (admin) {
       await admin.query(`drop database if exists ${database} with (force)`);
@@ -54,7 +117,7 @@ describe.skipIf(!enabled)("word look-up", () => {
 
   describe("loading the simple dictionary", () => {
     it("loads words, and forms that lead to a word", async () => {
-      expect(await dictionary.replaceDictionary(lines(DICTIONARY), 5)).toEqual({ words: 6, meanings: 6, forms: 5 });
+      expect(await dictionary.replaceDictionary(lines(DICTIONARY), 5)).toEqual({ words: 8, meanings: 8, forms: 7 });
       expect(await q("select word from simple_forms where form='policies'")).toEqual([{ word: "policy" }]);
     });
     it("replaces what was there", async () => {
@@ -64,7 +127,137 @@ describe.skipIf(!enabled)("word look-up", () => {
     });
     it("leaves the old dictionary in place when the new file is cut off", async () => {
       await expect(dictionary.replaceDictionary(lines([DICTIONARY[0], '{"word": "cut o']), 5)).rejects.toThrow("1 word");
-      expect((await q("select count(distinct word)::int n from simple_meanings"))[0].n).toBe(6);
+      expect((await q("select count(distinct word)::int n from simple_meanings"))[0].n).toBe(8);
+    });
+  });
+
+  describe("looking a word up", () => {
+    it("is for signed-in learners", async () => {
+      await call("", "words/look-up", { text: "policy" }, "POST", 401);
+    });
+    it("cleans what was selected", async () => {
+      expect(await lookUp("ann", "Reluctant,")).toMatchObject({ state: "found", word: "reluctant", meanings: [{ headword: "reluctant", pos: "adj", source: "simple" }] });
+      expect(await lookUp("ann", "learner’s")).toMatchObject({ state: "found", word: "learner" });
+    });
+    it("explains a form by its base word", async () => {
+      expect(await lookUp("ann", "policies")).toMatchObject({ word: "policy", meanings: [{ headword: "policy", text: "A policy is a plan of what to do." }] });
+      const leaves = await lookUp("ann", "leaves");
+      expect(leaves.word).toBe("leaves");
+      expect(leaves.meanings.map((m) => m.headword).sort()).toEqual(["leaf", "leave"]);
+    });
+    it("shows both when a form is also a word of its own", async () => {
+      expect((await lookUp("ann", "saw")).meanings.map((m) => m.headword)).toEqual(["saw", "see"]);
+    });
+    it("falls back on WordNet", async () => {
+      const [{ lemma }] = await q("select l.lemma from lexemes l join publication p on p.v=l.v where l.lemma ~ '^[a-z]{6,}$' and exists(select 1 from senses s where s.v=l.v and s.id=any(l.senses)) order by l.lemma limit 1");
+      expect(await lookUp("ann", lemma)).toMatchObject({ state: "found", word: lemma, meanings: expect.arrayContaining([expect.objectContaining({ source: "wordnet" })]) });
+    });
+    it("knows nothing of a sentence, of Vietnamese or of code", async () => {
+      for (const text of ["my friend Anna hates me", "tiếng việt", "<b>bold</b>", "x".repeat(200)]) expect(await lookUp("ann", text)).toMatchObject({ state: "unknown", word: null, meanings: [], entry: null });
+    });
+    it("explains a pattern of the word list by the phrase in it", async () => {
+      const id = await entryOf("take into account sth");
+      expect(await call<WordLookUp>("ann", "words/look-up", { entry: id })).toMatchObject({ state: "found", word: "take into account", entry: id, meanings: [{ headword: "take into account" }] });
+      await call("ann", "words/look-up", { entry: "no-such-entry" }, "POST", 404);
+      await call("ann", "words/look-up", {}, "POST", 400);
+      await call("ann", "words/look-up", { entry: id, text: "policy" }, "POST", 400);
+    });
+    it("is paused while a full mock exam is open, not during a drill", async () => {
+      await withExam("cat", "exam", async () => {
+        expect(await lookUp("cat", "policy")).toMatchObject({ state: "paused", word: null, meanings: [], entry: null });
+        expect((await lookUp("ann", "policy")).state).toBe("found");
+        expect((await call("cat", "words/translate", { text: "policy" }, "POST", 409)).error).toContain("mock exam");
+      });
+      await withExam("cat", "practice", async () => expect((await lookUp("cat", "policy")).state).toBe("found"));
+    });
+  });
+
+  describe("Vietnamese from Google", () => {
+    beforeEach(async () => {
+      sent.length = 0;
+      behaviour = "answers";
+      Object.assign(translate.translation, { enabled: true, key: KEY, url: `http://127.0.0.1:${(google.address() as AddressInfo).port}/language/translate/v2`, monthlyCharacters: 400_000, dailyWords: 200, timeoutMs: 400 });
+      for (const t of ["word_translations", "word_translation_months", "word_translation_days", "word_settings"]) await q(`delete from ${t}`);
+    });
+    it("asks once, for the word alone, and keeps the answer for everybody", async () => {
+      expect((await lookUp("ann", "reluctant")).vietnamese).toEqual({ state: "ask", text: null });
+      expect(await inVietnamese("ann", "Reluctant,")).toEqual({ state: "ready", text: "vi reluctant" });
+      expect(sent).toEqual([{ path: "/language/translate/v2", key: KEY, body: { q: ["reluctant"], source: "en", target: "vi", format: "text", model: "nmt" } }]);
+      expect(await inVietnamese("ben", "reluctant")).toEqual({ state: "ready", text: "vi reluctant" });
+      expect((await lookUp("ben", "reluctant")).vietnamese).toEqual({ state: "ready", text: "vi reluctant" });
+      expect(sent).toHaveLength(1);
+    });
+    it("sends the dictionary's word, not the selection", async () => {
+      await inVietnamese("ann", "“Policies”");
+      expect(sent.map((s) => s.body.q)).toEqual([["policy"]]);
+    });
+    it("never sends or keeps a text no dictionary knows", async () => {
+      for (const text of ["my friend Anna hates me", "tiếng việt", "I am reluctant"]) expect(await inVietnamese("ann", text)).toEqual({ state: "unknown", text: null });
+      expect(sent).toEqual([]);
+      expect(await q("select * from word_translations")).toEqual([]);
+    });
+    it("writes a pattern of the word list out first", async () => {
+      expect(await call("ann", "words/translate", { entry: await entryOf("take into account sth") })).toEqual({ state: "ready", text: "vi take into account something" });
+    });
+    it("asks once when two learners open the same word together", async () => {
+      await Promise.all(["ann", "ben", "cat"].map((n) => inVietnamese(n, "leaf")));
+      expect(sent).toHaveLength(1);
+    });
+    it("stops at a learner's daily number of new words; known ones are free", async () => {
+      translate.translation.dailyWords = 1;
+      expect((await inVietnamese("ann", "policy")).state).toBe("ready");
+      expect(await inVietnamese("ann", "leaf")).toEqual({ state: "unavailable", text: null });
+      expect((await inVietnamese("ann", "policy")).state).toBe("ready");
+      expect((await inVietnamese("ben", "leaf")).state).toBe("ready");
+      expect(sent).toHaveLength(2);
+    });
+    it("stops at the month's characters, before asking", async () => {
+      translate.translation.monthlyCharacters = 9;
+      expect((await inVietnamese("ann", "policy")).state).toBe("ready");
+      expect((await inVietnamese("ann", "leaf")).state).toBe("unavailable");
+      expect(sent).toHaveLength(1);
+      expect((await q("select characters from word_translation_months"))[0].characters).toBe(6);
+    });
+    it.each(["fails", "hangs"] as const)("goes on without Vietnamese when Google %s, and says nothing of the key or the word", async (how) => {
+      behaviour = how;
+      const warned = vi.spyOn(store.log, "warn").mockImplementation(() => {});
+      const start = performance.now();
+      const answer = await inVietnamese("ann", "policy");
+      expect(answer).toEqual({ state: "unavailable", text: null });
+      expect(performance.now() - start).toBeLessThan(2000);
+      expect(warned).toHaveBeenCalledOnce();
+      expect(JSON.stringify(warned.mock.calls)).not.toMatch(new RegExp(`${KEY}|policy`));
+      warned.mockRestore();
+      expect((await lookUp("ann", "policy")).meanings).toHaveLength(1);
+      expect(await q("select words from word_translation_days")).toEqual([{ words: 0 }]);
+      behaviour = "answers";
+      expect((await inVietnamese("ann", "policy")).state).toBe("ready");
+    });
+    it("asks nobody without a key, and still shows what is saved", async () => {
+      await inVietnamese("ann", "policy");
+      translate.translation.key = undefined;
+      expect((await lookUp("ann", "policy")).vietnamese).toEqual({ state: "ready", text: "vi policy" });
+      expect((await lookUp("ann", "leaf")).vietnamese).toEqual({ state: "unavailable", text: null });
+      expect(await inVietnamese("ann", "leaf")).toEqual({ state: "unavailable", text: null });
+      expect(sent).toHaveLength(1);
+    });
+    it("respects a learner who switched it off", async () => {
+      expect(await call("ann", "words/settings")).toEqual({ vietnamese: true });
+      expect(await call("ann", "words/settings", { vietnamese: false }, "PUT")).toEqual({ vietnamese: false });
+      expect((await lookUp("ann", "policy")).vietnamese).toEqual({ state: "hidden", text: null });
+      expect(await inVietnamese("ann", "policy")).toEqual({ state: "hidden", text: null });
+      expect(sent).toEqual([]);
+      expect((await inVietnamese("ben", "policy")).state).toBe("ready");
+      expect(await call("ann", "words/settings")).toEqual({ vietnamese: false });
+      expect((await call("ann", "me")).preferences).not.toHaveProperty("vietnamese");
+    });
+    it("fills a list in batches, goes on where it stopped and keeps to the month's limit", async () => {
+      await inVietnamese("ann", "policy");
+      sent.length = 0;
+      expect(await translate.translateList(["policy", "leaf", "leave", "saw"], 2)).toEqual({ translated: 3, saved: 1, left: 0 });
+      expect(sent.map((s) => s.body.q)).toEqual([["leaf", "leave"], ["saw"]]);
+      translate.translation.monthlyCharacters = 25;
+      expect(await translate.translateList(["policy", "see", "seen", "learner"], 2)).toEqual({ translated: 2, saved: 1, left: 1 });
     });
   });
 });

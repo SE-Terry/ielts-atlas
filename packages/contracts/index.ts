@@ -484,4 +484,5 @@ export const vocabularyEnrichment = z.object({
 });
 export type VocabularyEnrichment = z.infer<typeof vocabularyEnrichment>;
 export * from "./learn";
+export * from "./words";
 export * as learning from "./learning";

@@ -18,6 +18,7 @@ import "./personal";
 import "./assessments";
 import "./tutor";
 import "./enrichment";
+import "./words/routes";
 import "./learning/routes";
 import "./exams/routes";
 import "./companion/coaching";
