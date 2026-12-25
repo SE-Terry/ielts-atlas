@@ -27,8 +27,16 @@ up. The API refuses as well while a full mock exam is open.
    ```
    `--tidied` writes down the entries that are patterns ("compared to/with sb/sth") as they were sent, for a person to read.
 
+4. Load the corrections, if there are any: lines of `text <tab> Vietnamese` after a heading, all in one file. The file is
+   the whole list and replaces the one before.
+   ```
+   node --env-file=.env --import tsx scripts/correct-vietnamese.ts <corrections.tsv>
+   ```
+
 ## Rules
 
+- Google translates a word without knowing its sense and is wrong for about one in twenty. Never edit `word_translations`: that
+  text carries Google's mark. A correction goes to `word_corrections`, is shown instead, and says "Corrected by Atlas".
 - A word the simple dictionary knows, even only as a form ("policies"), is explained by it alone. WordNet comes next: the word
   itself, its irregular forms, and for an adverb also the adjective it is made from. Last, a regular ending is taken off
   (`endings` in `apps/api/src/words/text.ts`), and only a word with the right part of speech counts.

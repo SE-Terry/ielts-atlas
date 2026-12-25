@@ -28,12 +28,12 @@ export function VietnameseLine({ vietnamese, exam }: { vietnamese: Vietnamese; e
       </p>
       {vietnamese.state === "ready" ? (
         <>
-          <p lang="vi-x-mtfrom-en" className="text-lg leading-snug font-bold break-words">
+          <p lang={vietnamese.corrected ? "vi" : "vi-x-mtfrom-en"} className="text-lg leading-snug font-bold break-words">
             {vietnamese.text}
           </p>
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-            <GoogleMark />
-            <span className={cx("text-xs", muted)}>Automatic translation</span>
+            {vietnamese.corrected ? null : <GoogleMark />}
+            <span className={cx("text-xs", muted)}>{vietnamese.corrected ? "Corrected by Atlas" : "Automatic translation"}</span>
           </div>
         </>
       ) : (

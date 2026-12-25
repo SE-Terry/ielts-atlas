@@ -199,7 +199,7 @@ function WordSettings() {
             }}
             className="size-4 accent-[var(--primary)]"
           />
-          Show Vietnamese from Google Translate
+          Show Vietnamese
         </label>
       ) : null}
       <span className="block text-sm" role="status">
@@ -212,7 +212,7 @@ function WordSettings() {
       ) : null}
       <p className="text-sm">
         For the Vietnamese, this server sends the word alone to Google: never the sentence, the page or who asked. A selection that no dictionary knows is never sent. Each answer is kept and used
-        for everybody. This is separate from your choices about AI feedback.
+        for everybody. Where Google was wrong, Atlas may show a text of its own, marked “Corrected by Atlas”. This is separate from your choices about AI feedback.
       </p>
       <p className="text-sm text-ink-muted">
         Simple meanings come from{" "}

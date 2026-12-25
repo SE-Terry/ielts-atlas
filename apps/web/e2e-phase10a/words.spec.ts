@@ -205,6 +205,24 @@ test("without Google the rest of the card is there", async ({ browser }) => {
   await done(page);
 });
 
+test("a text that Atlas corrected says so and carries no Google mark", async ({ browser }) => {
+  const { page, google } = await learner(browser);
+  await page.route("**/api/v1/words/look-up", async (route) => {
+    const response = await route.fetch();
+    const found = (await response.json()) as WordLookUp;
+    await route.fulfill({ response, json: { ...found, vietnamese: { state: "ready", text: "có liên quan", corrected: true } } });
+  });
+  await page.goto("/vocabulary/dictionary?q=reluctant");
+  await pick(page, "ol", "involved");
+  await expect(card(page).locator('[lang="vi"]', { hasText: "có liên quan" })).toBeVisible();
+  await expect(card(page).getByText("Corrected by Atlas")).toBeVisible();
+  await expect(card(page).getByText("Automatic translation")).toHaveCount(0);
+  await expect(card(page).getByRole("link", { name: /Google Translate/ })).toHaveCount(0);
+  expect(google.asked).toEqual([]);
+  await page.screenshot({ path: `${process.env.SHOTS ?? "test-results"}/v-corrected.jpg`, type: "jpeg", quality: 60 });
+  await done(page);
+});
+
 test("in Reading the Vietnamese stands in the Highlight menu, which works as before", async ({ browser }) => {
   const { page } = await learner(browser);
   const { words } = await reading(page);
@@ -391,7 +409,7 @@ test("a learner can switch the Vietnamese off", async ({ browser }) => {
   const { page, google } = await learner(browser);
   await page.goto("/settings");
   const section = page.getByRole("region", { name: "Word look-up" });
-  const box = section.getByRole("checkbox", { name: "Show Vietnamese from Google Translate" });
+  const box = section.getByRole("checkbox", { name: "Show Vietnamese" });
   await expect(box).toBeChecked();
   await expect(section.getByText(/never the sentence/)).toBeVisible();
   await expect(section.getByText(/THIS SERVICE MAY CONTAIN TRANSLATIONS POWERED BY GOOGLE/)).toBeAttached();

@@ -31,11 +31,11 @@ export function selectedForm(selected: string, word: string): string | null {
   return plain(selected).toLowerCase() === plain(word).toLowerCase() ? null : plain(selected);
 }
 
-export type Vietnamese = { state: "ready" | "waiting" | "unavailable" | "hidden"; text: string | null };
+export type Vietnamese = { state: "ready" | "waiting" | "unavailable" | "hidden"; text: string | null; corrected?: true };
 export function vietnameseOf(found: WordLookUp, answer: WordTranslation | undefined, failed: boolean): Vietnamese {
-  const { state, text } = found.vietnamese;
-  if (state !== "ask") return { state, text };
-  if (answer) return answer.state === "unknown" ? { state: "unavailable", text: null } : { state: answer.state, text: answer.text };
+  const { state, ...saved } = found.vietnamese;
+  if (state !== "ask") return { state, ...saved };
+  if (answer) return answer.state === "unknown" ? { state: "unavailable", text: null } : { ...answer, state: answer.state };
   return { state: failed ? "unavailable" : "waiting", text: null };
 }
 

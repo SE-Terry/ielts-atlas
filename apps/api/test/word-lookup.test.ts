@@ -64,6 +64,7 @@ describe.skipIf(!enabled)("word look-up", () => {
   let store: typeof import("../../../packages/database");
   let dictionary: typeof import("../src/words/dictionary");
   let translate: typeof import("../src/words/translate");
+  let corrections: typeof import("../src/words/corrections");
   let app: INestApplication, base: string, google: Server;
   /** Everything the stand-in for Google was sent, and how it behaves. */
   const sent: { path: string; key: unknown; body: { q: string[] } & Record<string, unknown> }[] = [];
@@ -125,6 +126,7 @@ describe.skipIf(!enabled)("word look-up", () => {
     }).listen(0, "127.0.0.1");
     await once(google, "listening");
     translate = await import("../src/words/translate");
+    corrections = await import("../src/words/corrections");
     app = await (await import("../src/app")).application();
     await app.listen(0, "127.0.0.1");
     base = await app.getUrl();
@@ -253,7 +255,7 @@ describe.skipIf(!enabled)("word look-up", () => {
       sent.length = 0;
       behaviour = "answers";
       Object.assign(translate.translation, { enabled: true, key: KEY, url: `http://127.0.0.1:${(google.address() as AddressInfo).port}/language/translate/v2`, monthlyCharacters: 400_000, dailyWords: 200, timeoutMs: 400 });
-      for (const t of ["word_translations", "word_translation_months", "word_translation_days", "word_settings"]) await q(`delete from ${t}`);
+      for (const t of ["word_corrections", "word_translations", "word_translation_months", "word_translation_days", "word_settings"]) await q(`delete from ${t}`);
     });
     it("asks once, for the word alone, and keeps the answer for everybody", async () => {
       expect((await lookUp("ann", "reluctant")).vietnamese).toEqual({ state: "ask", text: null });
@@ -318,6 +320,44 @@ describe.skipIf(!enabled)("word look-up", () => {
       expect((await lookUp("ann", "leaf")).vietnamese).toEqual({ state: "unavailable", text: null });
       expect(await inVietnamese("ann", "leaf")).toEqual({ state: "unavailable", text: null });
       expect(sent).toHaveLength(1);
+    });
+    describe("corrected by hand", () => {
+      const load = (...rows: string[]) => corrections.replaceCorrections(["text\tVietnamese", ...rows].join("\n"));
+      it("shows the corrected text instead of Google's, which stays saved", async () => {
+        await inVietnamese("ann", "policy");
+        expect(await load("policy\tchính sách", "leaf\tlá cây")).toEqual({ corrections: 2 });
+        expect((await lookUp("ben", "policies")).vietnamese).toEqual({ state: "ready", text: "chính sách", corrected: true });
+        expect(await inVietnamese("ben", "policy")).toEqual({ state: "ready", text: "chính sách", corrected: true });
+        expect(await q("select vietnamese from word_translations")).toEqual([{ vietnamese: "vi policy" }]);
+      });
+      it("needs no Google, and never asks it", async () => {
+        await load("leaf\tlá cây");
+        translate.translation.key = undefined;
+        expect((await lookUp("ann", "leaf")).vietnamese).toEqual({ state: "ready", text: "lá cây", corrected: true });
+        translate.translation.key = KEY;
+        await inVietnamese("ann", "leaf");
+        expect(await translate.translateList(["leaf"])).toEqual({ translated: 0, saved: 1, left: 0 });
+        expect(sent).toEqual([]);
+      });
+      it("stays hidden for a learner who switched the Vietnamese off", async () => {
+        await load("leaf\tlá cây");
+        await call("ann", "words/settings", { vietnamese: false }, "PUT");
+        expect((await lookUp("ann", "leaf")).vietnamese).toEqual({ state: "hidden", text: null });
+      });
+      it("takes the whole list in place of the one before", async () => {
+        await load("policy\tchính sách", "leaf\tlá cây");
+        await load("leaf\tlá");
+        expect(await q("select text, vietnamese from word_corrections")).toEqual([{ text: "leaf", vietnamese: "lá" }]);
+      });
+      it.each([
+        ["a line without Vietnamese", ["policy\tchính sách", "leaf\t "], "Line 3"],
+        ["a word twice", ["leaf\tlá", "leaf\tlá cây"], "Line 3"],
+        ["no corrections at all", [], "No corrections"],
+      ])("refuses a list with %s and keeps the old one", async (_, rows, message) => {
+        await load("saw\tcái cưa");
+        await expect(load(...rows)).rejects.toThrow(message);
+        expect(await q("select text from word_corrections")).toEqual([{ text: "saw" }]);
+      });
     });
     it("respects a learner who switched it off", async () => {
       expect(await call("ann", "words/settings")).toEqual({ vietnamese: true });

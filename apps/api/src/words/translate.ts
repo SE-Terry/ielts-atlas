@@ -39,12 +39,19 @@ export async function setVietnamese(owner: string, vietnamese: boolean) {
   await rows(sql`insert into word_settings(owner, vietnamese) values(${owner}, ${vietnamese}) on conflict(owner) do update set vietnamese = excluded.vietnamese`);
 }
 
-const savedText = async (text: string) => (await rows<{ vietnamese: string }>(sql`select vietnamese from word_translations where text = ${text}`))[0]?.vietnamese;
+type Ready = { state: "ready"; text: string; corrected?: true };
+/** Atlas's own correction if there is one, else Google's text. */
+async function savedText(text: string): Promise<Ready | null> {
+  const [t] = await rows<{ vietnamese: string; corrected: boolean }>(sql`
+    select vietnamese, true corrected from word_corrections where text = ${text}
+    union all select vietnamese, false from word_translations where text = ${text} order by corrected desc limit 1`);
+  return t ? { state: "ready", text: t.vietnamese, ...(t.corrected ? { corrected: true } : {}) } : null;
+}
 /** What there is without asking Google. */
 export async function savedVietnamese(owner: string, text: string): Promise<WordLookUp["vietnamese"]> {
   if (!(await wantsVietnamese(owner))) return HIDDEN;
   const known = await savedText(text);
-  if (known) return { state: "ready", text: known };
+  if (known) return known;
   return usable() ? { state: "ask", text: null } : NONE;
 }
 
@@ -105,7 +112,7 @@ export async function translateWord(owner: string, text: string): Promise<WordTr
 }
 async function fresh(owner: string, text: string): Promise<WordTranslation> {
   const known = await savedText(text);
-  if (known) return { state: "ready", text: known };
+  if (known) return known;
   if (!usable() || !(await reserve(owner, text.length))) return NONE;
   try {
     return { state: "ready", text: (await ask([text], translation.timeoutMs))[0] };
@@ -121,7 +128,7 @@ async function fresh(owner: string, text: string): Promise<WordTranslation> {
 export async function translateList(texts: string[], batch = 100) {
   if (!usable()) throw new Error("Translation is not switched on, or it has no key");
   const all = [...new Set(texts)];
-  const known = new Set((await rows<{ text: string }>(sql`select text from word_translations`)).map((r) => r.text));
+  const known = new Set((await rows<{ text: string }>(sql`select text from word_translations union select text from word_corrections`)).map((r) => r.text));
   const todo = all.filter((t) => !known.has(t));
   let translated = 0;
   while (translated < todo.length) {

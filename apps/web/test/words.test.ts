@@ -27,6 +27,11 @@ describe("the Vietnamese as it is known so far", () => {
     expect(vietnameseOf(ask, { state: "unknown", text: null }, false).state).toBe("unavailable");
     expect(vietnameseOf(ask, undefined, true).state).toBe("unavailable");
   });
+  it("keeps the mark of a corrected text, from the look-up or the answer", () => {
+    const fixed = { state: "ready", text: "lá cây", corrected: true } as const;
+    expect(vietnameseOf(found(fixed), undefined, false)).toEqual(fixed);
+    expect(vietnameseOf(found({ state: "ask", text: null }), fixed, false)).toEqual(fixed);
+  });
   it("stays hidden for a learner who switched it off", () => expect(vietnameseOf(found({ state: "hidden", text: null }), undefined, false).state).toBe("hidden"));
 });
 
