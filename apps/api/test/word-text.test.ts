@@ -39,6 +39,33 @@ describe("a pattern of the word list, as one phrase to translate", () => {
     ["a/one hell of a", "a hell of a"],
     ["get down/into/off, etc.", "get down"],
     ["accident-/injury-, etc. prone", "accident-prone"],
+    // One of the choices is longer than a word.
+    ["be made for/to do sth", "be made for something"],
+    ["be in need of sth/to do sth", "be in need of something"],
+    ["be ready for sb/sth/doing sth", "be ready for somebody"],
+    ["leave it/the matter", "leave it"],
+    ["gather yourself/your things", "gather yourself"],
+    ["speak well/a lot of sb", "speak well of somebody"],
+    ["ask a/the question", "ask a question"],
+    ["keep my/an eye on sb", "keep my eye on somebody"],
+    ["be/get carried off/away, etc.", "be carried off"],
+    ["step into/out of/through, etc.", "step into"],
+    ["a day/two weeks/ten months, etc. ago", "a day ago"],
+    ["cut sb/sth off/out, etc.", "cut somebody off"],
+    ["have a/no link/connection, etc. with sth", "have a link with something"],
+    // The choice is between two whole phrases.
+    ["wish for sth; wish to do sth", "wish for something"],
+    ["to some degree/to a certain degree", "to some degree"],
+    ["get up/stand up quickly", "get up"],
+    ["one time/some time/one of these times", "one time"],
+    ["a heap of/ heaps of sth", "a heap of"],
+    ["turn to sth/ doing sth", "turn to something"],
+    ["go from sth to sth/between sth and sth", "go from something to something"],
+    // Marks that are not words.
+    ["be found at/in/etc.", "be found at"],
+    ["Why/How about ...?", "Why about"],
+    ["I/We think (that)...", "I think"],
+    ["in ... words/in words of sth", "in words"],
   ])("%j becomes %j", (entry, phrase) => expect(tidy(entry)).toBe(phrase));
 });
 

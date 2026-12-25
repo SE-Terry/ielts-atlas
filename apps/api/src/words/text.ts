@@ -20,16 +20,32 @@ export function clean(selected: string): string | null {
 /** "learner's" may be an entry of its own ("bachelor's"); otherwise the word without the ending is meant. */
 export const spellings = (text: string) => (text.endsWith("'s") ? [text, text.slice(0, -2)] : [text]);
 
+const ARTICLE = "a|an|the|my|your|his|her|their|its|one's";
 /** Entries like "compared to/with sb/sth" are patterns: take the first alternative and write the short forms out. */
 export function tidy(entry: string): string {
-  let t = entry.replace(/[‘’ʼ]/g, "'").replace(/\s*\([^)]*\)/g, "");
+  let t = entry.replace(/[‘’ʼ]/g, "'").replace(/\s*\([^)]*\)/g, "").replace(/\s*\.\.\.\s*\??/g, " ").replace(/\s*\/\s*/g, "/").trim();
+  t = t.split(";")[0];
   if (/\b(sb|sth)\b|\//.test(entry)) t = t.split(" or ")[0];
-  return t
-    .replace(/([^\s/]+)\/[^,]*, etc\.?/g, "$1")
+  // "to some degree/to a certain degree": two whole phrases.
+  const [phrase, ...others] = t.split("/");
+  const start = (x: string) => x.split(" ")[0].toLowerCase();
+  if (others.some((o) => start(o) === start(phrase))) t = phrase;
+  const short = t
+    .replace(/\/etc\.?/g, "")
+    .replace(/\b(sb\/sth|sth\/sb)\b/g, (both) => both.split("/")[0])
+    .replace(new RegExp(`(?<=^|\\s)(${ARTICLE})/[^\\s/]+(?= )`, "g"), "$1")
+    // Of a list with "etc." the first; the others have up to two words ("into/out of/through, etc.").
+    .replace(/([^\s/]+)(?:\/[^\s/,]+(?: [^\s/,]+)?)*\/[^,/]*, etc\.?/g, "$1")
     .replace(/, etc\.?|\betc\.?/g, "")
+    .replace(/\b(sb|sth)\/(?:doing|to do) sth\b/g, "$1")
+    .replace(/\/to do sth\b/g, " sth")
+    // "leave it/the matter"
+    .replace(new RegExp(`([^\\s/]+)/(?:${ARTICLE}) [^\\s/]+`, "g"), "$1")
     .replace(/(\w-)\/[^\s/]+(?=\s)/g, "$1").replace(/(\w-)\s+(?=\w)/g, "$1")
-    .replace(/\bsth\/doing sth\b/g, "sth")
-    .replace(/([^\s/]+)(\/[^\s/]+)+/g, "$1")
+    .replace(/([^\s/]+)(\/[^\s/]+)+/g, "$1");
+  // Words that come twice: the choice was between longer parts than one word. What stands before it is a phrase.
+  const twice = t.includes("/") && /\b(\w+) \1\b|\b(\w+ \w+)\b.*\b\2\b/.test(short);
+  return (twice ? phrase : short)
     .replace(/\bsb\b/g, "somebody")
     .replace(/\bsth\b/g, "something")
     .replace(/\s+/g, " ")
