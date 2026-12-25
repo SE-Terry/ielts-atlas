@@ -1,6 +1,6 @@
 # Word look-up: simple English, Vietnamese and Cambridge
 
-Date: 2026-12-25. Status: draft, waiting for the owner's approval. Base: `main` at `bc9def4`.
+Date: 2026-12-25. Status: approved by the owner on 2026-12-25. Base: `main` at `bc9def4`.
 
 ## Why
 
@@ -61,10 +61,13 @@ Meaning      If you are reluctant to do something,
 
 **Opening the card**
 
-- Learning pages: double-click a word, or select a phrase of up to five words and choose **Look up**.
-- Phones: press and hold a word (the phone's own selection), then **Look up**. A single tap would fight with links.
-- Reading and Listening practice: **Look up** joins Highlight and Note in the existing selection menu
-  (`components/exam/highlight.tsx`), so a double-click there still opens that menu.
+Selecting is enough; there is no extra "Look up" press.
+
+- Computer: double-click a word or select a phrase of up to five words, and the card opens.
+- Phones: press and hold a word (the phone's own selection), and the card opens. A single tap would fight with links.
+- Reading and Listening practice: the Vietnamese appears inside the existing Highlight and Note menu
+  (`components/exam/highlight.tsx`), with the full card one press away.
+- It opens only for words and phrases a dictionary or the word list knows. Selecting a longer passage does nothing.
 - "Original layout" and the review after submitting have no Highlight menu, so the general card serves them.
 - Keyboard: Vocabulary > Dictionary gives the same block for a typed word. The Highlight menu's Shift+arrows handler
   probably never fires (the block cannot take focus): check it, do not copy it. Escape closes the card, focus returns.
@@ -153,4 +156,4 @@ Settings gets a switch, "Show Vietnamese from Google Translate", on by default.
 
 ## Left to the builder
 
-Table and route names, the card's exact look within `DESIGN.md`, window size, how the selection button is placed.
+Table and route names, the card's exact look within `DESIGN.md`, window size.
