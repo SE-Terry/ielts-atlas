@@ -12,11 +12,14 @@ themselves, from the "You" menu, and choose the part they want explained.
 - "Walkthrough" in the "You" menu (top bar and phone drawer) opens a page with one section per feature.
 - Every learner screen has its own short tour of 3 to 6 spotlights: about 45 tours in 10 sections.
 - "Show me the page I was on" starts the tour of the screen the learner came from.
+- A new learner is shown the basics first: a short "First steps" tour opens by itself the first time they
+  sign in, and can be skipped at any step.
 - The UI follows DESIGN.md (the Study Passport); the exam frame keeps its own look.
 
 ## Non-goals
 
-- No tour starts by itself, and nothing on other pages invites the learner to one.
+- Only "First steps" starts by itself, and only once. Every other tour stays on the Walkthrough screen and
+  starts when the learner chooses it. Nothing on other pages invites the learner to one.
 - No Vietnamese text now. It is possible later, checked by a person.
 - No database, contract or API change.
 - Putting it live is a separate step.
@@ -51,7 +54,13 @@ motion is respected. Meaning is never carried by motion or colour alone.
 **Examples:** the app's own practice, exam and report components with invented content, marked as an example
 for as long as they are on screen. They make no write to the server or to saved drafts.
 
-**Seen marks:** kept on the device, like the theme.
+**First steps:** opens on Overview when this account has no mark on this device and is still empty (no practice,
+no vocabulary cards, no study plan). "Skip" is on every step. Skipping, Escape, finishing or leaving the page
+marks it as done. It can be shown again from the Walkthrough screen.
+
+**Seen marks:** kept on the device, like the theme, under a short code made from the account's address, so two
+learners on one computer each have their own. Consequence: a learner who skips on one device and signs in on
+another before doing any practice sees "First steps" once more there.
 
 **Features that are off** (the tutor, recording): their tours are not offered, or say so.
 
