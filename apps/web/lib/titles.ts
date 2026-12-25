@@ -37,9 +37,9 @@ export function shorten(text: string, max: number) {
   return `${cut.slice(0, cut.lastIndexOf(" ") > max / 2 ? cut.lastIndexOf(" ") : max - 1).replace(/[\s,;:.–-]+$/, "")}…`;
 }
 
-/** First meaningful line of a prompt, without source boilerplate. */
-export function promptHeadline(p: Pick<Prompt, "body" | "cue" | "topic" | "questions">, max = 140) {
-  const source = (p.cue ?? p.body)
+/** A prompt's own words on one line, without source boilerplate. */
+export function promptStatement(p: Pick<Prompt, "body" | "cue">) {
+  return (p.cue ?? p.body)
     .replace(/Sample IELTS Academic Writing Task \d/gi, "")
     .replace(/(Academic|General Training) Writing Sample Task\s*[–-]\s*\w+/gi, "")
     .replace(/WRITING TASK \d/g, "")
@@ -48,7 +48,11 @@ export function promptHeadline(p: Pick<Prompt, "body" | "cue" | "topic" | "quest
     .replace(/\s+/g, " ")
     .replace(/(\S)\s*You should say\b.*$/i, "$1")
     .trim();
-  const text = p.topic && !p.cue && p.questions.length ? `${p.topic}: ${p.questions[0].replace(/^\s*\d+[).:]?\s+/, "")}` : source;
+}
+
+/** First meaningful line of a prompt, without source boilerplate. */
+export function promptHeadline(p: Pick<Prompt, "body" | "cue" | "topic" | "questions">, max = 140) {
+  const text = p.topic && !p.cue && p.questions.length ? `${p.topic}: ${p.questions[0].replace(/^\s*\d+[).:]?\s+/, "")}` : promptStatement(p);
   return shorten(text, max);
 }
 
