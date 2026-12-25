@@ -29,6 +29,11 @@ async function learner(browser: Browser, options: Parameters<typeof open>[1] = {
   await page.context().route("https://dictionary.cambridge.org/**", (route) => route.fulfill({ body: "Cambridge" }));
   return { page, google, lookedUp };
 }
+/** Closes the browser window; a request still under way is of no interest then. */
+const done = async (page: Page) => {
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await page.context().close();
+};
 const card = (page: Page) => page.getByRole("dialog", { name: /^Meaning of/ });
 const menu = (page: Page) => page.getByRole("menu", { name: "Text tools" });
 
@@ -57,16 +62,29 @@ async function pick(page: Page, scope: string, word: string) {
   const at = await find(page, scope, word);
   await page.mouse.dblclick(at.x, at.y);
 }
-/** What a finger does: the phone selects the word itself, the page only sees the selection change. */
+/** What a finger does: the phone selects the word itself. The page sees the touch begin, perhaps never its end, and the selection change. */
 const press = (page: Page, scope: string, word: string) =>
   page.locator(scope).first().evaluate((root, word) => {
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
       const hit = new RegExp(`\\b${word}\\b`).exec(n.textContent ?? "");
-      if (hit) return getSelection()?.setBaseAndExtent(n, hit.index, n, hit.index + word.length);
+      if (!hit) continue;
+      n.parentElement?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch" }));
+      return getSelection()?.setBaseAndExtent(n, hit.index, n, hit.index + word.length);
     }
     throw new Error(`"${word}" is not in the text`);
   }, word);
+
+/** Whether `scope` stands right above or right below the selected text, without covering it. */
+const beside = (page: Page, scope: string) =>
+  page.evaluate((scope) => {
+    const word = getSelection()?.getRangeAt(0).getBoundingClientRect();
+    const box = document.querySelector(scope)?.getBoundingClientRect();
+    if (!word || !box) return "nothing there";
+    const gap = box.top >= word.bottom - 1 ? box.top - word.bottom : word.top - box.bottom;
+    const across = box.left <= word.left + word.width / 2 && box.right >= word.left + word.width / 2;
+    return gap >= -1 && gap < 24 && across ? "beside" : `gap ${Math.round(gap)}, word at ${Math.round(word.left)},${Math.round(word.top)}, box ${Math.round(box.left)}-${Math.round(box.right)} by ${Math.round(box.top)}-${Math.round(box.bottom)}`;
+  }, scope);
 
 /** A reading passage with its text, as practice, under test conditions or as a diagnostic. */
 async function reading(page: Page, kind: "practice" | "test" | "diagnostic" = "practice") {
@@ -128,9 +146,14 @@ test("a selected word opens a card with Vietnamese, a simple meaning and Cambrid
   await expect(card(page)).toBeVisible();
   await page.mouse.click(5, 400);
   await expect(card(page)).toBeHidden();
+  // So does a selection that grows into more than a phrase.
+  await pick(page, "ol", "involved");
+  await expect(card(page)).toBeVisible();
+  await page.locator("ol").evaluate((ol) => getSelection()?.extend(ol, ol.childNodes.length));
+  await expect(card(page)).toBeHidden();
   expect(new Set(lookedUp)).toEqual(new Set(["reluctant", "involved"]));
   expect(new Set(google.asked)).toEqual(new Set(["reluctant", "involved"]));
-  await page.context().close();
+  await done(page);
 });
 
 test("long selections, unknown words and text boxes open nothing", async ({ browser }) => {
@@ -154,7 +177,7 @@ test("long selections, unknown words and text boxes open nothing", async ({ brow
   await expect(card(page)).toBeHidden();
   // The typed word itself is looked up once, for the block above the results.
   expect(lookedUp.slice(before)).toEqual(["policy"]);
-  await page.context().close();
+  await done(page);
 });
 
 test("a late answer for an earlier word never replaces the newer one", async ({ browser }) => {
@@ -168,7 +191,7 @@ test("a late answer for an earlier word never replaces the newer one", async ({ 
   await expect(vietnamese).toHaveText(`${VIETNAMESE}: become`);
   await page.waitForTimeout(1800);
   await expect(vietnamese).toHaveText(`${VIETNAMESE}: become`);
-  await page.context().close();
+  await done(page);
 });
 
 test("without Google the rest of the card is there", async ({ browser }) => {
@@ -179,7 +202,7 @@ test("without Google the rest of the card is there", async ({ browser }) => {
   await expect(card(page).getByText("Vietnamese is not available right now.")).toBeVisible();
   await expect(card(page).getByRole("link", { name: /Cambridge/ })).toBeVisible();
   await expect(card(page).getByRole("link", { name: /Google Translate/ })).toHaveCount(0);
-  await page.context().close();
+  await done(page);
 });
 
 test("in Reading the Vietnamese stands in the Highlight menu, which works as before", async ({ browser }) => {
@@ -192,11 +215,16 @@ test("in Reading the Vietnamese stands in the Highlight menu, which works as bef
   const highlight = menu(page).getByRole("menuitem", { name: "Highlight" });
   const before = await highlight.boundingBox();
   const tools = page.locator("[data-marks-menu]");
-  await expect(tools.locator('[lang="vi-x-mtfrom-en"]')).toHaveText(`${VIETNAMESE}: ${first}`);
+  const vietnamese = tools.locator('[lang="vi-x-mtfrom-en"]');
+  await expect(vietnamese).toHaveText(`${VIETNAMESE}: ${first}`);
   // The answer comes in beside the buttons: they do not move under the pointer.
   expect((await highlight.boundingBox())?.y).toBeCloseTo(before?.y ?? 0, 0);
   await expect(card(page)).toBeHidden();
   await accessible(page, "highlight menu");
+  // Selecting the translation, to copy it, is not a selection in the passage.
+  await vietnamese.dblclick();
+  await page.waitForTimeout(400);
+  await expect(vietnamese).toHaveText(`${VIETNAMESE}: ${first}`);
   await highlight.click();
   await expect(menu(page)).toBeHidden();
   await page.waitForTimeout(400);
@@ -208,6 +236,12 @@ test("in Reading the Vietnamese stands in the Highlight menu, which works as bef
   await expect(menu(page)).toBeHidden();
   await expect(card(page)).toBeVisible();
   await expect(card(page).locator('[lang="vi-x-mtfrom-en"]')).toHaveText(`${VIETNAMESE}: ${second}`);
+  // It stays with its word when the passage scrolls.
+  await expect.poll(() => beside(page, "[data-look-up-card]")).toBe("beside");
+  await page.mouse.move(300, 500);
+  await page.mouse.wheel(0, 60);
+  await page.waitForTimeout(300);
+  expect(await beside(page, "[data-look-up-card]")).toBe("beside");
   await page.keyboard.press("Escape");
   await expect(card(page)).toBeHidden();
 
@@ -222,7 +256,21 @@ test("in Reading the Vietnamese stands in the Highlight menu, which works as bef
   await pick(page, "pre.source-text", first);
   await expect(card(page)).toBeVisible();
   await expect(menu(page)).toBeHidden();
-  await page.context().close();
+  await done(page);
+});
+
+test("at extra large text the Highlight menu stands beside the word", async ({ browser }) => {
+  const { page } = await learner(browser);
+  await page.addInitScript(() => localStorage.setItem("atlas-exam-settings", JSON.stringify({ size: "xlarge" })));
+  const { words } = await reading(page);
+  await expect(page.locator("main.exam")).toHaveAttribute("data-size", "xlarge");
+  for (const word of words.slice(0, 2)) {
+    await pick(page, ".exam-passage", word);
+    await expect(page.locator("[data-marks-menu]").locator('[lang="vi-x-mtfrom-en"]')).toHaveText(`${VIETNAMESE}: ${word}`);
+    expect(await beside(page, "[data-marks-menu]")).toBe("beside");
+    await page.keyboard.press("Escape");
+  }
+  await done(page);
 });
 
 for (const kind of ["test", "diagnostic"] as const)
@@ -239,7 +287,7 @@ for (const kind of ["test", "diagnostic"] as const)
     await page.waitForTimeout(700);
     await expect(card(page)).toBeHidden();
     expect([...lookedUp, ...google.asked]).toEqual([]);
-    await page.context().close();
+    await done(page);
   });
 
 test("nothing is looked up in a mock exam, and every other page says that look-up is paused", async ({ browser }) => {
@@ -265,7 +313,7 @@ test("nothing is looked up in a mock exam, and every other page says that look-u
   } finally {
     await api(page, "POST", `exams/${e.id}/end`, {});
   }
-  await page.context().close();
+  await done(page);
 });
 
 test("on a phone the card is a sheet at the bottom", async ({ browser }) => {
@@ -286,7 +334,7 @@ test("on a phone the card is a sheet at the bottom", async ({ browser }) => {
   const { words } = await reading(page);
   await press(page, ".exam-passage", words[0]);
   await expect(card(page)).toBeVisible();
-  await page.context().close();
+  await done(page);
 });
 
 test("word pages and flashcards show it without selecting; the front of a card stays clean", async ({ browser }) => {
@@ -302,6 +350,11 @@ test("word pages and flashcards show it without selecting; the front of a card s
   if (await add.isVisible()) await add.click();
   await expect(page.getByText(/In your deck/)).toBeVisible();
 
+  // Two cards to review, whatever the deck holds; the grade is played too, so the deck stays as it is.
+  const [due] = await api<{ id: string }[]>(page, "GET", "vocabulary/reviews/due?limit=100");
+  const next = (await WORD_PAGE(page, "reluctant")).split("/").at(-1) as string;
+  await page.route("**/api/v1/vocabulary/reviews/due?*", (route) => route.fulfill({ json: [due, { ...due, id: next }] }));
+  await page.route("**/api/v1/vocabulary/*/review", (route) => route.fulfill({ json: due }));
   lookedUp.length = google.asked.length = 0;
   await page.goto("/vocabulary/review");
   await expect(page.getByRole("button", { name: /Show meaning/ })).toBeVisible();
@@ -312,7 +365,15 @@ test("word pages and flashcards show it without selecting; the front of a card s
   await expect(card(page)).toBeHidden();
   await page.getByRole("button", { name: /Show meaning/ }).click();
   await expect(front.getByRole("region", { name: "Vietnamese and simple meaning" }).locator('[lang="vi-x-mtfrom-en"]')).toBeVisible();
-  await page.context().close();
+  // Grading with a key takes the word away, and its card with it, also in a tall window where nothing scrolls.
+  await page.setViewportSize({ width: 1280, height: 1600 });
+  const answer = await front.innerText();
+  await pick(page, '[aria-label="Flashcard"]', ["plan", "people", "something", "person", "used"].find((w) => new RegExp(`\\b${w}\\b`).test(answer)) ?? "the");
+  await expect(card(page)).toBeVisible();
+  await page.keyboard.press("3");
+  await expect(page.getByText("Word 2 of 2")).toBeVisible();
+  await expect(card(page)).toBeHidden();
+  await done(page);
 });
 
 test("the dictionary search shows it for a whole known word only", async ({ browser }) => {
@@ -323,7 +384,7 @@ test("the dictionary search shows it for a whole known word only", async ({ brow
   await page.goto("/vocabulary/dictionary?q=disinclined%20to%20become%20involved");
   await expect(page.locator("ol > li").first()).toBeVisible();
   await expect(block).toHaveCount(0);
-  await page.context().close();
+  await done(page);
 });
 
 test("a learner can switch the Vietnamese off", async ({ browser }) => {
@@ -347,5 +408,5 @@ test("a learner can switch the Vietnamese off", async ({ browser }) => {
   } finally {
     await api(page, "PUT", "words/settings", { vietnamese: true });
   }
-  await page.context().close();
+  await done(page);
 });

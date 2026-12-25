@@ -16,7 +16,7 @@ import type { WordLookUp, WordTranslation } from "../../../packages/contracts";
 import { phase10Target } from "./phase10-target";
 
 const enabled = Boolean(process.env.PHASE10_TEST_DATABASE_URL);
-const word = (w: string, gloss: string, forms: string[] = [], pos = "noun") => JSON.stringify({ word: w, pos, lang_code: "en", forms: forms.map((form) => ({ form })), senses: [{ glosses: [gloss] }] });
+const word = (w: string, gloss: string, forms: string[] = [], pos = "noun") => JSON.stringify({ word: w, pos, lang_code: "en", forms: [w, ...forms].map((form) => ({ form })), senses: [{ glosses: [gloss] }] });
 const DICTIONARY = [
   word("policy", "A policy is a plan of what to do.", ["policies"]),
   word("policies", "The plural form of policy; more than one (kind of) policy."),
@@ -125,9 +125,16 @@ describe.skipIf(!enabled)("word look-up", () => {
       await dictionary.replaceDictionary(lines(DICTIONARY), 5);
       expect(await q("select 1 from simple_meanings where word='extra'")).toEqual([]);
     });
-    it("leaves the old dictionary in place when the new file is cut off", async () => {
-      await expect(dictionary.replaceDictionary(lines([DICTIONARY[0], '{"word": "cut o']), 5)).rejects.toThrow("1 word");
+    it.each([
+      ["has too few words", [DICTIONARY[0]], "1 word"],
+      ["is cut off in the middle of a line, with enough words before it", [...DICTIONARY, '{"word": "cut o'], "line 10"],
+    ])("leaves the old dictionary in place when the new file %s", async (_, file, message) => {
+      await expect(dictionary.replaceDictionary(lines(file), 5)).rejects.toThrow(message);
       expect((await q("select count(distinct word)::int n from simple_meanings"))[0].n).toBe(8);
+    });
+    it("wants nearly as many words as the real file has", async () => {
+      const file = Array.from({ length: 22_900 }, (_, i) => word(`word${i}`, "A meaning."));
+      await expect(dictionary.replaceDictionary(lines(file))).rejects.toThrow("22900 words");
     });
   });
 
@@ -158,6 +165,8 @@ describe.skipIf(!enabled)("word look-up", () => {
     it("explains a pattern of the word list by the phrase in it", async () => {
       const id = await entryOf("take into account sth");
       expect(await call<WordLookUp>("ann", "words/look-up", { entry: id })).toMatchObject({ state: "found", word: "take into account", entry: id, meanings: [{ headword: "take into account" }] });
+      const like = await entryOf("something like");
+      expect(await call<WordLookUp>("ann", "words/look-up", { entry: like })).toMatchObject({ state: "found", word: "something like", entry: like });
       await call("ann", "words/look-up", { entry: "no-such-entry" }, "POST", 404);
       await call("ann", "words/look-up", {}, "POST", 400);
       await call("ann", "words/look-up", { entry: id, text: "policy" }, "POST", 400);

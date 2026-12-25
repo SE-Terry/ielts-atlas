@@ -3,7 +3,7 @@ import { Highlighter, NotebookPen, StickyNote, Trash2, X } from "lucide-react";
 import { type ReactNode, createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { cx } from "@/components/ui";
 import { WordInMenu } from "@/components/words/in-menu";
-import { useOpenCard } from "@/components/words/look-up";
+import { boxOf, useOpenCard } from "@/components/words/look-up";
 import { type Box, selectable } from "@/lib/words";
 
 /*
@@ -105,7 +105,7 @@ function repaint() {
 export function Markable({ block, children, className }: { block: string; children: ReactNode; className?: string }) {
   const store = useContext(MarksContext);
   const root = useRef<HTMLDivElement>(null);
-  const [menu, setMenu] = useState<{ x: number; y: number; start: number; end: number; quote: string; hits: string[]; word?: Box } | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number; start: number; end: number; quote: string; hits: string[]; word?: Box; range?: Range } | null>(null);
   const openCard = useOpenCard();
   const [editing, setEditing] = useState<Mark | null>(null);
   const instance = useId();
@@ -134,9 +134,12 @@ export function Markable({ block, children, className }: { block: string; childr
     if (!el || !sel || sel.rangeCount === 0) return null;
     const r = sel.getRangeAt(0);
     if (!el.contains(r.commonAncestorContainer)) return null;
+    // The menu stands inside the block: text selected in it, to copy the Vietnamese, is not the passage's.
+    const node = r.commonAncestorContainer;
+    if ((node instanceof Element ? node : node.parentElement)?.closest("[data-marks-menu]")) return null;
     const start = offsetOf(el, r.startContainer, r.startOffset);
     const end = offsetOf(el, r.endContainer, r.endOffset);
-    return { start, end, quote: r.toString(), rect: r.getBoundingClientRect() };
+    return { start, end, quote: r.toString(), rect: r.getBoundingClientRect(), range: r.cloneRange() };
   };
 
   const open = (x: number, y: number) => {
@@ -150,7 +153,7 @@ export function Markable({ block, children, className }: { block: string; childr
     }
     const hits = mine.filter((m) => at >= m.start && at <= m.end).map((m) => m.id);
     if ((!s || s.start === s.end || !s.quote.trim()) && !hits.length) return false;
-    setMenu({ x, y, start: s?.start ?? 0, end: s?.end ?? 0, quote: s?.quote ?? "", hits, word: s?.rect });
+    setMenu({ x, y, start: s?.start ?? 0, end: s?.end ?? 0, quote: s?.quote ?? "", hits, word: s?.rect, range: s?.range });
     return true;
   };
 
@@ -165,12 +168,12 @@ export function Markable({ block, children, className }: { block: string; childr
       }}
       onMouseUp={() => {
         const s = selection();
-        if (s && s.end > s.start && s.quote.trim()) setMenu({ x: s.rect.left + s.rect.width / 2, y: s.rect.top, start: s.start, end: s.end, quote: s.quote, hits: [], word: s.rect });
+        if (s && s.end > s.start && s.quote.trim()) setMenu({ x: s.rect.left + s.rect.width / 2, y: s.rect.top, start: s.start, end: s.end, quote: s.quote, hits: [], word: s.rect, range: s.range });
       }}
       onKeyUp={(e) => {
         if (!e.shiftKey) return;
         const s = selection();
-        if (s && s.end > s.start && s.quote.trim()) setMenu({ x: s.rect.left + s.rect.width / 2, y: s.rect.top, start: s.start, end: s.end, quote: s.quote, hits: [], word: s.rect });
+        if (s && s.end > s.start && s.quote.trim()) setMenu({ x: s.rect.left + s.rect.width / 2, y: s.rect.top, start: s.start, end: s.end, quote: s.quote, hits: [], word: s.rect, range: s.range });
       }}
     >
       {children}
@@ -178,14 +181,15 @@ export function Markable({ block, children, className }: { block: string; childr
         <MarkMenu
           x={menu.x}
           y={menu.y}
+          zoom={root.current?.currentCSSZoom ?? 1}
           canMark={menu.end > menu.start && !!menu.quote.trim()}
           canClear={menu.hits.length > 0}
           text={openCard && menu.word && menu.end > menu.start ? selectable(menu.quote) : null}
           bottom={menu.word ? menu.word.top + menu.word.height : menu.y}
           onMeaning={() => {
-            const word = menu.word;
+            const { range, quote } = menu;
             setMenu(null);
-            if (word) openCard?.(menu.quote, () => word);
+            if (range) openCard?.(selectable(quote) ?? quote, () => boxOf(range));
           }}
           onClose={() => setMenu(null)}
           onHighlight={() => {
@@ -210,12 +214,15 @@ export function Markable({ block, children, className }: { block: string; childr
   );
 }
 
+/** Keeps the middle of a menu this far from both sides of the window. */
+const across = (x: number, half: number) => Math.min(Math.max(x, half), window.innerWidth - half);
 /** Height the menu may need above the selection once the word has come. */
 const WORD_ROOM = 290;
 
 function MarkMenu({
   x,
   y,
+  zoom,
   canMark,
   canClear,
   text,
@@ -228,6 +235,8 @@ function MarkMenu({
 }: {
   x: number;
   y: number;
+  /** The text size of the exam frame. The menu grows with it, so its place on the screen is divided by it. */
+  zoom: number;
   canMark: boolean;
   canClear: boolean;
   /** The word to look up; null where look-up is off. */
@@ -281,18 +290,18 @@ function MarkMenu({
   );
   if (!text)
     return (
-      <div ref={ref} data-marks-menu className={cx(frame, "-translate-y-full")} style={{ left: Math.min(Math.max(x, 90), window.innerWidth - 90), top: Math.max(y - 8, 70) }}>
+      <div ref={ref} data-marks-menu className={cx(frame, "-translate-y-full")} style={{ left: across(x, 90 * zoom) / zoom, top: Math.max(y - 8, 70) / zoom }}>
         {menu}
       </div>
     );
   // The word comes in on the far side of the buttons, so that they do not move under the pointer.
-  const above = y > WORD_ROOM;
+  const above = y > WORD_ROOM * zoom;
   return (
     <div
       ref={ref}
       data-marks-menu
       className={cx(frame, "flex", above ? "-translate-y-full flex-col-reverse [&>*+*]:border-b" : "flex-col [&>*+*]:border-t")}
-      style={{ left: Math.min(Math.max(x, 140), window.innerWidth - 140), top: above ? y - 8 : bottom + 8 }}
+      style={{ left: across(x, 140 * zoom) / zoom, top: (above ? y - 8 : bottom + 8) / zoom }}
     >
       {menu}
       <WordInMenu text={text} onMeaning={onMeaning} />

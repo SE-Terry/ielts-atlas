@@ -37,7 +37,8 @@ export async function findEntry(v: string, id: string): Promise<Found> {
   if (!e) throw new Problem(404, "Not found");
   const phrase = tidy(e.word);
   // "take into account something": the dictionaries have it without the placeholder.
-  const bare = phrase.replace(/\b(somebody|something)\b('s)?/g, "").replace(/\s+/g, " ").trim();
+  // In "something like" the word is no placeholder.
+  const bare = /\b(sb|sth)\b/.test(e.word) ? phrase.replace(/\b(somebody|something)\b('s)?/g, "").replace(/\s+/g, " ").trim() : phrase;
   const found = await findText(v, bare);
   const pos = POS[e.part_of_speech ?? ""] ?? e.part_of_speech;
   const meanings = [...(found?.meanings ?? [])].sort((a, b) => Number(b.pos === pos) - Number(a.pos === pos));

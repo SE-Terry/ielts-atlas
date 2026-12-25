@@ -21,7 +21,9 @@ export const useOpenCard = () => useContext(LookUpContext);
 const QUIET = "input, textarea, select, dialog, [contenteditable=true], [data-look-up-card], [data-no-look-up]";
 const PHONE = "(max-width: 39.99rem), (pointer: coarse)";
 
-const boxOf = (range: Range) => {
+/** Where the text stands now; null once it is gone from the page (its range is then empty). */
+export const boxOf = (range: Range): Box | null => {
+  if (range.collapsed) return null;
   const r = range.getBoundingClientRect();
   return r.width || r.height ? r : null;
 };
@@ -59,9 +61,11 @@ export function LookUp({ children, practice }: { children: ReactNode; practice?:
       const node = range.commonAncestorContainer;
       const el = node instanceof Element ? node : node.parentElement;
       // In a passage the Highlight menu shows the word itself; where that did not open, as on phones, the card does.
-      if (!el || !area.current?.contains(el) || el.closest(QUIET) || document.querySelector("[data-marks-menu]")) return;
-      const text = selectable(s.toString());
+      if (!el || card.current?.contains(el) || document.querySelector("[data-marks-menu]")) return;
+      const text = area.current?.contains(el) && !el.closest(QUIET) ? selectable(s.toString()) : null;
       if (text) show(text, () => boxOf(range), false);
+      // The selection has grown into something else: the card would be about a word that is not selected any more.
+      else setShown(null);
     };
     const soon = (ms: number) => {
       clearTimeout(timer);
@@ -73,7 +77,8 @@ export function LookUp({ children, practice }: { children: ReactNode; practice?:
       if (!held) soon(350);
     };
     const down = (e: PointerEvent) => {
-      held = true;
+      // Only a mouse tells for certain that it was let go. A phone may keep a long press for itself.
+      held = e.pointerType === "mouse";
       clearTimeout(timer);
       if (!card.current?.contains(e.target as Node)) setShown(null);
     };
@@ -100,12 +105,12 @@ export function LookUp({ children, practice }: { children: ReactNode; practice?:
       <div ref={area} className="contents">
         {children}
       </div>
-      {shown ? <Card key={shown.text} box={card} {...shown} practice={practice} onClose={close} /> : null}
+      {shown ? <Card key={shown.text} box={card} area={area} {...shown} practice={practice} onClose={close} /> : null}
     </LookUpContext.Provider>
   );
 }
 
-function Card({ box, text, at, pressed, practice, onClose }: { box: React.RefObject<HTMLDivElement | null>; text: string; at: () => Box | null; pressed: boolean; practice?: boolean; onClose: () => void }) {
+function Card({ box, area, text, at, pressed, practice, onClose }: { box: React.RefObject<HTMLDivElement | null>; area: React.RefObject<HTMLDivElement | null>; text: string; at: () => Box | null; pressed: boolean; practice?: boolean; onClose: () => void }) {
   const { look, vietnamese } = useWord({ text });
   const path = usePathname();
   const shut = useRef<HTMLButtonElement>(null);
@@ -127,6 +132,13 @@ function Card({ box, text, at, pressed, practice, onClose }: { box: React.RefObj
     document.addEventListener("keydown", key);
     return () => document.removeEventListener("keydown", key);
   }, [onClose]);
+  // The word can leave the page while the card is open, as when a flashcard is graded with a key.
+  useEffect(() => {
+    if (!area.current) return;
+    const watch = new MutationObserver(() => at() ?? onClose());
+    watch.observe(area.current, { childList: true, characterData: true, subtree: true });
+    return () => watch.disconnect();
+  }, [area, at, onClose]);
   // Opened with a button, it takes the focus; opened by selecting, it leaves the selection and the focus alone.
   useEffect(() => {
     if (ready && pressed) shut.current?.focus();

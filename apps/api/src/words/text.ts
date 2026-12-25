@@ -42,33 +42,46 @@ export type Entry = { word: string; meanings: Meaning[]; forms: Form[] };
 
 // Almost half of the file only says "the plural form of ...". Such a line is not a meaning: it leads to its base word.
 const LABEL = /^(\([^)]*\)\s*)+/;
-const FORM = /^(?:more than one [^;]*;\s*)?(?:the |an? )?(?:(?:regular|simple|alternative|third[- ]person|singular|present|past|plural|comparative|superlative|participle|tense|and|or|form|spelling|possessive|-?ing)[ ,/]*)+(?:of|for) (?:the (?:word|verb|noun|adjective) )?["“']?([\p{L}][\p{L}' -]*?)["”']?(?:$|[.;:,(])/iu;
+const FORM = /^(?:more than one [^;]*;\s*)?(?:the |an? )?((?:(?:regular|simple|alternative|third[- ]person|singular|present|past|plural|comparative|superlative|participle|tense|and|or|form|spelling|possessive|-?ing)[ ,/]*)+)(?:of|for) (the (?:word|verb|noun|adjective) )?["“']?([\p{L}][\p{L}' -]*?)["”']?(?:$|[.;:,(])/iu;
+// "a form of the verb be used to talk about ...", "the past tense of do as an auxiliary verb"
+const EXPLAINED = / (?:used (?:to talk|about|with)|when|as an?) .*$/;
+function baseOf(gloss: string): string | null {
+  const [, kind, named, rest] = FORM.exec(gloss.replace(LABEL, "")) ?? [];
+  // "A form of music" is a meaning, and so is a sentence about the superlative.
+  if (!rest || (/^form\s*$/i.test(kind) && !named)) return null;
+  const base = rest.replace(EXPLAINED, "").trim();
+  return base.split(" ").length <= 5 ? base : null;
+}
+const NOTE = /^:?\s*Template:|\bneeds someone to\b|You can help Wiktionary/i;
 const NAME = /\b(?:surname|(?:given|first|last|family) name|(?:male|female|boys?'?s?|girls?'?s?) name|name (?:for|given to) (?:an? )?(?:boys?|girls?|m[ae]n|wom[ae]n))\b/i;
 const PARTS = new Set(["suffix", "prefix", "symbol", "character", "infix"]);
 
-type Raw = { word?: string; pos?: string; lang_code?: string; forms?: { form?: string }[]; senses?: { glosses?: string[]; examples?: { text?: string }[] }[] };
+type Raw = { word?: string; pos?: string; lang_code?: string; forms?: { form?: string; tags?: string[] }[]; senses?: { glosses?: string[]; examples?: { text?: string }[] }[] };
+const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
-/** One line of the file; null when there is nothing in it for a learner. */
+/** The word's own forms from its table. Contractions and words like "learning" carry the table of another word: none. */
+function formsOf(word: string, table: NonNullable<Raw["forms"]>): string[] {
+  // A cell may hold several forms ("was, were"), a dash, or a leftover of the table's headings.
+  const cell = (form = "") => (/,| or /.test(word) ? [form] : form.split(/\s*,\s*|\s+or\s+/)).filter((f) => f && !/^(?:–|None)$|^(?:more|most) |^(?:Comparative|Superlative)/.test(f));
+  const base = table.filter(({ tags = [] }) => !tags.length || tags.includes("canonical") || tags.includes("positive")).flatMap((f) => cell(f.form));
+  if (base.length && !base.some((b) => same(b, word))) return [];
+  return table.flatMap((f) => cell(f.form)).filter((f) => !same(f, word));
+}
+
+/** One line of the file; null when there is nothing in it for a learner. A line that is not JSON throws: the file is damaged. */
 export function entryOf(line: string): Entry | null {
-  let raw: Raw;
-  try {
-    raw = JSON.parse(line);
-  } catch {
-    return null;
-  }
+  const raw: Raw = JSON.parse(line);
   const word = raw.word?.trim();
   if (!word || raw.lang_code !== "en" || PARTS.has(raw.pos ?? "")) return null;
   const meanings: Meaning[] = [];
   const forms: Form[] = [];
   for (const s of raw.senses ?? []) {
     const text = s.glosses?.at(-1)?.trim();
-    if (!text || NAME.test(text)) continue;
-    const base = FORM.exec(text.replace(LABEL, ""))?.[1].trim();
-    if (base) {
-      if (base.toLowerCase() !== word.toLowerCase()) forms.push({ form: word, word: base });
-    } else meanings.push({ pos: raw.pos ?? "", text, example: s.examples?.[0]?.text?.trim() || null });
+    if (!text || NAME.test(text) || NOTE.test(text)) continue;
+    const base = baseOf(text);
+    if (!base) meanings.push({ pos: raw.pos ?? "", text, example: s.examples?.[0]?.text?.trim() || null });
+    else if (!same(base, word)) forms.push({ form: word, word: base });
   }
-  if (meanings.length)
-    for (const { form } of raw.forms ?? []) if (form && form.toLowerCase() !== word.toLowerCase() && !/^(more|most) /.test(form)) forms.push({ form, word });
+  if (meanings.length) for (const form of formsOf(word, raw.forms ?? [])) forms.push({ form, word });
   return meanings.length || forms.length ? { word, meanings, forms } : null;
 }

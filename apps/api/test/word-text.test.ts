@@ -42,6 +42,10 @@ describe("a pattern of the word list, as one phrase to translate", () => {
   ])("%j becomes %j", (entry, phrase) => expect(tidy(entry)).toBe(phrase));
 });
 
+/** The table of forms of an entry, as the file has it: [form, tags]. */
+const table = (...cells: [string, string?][]) => ({ forms: cells.map(([form, tags]) => ({ form, ...(tags ? { tags: tags.split(" ") } : {}) })) });
+const BE = table(["be", "canonical"], ["am, is, are", "present"], ["was, were", "past"], ["been", "past participle"], ["being", "present participle"]);
+
 describe("an entry of the simple dictionary", () => {
   it("keeps the meaning and an example, and the word's forms", () => {
     const e = entryOf(
@@ -70,6 +74,40 @@ describe("an entry of the simple dictionary", () => {
   it("leaves out other languages, endings and broken lines", () => {
     expect(entryOf(line("chat", ["A cat."], { lang_code: "fr" }))).toBeNull();
     expect(entryOf(line("-ed", ["Used to form the past."], { pos: "suffix" }))).toBeNull();
-    expect(entryOf('{"word": "cut o')).toBeNull();
+    expect(() => entryOf('{"word": "cut o')).toThrow();
   });
+
+  // The rest are lines of the real file.
+  it("takes every form out of a cell with several, and nothing out of an empty one", () => {
+    const formsOf = (word: string, more: object) => entryOf(line(word, ["A meaning."], { ...more }))?.forms.map((f) => f.form);
+    expect(formsOf("be", BE)).toEqual(["am", "is", "are", "was", "were", "been", "being"]);
+    expect(formsOf("cactus", table(["cactus"], ["cacti or cactuses", "plural"]))).toEqual(["cacti", "cactuses"]);
+    expect(formsOf("a", table(["A or a"]))).toEqual([]);
+    expect(formsOf("initial", table(["initial", "positive"], ["–", "comparative"], ["Superlative–", "superlative"], ["None", "past"]))).toEqual([]);
+  });
+  it.each([
+    ["'s", ["A contraction of is."], BE],
+    ["aren't", ["The negative form of are; are not."], BE],
+    ["learning", ["Someone is learning ideas if they didn't know the ideas before."], table(["learn", "canonical"], ["learns", "singular third-person"], ["learned", "past"])],
+    ["securities", ["Securities are financial documents, like stocks."], table(["security"], ["securities", "plural"])],
+  ])("does not take the forms of another word for those of %j", (word, glosses, forms) =>
+    expect(entryOf(line(word, glosses, forms))?.forms.filter((f) => f.word === word)).toEqual([]));
+  it.each([
+    ["is", "A form of the verb be when talking about someone or something else.", "be"],
+    ["am", "A form of the verb be used about the person speaking", "be"],
+    ["was", "A form of the verb be used to talk about yourself, or another person in the past.", "be"],
+    ["did", "The past tense of do as an auxiliary verb.", "do"],
+    ["enemies of the state", "The plural form of enemy of the state; more than one (kind of) enemy of the state.", "enemy of the state"],
+  ])("%s leads to its base word, whatever the line explains after it", (word, gloss, base) => expect(entryOf(line(word, [gloss]))).toEqual({ word, meanings: [], forms: [{ form: word, word: base }] }));
+  it.each([
+    ["rock", "A form of music often played with guitars and drums."],
+    ["Cajun", "A form of French spoken by these people."],
+    ["unit", "Form of measurement."],
+    ["plural", "The form of a word that normally refers to other than one thing."],
+    ["superlative", "The superlative form of an adjective is the form of the adjective that shows which thing has the most of a certain quality when you compare three or more things."],
+  ])("keeps the meaning of %s that only sounds like a form", (word, gloss) => expect(entryOf(line(word, [gloss]))).toEqual({ word, meanings: [{ pos: "noun", text: gloss, example: null }], forms: [] }));
+  it.each([":\n This short section needs someone to add to it.", ":\n This short entry needs someone to make it better. You can help Wiktionary by adding to it.", ":Template:unsure_of", ":Template:third persons singular of"])(
+    "leaves out the editors' note %j",
+    (note) => expect(entryOf(line("price", [note, "To say what something costs."]))?.meanings.map((m) => m.text)).toEqual(["To say what something costs."]),
+  );
 });

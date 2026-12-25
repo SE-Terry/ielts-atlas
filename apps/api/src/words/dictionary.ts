@@ -4,15 +4,24 @@ import { entryOf } from "./text";
 const BATCH = 5000;
 
 /**
- * Loads Simple English Wiktionary, in place of the one before, all or nothing. A file that is cut off or is not
- * the dictionary has too few words: then nothing changes. Readers see the old one until the new one is complete.
+ * Loads Simple English Wiktionary, in place of the one before, all or nothing. A file that is cut off has a broken
+ * last line or too few words (the real one has over 24,000): then nothing changes. Readers see the old one until
+ * the new one is complete.
  */
-export async function replaceDictionary(lines: AsyncIterable<string>, atLeast = 20_000) {
+export async function replaceDictionary(lines: AsyncIterable<string>, atLeast = 23_000) {
   const meanings: { word: string; n: number; headword: string; pos: string; text: string; example: string | null }[] = [];
   const count = new Map<string, number>();
   const forms = new Map<string, { form: string; word: string }>();
+  let at = 0;
   for await (const line of lines) {
-    const e = entryOf(line);
+    at++;
+    if (!line.trim()) continue;
+    let e: ReturnType<typeof entryOf>;
+    try {
+      e = entryOf(line);
+    } catch {
+      throw new Error(`This file is damaged or cut off at line ${at}: the dictionary was not changed`);
+    }
     if (!e) continue;
     const word = e.word.toLowerCase();
     for (const m of e.meanings) {
