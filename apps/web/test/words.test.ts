@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { WordLookUp } from "@atlas/contracts";
-import { cambridgeUrl, place, selectable, selectedForm, vietnameseOf } from "@/lib/words";
+import { cambridgeUrl, creditsOf, place, selectable, selectedForm, vietnameseOf } from "@/lib/words";
 
 const found = (vietnamese: WordLookUp["vietnamese"]): WordLookUp => ({ state: "found", word: "policy", meanings: [], entry: null, vietnamese });
 
@@ -28,6 +28,14 @@ describe("the Vietnamese as it is known so far", () => {
     expect(vietnameseOf(ask, undefined, true).state).toBe("unavailable");
   });
   it("stays hidden for a learner who switched it off", () => expect(vietnameseOf(found({ state: "hidden", text: null }), undefined, false).state).toBe("hidden"));
+});
+
+it("names every source it shows, once", () => {
+  const m = (headword: string, source: "simple" | "wordnet") => ({ headword, pos: "adj", text: "x", example: null, source });
+  expect(creditsOf([m("crucially", "wordnet"), m("take part", "simple"), m("other", "simple")])).toEqual([
+    { name: "Open English WordNet", href: "https://en-word.net/", licence: "CC BY 4.0" },
+    { name: "Simple English Wiktionary", href: "https://simple.wiktionary.org/wiki/take_part", licence: "CC BY-SA 4.0" },
+  ]);
 });
 
 describe("where the card stands", () => {

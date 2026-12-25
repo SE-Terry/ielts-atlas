@@ -20,6 +20,33 @@ export function clean(selected: string): string | null {
 /** "learner's" may be an entry of its own ("bachelor's"); otherwise the word without the ending is meant. */
 export const spellings = (text: string) => (text.endsWith("'s") ? [text, text.slice(0, -2)] : [text]);
 
+/**
+ * What a regular form may come from, the likeliest first, each with the parts of speech that have such a form:
+ * "planed" is from "plane", not "plan". The dictionary decides which of them is a word.
+ */
+export function endings(text: string): { word: string; pos: string[] }[] {
+  const found: { word: string; pos: string[] }[] = [];
+  const add = (word: string, pos: string[]) => {
+    if (/[^ ]{3}$/.test(word)) found.push({ word, pos });
+  };
+  if (/[^siu]s$/.test(text)) {
+    const pos = ["noun", "verb"];
+    add(text.slice(0, -1), pos);
+    if (text.endsWith("ies")) add(`${text.slice(0, -3)}y`, pos);
+    // "foxes", but "jam" has no "james".
+    if (/(?:[sxzo]|[cs]h)es$/.test(text)) add(text.slice(0, -2), pos);
+  }
+  const [, stem, ending] = /^(.+)(ed|ing|er|est)$/.exec(text) ?? [];
+  if (!stem) return found;
+  const pos = [ending === "ed" || ending === "ing" ? "verb" : "adj"];
+  if (stem.endsWith("i")) add(`${stem.slice(0, -1)}y`, pos);
+  add(`${stem}e`, pos);
+  // A short word like "plan" doubles its last letter: "planned".
+  if (!/(?:^| )[^aeiou ]*[aeiou][^aeiouwxy ]$/.test(stem)) add(stem, pos);
+  if (/([^aeiou])\1$/.test(stem)) add(stem.slice(0, -1), pos);
+  return found;
+}
+
 const ARTICLE = "a|an|the|my|your|his|her|their|its|one's";
 /** Entries like "compared to/with sb/sth" are patterns: take the first alternative and write the short forms out. */
 export function tidy(entry: string): string {

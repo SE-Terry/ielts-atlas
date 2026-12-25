@@ -1,7 +1,7 @@
 # Word look-up
 
 Select a word or a phrase of up to five words and Atlas shows its Vietnamese (Google Translate), a simple English
-meaning (Simple English Wiktionary, else Open English WordNet) and a button that opens the word in Cambridge.
+meaning (Simple English Wiktionary, else the full Open English WordNet) and a button that opens the word in Cambridge.
 Word pages, the dictionary search and the back of a flashcard show the same without selecting. Design:
 `docs/superpowers/specs/2026-12-25-word-lookup-design.md`. Privacy: `docs/ai-privacy.md`.
 
@@ -11,11 +11,13 @@ up. The API refuses as well while a full mock exam is open.
 
 ## Set up
 
-1. Load the dictionary. The file is `kaikki.org-dictionary-English.jsonl` of the Simple English extraction; it is not in Git.
+1. Load the two dictionaries; without the second, a word that is not in the first has no meaning. The first file is `kaikki.org-dictionary-English.jsonl` of the Simple English extraction; it is not in Git.
    Loading again replaces the old copy in one go; a broken file leaves it in place.
    ```
    node --env-file=.env --import tsx scripts/import-simple-dictionary.ts <file.jsonl>
+   node --env-file=.env --import tsx scripts/import-wordnet.ts <english-wordnet-2026.xml.gz>
    ```
+   The second is the file `data/sources.json` names; `data/raw/resources/oewn/manifest.json` says where it lies.
 2. Switch on the Vietnamese in the server's `.env.ai` (see `.env.ai.example`) and restart the API. The key belongs to
    Google Cloud and is limited to the Cloud Translation API. Without it everything else works.
 3. Fill the word list once. It keeps to the monthly limit and goes on where it stopped.
@@ -27,6 +29,9 @@ up. The API refuses as well while a full mock exam is open.
 
 ## Rules
 
+- A word the simple dictionary knows, even only as a form ("policies"), is explained by it alone. WordNet comes next: the word
+  itself, its irregular forms, and for an adverb also the adjective it is made from. Last, a regular ending is taken off
+  (`endings` in `apps/api/src/words/text.ts`), and only a word with the right part of speech counts.
 - Google gets a text only if a dictionary or the word list has it, in the dictionary's spelling. Each text is asked once and kept for everybody.
 - Limits: `TRANSLATE_DAILY_WORDS` new words a learner a day, `TRANSLATE_MONTHLY_CHARACTERS` in all. Google's free amount is 500,000 characters a month.
 - Google wants its badge beside every translation, unchanged and linked, its notice on the site (Settings) and `lang="vi-x-mtfrom-en"` on the text.

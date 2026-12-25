@@ -14,6 +14,7 @@ import { Pool } from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { WordLookUp, WordTranslation } from "../../../packages/contracts";
 import { phase10Target } from "./phase10-target";
+import { entry, synset, wordnet } from "./wordnet-file";
 
 const enabled = Boolean(process.env.PHASE10_TEST_DATABASE_URL);
 const word = (w: string, gloss: string, forms: string[] = [], pos = "noun") => JSON.stringify({ word: w, pos, lang_code: "en", forms: [w, ...forms].map((form) => ({ form })), senses: [{ glosses: [gloss] }] });
@@ -28,6 +29,32 @@ const DICTIONARY = [
   word("see", "If you see something, you notice it with your eyes.", ["saw", "seen"], "verb"),
   word("take into account", "To think about something when you decide.", [], "verb"),
 ];
+const WORDNET = wordnet(
+  entry("policy", "n", ["p1"]),
+  entry("policy change", "n", ["p2"]),
+  entry("leaving", "n", ["l1"]),
+  entry("crucial", "a", ["c1"]),
+  entry("crucially", "r", ["c2"], { adjective: "crucial-c1" }),
+  entry("reluctantly", "r", ["r1"], { adjective: "reluctant-r2" }),
+  entry("reluctant", "a", ["r2"]),
+  entry("hamper", "n", ["h1"]),
+  entry("hamper", "v", ["h2"]),
+  entry("forsake", "v", ["f1"], { forms: ["forsaken"] }),
+  entry("Moor", "n", ["m1"]),
+  entry("moor", "n", ["m2"]),
+  synset("m1", "one of a people of North Africa"),
+  synset("m2", "open land with heather"),
+  synset("p1", "a line of argument"),
+  synset("p2", "a new plan"),
+  synset("l1", "the act of departing"),
+  synset("c1", "of extreme importance"),
+  synset("c2", "to a crucial degree"),
+  synset("r1", "with reluctance"),
+  synset("r2", "unwillingness to do something"),
+  synset("h1", "a basket usually with a cover"),
+  synset("h2", "prevent the progress of", ["The rain hampered us"]),
+  synset("f1", "leave someone who needs you"),
+);
 async function* lines(list: string[]) {
   yield* list;
 }
@@ -138,6 +165,18 @@ describe.skipIf(!enabled)("word look-up", () => {
     });
   });
 
+  describe("loading the full WordNet", () => {
+    it("loads it beside the simple dictionary", async () => {
+      expect(await dictionary.replaceWordnet(WORDNET, 5)).toEqual({ words: 10, meanings: 12, forms: 3 });
+      expect((await q("select count(distinct word)::int n from simple_meanings"))[0].n).toBe(8);
+    });
+    it("leaves the old one in place when the new file is too small or cut off", async () => {
+      await expect(dictionary.replaceWordnet(WORDNET)).rejects.toThrow("10 words");
+      await expect(dictionary.replaceWordnet(WORDNET.slice(0, -1), 5)).rejects.toThrow("cut off");
+      expect((await q("select count(*)::int n from wordnet_meanings"))[0].n).toBe(12);
+    });
+  });
+
   describe("looking a word up", () => {
     it("is for signed-in learners", async () => {
       await call("", "words/look-up", { text: "policy" }, "POST", 401);
@@ -155,9 +194,28 @@ describe.skipIf(!enabled)("word look-up", () => {
     it("shows both when a form is also a word of its own", async () => {
       expect((await lookUp("ann", "saw")).meanings.map((m) => m.headword)).toEqual(["saw", "see"]);
     });
-    it("falls back on WordNet", async () => {
-      const [{ lemma }] = await q("select l.lemma from lexemes l join publication p on p.v=l.v where l.lemma ~ '^[a-z]{6,}$' and exists(select 1 from senses s where s.v=l.v and s.id=any(l.senses)) order by l.lemma limit 1");
-      expect(await lookUp("ann", lemma)).toMatchObject({ state: "found", word: lemma, meanings: expect.arrayContaining([expect.objectContaining({ source: "wordnet" })]) });
+    it("has the simple meaning alone when there is one, also for a form", async () => {
+      expect((await lookUp("ann", "policy")).meanings.map((m) => m.source)).toEqual(["simple"]);
+      expect(await lookUp("ann", "leaving")).toMatchObject({ word: "leaving", meanings: [{ source: "wordnet", text: "the act of departing" }] });
+      expect((await lookUp("ann", "leaves")).meanings.map((m) => m.source)).toEqual(["simple", "simple"]);
+    });
+    it("takes what is missing there from the full WordNet", async () => {
+      expect(await lookUp("ann", "Hamper")).toMatchObject({ state: "found", word: "hamper", meanings: [{ pos: "noun", source: "wordnet" }, { pos: "verb", text: "prevent the progress of", example: "The rain hampered us", source: "wordnet" }] });
+      expect(await lookUp("ann", "policy change")).toMatchObject({ word: "policy change", meanings: [{ text: "a new plan" }] });
+    });
+    it("explains an adverb by its adjective too, in simple English if it can", async () => {
+      expect((await lookUp("ann", "crucially")).meanings.map((m) => [m.headword, m.source])).toEqual([["crucially", "wordnet"], ["crucial", "wordnet"]]);
+      const adverb = await lookUp("ann", "reluctantly");
+      expect(adverb.word).toBe("reluctantly");
+      expect(adverb.meanings.map((m) => [m.headword, m.source])).toEqual([["reluctantly", "wordnet"], ["reluctant", "simple"]]);
+    });
+    it("knows a form by its ending, as the right part of speech", async () => {
+      expect(await lookUp("ann", "forsaken")).toMatchObject({ word: "forsake", meanings: [{ headword: "forsake" }] });
+      const hampered = await lookUp("ann", "hampered");
+      expect(hampered.word).toBe("hamper");
+      expect(hampered.meanings.map((m) => m.pos)).toEqual(["verb"]);
+      expect(await lookUp("ann", "policy changes")).toMatchObject({ word: "policy change" });
+      expect(await lookUp("ann", "crucialed")).toMatchObject({ state: "unknown" });
     });
     it("knows nothing of a sentence, of Vietnamese or of code", async () => {
       for (const text of ["my friend Anna hates me", "tiếng việt", "<b>bold</b>", "x".repeat(200)]) expect(await lookUp("ann", text)).toMatchObject({ state: "unknown", word: null, meanings: [], entry: null });
@@ -207,7 +265,9 @@ describe.skipIf(!enabled)("word look-up", () => {
     });
     it("sends the dictionary's word, not the selection", async () => {
       await inVietnamese("ann", "“Policies”");
-      expect(sent.map((s) => s.body.q)).toEqual([["policy"]]);
+      await inVietnamese("ann", "hampered");
+      await inVietnamese("ann", "Moors");
+      expect(sent.map((s) => s.body.q)).toEqual([["policy"], ["hamper"], ["moor"]]);
     });
     it("never sends or keeps a text no dictionary knows", async () => {
       for (const text of ["my friend Anna hates me", "tiếng việt", "I am reluctant"]) expect(await inVietnamese("ann", text)).toEqual({ state: "unknown", text: null });

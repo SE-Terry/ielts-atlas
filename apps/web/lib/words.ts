@@ -1,4 +1,4 @@
-import type { WordLookUp, WordTranslation } from "@atlas/contracts";
+import type { WordLookUp, WordMeaning, WordTranslation } from "@atlas/contracts";
 
 const WORDS = 5;
 const LENGTH = 60;
@@ -15,6 +15,15 @@ export function selectable(selected: string): string | null {
 
 /** The address of Cambridge's own free search box: an ordinary link, nothing is read from its site. */
 export const cambridgeUrl = (word: string) => `https://dictionary.cambridge.org/search/english/direct/?q=${encodeURIComponent(word)}`;
+
+/** The dictionaries behind these meanings, each once. */
+export function creditsOf(meanings: WordMeaning[]) {
+  const simple = meanings.find((m) => m.source === "simple");
+  const credits = [];
+  if (meanings.some((m) => m.source === "wordnet")) credits.push({ name: "Open English WordNet", href: "https://en-word.net/", licence: "CC BY 4.0" });
+  if (simple) credits.push({ name: "Simple English Wiktionary", href: `https://simple.wiktionary.org/wiki/${encodeURIComponent(simple.headword.replaceAll(" ", "_"))}`, licence: "CC BY-SA 4.0" });
+  return credits;
+}
 
 /** What was selected, when the dictionary has it under another word ("policies" under "policy"). */
 export function selectedForm(selected: string, word: string): string | null {

@@ -1,7 +1,7 @@
 "use client";
 import type { WordLookUp, WordMeaning } from "@atlas/contracts";
 import { ExternalLink } from "lucide-react";
-import { type Vietnamese, cambridgeUrl } from "@/lib/words";
+import { type Vietnamese, cambridgeUrl, creditsOf } from "@/lib/words";
 import { LinkButton, cx } from "@/components/ui";
 
 const KIND: Record<string, string> = { adj: "adjective", adv: "adverb", prep: "preposition", pron: "pronoun", det: "determiner", conj: "conjunction", intj: "interjection", num: "number" };
@@ -43,20 +43,16 @@ export function VietnameseLine({ vietnamese, exam }: { vietnamese: Vietnamese; e
   );
 }
 
-function Credit({ meaning }: { meaning: WordMeaning }) {
-  const [name, href] =
-    meaning.source === "simple"
-      ? ["Simple English Wiktionary", `https://simple.wiktionary.org/wiki/${encodeURIComponent(meaning.headword.replaceAll(" ", "_"))}`]
-      : ["Open English WordNet", "https://en-word.net/"];
-  return (
-    <p className="mt-2 text-xs text-ink-muted">
+function Credits({ meanings }: { meanings: WordMeaning[] }) {
+  return creditsOf(meanings).map((c) => (
+    <p key={c.name} className="mt-2 text-xs text-ink-muted">
       Source:{" "}
-      <a href={href} target="_blank" rel="noreferrer noopener" className="underline underline-offset-2">
-        {name}
+      <a href={c.href} target="_blank" rel="noreferrer noopener" className="underline underline-offset-2">
+        {c.name}
       </a>
-      {meaning.source === "simple" ? ", CC BY-SA 4.0, shortened" : ", CC BY 4.0"}
+      , {c.licence}, shortened
     </p>
-  );
+  ));
 }
 
 export function Meanings({ found }: { found: WordLookUp }) {
@@ -79,7 +75,7 @@ export function Meanings({ found }: { found: WordLookUp }) {
               </li>
             ))}
           </ul>
-          <Credit meaning={found.meanings[0]} />
+          <Credits meanings={found.meanings} />
         </>
       ) : (
         <p className="text-sm text-ink-muted">No simple meaning found. Cambridge may have it.</p>
