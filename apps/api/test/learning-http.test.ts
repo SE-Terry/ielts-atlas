@@ -121,6 +121,15 @@ describe.skipIf(!enabled)("Phase 7 learning API", () => {
     expect((await call("writing/questions?ready=true&limit=1")).length).toBe(1);
   });
 
+  it("takes the old names that browsers still give a time zone", async () => {
+    await call("me/preferences", { timezone: "Asia/Saigon" }, "PUT");
+    expect((await call("learning/profile")).timezone).toBe("Asia/Ho_Chi_Minh");
+    for (const page of ["learning/review", "learning/readiness", "learning/plan"]) await call(page);
+    const { zoneName } = await import("../src/learning/store");
+    const known = new Set((await store.pool.query("select name from pg_timezone_names")).rows.map((r) => r.name));
+    expect(Intl.supportedValuesOf("timeZone").map((z) => zoneName(z)).filter((z) => !known.has(z))).toEqual([]);
+  });
+
   it("merges shared settings into preferences without dropping other keys", async () => {
     await call("me/preferences", { timezone: "Asia/Ho_Chi_Minh", dailyGoal: 15, language: "vi" }, "PUT");
     const p = await call("learning/profile", { module: "Academic", target: 6.5, objective: "exam", level: "building", minutes: 45, days: [5, 1, 3, 1], onboarding: { status: "in_progress", step: 3 } }, "PUT");

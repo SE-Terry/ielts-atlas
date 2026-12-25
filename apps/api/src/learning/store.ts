@@ -18,6 +18,29 @@ import type { BookInfo } from "./programmes";
 export const HORIZON = 7;
 const OPEN_ASSESSMENT = ["completed", "completed_with_uncertainty", "partially_completed"];
 
+/** Browsers still give some time zones their old names, which the database does not know. */
+const RENAMED: Record<string, string> = {
+  "Africa/Asmera": "Africa/Asmara",
+  "America/Buenos_Aires": "America/Argentina/Buenos_Aires",
+  "America/Catamarca": "America/Argentina/Catamarca",
+  "America/Cordoba": "America/Argentina/Cordoba",
+  "America/Godthab": "America/Nuuk",
+  "America/Indianapolis": "America/Indiana/Indianapolis",
+  "America/Jujuy": "America/Argentina/Jujuy",
+  "America/Louisville": "America/Kentucky/Louisville",
+  "America/Mendoza": "America/Argentina/Mendoza",
+  "Asia/Calcutta": "Asia/Kolkata",
+  "Asia/Katmandu": "Asia/Kathmandu",
+  "Asia/Rangoon": "Asia/Yangon",
+  "Asia/Saigon": "Asia/Ho_Chi_Minh",
+  "Atlantic/Faeroe": "Atlantic/Faroe",
+  "Europe/Kiev": "Europe/Kyiv",
+  "Pacific/Enderbury": "Pacific/Kanton",
+  "Pacific/Ponape": "Pacific/Pohnpei",
+  "Pacific/Truk": "Pacific/Chuuk",
+};
+export const zoneName = (zone: string) => RENAMED[zone] ?? zone;
+
 export function todayIn(tz: string | null | undefined, now = new Date()) {
   try {
     return new Intl.DateTimeFormat("en-CA", { timeZone: tz || "UTC", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
@@ -65,7 +88,7 @@ export async function loadProfile(owner: string, tx: Connection = db): Promise<L
     module: pref.module ?? null,
     target: pref.target ?? null,
     exam: pref.exam ?? null,
-    timezone: pref.timezone ?? null,
+    timezone: pref.timezone ? zoneName(pref.timezone) : null,
     daysToExam: days !== null && days >= 0 ? days : null,
     objective: r.objective ?? null,
     level: r.level ?? null,
