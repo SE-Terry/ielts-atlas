@@ -8,6 +8,7 @@ const kinds = [
   ["reading", "Reading"],
   ["listening", "Listening"],
   ["vocabulary", "Vocabulary"],
+  ["hidden", "Coverage"],
   ["revision", "Publish revision"],
 ] as const;
 

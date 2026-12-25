@@ -144,6 +144,39 @@ it("protects catalog and import boundary, publishes real filters and stable page
   const [res] = await call("assessment/resources");
   await call(`assessment/resources/${res.id}`);
 });
+it("never shows a learner a question that is not ready", async () => {
+  const { rows: hidden } = await store.pool.query<{ id: string; skill: string }>(
+    "select p.id,p.skill from prompts p where p.v=(select v from publication) and not p.ready order by p.skill,p.id",
+  );
+  // The dataset always has some; without them this test would prove nothing.
+  expect(new Set(hidden.map((x) => x.skill))).toEqual(new Set(["speaking", "writing"]));
+  const { rows: [counts] } = await store.pool.query(
+    `select count(distinct (area,canonical_id))::int questions, sum(cardinality(questions)+(cue is not null)::int)::int individual
+     from prompts where v=(select v from publication) and ready`,
+  );
+  for (const skill of ["writing", "speaking"]) {
+    const seen: string[] = [];
+    for (const flag of ["", "&ready=false"])
+      for (let offset = 0; ; offset += 100) {
+        const page: Prompt[] = await call(`${skill}/questions?limit=100&offset=${offset}${flag}`);
+        expect(page.every((x) => x.ready)).toBe(true);
+        seen.push(...page.map((x) => x.id));
+        if (page.length < 100) break;
+      }
+    const ids = hidden.filter((x) => x.skill === skill).map((x) => x.id);
+    expect(seen.filter((x) => ids.includes(x))).toEqual([]);
+    // Neither a direct link, its sample answers nor a new bookmark reveals it.
+    await call(`${skill}/questions/${ids[0]}`, undefined, "GET", 404);
+    await call("bookmarks", { id: ids[0] }, "POST", 404);
+  }
+  const writing = hidden.find((x) => x.skill === "writing");
+  expect(await call(`writing/questions/${writing?.id}/sample-answers`)).toEqual([]);
+  // The counts describe what a learner can practise and do not hint at the rest.
+  const coverage: { unit: string; total: number; ready: number }[] = await call("catalog/coverage");
+  expect(coverage.every((r) => r.total === r.ready)).toBe(true);
+  expect(coverage.filter((r) => r.unit === "canonical prompts").reduce((n, r) => n + r.total, 0)).toBe(counts.questions);
+  expect((await call("catalog/overview")).individual_questions).toBe(counts.individual);
+});
 it("supports real cards, candidate isolation and review conflicts", async () => {
   await call("me/preferences", { target: 7, dailyGoal: 15 }, "PUT");
   expect((await call("me")).preferences.target).toBe(7);

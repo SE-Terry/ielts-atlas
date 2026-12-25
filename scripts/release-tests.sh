@@ -19,7 +19,7 @@ common=(AUTH_SECRET="$(openssl rand -hex 32)" AUTH_BASE_URL=http://127.0.0.1:379
 api() {
   fresh atlas_test_rel_api
   env "${common[@]}" DATABASE_URL="$base/atlas_test_rel_api" AI_ENABLED=false node node_modules/vitest/vitest.mjs run --testTimeout=60000 --hookTimeout=120000 --maxWorkers=2 \
-    apps/api/test/{http,academic,lockout,scoring,textbook-intelligence,workbook}.test.ts
+    apps/api/test/{http,academic,lockout,scoring,textbook-intelligence,unready,workbook}.test.ts
 }
 ai() {
   fresh atlas_test_rel_ai

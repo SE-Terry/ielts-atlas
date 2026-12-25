@@ -13,21 +13,19 @@ import { useUrlState } from "@/lib/url";
 import { SaveButton, useSaved } from "@/components/bookmark";
 import { FiledRow, markFor } from "@/components/shelf";
 import { ExaminerInvite } from "@/components/speaking/lobby";
-import { Button, Empty, Failure, Input, Label, PageHeader, Pager, RowsSkeleton, Select, Tag } from "@/components/ui";
+import { Button, Empty, Failure, Input, Label, PageHeader, Pager, RowsSkeleton, Select } from "@/components/ui";
 
 const LIMIT = 20;
-const keys = ["q", "part", "topic", "ready"] as const;
+const keys = ["q", "part", "topic"] as const;
 
 export function SpeakingBank() {
   const linked = useQuery({queryKey:["speaking-scenarios"],queryFn:()=>api<{topic:string;ids:string[]}[]>("speaking/scenarios",{schema:c.scenarios})});
   const audio = useAIPreferences().data?.speakingAudio ?? true;
   const { values, set, offset } = useUrlState(keys);
-  const ready = values.ready || "true";
   const list = useQuestions("speaking", {
     q: values.q || undefined,
     part: values.part || undefined,
     topic: values.topic || undefined,
-    ready: ready === "all" ? undefined : ready,
     limit: LIMIT,
     offset,
   });
@@ -49,7 +47,7 @@ export function SpeakingBank() {
       />
       <ExaminerInvite />
       {linked.isPending || linked.data?.length ? <ByTopic scenarios={linked.data} /> : null}
-      <search><form onSubmit={(e) => e.preventDefault()} className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+      <search><form onSubmit={(e) => e.preventDefault()} className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div>
           <Label htmlFor={`${id}-q`}>Search prompts</Label>
           <div className="relative">
@@ -66,15 +64,8 @@ export function SpeakingBank() {
             <option value="3">Part 3 · discussion</option>
           </Select>
         </div>
-        <div>
-          <Label htmlFor={`${id}-r`}>Show</Label>
-          <Select id={`${id}-r`} value={ready} onChange={(e) => set({ ready: e.target.value === "true" ? null : e.target.value })}>
-            <option value="true">Ready to practise</option>
-            <option value="all">All, including reference only</option>
-          </Select>
-        </div>
         {values.topic ? (
-          <p className="text-sm sm:col-span-3">
+          <p className="text-sm sm:col-span-2">
             Topic: <strong>{values.topic}</strong>{" "}
             <button type="button" className="tap ml-1 cursor-pointer text-primary-ink underline underline-offset-4" onClick={() => set({ topic: null })}>
               Clear topic
@@ -136,7 +127,6 @@ function Row({ prompt, saved }: { prompt: Prompt; saved: boolean }) {
           ? [prompt.area, prompt.topic].filter(Boolean).join(" · ")
           : `${prompt.area} · ${count} ${count === 1 ? "question" : "questions"}`
       }
-      state={prompt.ready ? null : <Tag tone="warn">Reference only</Tag>}
       action={<SaveButton id={prompt.id} label="this prompt" compact saved={saved} />}
     />
   );
@@ -156,7 +146,7 @@ function FullTest() {
         const ready = coverage.data?.find((r) => r.area === `Speaking Part ${part}` && r.unit === "canonical prompts")?.ready ?? 0;
         if (!ready) throw new Error(`No ready Part ${part} prompt is available.`);
         const offset = Math.floor(Math.random() * Math.min(ready, 1_000_000));
-        const [p] = await api<Prompt[]>(`speaking/questions${qs({ part, ready: "true", limit: 1, offset })}`, { schema: c.prompt.array() });
+        const [p] = await api<Prompt[]>(`speaking/questions${qs({ part, limit: 1, offset })}`, { schema: c.prompt.array() });
         if (!p) throw new Error("A prompt could not be picked. Try again.");
         selection.push({ id: p.id });
       }

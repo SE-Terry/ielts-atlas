@@ -2,6 +2,8 @@ import { Router } from "express";
 import { z } from "zod";
 import { db, rows, sql, type Connection } from "../../../../packages/database";
 import { first, handle, none, Problem, textArray } from "./http";
+import { checkedAsset } from "../../../../packages/database/assets";
+import { whyHidden } from "./unready";
 
 /**
  * Question bank and vocabulary administration.
@@ -120,9 +122,19 @@ const history = (kind: EditKind, id: string) =>
   rows(sql`select e.id,e.kind,e.entity,e.op,e.changes,e.note,e.state,e.created,e.published_v,u.name actor
     from catalog_edits e left join "user" u on u.id=e.actor where e.kind=${kind} and e.entity=${id} order by e.id desc`);
 
+const isPicture = sql`a.delivery='file' and a.mime like 'image/%'`;
+/** The picture of a Writing Task 1, so the owner can correct its text beside it. */
+handle(catalog, "get", "/catalog-picture/:id", z.object({ id: z.string().regex(/^[a-f0-9]{64}$/) }), none, async ({ p, res }) => {
+  const a = await first<{ path: string; mime: string }>(sql`select a.path,a.mime from assets a where a.v=${published} and a.id=${p.id} and ${isPicture}
+    and exists(select 1 from prompts x where x.v=a.v and x.asset=a.id)`);
+  const { data } = checkedAsset(p.id, a.path);
+  res.set({ "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" }).type(a.mime).send(data);
+});
+
 handle(catalog, "get", "/catalog/:kind/:id", kindParam.extend({ id: z.string().max(200) }), none, async ({ p }) => {
   if (p.kind === "writing" || p.kind === "speaking") {
-    const record = await first(sql`select p.*,c.body,s.publisher source_publisher,s.permission source_permission
+    const record = await first(sql`select p.*,c.body,s.publisher source_publisher,s.permission source_permission,
+        exists(select 1 from assets a where a.v=p.v and a.id=p.asset and ${isPicture}) picture
       from prompts p join canonical c on c.v=p.v and c.id=p.canonical_id left join sources s on s.v=p.v and s.id=p.source
       where p.v=${published} and p.id=${p.id}`);
     const samples = await rows(sql`select id,author_type,score,words from scripts where v=${published} and question_id=${p.id}`);
@@ -196,6 +208,36 @@ handle(catalog, "delete", "/catalog-edits/:id", z.object({ id: z.coerce.number()
   await rows(sql`update catalog_edits set state='discarded' where id=${p.id}`);
   await audit({ action: e.op === "withdraw" ? "catalog.restore" : "catalog.discard_edit", type: e.kind, target: e.entity, summary: { edit: p.id, wasPublished: e.state === "published" } });
   return { ok: true, effective: e.state === "published" ? "next revision" : "now" };
+});
+
+/**
+ * What learners can use, per dataset, and every item they cannot see. A question counts once however many
+ * sources print it, as on the learner's overview, and it is hidden only when no copy of it is ready.
+ */
+handle(catalog, "get", "/catalog-coverage", none, none, async () => {
+  const datasets = await rows<{ area: string; unit: string; total: number; ready: number }>(sql`
+    select area,'questions' unit,count(distinct canonical_id)::int total,count(distinct canonical_id) filter(where ready)::int ready
+      from prompts where v=${published} group by area
+    union all select s.area,'question groups',count(*)::int,count(*) filter(where b.ready)::int
+      from sections s join blocks b on b.v=s.v and b.section_id=s.id where s.v=${published} group by s.area order by area`);
+  const state = (kind: EditKind, id: ReturnType<typeof sql>) => sql`case when ${withdrawn(kind, id)} then 'withdrawn'
+    when exists(select 1 from catalog_edits e where e.kind=${kind} and e.entity=${id} and e.state='pending' and e.changes->>'ready'='true') then 'repaired'
+    else 'hidden' end`;
+  const prompts = await rows<{ id: string; kind: string; area: string; source: string; text: string; cue: string | null; asset: string | null; state: string }>(sql`
+    select distinct on (p.area,p.canonical_id) p.id,p.skill kind,p.area,p.source,c.body text,p.cue,p.asset,${state("prompt", sql`p.id`)} state
+      from prompts p join canonical c on c.v=p.v and c.id=p.canonical_id
+      where p.v=${published} and not exists(select 1 from prompts x where x.v=p.v and x.canonical_id=p.canonical_id and x.area=p.area and x.ready)
+      order by p.area,p.canonical_id,p.id`);
+  const groups = await rows<{ row: string; id: string; area: string; source: string; text: string; state: string }>(sql`
+    select b.id "row",s.id,s.area,s.source,b.instructions_and_items text,${state("block", sql`b.id`)} state
+      from sections s join blocks b on b.v=s.v and b.section_id=s.id where s.v=${published} and not b.ready order by s.area,s.id,b.first`);
+  return {
+    datasets,
+    items: [
+      ...prompts.map(({ cue, asset, ...p }) => ({ row: p.id, ...p, ...whyHidden({ area: p.area, body: p.text, cue, asset }) })),
+      ...groups.map((g) => ({ ...g, kind: g.area === "Listening" ? "listening" : "reading", problem: "This group is shown but not scored: its answer key is not verified.", usable: false })),
+    ],
+  };
 });
 
 handle(catalog, "get", "/catalog-revision", none, none, async () => {

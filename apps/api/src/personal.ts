@@ -21,7 +21,7 @@ route("PUT", "me/preferences", empty, c.preferences, c.preferences, async ({ own
   );
   return q;
 });
-const active = sql`select id from speaking_topics where v=(select v from publication) union all select id from supplements where v=(select v from publication) union all select id from prompts where v=(select v from publication) union all select id from sections where v=(select v from publication) union all select id from vocabulary where v=(select v from publication) union all select id from papers where v=(select v from publication) union all select id from assessment where v=(select v from publication) union all select id from phrases where v=(select v from publication)`;
+const active = sql`select id from speaking_topics where v=(select v from publication) union all select id from supplements where v=(select v from publication) union all select id from prompts where v=(select v from publication) and ready union all select id from sections where v=(select v from publication) union all select id from vocabulary where v=(select v from publication) union all select id from papers where v=(select v from publication) union all select id from assessment where v=(select v from publication) union all select id from phrases where v=(select v from publication)`;
 route("GET", "bookmarks", empty, page.extend({ kind: id.optional() }), bookmark.array(), ({ owner, q }) =>
   rows(
     sql`select b.id,i.kind,b.created,b.id in (${active}) active from bookmarks b join identities i using(id) where owner=${owner} ${q.kind ? sql`and kind=${q.kind}` : sql``} order by created desc,b.id ${limit(q)}`,

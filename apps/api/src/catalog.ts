@@ -17,7 +17,7 @@ route(
 select v version,manifest->'counts' entities,
 (select count(distinct canonical_id)::int from prompts where v=${v} and ready) ready,
 (select count(*)::int from vocabulary where v=${v} and status='exact_match') exact,
-(select sum(cardinality(questions)+(cue is not null)::int)::int from prompts where v=${v}) individual_questions,
+(select sum(cardinality(questions)+(cue is not null)::int)::int from prompts where v=${v} and ready) individual_questions,
 (select count(*)::int from papers where v=${v} and complete and area like '%Reading') complete_reading,
 (select count(*)::int from (${candidateQuery(v)}) eligible where area='Listening') complete_listening from versions where v=${v}`),
 );
@@ -27,9 +27,10 @@ route(
   empty,
   empty,
   c.coverage,
+  // Questions that are not ready are the owner's business (admin "/catalog-coverage"): learners are not told about them.
   ({ v }) =>
     rows(sql`
- select area,'canonical prompts' unit,count(distinct canonical_id)::int total,count(distinct canonical_id) filter(where ready)::int ready from prompts where v=${v} group by area
+ select area,'canonical prompts' unit,count(distinct canonical_id)::int total,count(distinct canonical_id)::int ready from prompts where v=${v} and ready group by area
  union all select area,'answer positions',count(*)::int,count(*) filter(where ready)::int from sections s join blocks b on s.v=b.v and b.section_id=s.id join items i on b.v=i.v and i.group_id=b.id where s.v=${v} group by area order by area`),
 );
 route(
@@ -42,17 +43,17 @@ route(
     rows(sql`select id,publisher,permission,link from sources where v=${v} order by id ${limit(q)}`),
 );
 for (const [path, field] of Object.entries({
-  "catalog/themes": "unnest(themes) from prompts",
-  "catalog/question-types": "unnest(types) from prompts",
-  "catalog/modules": "module from prompts",
-  "catalog/skills": "skill from prompts",
+  "catalog/themes": "unnest(themes) from ready_prompts",
+  "catalog/question-types": "unnest(types) from ready_prompts",
+  "catalog/modules": "module from ready_prompts",
+  "catalog/skills": "skill from ready_prompts",
   "vocabulary/topics": "unnest(topics) from vocabulary",
   "vocabulary/levels": "level from vocabulary",
 })) {
   route(get, path, empty, page, c.strings, async ({ v, q }) =>
     (
       await rows(
-        sql`select distinct value from (select ${sql.raw(field.replace(" from ", " as value from "))} where v=${v} ${path === "catalog/skills" ? sql`union select case when audio is null then 'reading' else 'listening' end from sections where v=${v}` : sql``}) t where value is not null order by value ${limit(q)}`,
+        sql`with ready_prompts as (select * from prompts where v=${v} and ready) select distinct value from (select ${sql.raw(field.replace(" from ", " as value from "))} where v=${v} ${path === "catalog/skills" ? sql`union select case when audio is null then 'reading' else 'listening' end from sections where v=${v}` : sql``}) t where value is not null order by value ${limit(q)}`,
       )
     ).map((x) => x.value),
   );
@@ -73,6 +74,7 @@ route(
   c.supplement.array(),
   ({ v, q }) => rows(sql`select * from supplements where v=${v} order by id ${limit(q)}`),
 );
+/** The question bank as learners see it. A question that is not ready exists only for the owner, so every learner route starts here. */
 const question = sql`select p.*,b.body,exists(select from scripts s where s.v=p.v and s.question_id=p.id) samples,exists(select from scripts s where s.v=p.v and s.question_id=p.id and s.comments is not null) feedback from prompts p join canonical b on p.v=b.v and p.canonical_id=b.id`;
 const eq = (cols: Record<string, string | number | undefined>) =>
   sql.join(
@@ -89,10 +91,10 @@ const flags = (cols: Record<string, string | undefined>) =>
 for (const skill of ["writing", "speaking"]) {
   route(get, `${skill}/questions`, empty, c.promptQuery, z.array(c.prompt), ({ v, q }) => {
     if (skill === "writing" ? q.part : q.task || q.module) throw new Problem(400, "Invalid skill filter");
-    return rows(sql`select * from (${question} where p.v=${v} and p.skill=${skill}
+    return rows(sql`select * from (${question} where p.v=${v} and p.ready and p.skill=${skill}
  ${q.q ? sql`and to_tsvector('simple',b.body) @@ plainto_tsquery('simple',${q.q})` : sql``}) r where true
  ${eq({ module: q.module, part: q.task ?? q.part, topic: q.topic, source: q.source, visual: q.visual, reported: q.reported })}
- ${flags({ samples: q.samples, feedback: q.feedback, ready: q.ready })}
+ ${flags({ samples: q.samples, feedback: q.feedback })}
  ${q.theme ? sql`and ${q.theme}=any(themes)` : sql``}
  ${q.type ? sql`and ${q.type}=any(types)` : sql``}
  ${q.subtopic ? sql`and ${q.subtopic}=any(subtopics)` : sql``}
@@ -106,13 +108,13 @@ for (const skill of ["writing", "speaking"]) {
     c.promptDetail,
     ({ v, p }) =>
       one(sql`select r.*,
- (select json_agg(json_build_object('id',id,'origin',origin,'source',source) order by id) from prompts where v=r.v and canonical_id=r.canonical_id) as "references",
- array(select id from assessment where v=r.v and topic like ${`${skill}-%`} order by id) assessment from (${question} where p.v=${v} and p.id=${p.id} and p.skill=${skill}) r`),
+ (select json_agg(json_build_object('id',id,'origin',origin,'source',source) order by id) from prompts where v=r.v and canonical_id=r.canonical_id and ready) as "references",
+ array(select id from assessment where v=r.v and topic like ${`${skill}-%`} order by id) assessment from (${question} where p.v=${v} and p.ready and p.id=${p.id} and p.skill=${skill}) r`),
   );
 }
 route(get, "writing/questions/:id/sample-answers", byId, page, z.array(c.script), ({ v, p, q }) =>
   rows(
-    sql`select s.* from scripts s join prompts a on a.v=s.v and a.id=s.question_id join prompts b on b.v=a.v and b.canonical_id=a.canonical_id where s.v=${v} and b.id=${p.id} and a.area=b.area order by s.id ${limit(q)}`,
+    sql`select s.* from scripts s join prompts a on a.v=s.v and a.id=s.question_id join prompts b on b.v=a.v and b.canonical_id=a.canonical_id where s.v=${v} and b.id=${p.id} and b.ready and a.area=b.area order by s.id ${limit(q)}`,
   ),
 );
 route(get, "assessment/exemplars", empty, page, z.array(c.script), ({ v, q }) =>

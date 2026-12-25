@@ -16,7 +16,7 @@ type State = {
 export default function RevisionPage() {
   const s = useApi<State>(["catalog-revision"], "/catalog-revision");
   const [confirm, setConfirm] = useState(false);
-  const publish = useWrite(() => api<{ v: string; edits: number }>("/catalog-revision/publish", { method: "POST", json: {} }), [["catalog-revision"], ["catalog"], ["overview"]]);
+  const publish = useWrite(() => api<{ v: string; edits: number }>("/catalog-revision/publish", { method: "POST", json: {} }), [["catalog-revision"], ["catalog-coverage"], ["catalog"], ["overview"]]);
   return (
     <>
       <PageHeader title="Question bank" lede="Publish collected edits as a new catalogue version." />

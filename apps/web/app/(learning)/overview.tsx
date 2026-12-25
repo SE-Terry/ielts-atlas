@@ -25,7 +25,7 @@ import {
   useVocabularyProgress,
 } from "@/lib/queries";
 import { useSessionTitle } from "@/lib/titles";
-import { ShelfMark, inkClass, inkFor, markFor } from "@/components/shelf";
+import { ShelfMark, inkClass, markFor } from "@/components/shelf";
 import { Failure, LinkButton, Skeleton, cx } from "@/components/ui";
 
 const skills = ["writing", "speaking", "reading", "listening"] as const;
@@ -41,15 +41,6 @@ const inkText: Record<Ink, string> = {
   vocabulary: "text-vocabulary-ink",
   textbook: "text-textbook-ink",
   ai: "text-ai-ink",
-};
-const inkFill: Record<Ink, string> = {
-  writing: "bg-writing",
-  speaking: "bg-speaking",
-  reading: "bg-reading",
-  listening: "bg-listening",
-  vocabulary: "bg-vocabulary",
-  textbook: "bg-textbook",
-  ai: "bg-ai",
 };
 const WEEK = 7 * 86_400_000;
 
@@ -561,13 +552,13 @@ function QuestionBank() {
         <BankRows coverage={coverage.data} overview={overview.data} />
       )}
       <p className="mt-3 text-xs text-ink-muted">
-        Counts come from the current import. The bar shows how much of each set is ready to practise; the rest is reference only.
+        Every question counted here is ready to practise.
       </p>
     </section>
   );
 }
 
-type Row = { href: string; label: string; mark: string; count: number; unit: string; ready?: number; total?: number };
+type Row = { href: string; label: string; mark: string; count: number; unit: string };
 
 function BankRows({ coverage, overview }: { coverage: Coverage; overview: OverviewData }) {
   const exercises = useExercises();
@@ -583,12 +574,10 @@ function BankRows({ coverage, overview }: { coverage: Coverage; overview: Overvi
     ["General Training Writing Task 2", "General Writing 2", "GW2", "module=General+Training&task=2"],
   ] as const) {
     const r = prompts(area);
-    if (r) list.push({ href: `/writing?${q}`, label, mark, count: r.ready, unit: `ready of ${r.total.toLocaleString()}`, ready: r.ready, total: r.total });
+    if (r) list.push({ href: `/writing?${q}`, label, mark, count: r.ready, unit: "questions" });
   }
-  const sp = ["Speaking Part 1", "Speaking Part 2", "Speaking Part 3"].map(prompts);
-  const spReady = sp.reduce((n, r) => n + (r?.ready ?? 0), 0);
-  const spTotal = sp.reduce((n, r) => n + (r?.total ?? 0), 0);
-  if (spTotal) list.push({ href: "/speaking", label: "Speaking 1 · 2 · 3", mark: "S", count: spReady, unit: `ready of ${spTotal.toLocaleString()}`, ready: spReady, total: spTotal });
+  const speaking = ["Speaking Part 1", "Speaking Part 2", "Speaking Part 3"].reduce((n, area) => n + (prompts(area)?.ready ?? 0), 0);
+  if (speaking) list.push({ href: "/speaking", label: "Speaking 1 · 2 · 3", mark: "S", count: speaking, unit: "prompts" });
   list.push({ href: "/reading", label: "Reading", mark: "R", count: overview.complete_reading, unit: `full papers · ${positions("Reading")} questions` });
   list.push({ href: "/listening", label: "Listening", mark: "L", count: exercises.data?.length ?? 0, unit: `exercises · ${positions("Listening")} questions` });
   list.push({ href: "/vocabulary", label: "Vocabulary", mark: "V", count: e.vocabulary ?? 0, unit: "entries" });
@@ -604,14 +593,7 @@ function BankRows({ coverage, overview }: { coverage: Coverage; overview: Overvi
             className="group grid grid-cols-[auto_minmax(0,1fr)_minmax(min-content,auto)] items-center gap-x-3 px-4 py-3.5 transition-colors duration-150 hover:bg-surface-hover sm:px-5"
           >
             <ShelfMark mark={d.mark} />
-            <span className="min-w-0">
-              <span className="block font-bold text-ink group-hover:text-primary-ink">{d.label}</span>
-              {d.total ? (
-                <span role="img" aria-label={`${Math.round(((d.ready ?? 0) / d.total) * 100)}% ready`} className="mt-1.5 block h-1.5 max-w-64 overflow-hidden rounded-full bg-surface-sunk">
-                  <span className={cx("block h-full rounded-full", inkFill[inkFor(d.mark)])} style={{ width: `${((d.ready ?? 0) / d.total) * 100}%` }} />
-                </span>
-              ) : null}
-            </span>
+            <span className="min-w-0 font-bold text-ink group-hover:text-primary-ink">{d.label}</span>
             <span className="text-right">
               <span className="block text-lg leading-tight font-extrabold text-ink tabular-nums">{d.count.toLocaleString()}</span>
               <span className="ml-auto block max-w-36 text-xs text-ink-muted sm:max-w-none">{d.unit}</span>

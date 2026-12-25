@@ -71,7 +71,7 @@ afterAll(async () => {
 describe("authentication and authorization", () => {
   it("refuses unauthenticated requests on every router", async () => {
     const anon = new Client();
-    for (const p of ["/overview", "/users", "/textbooks", "/catalog/writing", "/courses", "/imports", "/ai/jobs", "/system/health", "/audit", "/me"])
+    for (const p of ["/overview", "/users", "/textbooks", "/catalog/writing", "/catalog-coverage", "/courses", "/imports", "/ai/jobs", "/system/health", "/audit", "/me"])
       expect((await anon.req("GET", p)).status, p).toBe(401);
   });
 
@@ -192,6 +192,51 @@ describe("user management", () => {
     expect((await owner.req("DELETE", `/users/${id}`, { confirmEmail: email, acknowledgeHistory: true })).status).toBe(200);
     expect((await rows(sql`select 1 from "user" where id=${id}`)).length).toBe(0);
     await rows(sql`delete from wb_textbook_exercises where id=${exercise}`);
+  });
+});
+
+describe("question coverage", () => {
+  it("lists every question learners cannot see, with a reason, and follows a repair", async () => {
+    const [{ v }] = await rows<{ v: string }>(sql`select v from publication`);
+    const [p] = await rows<{ id: string; area: string }>(sql`select id,area from prompts p where v=${v} and ready and skill='writing' and part=2
+      and not exists(select 1 from prompts x where x.v=p.v and x.canonical_id=p.canonical_id and x.id<>p.id) order by id limit 1`);
+    const before = (await owner.req("GET", "/catalog-coverage")).json;
+    const row = (d: any) => d.datasets.find((x: any) => x.area === p.area);
+    await rows(sql`update prompts set ready=false where v=${v} and id=${p.id}`);
+    try {
+      const hidden = (await owner.req("GET", "/catalog-coverage")).json;
+      expect(row(hidden)).toMatchObject({ total: row(before).total, ready: row(before).ready - 1 });
+      const item = hidden.items.find((x: any) => x.id === p.id);
+      expect(item).toMatchObject({ kind: "writing", area: p.area, state: "hidden" });
+      expect(item.problem.length).toBeGreaterThan(10);
+      expect(item.text.length).toBeGreaterThan(10);
+      expect(hidden.items.length).toBe(hidden.datasets.reduce((n: number, d: any) => n + d.total - d.ready, 0));
+
+      const edit = await owner.req("POST", "/catalog-edits", { op: "update", kind: "prompt", entity: p.id, changes: { ready: true } });
+      expect(edit.status).toBe(200);
+      const fixed = (await owner.req("GET", "/catalog-coverage")).json.items.find((x: any) => x.id === p.id);
+      expect(fixed.state).toBe("repaired");
+      expect((await owner.req("DELETE", `/catalog-edits/${edit.json.id}`)).status).toBe(200);
+
+      const gone = await owner.req("POST", "/catalog-edits", { op: "withdraw", kind: "prompt", entity: p.id, note: "Coverage test" });
+      expect((await owner.req("GET", "/catalog-coverage")).json.items.find((x: any) => x.id === p.id).state).toBe("withdrawn");
+      expect((await owner.req("DELETE", `/catalog-edits/${gone.json.id}`)).status).toBe(200);
+    } finally {
+      await rows(sql`update prompts set ready=true where v=${v} and id=${p.id}`);
+    }
+  });
+});
+
+describe("the picture of a Writing Task 1", () => {
+  it("is served to the owner only, and only when it belongs to a question", async () => {
+    const [a] = await rows<{ id: string; mime: string }>(sql`select a.id,a.mime from assets a join prompts p on p.v=a.v and p.asset=a.id
+      where a.v=(select v from publication) and a.delivery='file' and a.mime like 'image/%' order by a.id limit 1`);
+    expect(a, "the dataset has pictures").toBeTruthy();
+    expect((await new Client().req("GET", `/catalog-picture/${a.id}`)).status).toBe(401);
+    expect((await owner.req("GET", `/catalog-picture/${a.id}`)).status).toBe(200);
+    expect((await owner.req("GET", `/catalog-picture/${"0".repeat(64)}`)).status).toBe(404);
+    const [other] = await rows<{ id: string }>(sql`select a.id from assets a where a.v=(select v from publication) and a.mime not like 'image/%' order by a.id limit 1`);
+    expect((await owner.req("GET", `/catalog-picture/${other.id}`)).status).toBe(404);
   });
 });
 

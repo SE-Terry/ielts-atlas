@@ -12,11 +12,10 @@ import { MoreFilters } from "@/components/filters";
 import { Empty, Failure, Input, Label, PageHeader, Pager, RowsSkeleton, Select, Tag } from "@/components/ui";
 
 const LIMIT = 20;
-const keys = ["q", "module", "task", "theme", "type", "visual", "ready", "samples"] as const;
+const keys = ["q", "module", "task", "theme", "type", "visual", "samples"] as const;
 
 export function WritingBank() {
   const { values, set, offset } = useUrlState(keys);
-  const ready = values.ready || "true";
   const list = useQuestions("writing", {
     q: values.q || undefined,
     module: values.module || undefined,
@@ -24,20 +23,19 @@ export function WritingBank() {
     theme: values.theme || undefined,
     visual: values.visual || undefined,
     type: values.type || undefined,
-    ready: ready === "all" ? undefined : ready,
     samples: values.samples || undefined,
     limit: LIMIT,
     offset,
   });
   const saved = useSaved();
-  const filtered = keys.some((k) => k !== "ready" && values[k]);
+  const filtered = keys.some((k) => values[k]);
   return (
     <>
       <PageHeader
         title="Writing"
         lede="Academic and General Training tasks from the imported sources. Open a question to read it in full, see linked samples, and start practice."
       />
-      <Filters values={values} ready={ready} set={set} />
+      <Filters values={values} set={set} />
       <div aria-live="polite" className="sr-only">
         {list.data ? `${list.data.length} questions shown` : ""}
       </div>
@@ -56,7 +54,7 @@ export function WritingBank() {
             ) : undefined
           }
         >
-          {ready === "true" ? "Only ready questions are shown. Choose “All, including reference only” to widen the search." : "Try fewer filters or a shorter search."}
+          Try fewer filters or a shorter search.
         </Empty>
       ) : (
         <div className={list.isPlaceholderData ? "opacity-60 transition-opacity" : undefined}>
@@ -89,10 +87,7 @@ function QuestionRow({ prompt, saved }: { prompt: Prompt; saved: boolean }) {
         </span>
       }
       state={
-        <span className="flex flex-wrap justify-end gap-1.5">
-          {prompt.ready ? null : <Tag tone="warn">Reference only</Tag>}
-          {prompt.samples ? <Tag tone="accent">Samples</Tag> : null}
-        </span>
+        prompt.samples ? <Tag tone="accent">Samples</Tag> : null
       }
       action={<SaveButton id={prompt.id} label="this question" compact saved={saved} />}
     />
@@ -101,11 +96,9 @@ function QuestionRow({ prompt, saved }: { prompt: Prompt; saved: boolean }) {
 
 function Filters({
   values,
-  ready,
   set,
 }: {
   values: Record<(typeof keys)[number], string>;
-  ready: string;
   set: (p: Record<string, string | null>) => void;
 }) {
   const id = useId();
@@ -175,18 +168,6 @@ function Filters({
       </div>
       </MoreFilters>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 sm:col-span-2 lg:col-span-6">
-        <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-          <legend className="sr-only">Readiness</legend>
-          {[
-            ["true", "Ready to practise"],
-            ["all", "All, including reference only"],
-          ].map(([v, l]) => (
-            <label key={v} className="inline-flex min-h-10 cursor-pointer items-center gap-2">
-              <input type="radio" name={`${id}-ready`} checked={ready === v} onChange={() => set({ ready: v === "true" ? null : v })} className="size-4 accent-[var(--primary)]" />
-              {l}
-            </label>
-          ))}
-        </fieldset>
         <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 text-sm">
           <input type="checkbox" checked={values.samples === "true"} onChange={(e) => set({ samples: e.target.checked ? "true" : null })} className="size-4 accent-[var(--primary)]" />
           With examiner-marked samples

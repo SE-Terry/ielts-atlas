@@ -34,6 +34,7 @@ export const pages = [
   ["questions-writing", "/questions/writing"],
   ["questions-reading", "/questions/reading"],
   ["questions-vocabulary", "/questions/vocabulary"],
+  ["questions-hidden", "/questions/hidden"],
   ["questions-revision", "/questions/revision"],
   ["exams", "/exams"],
   ["courses", "/courses"],

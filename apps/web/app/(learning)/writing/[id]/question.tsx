@@ -7,7 +7,7 @@ import { StartButton } from "@/components/catalog/start";
 import { PromptText, TaskPrompt, tidy } from "@/components/practice/writing";
 import { SampleLink } from "@/components/practice/review";
 import { ShelfMark, markFor } from "@/components/shelf";
-import { Empty, Failure, LinkButton, Notice, PageHeader, SectionTitle, Skeleton, Tag } from "@/components/ui";
+import { Empty, Failure, LinkButton, PageHeader, SectionTitle, Skeleton } from "@/components/ui";
 import Link from "next/link";
 
 export function WritingQuestion({ id }: { id: string }) {
@@ -40,24 +40,15 @@ export function WritingQuestion({ id }: { id: string }) {
           <span className="flex flex-wrap items-center gap-2">
             <ShelfMark mark={markFor(p.area)} />
             {p.area}
-            {p.ready ? null : <Tag tone="warn">Reference only</Tag>}
           </span>
         }
         actions={
           <>
             <SaveButton id={p.id} label="this question" />
-            {p.ready ? <StartButton body={{ skill: "writing", selection: [{ id: p.id }] }} testMinutes={/Task 1/.test(p.area) ? 20 : 40} /> : null}
+            <StartButton body={{ skill: "writing", selection: [{ id: p.id }] }} testMinutes={/Task 1/.test(p.area) ? 20 : 40} />
           </>
         }
       />
-      {!p.ready ? (
-        <div className="mb-6">
-          <Notice tone="warn" title="Not offered for practice">
-            The text or visual of this task could not be verified from its source, so it is shown for reference only. It
-            may be incomplete.
-          </Notice>
-        </div>
-      ) : null}
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(16rem,1.2fr)]">
         <article aria-label="Task">
           <div className="rounded-md border border-rule bg-surface px-5 py-5 sm:px-7">

@@ -7,7 +7,7 @@ import { StartButton } from "@/components/catalog/start";
 import { cleanQuestion } from "@/components/practice/speaking";
 import { PromptText, tidy } from "@/components/practice/writing";
 import { ShelfMark, markFor } from "@/components/shelf";
-import { Empty, Failure, LinkButton, Notice, PageHeader, SectionTitle, Skeleton, Tag } from "@/components/ui";
+import { Empty, Failure, LinkButton, PageHeader, SectionTitle, Skeleton } from "@/components/ui";
 
 export function SpeakingPrompt({ id }: { id: string }) {
   const q = useQuestion("speaking", id);
@@ -35,23 +35,15 @@ export function SpeakingPrompt({ id }: { id: string }) {
           <span className="flex flex-wrap items-center gap-2">
             <ShelfMark mark={markFor(p.area)} />
             {p.area}
-            {p.ready ? null : <Tag tone="warn">Reference only</Tag>}
           </span>
         }
         actions={
           <>
             <SaveButton id={p.id} label="this prompt" />
-            {p.ready ? (
-              <StartButton body={{ skill: "speaking", selection: [{ id: p.id }] }} label={part2 ? "Practise this cue card" : "Practise all questions"} />
-            ) : null}
+            <StartButton body={{ skill: "speaking", selection: [{ id: p.id }] }} label={part2 ? "Practise this cue card" : "Practise all questions"} />
           </>
         }
       />
-      {!p.ready ? (
-        <div className="mb-6">
-          <Notice tone="warn">This prompt could not be verified from its source and is shown for reference only.</Notice>
-        </div>
-      ) : null}
       {part2 ? (
         <section aria-label="Cue card" className="max-w-2xl rounded-2xl border border-speaking-ink/40 bg-surface-raised p-6 shadow-2">
           <PromptText text={p.cue ?? ""} className="text-lg" />
@@ -69,9 +61,7 @@ export function SpeakingPrompt({ id }: { id: string }) {
                   {index + 1}
                 </span>
                 <span className="min-w-0 flex-1 font-serif text-[1.0625rem]">{cleanQuestion(question)}</span>
-                {p.ready ? (
-                  <StartButton body={{ skill: "speaking", selection: [{ id: p.id, index }] }} label="Practise this one" variant="secondary" />
-                ) : null}
+                <StartButton body={{ skill: "speaking", selection: [{ id: p.id, index }] }} label="Practise this one" variant="secondary" />
               </li>
             ))}
           </ol>

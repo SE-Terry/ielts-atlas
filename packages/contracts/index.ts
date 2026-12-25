@@ -31,6 +31,7 @@ export const promptQuery = search.extend({
   type: filter,
   visual: filter,
   reported: filter,
+  /** Pages opened before this release still send it. It has no effect: learners only ever get ready questions. */
   ready: bool,
   samples: bool,
   feedback: bool,
