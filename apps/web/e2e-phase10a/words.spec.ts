@@ -7,9 +7,9 @@ const VIETNAMESE = "nghĩa tiếng Việt";
 const CAMBRIDGE = "https://dictionary.cambridge.org/search/english/direct/?q=";
 type Google = { asked: string[]; wait: Record<string, number>; down: boolean };
 
-async function learner(browser: Browser, options: Parameters<typeof open>[1] = {}): Promise<{ page: Page; google: Google; lookedUp: string[] }> {
+async function learner(browser: Browser, options: Parameters<typeof open>[1] = {}, who: "learner" | "sitter" = "learner"): Promise<{ page: Page; google: Google; lookedUp: string[] }> {
   const page = await open(browser, options);
-  await signIn(page, "learner");
+  await signIn(page, who);
   const google: Google = { asked: [], wait: {}, down: false };
   const lookedUp: string[] = [];
   await page.route("**/api/v1/words/look-up", async (route) => {
@@ -242,6 +242,32 @@ for (const kind of ["test", "diagnostic"] as const)
     await page.context().close();
   });
 
+test("nothing is looked up in a mock exam, and every other page says that look-up is paused", async ({ browser }) => {
+  const { page, google, lookedUp } = await learner(browser, {}, "sitter");
+  const e = await api<{ id: string }>(page, "POST", "exams", { request: crypto.randomUUID(), kind: "reading", tier: "exam" });
+  try {
+    await api(page, "POST", `exams/${e.id}/sections/0/start`, {});
+    await page.goto(`/exams/${e.id}`);
+    const passage = page.locator(".exam-passage");
+    await expect(passage).toBeVisible();
+    const word = /\b[a-z]{4,}\b/.exec(await passage.innerText())?.[0] ?? "";
+    await pick(page, ".exam-passage", word);
+    await expect(menu(page).getByRole("menuitem")).toHaveText(["Highlight", "Note"]);
+    await page.waitForTimeout(700);
+    await expect(page.locator("[data-marks-menu]").getByRole("button")).toHaveCount(0);
+    await expect(card(page)).toBeHidden();
+    expect([...lookedUp, ...google.asked]).toEqual([]);
+    // The server refuses as well, so another tab does not help.
+    await page.goto("/vocabulary/dictionary?q=reluctant");
+    await expect(page.getByText(/paused while your mock exam is open/)).toBeVisible();
+    await api(page, "POST", "words/translate", { text: "reluctant" }, 409);
+    expect(google.asked).toEqual([]);
+  } finally {
+    await api(page, "POST", `exams/${e.id}/end`, {});
+  }
+  await page.context().close();
+});
+
 test("on a phone the card is a sheet at the bottom", async ({ browser }) => {
   const { page } = await learner(browser, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   await page.goto("/vocabulary/dictionary?q=reluctant");
@@ -321,18 +347,5 @@ test("a learner can switch the Vietnamese off", async ({ browser }) => {
   } finally {
     await api(page, "PUT", "words/settings", { vietnamese: true });
   }
-  await page.context().close();
-});
-
-test("while a full mock exam is open the pages say that look-up is paused", async ({ browser }) => {
-  const { page } = await learner(browser);
-  await page.unroute("**/api/v1/words/look-up");
-  await page.route("**/api/v1/words/look-up", (route) => route.fulfill({ json: { state: "paused", word: null, meanings: [], entry: null, vietnamese: { state: "unavailable", text: null } } }));
-  await page.goto("/vocabulary/dictionary?q=reluctant");
-  await expect(page.getByText(/paused while your mock exam is open/)).toBeVisible();
-  await expect(page.locator("ol > li").first()).toBeVisible();
-  await pick(page, "ol", "involved");
-  await page.waitForTimeout(600);
-  await expect(card(page)).toBeHidden();
   await page.context().close();
 });
