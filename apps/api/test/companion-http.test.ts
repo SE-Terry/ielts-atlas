@@ -944,6 +944,25 @@ describe.skipIf(!enabled)("Phase 10A companion API", () => {
     await consent("dan", false);
   });
 
+  it("answers with the model on this server while Gemini rests, says until when, and goes back afterwards", async () => {
+    const before = await call<{ mode: string; cloudConsent: boolean }>("gus", "me/ai");
+    await call("gus", "me/ai", { mode: "dual", cloudConsent: true }, "PUT");
+    expect(await call("gus", "tutor/status")).toMatchObject({ route: "cloud", geminiPause: null });
+    await q("insert into ai_usage(provider,model,purpose,status,reserved_usd,actual_usd,settled) values('gemini','test','test','settled',1.95,1.95,now())");
+    expect(await call("gus", "tutor/status")).toMatchObject({ route: "local", geminiPause: { until: new Date(new Date().setUTCHours(24, 0, 0, 0)).toISOString(), reason: "day" } });
+    const a = await ask("gus", "How long should an introduction be?");
+    expect(last(await settled("gus", a.id))).toMatchObject({ status: "complete", provider: "local" });
+    await q("delete from ai_usage where model='test' and purpose='test'");
+    expect(await call("gus", "tutor/status")).toMatchObject({ route: "cloud", geminiPause: null });
+    const b = await ask("gus", "And how long should a conclusion be?");
+    expect(last(await settled("gus", b.id))).toMatchObject({ status: "complete", provider: "gemini" });
+    await call("gus", "me/ai", { mode: before.mode, cloudConsent: before.cloudConsent }, "PUT");
+    // Nobody is told about a limit of something they do not use.
+    await q("insert into ai_usage(provider,model,purpose,status,reserved_usd,actual_usd,settled) values('gemini','test','test','settled',1.95,1.95,now())");
+    if (!before.cloudConsent) expect(await call("gus", "tutor/status")).toMatchObject({ route: "local", geminiPause: null });
+    await q("delete from ai_usage where model='test' and purpose='test'");
+  });
+
   it("gives every account the same with * in both lists, one created a moment ago included, without a restart", async () => {
     await login("newcomer");
     const [a, b] = [await call("ann", "me/ai"), await call("newcomer", "me/ai")];

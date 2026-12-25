@@ -148,6 +148,25 @@ describe("assessment queue", () => {
     expect(runs.find((r) => r.role === "review:local")?.output).toEqual({ role: "review:local" });
   });
 
+  it("gives the local review while Gemini rests, and adds Gemini's on a retry afterwards", async () => {
+    const id = await newJob();
+    const { BudgetExceeded } = await import("../budget");
+    let rests = true;
+    const seen: Seen[] = [];
+    const behaviour = { "review:gemini": async () => { if (rests) throw new BudgetExceeded("daily"); return { role: "review:gemini" }; } };
+    const worker = w.startWorker({ config: cfg, handlers: handlers(), executors: executors(seen, behaviour), limits: { gemini: 2, local: 1 }, pollMs: 50 });
+    expect(await runUntil(id, worker, ["partially_completed", "completed"])).toBe("partially_completed");
+    expect((await q.runsOf(id)).find((r) => r.role === "review:gemini")?.status).toBe("skipped");
+    const [said] = await store.rows<{ detail: string }>(store.sql`select detail from assessment_events where job_id = ${id} and stage = 'review:gemini' and status = 'skipped'`);
+    expect(said.detail).toMatch(/Gemini has reached its limit/);
+    rests = false;
+    expect(await q.retryUnfinished(id)).toBe("retried");
+    expect(await runUntil(id, worker, ["partially_completed", "completed"])).toBe("completed");
+    await worker.stop();
+    expect((await q.runsOf(id)).map((r) => `${r.role}:${r.status}`).sort()).toEqual(["consolidate:completed", "review:gemini:completed", "review:local:completed"]);
+    expect(seen.filter((x) => x.role === "review:local")).toHaveLength(1); // the finished review is not made again
+  });
+
   it("marks a provider unavailable up front when it is not permitted", async () => {
     const id = await newJob();
     const worker = w.startWorker({ config: cfg, handlers: handlers({ available: ["local"] }), executors: executors([]), limits: { gemini: 2, local: 1 }, pollMs: 50 });
@@ -279,6 +298,18 @@ describe("spending caps under concurrency", () => {
     const m = await Promise.allSettled(Array.from({ length: 10 }, () => reserve(monthly, { provider: "gemini", model: "m", purpose: "tutor", estimatedUsd: 0.25 })));
     expect(m.filter((r) => r.status === "fulfilled")).toHaveLength(4);
     await rows(sql`delete from ai_usage`);
+  });
+
+  it("says until when Gemini rests, and why", async () => {
+    const { pauseOf } = await import("../budget");
+    const limits = { ...cfg, AI_DAILY_BUDGET_USD: 2, AI_MONTHLY_BUDGET_USD: 10 };
+    const at = (day: number, month: number, now: string) => pauseOf(limits, { day, month }, new Date(now));
+    expect(at(1.9, 5, "2026-12-25T10:00:00Z")).toBeNull();
+    // Less left than one assessment may cost: said before one starts and stops halfway.
+    expect(at(1.91, 5, "2026-12-25T10:00:00Z")).toEqual({ until: "2026-12-26T00:00:00.000Z", reason: "day" });
+    expect(at(0, 9.95, "2026-12-25T10:00:00Z")).toEqual({ until: "2027-01-01T00:00:00.000Z", reason: "month" });
+    expect(at(2, 10, "2026-12-25T10:00:00Z")?.reason).toBe("month"); // the later of the two
+    expect(at(2, 5, "2026-11-30T23:59:00Z")).toEqual({ until: "2026-12-01T00:00:00.000Z", reason: "day" });
   });
 
   it("Speaking: transcription runs alongside the Gemini review, and the local review waits for it", async () => {

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { sql, rows, db, type Connection } from "../database";
+import type { GeminiPause } from "../contracts/ai";
 import type { AIConfig } from "./config";
 import { costUsd } from "./pricing";
 import type { GenerateResult, ProviderError } from "./types";
@@ -25,6 +26,18 @@ export async function spending(c: Connection = db) {
   );
   return r;
 }
+
+/** The most one dual assessment has cost here. With less than this left, a review could stop halfway. */
+const ONE_ASSESSMENT_USD = 0.1;
+
+/** Until when Gemini rests because a shared limit is used up; null while it can be used. Limits count UTC days and months. */
+export function pauseOf(config: Pick<AIConfig, "AI_DAILY_BUDGET_USD" | "AI_MONTHLY_BUDGET_USD">, spent: { day: number; month: number }, now = new Date()): GeminiPause | null {
+  const start = (month: number, day: number) => new Date(Date.UTC(now.getUTCFullYear(), month, day)).toISOString();
+  if (spent.month + ONE_ASSESSMENT_USD > config.AI_MONTHLY_BUDGET_USD) return { until: start(now.getUTCMonth() + 1, 1), reason: "month" };
+  if (spent.day + ONE_ASSESSMENT_USD > config.AI_DAILY_BUDGET_USD) return { until: start(now.getUTCMonth(), now.getUTCDate() + 1), reason: "day" };
+  return null;
+}
+export const geminiPause = async (config: AIConfig) => pauseOf(config, await spending());
 
 export const costEntry = z.strictObject({
   entry: z.uuid(),

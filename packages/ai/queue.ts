@@ -122,7 +122,7 @@ export function backoffMs(attempt: number, retryAfterMs?: number) {
 }
 
 export function learnerMessage(error: unknown): string {
-  if (error instanceof BudgetExceeded) return "The AI budget for today is used up. This review will not run until it resets.";
+  if (error instanceof BudgetExceeded) return "Google Gemini has reached its limit for now, so its part is left out.";
   if (error instanceof ProviderError)
     return (
       {

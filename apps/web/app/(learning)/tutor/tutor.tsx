@@ -1,5 +1,5 @@
 "use client";
-import type { ContextCard, TutorConversation, TutorDetail, TutorMessage } from "@atlas/contracts";
+import type { ContextCard, TutorConversation, TutorDetail, TutorMessage, TutorStatus } from "@atlas/contracts";
 import { useQueryClient } from "@tanstack/react-query";
 import { Pencil, Plus, RotateCw, Send, Server, Square, Trash2, X } from "lucide-react";
 import Link from "next/link";
@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { type Live, exchanges, refFrom, said, useAsk, useContextCard, useDeleteConversation, useEditConversation, useLiveAnswer, useRetryAnswer, useStopAnswer, useTutorStatus } from "@/lib/companion";
 import { ApiError } from "@/lib/api";
+import { geminiBack } from "@/lib/gemini";
 import { formatClock } from "@/lib/practice";
 import { useAIPreferences, useTutorConversation, useTutorConversations } from "@/lib/queries";
 import { Answer } from "@/components/companion/answer";
@@ -126,7 +127,7 @@ function Conversations({ list, current, loading }: { list: TutorConversation[]; 
   );
 }
 
-type Status = { companion: boolean; route: "cloud" | "local" | null; waiting: number; remaining: number };
+type Status = Pick<TutorStatus, "companion" | "route" | "geminiPause" | "waiting" | "remaining">;
 function Desk({ conversation, context, contextError, contextPending, about, status, onStarted, onDropContext }: {
   conversation: TutorDetail | null;
   context: ContextCard | null;
@@ -156,6 +157,8 @@ function Desk({ conversation, context, contextError, contextPending, about, stat
   const prefs = useAIPreferences();
   // Only where agreeing would change this very question: a private record or conversation stays here in any case.
   const canAllow = status.route === "local" && !context?.localOnly && !kept && Boolean(prefs.data?.providers.gemini) && !prefs.data?.tutorConsent;
+  // Only where Gemini would have answered this very question.
+  const rests = local && !context?.localOnly && !kept ? status.geminiPause : null;
   const used = status.companion && status.remaining === 0;
   const newest = list.at(-1)?.question.id;
   // A new question comes into view; its answer then appears below it without moving the page.
@@ -262,7 +265,7 @@ function Desk({ conversation, context, contextError, contextPending, about, stat
             <Send aria-hidden className="size-4" /> Ask
           </Button>
           <p id={`${inputId}-by`} className="min-w-0 flex-1 basis-56 text-xs text-ink-muted">
-            {local ? `The AI on this server answers${canAllow ? ", usually in 3 to 15 minutes" : ""}. Your question stays here.` : "Google Gemini answers (you allowed this in Settings)."}
+            {rests ? `${geminiBack(rests)} You can ask Qwen, the AI on this server, now: it usually takes 3 to 15 minutes, and this conversation then stays with it.` : local ? `The AI on this server answers${canAllow ? ", usually in 3 to 15 minutes" : ""}. Your question stays here.` : "Google Gemini answers (you allowed this in Settings)."}
             {status.companion && !used ? ` ${status.remaining} ${status.remaining === 1 ? "question" : "questions"} left today.` : ""}
             {canAllow ? (
               <>
@@ -431,7 +434,7 @@ function Writing({ m, live, local, waiting, onStop, stopping }: { m: TutorMessag
 
 const WHY: Record<string, string> = {
   exam_active: "The tutor closed because you have a mock exam open.",
-  budget: "The AI budget of this server is used up for now. Try again tomorrow.",
+  budget: "Google Gemini has just reached its limit. Try again: the AI on this server answers now.",
   cancelled: "You stopped this answer.",
   unavailable: "The AI could not be reached.",
   timeout: "The AI took too long to answer.",

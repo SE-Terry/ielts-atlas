@@ -5,7 +5,7 @@
  * as they are, and nothing here defines them again. See docs/phase10a-interface-contract.md.
  */
 import { z } from "zod";
-import type { TutorEventV1 } from "./ai";
+import { geminiPause, type TutorEventV1 } from "./ai";
 import { educationalEvidenceV1, passagePosition, transcriptPosition } from "./education";
 
 /** How the place of the evidence is known, in the words of Phase 10C. Nothing finer than this may be claimed. */
@@ -116,6 +116,8 @@ export const tutorStatus = z.object({
   /** Closed while a section of an examination under test conditions is running. */
   exam: z.boolean(),
   route: z.enum(["cloud", "local"]).nullable(),
+  /** Set while Gemini would answer this learner but rests; `route` is then local. */
+  geminiPause: geminiPause.nullable(),
   /** Assessments ahead of a local answer. */
   waiting: z.number().int(),
   remaining: z.number().int(),

@@ -4,6 +4,7 @@
  * be added later without changing stored exams.
  */
 import { z } from "zod";
+import { geminiPause } from "./ai";
 import { sectionDetail, submission, productive } from "./index";
 
 export const examModule = z.enum(["Academic"]);
@@ -67,6 +68,7 @@ export const examCapacity = z.object({
   minutes: z.object({ writing: z.tuple([z.number(), z.number()]), speaking: z.tuple([z.number(), z.number()]) }),
   /** `limited`: the shared cloud budget is used up, so the local reviewer works alone for now. */
   cloud: z.enum(["ready", "limited", "not_used"]),
+  geminiPause: geminiPause.nullable(),
 });
 export type ExamCapacity = z.infer<typeof examCapacity>;
 export const examCatalogue = examModes.extend({ capacity: examCapacity });

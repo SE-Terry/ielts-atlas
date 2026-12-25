@@ -14,6 +14,13 @@ A feature is available when all of these hold. The server checks them; the pages
 5. Budget is left: USD 2 a day and USD 10 a month for the whole application, 6 assessments and 60 tutor questions a day for each learner.
 6. No strict exam is running. During one the tutor, coaching and the examiner are closed.
 
+**When a Gemini limit is reached** (USD 2 a day or USD 10 a month, shared by everybody), Atlas says until when Gemini is
+not available, in the learner's own time, and goes on with the model on this server (Qwen). Days and months are counted in
+UTC, so a day starts again at 07:00 in Vietnam. An assessment is made by Qwen alone; "Retry unfinished reviews" in its
+report adds Gemini's review once it is back. Tutor questions go to Qwen, and a conversation it has answered stays with it.
+The notice is on the feedback request, the report, the tutor, the exam page and Settings. It appears when less than
+USD 0.10 is left, the most one assessment may cost, so that none stops halfway.
+
 The owner has the same learning features and limits as everybody else. Only the owner can enter the portal, and the portal shows no conversations.
 
 ## What each feature does

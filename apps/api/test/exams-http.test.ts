@@ -305,9 +305,12 @@ describe.skipIf(!enabled)("Phase 8 exams API", () => {
     await call("jan", "me/ai/audio", { audioConsent: true }, "PUT");
     // The day's cloud budget is nearly spent by someone else: told before starting, not afterwards.
     await q("insert into ai_usage(provider,model,purpose,status,reserved_usd,actual_usd,settled) values('gemini','test','test','settled',1.95,1.95,now())");
-    expect((await call("jan", "exams/modes")).capacity).toMatchObject({ cloud: "limited", remaining: 6 });
+    const tomorrow = new Date(new Date().setUTCHours(24, 0, 0, 0)).toISOString();
+    expect((await call("jan", "exams/modes")).capacity).toMatchObject({ cloud: "limited", remaining: 6, geminiPause: { until: tomorrow, reason: "day" } });
+    expect(await call("jan", "me/ai")).toMatchObject({ mode: "dual", geminiPause: { until: tomorrow, reason: "day" } }); // the choice itself stays
     await q("delete from ai_usage where model='test' and purpose='test'");
-    expect((await call("jan", "exams/modes")).capacity).toMatchObject({ cloud: "ready" });
+    expect((await call("jan", "exams/modes")).capacity).toMatchObject({ cloud: "ready", geminiPause: null });
+    expect(await call("jan", "me/ai")).toMatchObject({ geminiPause: null });
 
     const e = await create("jan", { kind: "full", tier: "exam" });
     for (const n of [0, 1]) await submit("jan", e, n, await answers(await start("jan", e, n), 30));

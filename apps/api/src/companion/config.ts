@@ -1,5 +1,6 @@
 import { tutorAliveSeconds } from "../../../../packages/ai/workload";
 import { aiAccess } from "../../../../packages/ai/access";
+import { geminiPause } from "../../../../packages/ai/budget";
 import { config, preferences, providers } from "../assessments";
 import { Problem } from "../routes";
 
@@ -33,4 +34,6 @@ export function requireCompanion(owner: string) {
 export type Preferences = Awaited<ReturnType<typeof preferences>>;
 /** Google Gemini only if the learner agreed to the notice that names tutor questions; otherwise the model on this server. */
 export const cloudAllowed = (p: Preferences) => p.tutorConsent && p.mode !== "local" && Boolean(providers.gemini);
+/** Until when Gemini rests for a learner whose questions it would answer. The model on this server answers meanwhile. */
+export const pauseFor = async (p: Preferences) => (cloudAllowed(p) ? geminiPause(config) : null);
 export { config, preferences, providers };

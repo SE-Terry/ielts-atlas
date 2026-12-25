@@ -1,10 +1,24 @@
 "use client";
+import type { AIPreferences } from "@atlas/contracts";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import { messageOf } from "@/lib/api";
 import { useAIPreferences, useSaveAIPreferences, useSaveAudioConsent, useStartAssessment } from "@/lib/queries";
-import { Button } from "@/components/ui";
+import { geminiBack } from "@/lib/gemini";
+import { Button, Notice } from "@/components/ui";
+
+/** While Gemini rests: when it is back, and that the AI on this server goes ahead. */
+function GeminiRests({ pause, work }: { pause: NonNullable<AIPreferences["geminiPause"]>; work: string }) {
+  return (
+    <div className="mt-4">
+      <Notice>
+        {geminiBack(pause)} Qwen, the AI on this server, reviews your {work} now. Once Gemini is back you can add its review: open the report and
+        press &ldquo;Retry unfinished reviews&rdquo;.
+      </Notice>
+    </div>
+  );
+}
 
 /** What a learner agrees to before their work is sent to Google (shown here and in Settings). */
 export function CloudDisclosure() {
@@ -55,6 +69,7 @@ export function AssessmentRequest({ session, ordinal = 0 }: { session: string; o
   const go = () =>
     start.mutate({ session, ordinal }, { onSuccess: (a) => router.push(`/assessments/${a.id}`) });
   const both = p.providers.gemini && p.providers.local;
+  const rests = both && !(p.cloudConsent && p.mode !== "dual") ? p.geminiPause : null;
   return (
     <section aria-labelledby={`${id}-title`} className="rounded-2xl border border-rule bg-surface-raised shadow-1 px-5 py-4">
       <h2 id={`${id}-title`} className="font-bold text-ink">
@@ -64,14 +79,15 @@ export function AssessmentRequest({ session, ordinal = 0 }: { session: string; o
         An estimated band for each criterion, corrections and next steps, checked against the official IELTS criteria. It takes about{" "}
         {p.expectedMinutes[0]}–{p.expectedMinutes[1]} minutes and runs in the background. Estimates are for practice, not official scores.
       </p>
+      {rests ? <GeminiRests pause={rests} work="answer" /> : null}
       {p.cloudConsent && p.mode !== "local" && p.providers.gemini && <div className="mt-4"><CloudDisclosure /></div>}
       {p.cloudConsent || !both ? (
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <Button variant="primary" busy={start.isPending} onClick={go}>
-            {p.cloudConsent && p.mode === "dual" && both ? "Get feedback from two reviewers" : "Get feedback"}
+            {rests ? "Get feedback from Qwen now" : p.cloudConsent && p.mode === "dual" && both ? "Get feedback from two reviewers" : "Get feedback"}
           </Button>
           <span className="text-sm text-ink-muted">
-            {p.cloudConsent && p.mode === "dual" && both ? "Local AI and Google Gemini review independently." : p.cloudConsent && p.mode === "cloud" ? "Google Gemini reviews this answer." : "Reviewed by the local AI model only."}{" "}
+            {rests ? "Google Gemini's review can follow later." : p.cloudConsent && p.mode === "dual" && both ? "Local AI and Google Gemini review independently." : p.cloudConsent && p.mode === "cloud" ? "Google Gemini reviews this answer." : "Reviewed by the local AI model only."}{" "}
             <Link href="/settings#ai" className="text-primary-ink underline underline-offset-4">
               Change
             </Link>
@@ -146,6 +162,7 @@ export function SpeakingAssessmentRequest({ session, ordinal = 0 }: { session: s
   if (prefs.isPending || prefs.error || !prefs.data?.speakingAudio) return null;
   const p = prefs.data;
   const { cloudAudio, localOnly, expectedMinutes } = p.speaking;
+  const rests = cloudAudio && localOnly ? p.geminiPause : null;
   const go = (local: boolean) =>
     start.mutate({ session, ordinal, ...(local ? { localOnly: true } : {}) }, { onSuccess: (a) => router.push(`/assessments/${a.id}`) });
   const busy = start.isPending || consent.isPending;
@@ -158,11 +175,12 @@ export function SpeakingAssessmentRequest({ session, ordinal = 0 }: { session: s
         A machine transcript, feedback on fluency, vocabulary and grammar, and an experimental band estimate where the evidence allows. It takes
         about {expectedMinutes[0]}–{expectedMinutes[1]} minutes and runs in the background.
       </p>
+      {rests ? <GeminiRests pause={rests} work="recording" /> : null}
       {cloudAudio && p.audioConsent && <div className="mt-4"><AudioDisclosure /></div>}
       {cloudAudio && p.audioConsent ? (
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <Button variant="primary" busy={busy} onClick={() => go(false)}>
-            {localOnly ? "Get feedback from two reviewers" : "Get feedback"}
+            {rests ? "Get feedback from Qwen now" : localOnly ? "Get feedback from two reviewers" : "Get feedback"}
           </Button>
           {localOnly ? (
             <Button busy={busy} onClick={() => go(true)}>
@@ -170,7 +188,7 @@ export function SpeakingAssessmentRequest({ session, ordinal = 0 }: { session: s
             </Button>
           ) : null}
           <span className="text-sm text-ink-muted">
-            {localOnly ? "Google Gemini listens to the recording; the local model reads the transcript." : "Google Gemini listens to the recording."}{" "}
+            {rests ? "Google Gemini can listen to the recording later." : localOnly ? "Google Gemini listens to the recording; the local model reads the transcript." : "Google Gemini listens to the recording."}{" "}
             <Link href="/settings#ai" className="text-primary-ink underline underline-offset-4">
               Change
             </Link>

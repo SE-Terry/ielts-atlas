@@ -1,5 +1,9 @@
 import { z } from "zod";
 import { visualV2 } from "./visual-v2";
+
+/** Google Gemini rests because a shared limit of this site is used up. The AI on this server works on. */
+export const geminiPause = z.object({ until: z.string(), reason: z.enum(["day", "month"]) });
+export type GeminiPause = z.infer<typeof geminiPause>;
 export { visualV2, type VisualV2 } from "./visual-v2";
 
 export type PurposeV1 =

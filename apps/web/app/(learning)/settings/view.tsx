@@ -2,10 +2,11 @@
 import type { Preferences } from "@atlas/contracts";
 import { useEffect, useId, useState } from "react";
 import { messageOf } from "@/lib/api";
+import { geminiBack } from "@/lib/gemini";
 import { GOOGLE_NOTICE } from "@/lib/google-notice";
 import { useAIPreferences, useMe, useSaveAIPreferences, useSaveAudioConsent, useSavePreferences, useSaveWordSettings, useWordSettings } from "@/lib/queries";
 import { AudioDisclosure, CloudDisclosure, TutorDisclosure } from "@/components/ai/request";
-import { Button, Failure, Input, Label, LinkButton, PageHeader, SectionTitle, Segmented, Select, Skeleton, cx } from "@/components/ui";
+import { Button, Failure, Input, Label, LinkButton, Notice, PageHeader, SectionTitle, Segmented, Select, Skeleton, cx } from "@/components/ui";
 
 const skillList = ["writing", "speaking", "reading", "listening"] as const;
 const sizes = [
@@ -252,6 +253,7 @@ function AISettings() {
         <strong>{p.cloudConsent && p.mode === "dual" ? "two reviewers (local AI and Google Gemini)" : "local AI reviewer only"}</strong>
         {p.consentAt ? <span className="text-ink-muted"> · agreed {new Date(p.consentAt).toLocaleDateString()}</span> : null}
       </p>
+      {p.geminiPause && (p.cloudConsent || p.audioConsent) ? <Notice>{geminiBack(p.geminiPause)} Until then, Qwen, the AI on this server, does the work. Your choices below stay as they are.</Notice> : null}
       {both ? <CloudDisclosure /> : null}
       {both && !p.cloudConsent ? <TutorDisclosure /> : null}
       {p.cloudConsent ? (

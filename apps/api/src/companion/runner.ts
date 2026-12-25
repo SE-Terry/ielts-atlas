@@ -25,7 +25,7 @@ export async function localBusy() {
 
 const TEXT: Record<TutorError, string> = {
   exam_active: "The tutor closed because you have a mock exam open.",
-  budget: "The shared AI budget for now is used up. Try again later, or choose the AI on this server in Settings.",
+  budget: "Google Gemini has just reached its limit. Try again: the AI on this server answers now.",
   unavailable: "The AI model did not answer. Nothing you wrote was lost.",
   timeout: "The answer took too long and was stopped.",
   queue_timeout: "The AI on this server stayed busy. Try again later.",

@@ -2,7 +2,8 @@
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ApiError, messageOf } from "@/lib/api";
-import { isOpenAssessment, useAssessment, useAssessmentAction } from "@/lib/queries";
+import { geminiBack } from "@/lib/gemini";
+import { isOpenAssessment, useAIPreferences, useAssessment, useAssessmentAction } from "@/lib/queries";
 import { AssessmentProgress } from "@/components/ai/progress";
 import { AssessmentReport, clockOf } from "@/components/ai/report";
 import { AskTutor } from "@/components/companion/ask";
@@ -15,6 +16,7 @@ export function AssessmentView({ id }: { id: string }) {
   const ok = valid.test(id);
   const a = useAssessment(ok ? id : "00000000-0000-0000-0000-000000000000");
   const action = useAssessmentAction();
+  const pause = useAIPreferences().data?.geminiPause;
   const client = useQueryClient();
   const status = a.data?.status;
   useEffect(() => {
@@ -62,6 +64,11 @@ export function AssessmentView({ id }: { id: string }) {
           </>
         }
       />
+      {pause && d.retryable && d.runs.some((r) => r.provider === "gemini" && r.status === "skipped") ? (
+        <div className="mb-4">
+          <Notice>{geminiBack(pause)} Press &ldquo;Retry unfinished reviews&rdquo; after that to add its review.</Notice>
+        </div>
+      ) : null}
       {action.error ? (
         <p role="alert" className="mb-4 text-sm text-wrong">
           {messageOf(action.error)}

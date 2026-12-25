@@ -5,7 +5,7 @@ import { db, rows, sql } from "../../../packages/database";
 import * as c from "../../../packages/contracts";
 import type { AuthorityV1 } from "../../../packages/contracts/ai";
 import { config, notAvailable, preferences } from "./assessments";
-import { cloudAllowed, companion, hasCompanion, requireCompanion } from "./companion/config";
+import { cloudAllowed, companion, pauseFor, hasCompanion, requireCompanion } from "./companion/config";
 import { resolve } from "./companion/contexts";
 import { engines } from "./companion/engine";
 import { eventsAfter } from "./companion/events";
@@ -69,11 +69,11 @@ async function allowed(owner: string) {
 
 route("GET", "tutor/status", c.empty, c.empty, c.tutorStatus, async ({ owner }) => {
   const prefs = await preferences(owner);
-  const cloud = cloudAllowed(prefs);
-  const [exam, waiting, used] = await Promise.all([sitting(owner), localBusy(), usedToday(owner)]);
+  const [exam, waiting, used, geminiPause] = await Promise.all([sitting(owner), localBusy(), usedToday(owner), pauseFor(prefs)]);
+  const cloud = cloudAllowed(prefs) && !geminiPause;
   return {
     available: prefs.tutor, companion: hasCompanion(owner), exam: exam !== null, route: !prefs.tutor ? null : cloud ? "cloud" : engines.local ? "local" : null,
-    waiting: cloud ? 0 : waiting, remaining: Math.max(0, config.AI_USER_DAILY_TUTOR_MESSAGES - used),
+    geminiPause, waiting: cloud ? 0 : waiting, remaining: Math.max(0, config.AI_USER_DAILY_TUTOR_MESSAGES - used),
   };
 });
 
@@ -149,8 +149,8 @@ const keptHere = async (conversation: string) =>
   (await rows(sql`select 1 from tutor_messages where conversation_id = ${conversation} and role = 'assistant' and (local_only or provider is null or provider not in ('gemini','atlas')) limit 1`)).length > 0;
 
 /** Which engine answers. Local-only material and history never go to an external provider: without the local model there is no answer. */
-function choose(owner: string, prefs: Awaited<ReturnType<typeof preferences>>, localOnly: boolean) {
-  const authority: AuthorityV1 = { owner, subject: owner, cloudConsent: cloudAllowed(prefs), localOnly };
+async function choose(owner: string, prefs: Awaited<ReturnType<typeof preferences>>, localOnly: boolean) {
+  const authority: AuthorityV1 = { owner, subject: owner, cloudConsent: cloudAllowed(prefs) && !(await pauseFor(prefs)), localOnly };
   const [first] = decide("tutor", authority, { mode: prefs.mode, local: engines.local?.capabilities, gemini: engines.cloud?.capabilities }).providers;
   const engine = first === "gemini" ? engines.cloud : first === "local" ? engines.local : null;
   if (!engine) throw new Problem(503, localOnly ? "This can only be answered by the AI on this server, which is not available now. Try again later, or ask a general question in a new conversation." : "No AI model is available for the tutor");
@@ -171,7 +171,7 @@ route("POST", "tutor/messages", c.empty, c.tutorAsk, c.tutorDetail, async ({ own
   const resolved = ref ? await resolve(owner, v, ref, prefs, reads) : null;
   const card = resolved?.card ?? null;
   const quick = !companion.enabled || (ref && ref.type !== "word") ? null : await lookUp(owner, v, q.message);
-  const chosen = quick ? null : choose(owner, prefs, Boolean(card?.localOnly) || (existing !== null && (await keptHere(existing.id))));
+  const chosen = quick ? null : await choose(owner, prefs, Boolean(card?.localOnly) || (existing !== null && (await keptHere(existing.id))));
   if (!companion.enabled && chosen && !chosen.engine.external && (await localBusy())) throw new Problem(503, "The local AI is busy with assessments. Try again in a few minutes.");
   const request = q.requestId ?? randomUUID();
   const made = await db.transaction(async (tx) => {
@@ -231,7 +231,7 @@ route("POST", "tutor/messages/:id/retry", byId, c.empty, c.tutorDetail, async ({
   await refuseDuringExam(owner);
   const m = await answerOf(owner, p.id);
   const card = m.context ? (await resolve(owner, v, m.context, prefs, reads)).card : null;
-  const chosen = choose(owner, prefs, Boolean(card?.localOnly) || (await keptHere(m.conversation)));
+  const chosen = await choose(owner, prefs, Boolean(card?.localOnly) || (await keptHere(m.conversation)));
   const { message, attempt, history } = await db.transaction(async (tx) => {
     await tx.execute(lock(owner));
     const now = await answerOf(owner, p.id, tx);

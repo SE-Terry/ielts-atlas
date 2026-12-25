@@ -32,7 +32,8 @@
   Pausing stops new runs from being claimed; running ones finish.
 - **Spend:** `AI_DAILY_BUDGET_USD` / `AI_MONTHLY_BUDGET_USD` are reserved atomically before
   each Gemini call. When a cap would be exceeded, that Gemini run is marked skipped (never
-  retried, so no unbounded paid retries) and the report comes from the local review alone.
+  retried, so no unbounded paid retries) and the report comes from the local review alone. Learners see until
+  when Gemini rests (`geminiPause` in `packages/ai/budget.ts`), and tutor questions go to the local model.
 - **Structured-output reliability (Phase 5.2):** every model attempt writes one content-free
   row to `ai_structured_attempts` (outcome, failure category such as `truncated`,
   `field_too_long`, `missing_field`, `invalid_json`, output tokens vs. cap). Report:

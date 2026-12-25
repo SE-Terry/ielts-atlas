@@ -1,7 +1,7 @@
 import {disclosure} from "../../../packages/ai/assessment/evidence";
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { AUDIO_CONSENT_VERSION, aiAccess, aiConfig, CLOUD_CONSENT_VERSION, createProviders, embeddingOptions, WRITING_CONSENTS } from "../../../packages/ai";
+import { AUDIO_CONSENT_VERSION, aiAccess, aiConfig, CLOUD_CONSENT_VERSION, createProviders, embeddingOptions, geminiPause, WRITING_CONSENTS } from "../../../packages/ai";
 import { useEmbeddings } from "../../../packages/ai/retrieval";
 import { RUBRIC_VERSION } from "../../../packages/ai/assessment/rubric";
 import { WRITING_PROMPT_VERSION } from "../../../packages/ai/assessment/writing";
@@ -79,7 +79,8 @@ function effectiveMode(prefs: { cloudConsent: boolean; mode: "dual" | "local" | 
   return mode;
 }
 
-route("GET", "me/ai", c.empty, c.empty, c.aiPreferences, ({ owner }) => preferences(owner));
+const shown = async (owner: string) => ({ ...(await preferences(owner)), geminiPause: providers.gemini ? await geminiPause(config) : null });
+route("GET", "me/ai", c.empty, c.empty, c.aiPreferences, ({ owner }) => shown(owner));
 
 route("PUT", "me/ai", c.empty, c.aiPreferencesUpdate, c.aiPreferences, async ({ owner, q }) => {
   // Any mode that uses Gemini needs the learner's current consent; withdrawing consent means local only.
@@ -92,7 +93,7 @@ route("PUT", "me/ai", c.empty, c.aiPreferencesUpdate, c.aiPreferences, async ({ 
                               when learner_ai_preferences.cloud_consent_version = excluded.cloud_consent_version then learner_ai_preferences.cloud_consent_at
                               else now() end,
       updated = now()`);
-  return preferences(owner);
+  return shown(owner);
 });
 
 /** Recording-specific consent: only this changes it; the Writing consent above never implies it. */
@@ -105,7 +106,7 @@ route("PUT", "me/ai/audio", c.empty, c.aiAudioConsentUpdate, c.aiPreferences, as
                               when learner_ai_preferences.audio_consent_version = excluded.audio_consent_version then learner_ai_preferences.audio_consent_at
                               else now() end,
       updated = now()`);
-  return preferences(owner);
+  return shown(owner);
 });
 
 const summary = sql`
@@ -141,7 +142,9 @@ export async function startAssessment(owner: string, q: z.infer<typeof c.assessm
     select p.area, p.module, p.part, p.asset, p.page, p.source, b.body, p.cue, p.ready from prompts p
     join canonical b on b.v = p.v and b.id = p.canonical_id where p.v = (select v from publication) and p.id = ${s.entity}`);
   if (!prompt?.ready) throw new Problem(409, "This question is not available for assessment");
-  const mode = q.localOnly ? "local" : effectiveMode(prefs);
+  const wanted = q.localOnly ? "local" : effectiveMode(prefs);
+  // With two reviewers the one on this server works alone while Gemini rests. Where only Gemini was chosen, it steps in.
+  const mode = wanted === "cloud" && providers.local && (await geminiPause(config)) ? "local" : wanted;
   if (mode !== "local" && !providers.gemini && !providers.local) throw new Problem(503, "No AI reviewer is available");
 
   return db.transaction(async (tx) => {

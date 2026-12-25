@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { Notice } from "@/components/ui";
 import { SaveStatus } from "@/components/practice/chrome";
 import type { ExamDraft } from "@/lib/exams";
+import { geminiBack } from "@/lib/gemini";
 
 export const SKILL: Record<ExamSkill, string> = { listening: "Listening", reading: "Reading", writing: "Writing", speaking: "Speaking" };
 export const SHAPE: Record<ExamSkill, string> = { listening: "4 parts, 40 questions", reading: "3 passages, 40 questions", writing: "2 tasks", speaking: "3 parts" };
@@ -42,7 +43,7 @@ export function capacityNotes(c: ExamCapacity, needed: { writing: number; speaki
       : `This uses ${need} of your ${c.limit} AI assessments in 24 hours. You have ${c.remaining} left.`,
   );
   if (c.ahead > 0) lines.push(`${c.ahead} other ${c.ahead === 1 ? "assessment is" : "assessments are"} ahead in the queue, so estimates take longer than usual.`);
-  if (c.cloud === "limited") lines.push("The cloud reviewer has reached its limit for now. Until it is back, estimates come from the local reviewer alone and are marked as partial.");
+  if (c.geminiPause) lines.push(`${geminiBack(c.geminiPause)} Until then, estimates come from Qwen, the AI on this server, alone and are marked as partial.`);
   return { short, lines };
 }
 

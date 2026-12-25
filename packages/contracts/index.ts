@@ -1,4 +1,4 @@
-import { disclosureV1 } from "./ai";
+import { disclosureV1, geminiPause } from "./ai";
 import { z } from "zod";
 export const id = z.string().regex(/^[\w.-]{1,160}$/),
   text = z.string(),
@@ -369,6 +369,7 @@ export const aiPreferences = z.object({
   consentAt: nullable,
   currentConsentVersion: text,
   providers: z.object({ gemini: z.boolean(), local: z.boolean() }),
+  geminiPause: geminiPause.nullable(),
   /** Writing assessment available to this learner (enforced by the server). */
   enabled: z.boolean(),
   /** Speaking recording and assessment available to this learner. */
