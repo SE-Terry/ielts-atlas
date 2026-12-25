@@ -419,6 +419,8 @@ describe("AI administration", () => {
     const text = JSON.stringify(list.json);
     expect(text).not.toMatch(/AIza[0-9A-Za-z_-]{10,}|sk-[A-Za-z0-9]{10,}|key=[A-Za-z0-9]{8,}/);
     expect(text).not.toMatch(/"(essay|transcript|answer|response)":/);
+    // A yes or no: the portal warns about mock providers whenever this is set, so the word "none" was a false alarm.
+    expect((await owner.req("GET", "/ai/providers")).json.testProviders).toBe(false);
     const usage = (await owner.req("GET", "/ai/usage")).json;
     expect(usage.editable).toBe(false);
     const invoice={entry:crypto.randomUUID(),evidence:"synthetic",expense:{provider:"test",purpose:"benchmark",usd:0.310704,occurred:new Date(Date.now()-1000).toISOString()}};

@@ -166,7 +166,7 @@ handle(ai, "get", "/ai/providers", none, none, async () => {
     whisper: { model: c.STT_MODEL, reachable: stt.ok, ms: stt.ms },
     embeddings: { model: c.EMBEDDINGS_MODEL, reachable: embeddings.ok, ms: embeddings.ms },
     worker: { paused: existsSync(flag), since: existsSync(flag) ? statSync(flag).mtime : null },
-    testProviders: c.AI_TEST_PROVIDERS,
+    testProviders: c.AI_TEST_PROVIDERS !== "none",
   };
 });
 
