@@ -95,7 +95,7 @@ function Log({ review }: { review: boolean }) {
         }
       />
       <div className={review ? "max-w-3xl" : "grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(16rem,1fr)]"}>
-        <section>
+        <section data-tour="attempts">
           <SectionTitle aside={attempts.length}>{review ? "To review" : "Attempts"}</SectionTitle>
           {attempts.length === 0 ? (
             <Empty
@@ -134,7 +134,7 @@ function Log({ review }: { review: boolean }) {
           </ol>
         </section>
         {!review && (
-          <section>
+          <section data-tour="course-notes">
             <SectionTitle>Private notes</SectionTitle>
             <Label htmlFor="search">Search your notes</Label>
             <Input type="search" id="search" value={search} onChange={(e) => setSearch(e.target.value)} />

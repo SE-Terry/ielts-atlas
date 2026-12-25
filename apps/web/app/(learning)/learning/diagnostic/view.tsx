@@ -49,7 +49,7 @@ function OptionCard({ option: o, open }: { option: L.DiagnosticOption; open?: L.
   const begin = (reuse?: string) =>
     start.mutate({ skill: o.skill, reuse }, { onSuccess: (r) => (reuse ? undefined : router.push(`/practice/${r.practiceId}`)) });
   return (
-    <li className="flex flex-col rounded-2xl border border-rule bg-surface p-5 shadow-1">
+    <li data-tour="check-card" className="flex flex-col rounded-2xl border border-rule bg-surface p-5 shadow-1">
       <div className="flex items-center gap-3">
         <ShelfMark mark={mark[o.skill]} />
         <h3 className={cx("text-lg font-extrabold", skillInk[o.skill])}>{skillName[o.skill]}</h3>
@@ -98,7 +98,7 @@ function OptionCard({ option: o, open }: { option: L.DiagnosticOption; open?: L.
 
 function Results({ results }: { results: L.DiagnosticResult[] }) {
   return (
-    <section aria-labelledby="results">
+    <section aria-labelledby="results" data-tour="check-results">
       <SectionTitle id="results">Your checks</SectionTitle>
       <ul className="flex flex-col gap-4">
         {results.map((r) => (

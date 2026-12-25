@@ -31,13 +31,13 @@ export function StartButton({
   );
   if (existing)
     return (
-      <LinkButton href={`/practice/${existing.id}`} variant={variant}>
+      <LinkButton data-tour="start" href={`/practice/${existing.id}`} variant={variant}>
         Resume practice
       </LinkButton>
     );
   const go = (b: z.input<typeof c.start>) => start.mutate(b, { onSuccess: (p) => router.push(`/practice/${p.id}`) });
   return (
-    <span className="inline-flex flex-col items-start gap-1">
+    <span data-tour="start" className="inline-flex flex-col items-start gap-1">
       <span className="inline-flex flex-wrap items-center gap-2">
         <Button variant={variant} busy={start.isPending && !start.variables?.seconds} disabled={start.isPending || open.isPending} onClick={() => go(body)}>
           {label}

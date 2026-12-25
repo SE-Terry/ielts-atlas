@@ -47,7 +47,7 @@ export function SpeakingBank() {
       />
       <ExaminerInvite />
       {linked.isPending || linked.data?.length ? <ByTopic scenarios={linked.data} /> : null}
-      <search><form onSubmit={(e) => e.preventDefault()} className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <search data-tour="filters"><form onSubmit={(e) => e.preventDefault()} className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div>
           <Label htmlFor={`${id}-q`}>Search prompts</Label>
           <div className="relative">
@@ -99,7 +99,7 @@ function ByTopic({ scenarios }: { scenarios?: { topic: string; ids: string[] }[]
   const [topic, setTopic] = useState("");
   const chosen = scenarios?.find((s) => s.topic === topic) ?? scenarios?.[0];
   return (
-    <section aria-labelledby={`${id}-h`} className="mb-8 rounded-2xl border border-rule bg-surface px-5 py-4 shadow-1">
+    <section aria-labelledby={`${id}-h`} data-tour="by-topic" className="mb-8 rounded-2xl border border-rule bg-surface px-5 py-4 shadow-1">
       <h2 id={`${id}-h`} className="font-extrabold tracking-tight">Practise three parts on one topic</h2>
       <p className="mt-0.5 text-sm text-ink-muted">Atlas grouped these independent prompts by theme.</p>
       <div className="mt-3 flex flex-wrap items-end gap-3">

@@ -148,7 +148,7 @@ function Flashcard({ card, onDone }: { card: Card; onDone: (grade: number | null
   });
 
   return (
-    <section aria-label="Flashcard" className="mx-auto max-w-xl" data-no-look-up={shown ? undefined : ""}>
+    <section aria-label="Flashcard" data-tour="flashcard" className="mx-auto max-w-xl" data-no-look-up={shown ? undefined : ""}>
       <div className="rounded-lg border border-rule-strong/60 bg-surface shadow-[0_2px_6px_rgb(0_0_0/0.06)]">
         <div className="flex min-h-44 flex-col items-center justify-center gap-1 border-b border-dashed border-rule px-6 py-8 text-center">
           {entry.data ? (
@@ -171,7 +171,7 @@ function Flashcard({ card, onDone }: { card: Card; onDone: (grade: number | null
               <Answer card={card} />
             </>
           ) : (
-            <Button ref={reveal} variant="primary" onClick={() => setShown(true)} className="min-w-48">
+            <Button data-tour="flash-reveal" ref={reveal} variant="primary" onClick={() => setShown(true)} className="min-w-48">
               Show meaning
               <kbd className="ml-1 rounded-sm border border-white/40 px-1 text-xs font-normal">Space</kbd>
             </Button>

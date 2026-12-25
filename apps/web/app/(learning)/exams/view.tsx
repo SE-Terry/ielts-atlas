@@ -64,7 +64,7 @@ export function Exams({ kind, skill, type }: { kind?: string; skill?: string; ty
               {examMessage(create.error)}
             </p>
           ) : null}
-          <section aria-labelledby="one-skill">
+          <section aria-labelledby="one-skill" data-tour="exam-one">
             <SectionTitle id="one-skill">One skill</SectionTitle>
             <ul className="divide-y divide-rule">
               {ORDER.map((s) => {
@@ -89,7 +89,7 @@ export function Exams({ kind, skill, type }: { kind?: string; skill?: string; ty
           <Combine can={data.combine[tier]} tier={tier} busy={busy("combination")} disabled={create.isPending} make={make} />
           <Types data={data} skill={skill} type={type} pending={create.isPending} make={make} />
           <Adaptive mode={find("adaptive", "practice")} busy={busy("adaptive")} disabled={create.isPending} make={make} />
-          <section aria-labelledby="taken">
+          <section aria-labelledby="taken" data-tour="exam-taken">
             <SectionTitle id="taken">Taken before</SectionTitle>
             {exams.error ? (
               <Failure message={messageOf(exams.error)} retry={() => exams.refetch()} />
@@ -129,7 +129,7 @@ function Full({ tier, setTier, mode, capacity, anyExam, highlighted, busy, make 
   const notes = capacityNotes(capacity, { writing: 2, speaking: 3 });
   const total = [0, 1].map((i) => 2 * capacity.minutes.writing[i] + 3 * capacity.minutes.speaking[i]);
   return (
-    <section aria-labelledby="full" className="cover overflow-hidden rounded-2xl px-5 py-6 text-on-cover shadow-raised sm:px-8 sm:py-8">
+    <section aria-labelledby="full" data-tour="exam-full" className="cover overflow-hidden rounded-2xl px-5 py-6 text-on-cover shadow-raised sm:px-8 sm:py-8">
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
         <div>
           <h2 id="full" className="text-2xl font-extrabold tracking-tight">
@@ -140,7 +140,7 @@ function Full({ tier, setTier, mode, capacity, anyExam, highlighted, busy, make 
             {highlighted ? " Suggested by your study plan." : ""}
           </p>
         </div>
-        <fieldset className="inline-flex max-w-full flex-wrap gap-1 rounded-2xl border border-cover-line bg-black/20 p-1">
+        <fieldset data-tour="exam-tier" className="inline-flex max-w-full flex-wrap gap-1 rounded-2xl border border-cover-line bg-black/20 p-1">
           <legend className="sr-only">Kind of attempt</legend>
           {(["exam", "practice"] as const).map((t) => (
             <label key={t} className={cx("inline-flex min-h-10 cursor-pointer items-center rounded-xl px-4 text-sm font-bold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-foil pointer-coarse:min-h-11", tier === t ? "bg-foil text-cover" : "text-on-cover-muted hover:text-on-cover")}>
@@ -204,7 +204,7 @@ function Combine({ can, tier, busy, disabled, make }: { can: ExamSkill[]; tier: 
   const skills = ORDER.filter((s) => picked.includes(s) && can.includes(s));
   const minutes = skills.reduce((n, s) => n + PLANNED[s], 0);
   return (
-    <section aria-labelledby="combine">
+    <section aria-labelledby="combine" data-tour="exam-combine">
       <SectionTitle id="combine">Your own combination</SectionTitle>
       {can.length < 2 ? (
         <p className="max-w-prose text-ink-muted">Needs at least two skills with {tier === "exam" ? "checked exam" : "practice"} material. {can.length ? `Only ${SKILL[can[0]]} has it now.` : "None has it now."}</p>
@@ -237,7 +237,7 @@ function Types({ data, skill, type, pending, make }: { data: ExamModes; skill?: 
   const [value, setValue] = useState(data.types.some((t) => t.skill === skill && t.type === type) ? `${skill}.${type}` : "");
   const picked = data.types.find((t) => `${t.skill}.${t.type}` === value);
   return (
-    <section aria-labelledby="question-types" className="scroll-mt-24">
+    <section aria-labelledby="question-types" data-tour="exam-types" className="scroll-mt-24">
       <SectionTitle id="question-types" aside="Practice only">
         One question type
       </SectionTitle>

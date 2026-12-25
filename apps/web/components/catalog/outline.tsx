@@ -8,7 +8,7 @@ import { SectionTitle } from "@/components/ui";
 export function Outline({ section, title, start }: { section: PracticeSection; title?: string; start?: ReactNode }) {
   const total = section.groups.reduce((n, g) => n + g.items.length, 0);
   return (
-    <section aria-label={title ?? "Questions"}>
+    <section aria-label={title ?? "Questions"} data-tour="outline">
       <SectionTitle aside={`${total} questions`}>{title ?? "What is in it"}</SectionTitle>
       <ul className="divide-y divide-rule border-b border-rule">
         {section.groups.map((g) => (

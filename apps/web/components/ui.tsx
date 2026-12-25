@@ -66,7 +66,7 @@ export function PageHeader({
 }) {
   return (
     <header className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-      <div className="min-w-0 max-w-3xl">
+      <div data-tour="page-title" className="min-w-0 max-w-3xl">
         {back ? (
           <Link
             href={back.href}
@@ -82,7 +82,7 @@ export function PageHeader({
         </h1>
         {lede ? <div className="mt-1.5 text-base text-ink-muted">{lede}</div> : null}
       </div>
-      {actions ? <div className="flex flex-wrap items-start gap-2">{actions}</div> : null}
+      {actions ? <div data-tour="page-actions" className="flex flex-wrap items-start gap-2">{actions}</div> : null}
     </header>
   );
 }
@@ -181,7 +181,7 @@ export function Empty({
   const Icon = icon === "search" ? SearchX : Info;
   const Heading = page ? "h1" : "p";
   return (
-    <div className="flex flex-col items-start gap-3 rounded-2xl border border-dashed border-rule-strong/60 bg-surface/60 px-5 py-6">
+    <div data-tour="empty" className="flex flex-col items-start gap-3 rounded-2xl border border-dashed border-rule-strong/60 bg-surface/60 px-5 py-6">
       {illustration ? (
         // biome-ignore lint/performance/noImgElement: static decorative WebP
         <img src={`/illustrations/${illustration}.webp`} alt="" width={640} height={480} loading="lazy" decoding="async" className="-my-2 w-48" />
@@ -346,7 +346,7 @@ export function Pager({
   const hasNext = count === limit;
   if (offset === 0 && !hasNext) return null;
   return (
-    <nav aria-label="Pages" className="mt-4 flex items-center justify-between gap-3 text-sm">
+    <nav aria-label="Pages" data-tour="pager" className="mt-4 flex items-center justify-between gap-3 text-sm">
       <Button size="sm" disabled={offset === 0} onClick={() => onChange(Math.max(0, offset - limit))}>
         Previous
       </Button>

@@ -73,7 +73,7 @@ export function Progress() {
         </Empty>
       ) : (
         <div className="space-y-12">
-          <section aria-labelledby="skills">
+          <section aria-labelledby="skills" data-tour="progress-skills">
             <SectionTitle id="skills">By skill</SectionTitle>
             <ul aria-hidden className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
               {skills.data.map((s) => (
@@ -139,7 +139,7 @@ export function Progress() {
               </table>
             </WideTable>
           </section>
-          <section aria-labelledby="time">
+          <section aria-labelledby="time" data-tour="progress-time">
             <SectionTitle id="time" aside="Completed sessions, last 12 weeks">
               Practice time per week
             </SectionTitle>
@@ -150,7 +150,7 @@ export function Progress() {
               </>
             )}
           </section>
-          <section aria-labelledby="vocab">
+          <section aria-labelledby="vocab" data-tour="progress-words">
             <SectionTitle id="vocab">Vocabulary</SectionTitle>
             <dl className="mb-6 flex flex-wrap gap-x-10 gap-y-3">
               {[

@@ -48,7 +48,7 @@ export function Lobby({ exam }: { exam: ExamDetail }) {
           <Notice key={n}>{n}</Notice>
         ))}
       </div>
-      <section className="mt-8" aria-labelledby="order">
+      <section className="mt-8" aria-labelledby="order" data-tour="order">
         <SectionTitle id="order">{exam.components.length > 1 ? "Running order" : "What you will take"}</SectionTitle>
         <ol className="divide-y divide-rule">
           {exam.components.map((x) => (
@@ -81,13 +81,13 @@ export function Lobby({ exam }: { exam: ExamDetail }) {
           <h2 id="next" className="text-xl font-extrabold tracking-tight text-ink">
             {begun ? `Next: ${SKILL[next.skill]}` : `First: ${SKILL[next.skill]}`}
           </h2>
-          <ul className="mt-3 max-w-prose list-disc space-y-1.5 pl-5 text-ink">
+          <ul data-tour="exam-rules" className="mt-3 max-w-prose list-disc space-y-1.5 pl-5 text-ink">
             {RULES[next.skill][strict ? "strict" : "practice"].map((r) => (
               <li key={r}>{r}</li>
             ))}
             {next.seconds === null ? <li>There is no time limit.</li> : <li>The clock runs on the server from the moment you start. Closing the page does not stop it.</li>}
           </ul>
-          <div className="mt-5 flex flex-wrap items-center gap-3">
+          <div data-tour="exam-start" className="mt-5 flex flex-wrap items-center gap-3">
             <Button variant="primary" busy={action.isPending && !ending} disabled={action.isPending} onClick={() => action.mutate({ path: `sections/${next.position}/start` })}>
               Start {SKILL[next.skill]}
             </Button>

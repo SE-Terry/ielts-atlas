@@ -45,12 +45,12 @@ export function SpeakingPrompt({ id }: { id: string }) {
         }
       />
       {part2 ? (
-        <section aria-label="Cue card" className="max-w-2xl rounded-2xl border border-speaking-ink/40 bg-surface-raised p-6 shadow-2">
+        <section aria-label="Cue card" data-tour="cue-card" className="max-w-2xl rounded-2xl border border-speaking-ink/40 bg-surface-raised p-6 shadow-2">
           <PromptText text={p.cue ?? ""} className="text-lg" />
           <p className="mt-4 border-t border-rule pt-3 text-sm text-ink-muted">One minute to prepare, then speak for up to two minutes.</p>
         </section>
       ) : p.questions.length ? (
-        <section aria-labelledby="qs">
+        <section aria-labelledby="qs" data-tour="questions">
           <SectionTitle id="qs" aside={`${p.questions.length} questions`}>
             Questions
           </SectionTitle>
@@ -61,7 +61,9 @@ export function SpeakingPrompt({ id }: { id: string }) {
                   {index + 1}
                 </span>
                 <span className="min-w-0 flex-1 font-serif text-[1.0625rem]">{cleanQuestion(question)}</span>
-                <StartButton body={{ skill: "speaking", selection: [{ id: p.id, index }] }} label="Practise this one" variant="secondary" />
+                <span data-tour="speak-one">
+                  <StartButton body={{ skill: "speaking", selection: [{ id: p.id, index }] }} label="Practise this one" variant="secondary" />
+                </span>
               </li>
             ))}
           </ol>

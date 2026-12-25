@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync } from "node:fs";
 import { type Browser, expect, type Page } from "@playwright/test";
+import { knowsAtlas } from "../e2e/helpers";
 
 export type Who = "learner" | "mobile" | "general" | "other" | "finisher" | "owner";
 export const SHOTS = new URL(`../../../reports/${process.env.ATLAS_SHOTS ?? "phase8-shots"}/`, import.meta.url).pathname;
@@ -13,6 +14,7 @@ export function account(who: Who): { email: string; password: string } {
 }
 export async function signIn(page: Page, who: Who) {
   const { email, password } = account(who);
+  await knowsAtlas(page, email);
   await page.goto("/login");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);

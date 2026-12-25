@@ -47,7 +47,7 @@ function StudyForm({ initial, name, email }: { initial: Preferences; name: strin
   };
   return (
     <form
-      aria-labelledby="study"
+      aria-labelledby="study" data-tour="set-study"
       onSubmit={(e) => {
         e.preventDefault();
         // The server replaces the whole preferences object, so send all of it.
@@ -142,7 +142,7 @@ function Display() {
     return () => media.removeEventListener("change", apply);
   }, [theme]);
   return (
-    <section aria-labelledby="display" className="space-y-6">
+    <section aria-labelledby="display" data-tour="set-display" className="space-y-6">
       <SectionTitle id="display">Display on this device</SectionTitle>
       <Segmented
         name="theme"
@@ -183,7 +183,7 @@ function WordSettings() {
   const [wanted, setWanted] = useState<boolean | null>(null);
   const link = "underline underline-offset-2";
   return (
-    <section id="look-up" aria-labelledby="look-up-title" className="mt-12 max-w-3xl space-y-4">
+    <section id="look-up" aria-labelledby="look-up-title" data-tour="set-words" className="mt-12 max-w-3xl space-y-4">
       <SectionTitle id="look-up-title">Word look-up</SectionTitle>
       <p className="text-sm">
         Select a word on a page to see its Vietnamese, a simple meaning and a link to Cambridge. It is off in mock exams, diagnostic tests and practice under test conditions.
@@ -246,7 +246,7 @@ function AISettings() {
   const p = prefs.data;
   const both = p.providers.gemini && p.providers.local;
   return (
-    <section id="ai" aria-labelledby="ai-title" className="mt-12 max-w-3xl space-y-4">
+    <section id="ai" aria-labelledby="ai-title" data-tour="set-ai" className="mt-12 max-w-3xl space-y-4">
       <SectionTitle id="ai-title">AI feedback</SectionTitle>
       <p className="text-sm">
         Current setting:{" "}

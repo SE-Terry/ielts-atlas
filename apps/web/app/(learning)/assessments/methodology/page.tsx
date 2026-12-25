@@ -54,7 +54,7 @@ export default function Page() {
         back={{ href: "/assessments", label: "Assessments" }}
       />
       <div className="max-w-prose space-y-10 text-ink">
-        <section aria-labelledby="what" className="space-y-3">
+        <section aria-labelledby="what" data-tour="method-what" className="space-y-3">
           <SectionTitle id="what">What you get</SectionTitle>
           <p className="font-bold">Every assessment is an AI-generated learning estimate, not an official IELTS examiner score.</p>
           <p>
@@ -73,7 +73,7 @@ export default function Page() {
           </p>
         </section>
 
-        <section aria-labelledby="writing" className="space-y-3">
+        <section aria-labelledby="writing" data-tour="method-writing" className="space-y-3">
           <SectionTitle id="writing">How close Writing estimates were in an early test</SectionTitle>
           <p className="font-bold">
             These figures describe the reviewers as they were on 18 December 2026. The current ones have not been measured against examiners, so
@@ -107,7 +107,7 @@ export default function Page() {
           </p>
         </section>
 
-        <section aria-labelledby="limits" className="space-y-3">
+        <section aria-labelledby="limits" data-tour="method-limits" className="space-y-3">
           <SectionTitle id="limits">Other limits</SectionTitle>
           <ul className="list-disc space-y-1 pl-5">
             <li>One task is not your Writing band, and one answer is not your Speaking band.</li>

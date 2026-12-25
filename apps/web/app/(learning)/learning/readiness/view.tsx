@@ -30,7 +30,7 @@ export function Readiness() {
 function Body({ r }: { r: L.Readiness }) {
   return (
     <div className="flex flex-col gap-12">
-      <dl className="grid grid-cols-2 gap-x-8 gap-y-6 rounded-2xl border border-rule bg-surface p-5 shadow-1 sm:grid-cols-4 sm:p-6">
+      <dl data-tour="ready-figures" className="grid grid-cols-2 gap-x-8 gap-y-6 rounded-2xl border border-rule bg-surface p-5 shadow-1 sm:grid-cols-4 sm:p-6">
         <div>
           <dt className="text-sm text-ink-muted">Exam</dt>
           <dd className="mt-1 text-[2rem] leading-none font-extrabold tracking-tight text-ink tabular-nums">
@@ -75,7 +75,7 @@ function Body({ r }: { r: L.Readiness }) {
           {r.official?.date ? <dd className="mt-1 text-[0.8125rem] text-ink-muted">entered by you · {r.official.date}</dd> : null}
         </div>
       </dl>
-      <section aria-labelledby="skills">
+      <section aria-labelledby="skills" data-tour="ready-skills">
         <SectionTitle id="skills">By skill</SectionTitle>
         <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {r.skills.map((s) => {
@@ -127,7 +127,7 @@ function Body({ r }: { r: L.Readiness }) {
           })}
         </ul>
       </section>
-      <div className="flex max-w-3xl flex-col gap-3">
+      <div data-tour="ready-notes" className="flex max-w-3xl flex-col gap-3">
         {r.notes.map((n) => (
           <Notice key={n}>{n}</Notice>
         ))}

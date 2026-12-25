@@ -3,6 +3,7 @@
  *   node --import tsx ui-audit/speed.mts name=http://127.0.0.1:3720 [other=http://127.0.0.1:3724]   isolated preview only
  * Sites are visited in turn, so that a busy computer slows all of them. Prints the median of RUNS (5) visits; ONLY=/a,/b limits the screens.
  */
+import { knowsAtlas } from "../e2e/helpers.ts";
 import { readFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
 
@@ -17,6 +18,7 @@ const all: Record<string, Shot[]> = {};
 const states: Record<string, Awaited<ReturnType<Awaited<ReturnType<typeof browser.newContext>>["storageState"]>>> = {};
 for (const [name, url] of sites) {
   const c = await browser.newContext({ baseURL: url }), p = await c.newPage();
+  await knowsAtlas(p, me.email);
   await p.goto("/login", { waitUntil: "networkidle" });
   await p.getByLabel("Email").fill(me.email);
   await p.getByLabel("Password").fill(me.password);

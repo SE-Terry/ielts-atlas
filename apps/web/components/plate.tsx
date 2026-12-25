@@ -17,6 +17,7 @@ export function Plate({
   className,
   priority,
   size,
+  tour,
 }: {
   asset: string;
   page?: number | null;
@@ -26,6 +27,8 @@ export function Plate({
   priority?: boolean;
   /** For reading rather than looking: 1 fills the width, more scrolls inside the plate. */
   size?: number;
+  /** Name for the walkthrough. */
+  tour?: string;
 }) {
   const meta = useAsset(asset);
   const [failed, setFailed] = useState(false);
@@ -38,7 +41,7 @@ export function Plate({
   const unavailable = meta.isError || failed || (meta.data && !src);
 
   return (
-    <figure className={cx("rounded-md border border-rule-strong/60 bg-surface p-2", className)}>
+    <figure data-tour={tour} className={cx("rounded-md border border-rule-strong/60 bg-surface p-2", className)}>
       {unavailable ? (
         <div className="flex min-h-40 flex-col items-center justify-center gap-2 px-4 py-8 text-center text-sm text-ink-muted">
           <ImageOff aria-hidden className="size-6" />

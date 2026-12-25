@@ -26,7 +26,7 @@ export function Dictionary() {
     <>
       <PageHeader title="Vocabulary" lede="Search English definitions and examples from Open English WordNet." />
       <VocabNav />
-      <search><form onSubmit={(e) => e.preventDefault()} className="mb-6 max-w-xl">
+      <search data-tour="dictionary-search"><form onSubmit={(e) => e.preventDefault()} className="mb-6 max-w-xl">
         <Label htmlFor={`${id}-q`}>Search definitions, examples and words</Label>
         <div className="relative">
           <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-muted" />
@@ -35,7 +35,7 @@ export function Dictionary() {
       </form></search>
       {word ? <WordBlock key={word} query={{ text: word }} className="mb-6 max-w-3xl" /> : null}
       {!values.q ? (
-        <p className="text-ink-muted">Type a word or a phrase to search.</p>
+        <p data-tour="dictionary-results" className="text-ink-muted">Type a word or a phrase to search.</p>
       ) : results.isPending ? (
         <RowsSkeleton label="Searching" />
       ) : results.error ? (
@@ -43,7 +43,7 @@ export function Dictionary() {
       ) : results.data.length === 0 ? (
         <Empty title={`Nothing found for “${values.q}”`}>Try a single word or a simpler phrase.</Empty>
       ) : (
-        <div className={results.isPlaceholderData ? "opacity-60" : undefined}>
+        <div data-tour="dictionary-results" className={results.isPlaceholderData ? "opacity-60" : undefined}>
           <ol className="max-w-3xl space-y-3">
             {results.data.map((s) => (
               <Sense key={s.id} sense={s} words />

@@ -17,11 +17,11 @@ export function Detail({ id }: { id: string }) {
     <>
       <PageHeader back={{ href: "/library", label: "Library" }} title={name} lede={r.data.version ?? undefined} actions={<SaveButton id={r.data.id} label={name} />} />
       {r.data.body ? (
-        <div className="mb-4">
+        <div data-tour="library-view" className="mb-4">
           <Segmented name="view" legend="View" hideLegend value={view} options={[["pages", "Original document"], ["text", "Extracted text"]]} onChange={setView} />
         </div>
       ) : null}
-      <div className="max-w-4xl">
+      <div data-tour="library-pages" className="max-w-4xl">
         {view === "pages" || !r.data.body ? <PagesViewer asset={r.data.asset} label={name} /> : <pre className="source-text">{r.data.body}</pre>}
       </div>
     </>

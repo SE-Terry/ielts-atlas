@@ -58,7 +58,7 @@ export function FiledRow({
     </>
   );
   return (
-    <li className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 py-3.5 sm:grid-cols-[auto_minmax(0,1fr)_auto_auto] sm:gap-x-4">
+    <li data-tour="row" className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 py-3.5 sm:grid-cols-[auto_minmax(0,1fr)_auto_auto] sm:gap-x-4">
       <ShelfMark mark={mark} />
       {href ? (
         <Link href={href} className={cx("group flex min-h-11 min-w-0 flex-col justify-center rounded-sm", !action && "col-span-2 sm:col-span-1")}>

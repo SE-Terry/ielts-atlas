@@ -438,6 +438,30 @@
   animation-delay: calc(120ms + var(--i, 0) * 70ms);
 }
 
+/* The walkthrough: one element stays lit, a very large shadow dims everything around it. */
+.spotlight {
+  position: absolute;
+  border: 2px solid var(--foil);
+  border-radius: 1rem;
+  box-shadow: 0 0 0 300vmax rgb(4 14 11 / 0.66);
+  pointer-events: none;
+}
+.spotlight[data-on="false"] {
+  border-color: transparent;
+}
+.spotlight[data-glide="true"] {
+  transition:
+    left var(--dur-3) var(--ease-out),
+    top var(--dur-3) var(--ease-out),
+    width var(--dur-3) var(--ease-out),
+    height var(--dur-3) var(--ease-out);
+}
+.spotlight-card[data-glide="true"] {
+  transition:
+    left var(--dur-3) var(--ease-out),
+    top var(--dur-3) var(--ease-out);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -632,12 +656,36 @@ input:is([type="radio"], [type="checkbox"]) {
   flex-shrink: 0;
 }
 
+/* An example screen of the walkthrough: the practice screen fills what its label leaves free. */
+.example:has(.exam) {
+  display: flex;
+  height: 100dvh;
+  flex-direction: column;
+}
+.example:has(.exam) > .example-screen {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+.example .exam {
+  height: auto;
+  min-height: 0;
+  flex: 1;
+}
+.example .exam textarea {
+  min-height: 4rem;
+}
+
 /* A phone on its side, or a page enlarged to twice its size: the fixed bars would leave no room for the text, so the whole
    screen scrolls, and only the clock and the question numbers stay in view. */
 @media (max-height: 30rem) and (max-width: 63.99rem) {
   .exam {
     height: auto;
     min-height: 100dvh;
+  }
+  .example:has(.exam) {
+    height: auto;
   }
   .exam > header {
     position: sticky;

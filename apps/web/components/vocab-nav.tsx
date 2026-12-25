@@ -15,7 +15,7 @@ export function VocabNav() {
   const path = usePathname();
   const progress = useVocabularyProgress();
   return (
-    <nav aria-label="Vocabulary" ref={showCurrent} className={cx(segments.track, "mb-6")}>
+    <nav aria-label="Vocabulary" data-tour="vocab-nav" ref={showCurrent} className={cx(segments.track, "mb-6")}>
       {tabs.map((t) => {
         const active = t.href === "/vocabulary" ? path === t.href : path.startsWith(t.href);
         return (

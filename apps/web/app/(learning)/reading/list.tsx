@@ -25,7 +25,7 @@ export function ReadingList() {
         title="Reading"
         lede="Complete papers and single passages with their published answer keys. Answers are checked only after you submit."
       />
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div data-tour="reading-filters" className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <label htmlFor="reading-module" className="text-sm font-bold [&>select]:mt-1 [&>select]:font-normal">Module
           <Select id="reading-module" value={moduleName} onChange={e=>setModule(e.target.value)}>
             <option value="">Both modules</option><option>Academic Reading</option><option>General Training Reading</option>
@@ -68,7 +68,7 @@ function Some({ first, noun, row, children }: { first: number; noun: string; row
 
 function PaperGroup({ paper, passages, saved, format }: { format:string; paper: Paper; passages: Section[]; saved: Set<string> }) {
   return (
-    <section>
+    <section data-tour="paper">
       <SectionTitle aside={paper.complete ? "Full paper · 60 minutes suggested" : "Incomplete paper"}>{paperName(paper)}</SectionTitle>
       <ul className="divide-y divide-rule border-b border-rule">
         <FiledRow
@@ -103,7 +103,7 @@ function PassageRow({ section, ordinal, saved }: { section: Section; ordinal?: n
 function Loose({ passages, saved }: { passages: Section[]; saved: Set<string> }) {
   if (!passages.length) return null;
   return (
-    <section>
+    <section data-tour="single-passages">
       <SectionTitle>Single passages, by question type</SectionTitle>
       <ul className="divide-y divide-rule border-b border-rule">
         <Some first={10} noun="passages" row>

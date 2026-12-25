@@ -135,7 +135,7 @@ export function SpeakingWorkspace({ session }: { session: PracticeDetail }) {
         />
       </div>
       </div>
-      <footer className="z-20 shrink-0 border-t border-exam-rule-strong bg-exam-bar pb-[env(safe-area-inset-bottom)]">
+      <footer data-tour-floor className="z-20 shrink-0 border-t border-exam-rule-strong bg-exam-bar pb-[env(safe-area-inset-bottom)]">
         <div className="mx-auto flex min-h-16 max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 sm:px-6">
           {prompts.length > 1 ? (
             <div className="flex gap-1">
@@ -197,7 +197,7 @@ function SpeakingPrompt({
   const notesId = useId();
   return (
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-      <section aria-labelledby="prompt-title">
+      <section aria-labelledby="prompt-title" data-tour="speak-prompt">
         <div className="mb-3 flex items-center gap-2">
                     <h2 id="prompt-title" className="text-sm font-bold text-ink-muted">
             {prompt.area}
@@ -241,7 +241,7 @@ function SpeakingPrompt({
       </section>
       <section aria-labelledby={`${notesId}-label`} className="flex flex-col">
         {recorder ? (
-          <div className="mb-5">
+          <div data-tour="speak-record" className="mb-5">
             <p className="mb-2 text-sm font-bold">Speak your answer</p>
             {recorder}
           </div>
@@ -254,6 +254,7 @@ function SpeakingPrompt({
         </p>
         <textarea
           id={notesId}
+          data-tour="speak-notes"
           value={value}
           onChange={(e) => onChange(e.target.value)}
           className="min-h-72 flex-1 resize-y rounded-md border border-rule-strong/70 bg-surface px-4 py-3 text-[1.0625rem] leading-relaxed text-ink focus-visible:border-primary"
@@ -267,7 +268,7 @@ function SpeakingPrompt({
 /** Part 2: one minute to prepare, up to two minutes to speak. Informational only. */
 function PartTwoTimers() {
   return (
-    <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+    <div data-tour="speak-timers" className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
       <Countdown label="Preparation" seconds={60} />
       <Countdown label="Speaking" seconds={120} />
     </div>

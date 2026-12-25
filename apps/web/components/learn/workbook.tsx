@@ -78,7 +78,7 @@ function Workspace({ course, session, notes }: { course: Course; session: Sessio
       </div>
       {change.error && <Failure title="Could not update workbook" message={messageOf(change.error)} />}
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[13rem_minmax(0,1fr)] xl:grid-cols-[14rem_minmax(0,1fr)_16rem]">
-        <nav className="min-w-0" aria-label="Workbook activities">
+        <nav data-tour="lesson-list" className="min-w-0" aria-label="Workbook activities">
           <div className="lg:hidden">
             <Label htmlFor="jump">Go to activity</Label>
             <Select id="jump" disabled={busy} value={activity.id} onChange={(e) => go(e.target.value)}>
@@ -129,8 +129,8 @@ function Workspace({ course, session, notes }: { course: Course; session: Sessio
         </nav>
         <div className="min-w-0 space-y-4">
           {activity.optional && <Notice>Optional activity</Notice>}
-          <Exercise onSubmitting={setSubmitting} key={activity.id} session={session} activity={activity} />
-          <div className="flex flex-wrap justify-between gap-2">
+          <div data-tour="lesson-exercise"><Exercise onSubmitting={setSubmitting} key={activity.id} session={session} activity={activity} /></div>
+          <div data-tour="lesson-next" className="flex flex-wrap justify-between gap-2">
             <Button disabled={!index || busy} onClick={() => go(steps[index - 1].activity.id)}>
               <ArrowLeft aria-hidden className="size-4" />
               Previous

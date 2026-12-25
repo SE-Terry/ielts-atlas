@@ -112,7 +112,7 @@ function Filters({
     return () => clearTimeout(t);
   }, [q, values.q, set]);
   return (
-    <search><form onSubmit={(e) => e.preventDefault()} className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
+    <search data-tour="filters"><form onSubmit={(e) => e.preventDefault()} className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
       <div className="sm:col-span-2 lg:col-span-2">
         <Label htmlFor={`${id}-q`}>Search question text</Label>
         <div className="relative">
@@ -168,7 +168,7 @@ function Filters({
       </div>
       </MoreFilters>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 sm:col-span-2 lg:col-span-6">
-        <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 text-sm">
+        <label data-tour="samples-only" className="inline-flex min-h-10 cursor-pointer items-center gap-2 text-sm">
           <input type="checkbox" checked={values.samples === "true"} onChange={(e) => set({ samples: e.target.checked ? "true" : null })} className="size-4 accent-[var(--primary)]" />
           With examiner-marked samples
         </label>

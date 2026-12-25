@@ -16,7 +16,7 @@ export function Detail({ id }: { id: string }) {
   return (
     <>
       <PageHeader back={{ href: "/library?tab=documents", label: "Guides" }} title={name} lede={d.category} actions={<SaveButton id={d.id} label={name} />} />
-      <div className="max-w-4xl">
+      <div data-tour="library-pages" className="max-w-4xl">
         <PagesViewer asset={d.asset} label={name} />
       </div>
     </>

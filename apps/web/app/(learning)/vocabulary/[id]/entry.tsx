@@ -67,7 +67,7 @@ export function Entry({ id }: { id: string }) {
       ) : null}
       <WordBlock query={{ entry: e.id }} className="mb-8 max-w-3xl" />
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
-        <section aria-labelledby="senses">
+        <section aria-labelledby="senses" data-tour="senses">
           <SectionTitle id="senses" aside={<Tag tone={e.status === "exact_match" ? "ready" : "plain"}>{matchLabel[e.status]}</Tag>}>
             Meaning
           </SectionTitle>
@@ -98,7 +98,7 @@ export function Entry({ id }: { id: string }) {
         <AINotes id={id} />
         <aside className="space-y-8">
           {e.lexemes.length ? (
-            <section aria-labelledby="forms">
+            <section aria-labelledby="forms" data-tour="word-forms">
               <SectionTitle id="forms">Pronunciation and forms</SectionTitle>
               <dl className="space-y-3 text-sm">
                 {e.lexemes.map((l) => (
@@ -174,7 +174,7 @@ function Usage({ id }: { id: string }) {
   const { data } = useWordUsage(id);
   if (!data || (!data.questions.length && !data.meanings.length)) return null;
   return (
-    <section aria-labelledby="usage" className="lg:col-start-1">
+    <section aria-labelledby="usage" data-tour="word-usage" className="lg:col-start-1">
       {data.questions.length ? (
         <>
           <SectionTitle id="usage">In IELTS questions</SectionTitle>

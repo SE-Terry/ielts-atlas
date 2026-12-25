@@ -29,7 +29,7 @@ export function Detail({ id }: { id: string }) {
         }
       />
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(16rem,2fr)]">
-        <section aria-labelledby="answer">
+        <section aria-labelledby="answer" data-tour="script-answer">
           <SectionTitle id="answer">Candidate answer</SectionTitle>
           {d.answer ? (
             <div className="whitespace-pre-wrap rounded-md border border-rule bg-surface px-5 py-4 font-serif text-[1.0625rem] leading-relaxed">{d.answer}</div>
@@ -52,14 +52,14 @@ export function Detail({ id }: { id: string }) {
             </section>
           ) : null}
           {d.comments ? (
-            <section aria-labelledby="comments">
+            <section aria-labelledby="comments" data-tour="script-comments">
               <SectionTitle id="comments">Examiner comments</SectionTitle>
               <p className="whitespace-pre-line text-sm leading-relaxed">{d.comments}</p>
             </section>
           ) : null}
         </aside>
       </div>
-      <section aria-labelledby="original" className="mt-10 max-w-4xl">
+      <section aria-labelledby="original" data-tour="script-pages" className="mt-10 max-w-4xl">
         <SectionTitle id="original">Original pages</SectionTitle>
         <PagesViewer asset={d.asset} from={d.page} to={d.end_page} label="Sample script" />
       </section>

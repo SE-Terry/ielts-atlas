@@ -26,7 +26,7 @@ export function Results({ exam, results }: { exam: ExamDetail; results: ExamResu
         lede={`Academic · ${TIMING[exam.timing]}${when ? ` · finished ${when}` : ""}`}
         actions={<LinkButton href="/exams">Take another</LinkButton>}
       />
-      <section aria-labelledby="outcome" className="rounded-2xl border border-rule bg-surface-raised px-5 py-5 shadow-1 sm:px-6">
+      <section aria-labelledby="outcome" data-tour="outcome" className="rounded-2xl border border-rule bg-surface-raised px-5 py-5 shadow-1 sm:px-6">
         <h2 id="outcome" className="text-xl font-extrabold tracking-tight text-ink">
           {results.overall ? `Estimated overall band ${bandText(results.overall)}` : results.overallState === "pending" ? "Overall estimate on its way" : four ? "No overall estimate" : exam.tier === "exam" ? "Your section results" : "Your practice results"}
         </h2>
@@ -47,7 +47,7 @@ export function Results({ exam, results }: { exam: ExamDetail; results: ExamResu
       {results.assess.total > 0 ? <Assess exam={exam} assess={results.assess} /> : null}
       {companion.on ? <MockReview exam={exam.id} /> : null}
       {!companion.on && results.recommendations.length ? (
-        <section className="mt-10" aria-labelledby="next">
+        <section className="mt-10" aria-labelledby="next" data-tour="exam-next">
           <SectionTitle id="next">What to work on next</SectionTitle>
           <ul className="divide-y divide-rule">
             {results.recommendations.map((r) => (
@@ -100,7 +100,7 @@ function Assess({ exam, assess }: { exam: ExamDetail; assess: ExamResults["asses
   for (const r of exam.results?.components ?? []) if (r.skill === "writing" || r.skill === "speaking") to[r.skill] += r.productive?.items.filter((i) => i.state === "none").length ?? 0;
   const room = capacityNotes(assess.capacity, to);
   return (
-    <section className="mt-6 rounded-2xl border border-rule bg-surface-raised px-5 py-5 shadow-1 sm:px-6" aria-labelledby="assess">
+    <section className="mt-6 rounded-2xl border border-rule bg-surface-raised px-5 py-5 shadow-1 sm:px-6" aria-labelledby="assess" data-tour="exam-assess">
       <h2 id="assess" className="text-lg font-extrabold tracking-tight text-ink">
         {assess.requested ? (open ? "AI estimates are being prepared" : "AI estimates") : "Get AI estimates for Writing and Speaking"}
       </h2>
@@ -163,7 +163,7 @@ const LINK: Record<AssessmentLink["state"], string> = {
 
 function Section({ result: x }: { result: ComponentResult }) {
   return (
-    <section id={`section-${x.position}`} className="mt-12 scroll-mt-6" aria-labelledby={`title-${x.position}`}>
+    <section id={`section-${x.position}`} data-tour="exam-section" className="mt-12 scroll-mt-6" aria-labelledby={`title-${x.position}`}>
       <SectionTitle id={`title-${x.position}`} aside={PROVENANCE[x.provenance]}>
         {SKILL[x.skill]}
       </SectionTitle>

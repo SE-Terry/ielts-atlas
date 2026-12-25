@@ -105,6 +105,10 @@ test("from the request to the first page: the owner approves one person and decl
   await signIn(learner, yes);
   await expect(learner).toHaveURL(/127\.0\.0\.1:3670\/$/);
   await expect(learner.getByRole("heading", { level: 1 })).toBeVisible();
+  // A new learner is shown where to begin, and can skip it.
+  await expect(learner.getByRole("dialog", { name: "Welcome. This is your page" })).toBeVisible();
+  await learner.getByRole("button", { name: "Skip" }).click();
+  await expect(learner.getByRole("dialog")).toHaveCount(0);
   await signIn(other, no);
   await expect(other.getByText("That email and password do not match an account.")).toBeVisible();
   for (const p of [learner, other, portal]) await p.context().close();

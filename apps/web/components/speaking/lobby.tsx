@@ -56,7 +56,7 @@ export function ExaminerLobby() {
               }}
               className="space-y-6"
             >
-              <fieldset>
+              <fieldset data-tour="examiner-modes">
                 <legend className="mb-2 text-lg font-extrabold tracking-tight text-ink">How do you want to practise?</legend>
                 <div className="divide-y divide-rule overflow-hidden rounded-2xl border border-rule bg-surface-raised shadow-1">
                   {MODES.map((m) => (
@@ -70,7 +70,7 @@ export function ExaminerLobby() {
                   ))}
                 </div>
               </fieldset>
-              <div className="max-w-md">
+              <div data-tour="examiner-topic" className="max-w-md">
                 <Label htmlFor={`${id}-topic`}>Topic</Label>
                 <Select id={`${id}-topic`} value={topic} onChange={(e) => setTopic(e.target.value)}>
                   <option value="">Let the examiner choose</option>
@@ -79,7 +79,7 @@ export function ExaminerLobby() {
                   ))}
                 </Select>
               </div>
-              <div className="flex flex-wrap items-center gap-4">
+              <div data-tour="examiner-start" className="flex flex-wrap items-center gap-4">
                 <Button type="submit" variant="primary" busy={start.isPending} disabled={!topics.length} className="min-h-12 px-6 text-base">
                   Start the interview <ArrowRight aria-hidden className="size-4" />
                 </Button>
@@ -113,7 +113,7 @@ export function ExaminerLobby() {
           </section>
         </div>
         <aside className="space-y-10">
-          <section aria-labelledby={`${id}-know`}>
+          <section aria-labelledby={`${id}-know`} data-tour="examiner-know">
             <SectionTitle id={`${id}-know`}>Good to know</SectionTitle>
             <ul className="space-y-3 text-sm text-ink">
               <li>The microphone is off until you press “Start recording”, and you see when it is on.</li>
@@ -124,7 +124,7 @@ export function ExaminerLobby() {
             <Phones />
           </section>
           {past.length ? (
-            <section aria-labelledby={`${id}-past`}>
+            <section aria-labelledby={`${id}-past`} data-tour="examiner-past">
               <SectionTitle id={`${id}-past`}>Your last interviews</SectionTitle>
               <ul className="divide-y divide-rule text-sm">
                 {past.map((r) => (
@@ -163,7 +163,7 @@ export function ExaminerInvite() {
   const waiting = pending || prefs.isPending;
   if (!waiting && (!on || exam || !prefs.data?.speakingAudio)) return null;
   return (
-    <section aria-labelledby="examiner-invite" className={cx(waiting && "invisible", "cover mb-8 flex flex-wrap items-center gap-x-8 gap-y-4 rounded-2xl px-5 py-5 sm:px-7")}>
+    <section aria-labelledby="examiner-invite" data-tour="examiner-invite" className={cx(waiting && "invisible", "cover mb-8 flex flex-wrap items-center gap-x-8 gap-y-4 rounded-2xl px-5 py-5 sm:px-7")}>
       <div className="min-w-0 flex-1 basis-72">
         <h2 id="examiner-invite" className="text-xl font-extrabold tracking-tight text-on-cover">
           Practise with an examiner

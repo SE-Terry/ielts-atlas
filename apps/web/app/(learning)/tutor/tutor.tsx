@@ -101,7 +101,7 @@ function Closed() {
 
 function Conversations({ list, current, loading }: { list: TutorConversation[]; current: string | null; loading: boolean }) {
   return (
-    <nav aria-label="Conversations" className="order-2 lg:order-1">
+    <nav aria-label="Conversations" data-tour="tutor-list" className="order-2 lg:order-1">
       <h2 className="text-sm font-bold text-ink-muted">Earlier conversations</h2>
       {loading ? (
         <Skeleton className="mt-3 h-32" />
@@ -215,7 +215,7 @@ function Desk({ conversation, context, contextError, contextPending, about, stat
           ))}
         </ol>
       ) : (
-        <div>
+        <div data-tour="tutor-ideas">
           <h2 className="text-lg font-extrabold tracking-tight text-ink">{context ? "You could ask" : "What would you like to understand?"}</h2>
           <ul className="mt-2 divide-y divide-rule border-y border-rule">
             {suggestions.map((s) => (
@@ -243,6 +243,7 @@ function Desk({ conversation, context, contextError, contextPending, about, stat
           e.preventDefault();
           send(text);
         }}
+        data-tour="tutor-form"
         className="rounded-2xl border border-rule bg-surface-raised p-4 shadow-1 sm:p-5"
       >
         <label htmlFor={inputId} className="text-sm font-bold text-ink">

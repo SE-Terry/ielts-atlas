@@ -44,7 +44,7 @@ export function Explorer() {
     <>
       <PageHeader title="Vocabulary" lede="Words graded by CEFR level, with dictionary senses where a match was found. Add words to your review deck to study them on a schedule." />
       <VocabNav />
-      <search><form onSubmit={(e) => e.preventDefault()} className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <search data-tour="filters"><form onSubmit={(e) => e.preventDefault()} className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <div className="sm:col-span-2 lg:col-span-1">
           <Label htmlFor={`${id}-q`}>Search words</Label>
           <div className="relative">
@@ -143,7 +143,7 @@ export function Explorer() {
 function Row({ entry, inDeck, deckReady }: { entry: VocabularyEntry; inDeck: boolean; deckReady: boolean }) {
   const learn = useLearn();
   return (
-    <tr className="border-b border-rule align-middle">
+    <tr data-tour="word-row" className="border-b border-rule align-middle">
       <td className="py-2 pr-3">
         <Link href={`/vocabulary/${entry.id}`} className="font-bold text-ink underline-offset-4 hover:text-primary-ink hover:underline">
           {entry.word}
@@ -155,7 +155,7 @@ function Row({ entry, inDeck, deckReady }: { entry: VocabularyEntry; inDeck: boo
       <td className="hidden py-2 pr-3 md:table-cell">
         <Tag tone={entry.status === "exact_match" ? "ready" : "plain"}>{matchLabel[entry.status]}</Tag>
       </td>
-      <td className="py-2 text-right">
+      <td data-tour="word-add" className="py-2 text-right">
         {inDeck || learn.isSuccess ? (
           <span className="inline-flex min-h-9 items-center text-sm text-ink-muted">In deck</span>
         ) : (

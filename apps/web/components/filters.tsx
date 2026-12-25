@@ -12,6 +12,7 @@ export function MoreFilters({ active, children }: { active: number; children: Re
   return (
     <>
       <button
+        data-tour="more-filters"
         type="button"
         aria-expanded={open}
         aria-controls={id}

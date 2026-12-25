@@ -23,7 +23,7 @@ export function Library() {
   return (
     <>
       <PageHeader title="Library" lede="Official assessment material, examiner-marked scripts, bilingual idea phrases and study guides." />
-      <div role="tablist" onKeyDown={tabKeys} aria-label="Library sections" ref={showCurrent} className={cx(segments.track, "mb-6")}>
+      <div data-tour="library-tabs" role="tablist" onKeyDown={tabKeys} aria-label="Library sections" ref={showCurrent} className={cx(segments.track, "mb-6")}>
         {tabs.map((t) => (
           <button
             key={t.id}

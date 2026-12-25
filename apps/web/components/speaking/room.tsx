@@ -123,7 +123,7 @@ function Sitting({ interview: i, part, voice, move, moved, refetch }: { intervie
           <p className="order-last min-w-0 basis-full truncate px-3 pb-1 text-sm text-on-cover-muted sm:order-none sm:flex-1 sm:basis-0 sm:p-0">
             <span className="font-bold text-on-cover">{i.topic}</span> · {MODE[i.mode]}
           </p>
-          <ol aria-label="Parts of the interview" className="ml-auto flex gap-1 text-sm">
+          <ol aria-label="Parts of the interview" data-tour="room-parts" className="ml-auto flex gap-1 text-sm">
             {i.parts.map((p) => (
               <li key={p.part} aria-current={p.part === i.part ? "step" : undefined} className={cx("rounded-md px-2.5 py-1 font-bold tabular-nums", p.part === i.part ? "bg-passport-speaking-label text-cover" : p.part < i.part ? "text-on-cover" : "text-on-cover-muted")}>
                 Part {p.part}
@@ -140,7 +140,7 @@ function Sitting({ interview: i, part, voice, move, moved, refetch }: { intervie
       </header>
 
       <main className="flex flex-1 flex-col">
-        <section aria-label="The examiner" className="cover">
+        <section aria-label="The examiner" data-tour="room-question" className="cover">
           <div className="mx-auto grid grid-cols-1 max-w-6xl items-center gap-x-10 gap-y-5 px-4 pt-6 pb-10 sm:px-6 sm:pt-10 sm:pb-14 md:grid-cols-[auto_minmax(0,1fr)]">
             <ExaminerSeal state={voice.state} className="size-24 sm:size-32 lg:size-40" />
             <div className="min-w-0">
@@ -165,7 +165,7 @@ function Sitting({ interview: i, part, voice, move, moved, refetch }: { intervie
         </section>
 
         <div className="mx-auto grid grid-cols-1 w-full max-w-6xl items-start gap-x-12 gap-y-8 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-          <section aria-label="Your answer" className="space-y-4">
+          <section aria-label="Your answer" data-tour="room-answer" className="space-y-4">
             {move.error ? (
               <p role="alert" className="text-sm text-wrong">
                 {said(move.error)}
@@ -394,7 +394,7 @@ function Coaching({ part, question, onFollowup }: { part: InterviewPart; questio
   if (!c) return null;
   const followup = question === null ? null : c.followups[question];
   return (
-    <section aria-label="Help for this part" className="rounded-2xl border border-textbook-ink/30 bg-textbook-tint px-5 py-4 text-sm text-ink">
+    <section aria-label="Help for this part" data-tour="room-help" className="rounded-2xl border border-textbook-ink/30 bg-textbook-tint px-5 py-4 text-sm text-ink">
       <h2 className="text-base font-extrabold tracking-tight">Help for Part {part.part}</h2>
       <p className="mt-1">{c.aim}</p>
       <Disclosure summary="Tips and useful phrases" className="mt-1" ink="text-textbook-ink">

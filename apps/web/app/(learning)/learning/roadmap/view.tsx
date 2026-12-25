@@ -44,7 +44,7 @@ export function Roadmap() {
 
 function Stages({ plan }: { plan: L.LearningPlan }) {
   return (
-    <section aria-labelledby="stages">
+    <section aria-labelledby="stages" data-tour="stages">
       <SectionTitle id="stages">Stages</SectionTitle>
       <ol className="relative flex flex-col">
         {plan.stages.map((s, i) => {
@@ -97,7 +97,7 @@ function ProgrammeChoice({ programme }: { programme: L.Programme }) {
   const chosen = profile.data?.startingResource;
   const options = [programme.primary, ...programme.alternatives];
   return (
-    <section aria-labelledby="programme">
+    <section aria-labelledby="programme" data-tour="programme">
       <SectionTitle id="programme">Starting resource</SectionTitle>
       <p className="mb-4 text-sm text-ink-muted">{programme.basisText}</p>
       <ul className="flex flex-col gap-3">
@@ -192,7 +192,7 @@ function Measure({ m }: { m: L.Competency["measure"] }) {
 export function EvidenceView({ evidence }: { evidence: L.Evidence }) {
   const groups = (["reading", "listening", "writing", "speaking", "language"] as const).map((skill) => ({ skill, list: evidence.competencies.filter((c) => c.skill === skill) }));
   return (
-    <section aria-labelledby="evidence">
+    <section aria-labelledby="evidence" data-tour="evidence">
       <SectionTitle id="evidence" aside="Updated from your own records each time you open this page">
         Your evidence
       </SectionTitle>

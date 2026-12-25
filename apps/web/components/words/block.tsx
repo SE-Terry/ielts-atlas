@@ -18,7 +18,7 @@ export function WordBlock({ query, className }: { query: WordQuery; className?: 
   if (!found?.word || !vietnamese) return null;
   const form = typed ? selectedForm(query.text, found.word) : null;
   return (
-    <section aria-label="Vietnamese and simple meaning" className={className}>
+    <section aria-label="Vietnamese and simple meaning" data-tour="word-block" className={className}>
       <div className="space-y-4 rounded-lg border border-rule bg-surface px-4 py-4">
         {typed ? (
           <div>

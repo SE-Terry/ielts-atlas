@@ -231,7 +231,7 @@ export function ObjectiveWorkspace({ session }: { session: PracticeDetail }) {
         </PartBanner>
         {listening && section.audio ? (
           // One player for both panes, so switching panes on a phone never interrupts the recording.
-          <div className="shrink-0 border-b border-exam-rule bg-exam-surface px-3 py-2 sm:px-4">
+          <div data-tour="exam-audio" className="shrink-0 border-b border-exam-rule bg-exam-surface px-3 py-2 sm:px-4">
             {mode === "test" ? (
               <OnceAudio key={section.audio} session={session.id} asset={section.audio} label={sections.length > 1 ? `Recording ${active + 1}` : "the recording"} volume={volume} />
             ) : (
@@ -243,6 +243,7 @@ export function ObjectiveWorkspace({ session }: { session: PracticeDetail }) {
           {(["source", "questions"] as const).map((p) => (
             <button
               key={p}
+              data-tour={p === "source" ? "exam-tab-source" : "exam-tab-questions"}
               role="tab"
               type="button"
               aria-selected={pane === p} tabIndex={pane === p ? 0 : -1}
@@ -256,6 +257,7 @@ export function ObjectiveWorkspace({ session }: { session: PracticeDetail }) {
         <div className="exam-content flex min-h-0 flex-1" style={{ "--split": `${split}%` } as React.CSSProperties}>
           <section
             aria-label={listening ? "Audio and source pages" : "Passage"}
+            data-tour="exam-passage"
             className={cx(
               "relative min-h-0 w-full overflow-y-auto px-4 py-5 sm:px-6 lg:block lg:w-[var(--split)] lg:shrink-0 lg:px-8",
               pane === "source" ? "block" : "hidden",
@@ -266,6 +268,7 @@ export function ObjectiveWorkspace({ session }: { session: PracticeDetail }) {
           <Divider value={split} onChange={setSplit} />
           <section
             aria-label="Questions"
+            data-tour="exam-questions"
             onFocusCapture={(e) => {
               const id = (e.target as HTMLElement).closest<HTMLElement>("[data-item]")?.dataset.item;
               if (id) setCurrent(id);
@@ -476,7 +479,7 @@ export function ObjectiveReview({ session }: { session: PracticeDetail }) {
   const section = sections[active];
   return (
     <div className="space-y-8">
-      <section aria-labelledby="score" className="flex flex-wrap items-end gap-x-10 gap-y-4 rounded-2xl border border-rule bg-surface-raised px-5 py-5 shadow-1">
+      <section aria-labelledby="score" data-tour="score" className="flex flex-wrap items-end gap-x-10 gap-y-4 rounded-2xl border border-rule bg-surface-raised px-5 py-5 shadow-1">
         <div>
           <h2 id="score" className="text-sm font-bold text-ink-muted">
             Raw score
@@ -498,7 +501,7 @@ export function ObjectiveReview({ session }: { session: PracticeDetail }) {
           Compared with the published answer keys. IELTS Atlas does not convert raw scores into bands.
         </p>
       </section>
-      <section aria-labelledby="positions">
+      <section aria-labelledby="positions" data-tour="answers">
         <h2 id="positions" className="mb-3 font-bold">
           Every answer
         </h2>
@@ -544,7 +547,7 @@ export function ObjectiveReview({ session }: { session: PracticeDetail }) {
                       </td>
                     </tr>
                     {d?.explanation ? (
-                      <tr className="border-b border-rule">
+                      <tr data-tour="answer-why" className="border-b border-rule">
                         <td />
                         <td colSpan={3} className="pb-3 pr-3 text-ink-muted">
                           <span className="font-bold text-ink">Explanation: </span>
@@ -572,7 +575,7 @@ export function ObjectiveReview({ session }: { session: PracticeDetail }) {
           ))}
         </section>
       ) : null}
-      <section aria-labelledby="source-review">
+      <section aria-labelledby="source-review" data-tour="results-source">
         <h2 id="source-review" className="mb-3 font-bold">
           {listening ? "Recording and question pages" : "Passages"}
         </h2>

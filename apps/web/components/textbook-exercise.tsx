@@ -324,7 +324,7 @@ export function TextbookExerciseWorkspace({ bookId, exerciseId }: { bookId: stri
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-6">
           {/* Instructions & Learning Objective */}
-          <section className="rounded-2xl border border-rule bg-surface p-5 shadow-1">
+          <section data-tour="exercise-goal" className="rounded-2xl border border-rule bg-surface p-5 shadow-1">
             <p className="text-sm text-ink-muted"><strong className="text-textbook-ink">Learning objective.</strong> {ex.learningObjective}</p>
             <p className="mt-2 font-serif text-[1.0625rem] leading-7 text-ink">{ex.instructions}</p>
             {content.wordLimit && (
@@ -400,7 +400,7 @@ export function TextbookExerciseWorkspace({ bookId, exerciseId }: { bookId: stri
 
           {/* Reference / Visual Source Page Plate */}
           {(content.visualPage || (content.referencePages && content.referencePages.length > 0)) && (
-            <section className="space-y-3 rounded-2xl border border-rule bg-surface p-5 shadow-1">
+            <section data-tour="exercise-pages" className="space-y-3 rounded-2xl border border-rule bg-surface p-5 shadow-1">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-base font-extrabold text-ink">Pages from the book</h2>
                 <div className="flex flex-wrap gap-2">
@@ -430,6 +430,7 @@ export function TextbookExerciseWorkspace({ bookId, exerciseId }: { bookId: stri
 
           {/* Interactive Activity Form */}
           <form
+            data-tour="exercise-form"
             className="space-y-5 rounded-2xl border border-rule bg-surface p-5 shadow-1"
             onSubmit={(e) => {
               e.preventDefault();
@@ -678,7 +679,7 @@ export function TextbookExerciseWorkspace({ bookId, exerciseId }: { bookId: stri
 
         {/* Contextual Side Rail */}
         <aside className="min-w-0 space-y-5">
-          <section className="space-y-3 rounded-2xl border border-rule bg-surface p-4 shadow-1">
+          <section data-tour="exercise-attempts" className="space-y-3 rounded-2xl border border-rule bg-surface p-4 shadow-1">
             <h2 className="text-sm font-extrabold text-ink">Attempt history</h2>
             {ex.attempts.length === 0 ? (
               <p className="text-sm text-ink-muted">No attempts yet. Save a draft or submit when ready.</p>

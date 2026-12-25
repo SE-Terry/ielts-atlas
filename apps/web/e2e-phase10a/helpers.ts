@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { type Browser, type BrowserContextOptions, expect, type Page } from "@playwright/test";
+import { knowsAtlas } from "../e2e/helpers";
 
 export type Who = "learner" | "fresh" | "sitter" | "speaker" | "mobile" | "owner";
 export const SHOTS = new URL("../../../reports/phase10a-shots/", import.meta.url).pathname;
@@ -15,6 +16,7 @@ export function account(who: Who): { email: string; password: string } {
 /** Signs in once for each learner and keeps the session (mode 600, ignored by Git): the sign-in limit stays as it is. */
 export async function signIn(page: Page, who: Who) {
   const { email, password } = account(who);
+  await knowsAtlas(page, email);
   const kept = new URL(`../e2e/.auth/p10a-session-${who}.json`, import.meta.url);
   try {
     const s = JSON.parse(readFileSync(kept, "utf8"));

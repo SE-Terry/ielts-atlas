@@ -51,7 +51,7 @@ export function WritingQuestion({ id }: { id: string }) {
         }
       />
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(16rem,1.2fr)]">
-        <article aria-label="Task">
+        <article aria-label="Task" data-tour="task">
           <div className="rounded-md border border-rule bg-surface px-5 py-5 sm:px-7">
             {p.cue ? <PromptText text={p.cue} className="mb-4" /> : null}
             <TaskPrompt body={p.body} asset={p.asset} page={p.page} label={p.area} priority />
@@ -61,7 +61,7 @@ export function WritingQuestion({ id }: { id: string }) {
           </div>
         </article>
         <aside className="space-y-8">
-          <section aria-labelledby="facts">
+          <section aria-labelledby="facts" data-tour="facts">
             <SectionTitle id="facts">About this question</SectionTitle>
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
               {p.types.length ? (
@@ -98,7 +98,7 @@ export function WritingQuestion({ id }: { id: string }) {
               <dd className="tabular-nums">{p.references.length} {p.references.length === 1 ? "record" : "records"}</dd>
             </dl>
           </section>
-          <section aria-labelledby="samples">
+          <section aria-labelledby="samples" data-tour="samples">
             <SectionTitle id="samples">Examiner-marked samples</SectionTitle>
             {!p.samples ? (
               <p className="text-sm text-ink-muted">No sample answer is linked to this question.</p>
@@ -119,7 +119,7 @@ export function WritingQuestion({ id }: { id: string }) {
             <FindSamples prompt={p} remind={!p.samples} />
           </section>
           {p.assessment.length ? (
-            <section aria-labelledby="assess">
+            <section aria-labelledby="assess" data-tour="assess">
               <SectionTitle id="assess">How it is assessed</SectionTitle>
               <Link href="/library?tab=assessment" className="tap text-sm text-primary-ink underline underline-offset-4">
                 Band descriptors and assessment criteria

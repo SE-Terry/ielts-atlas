@@ -76,7 +76,7 @@ export function NoteEditor({
     [mutate],
   );
   return (
-    <section className="space-y-3">
+    <section data-tour="lesson-notes" className="space-y-3">
       <h2 className="font-bold">Private notes</h2>
       <div>
         <Label htmlFor="scope">Attach to</Label>

@@ -97,7 +97,7 @@ export function ExamHeader({
         </p>
       </div>
       <div className="col-span-2 row-start-2 flex justify-center sm:col-span-1 sm:col-start-2 sm:row-start-1">{clock}</div>
-      <div className="col-start-2 row-start-1 flex items-center justify-end gap-1.5 sm:col-start-3 sm:flex-wrap">
+      <div data-tour="exam-tools" className="col-start-2 row-start-1 flex items-center justify-end gap-1.5 sm:col-start-3 sm:flex-wrap">
         {tools}
         <HelpButton />
         <SettingsButton />
@@ -172,7 +172,7 @@ export function ExamClock({
           : `Time is up · ${Math.ceil(-remaining / 60)} min over`
         : minutesText(remaining);
   return (
-    <div className="flex items-center gap-2">
+    <div data-tour="exam-clock" className="flex items-center gap-2">
       <span
         role="timer"
         aria-label={hidden ? "Time hidden" : text}
@@ -327,7 +327,7 @@ export function VolumeControl({ onChange }: { onChange: (v: number) => void }) {
 /** Grey instructions banner at the top of each part ("Part 1 · Read the text below and answer questions 1–13."). */
 export function PartBanner({ part, children }: { part: string; children: ReactNode }) {
   return (
-    <div className="shrink-0 border-b border-exam-rule bg-exam-bar px-4 py-2.5 sm:px-5">
+    <div data-tour="exam-banner" className="shrink-0 border-b border-exam-rule bg-exam-bar px-4 py-2.5 sm:px-5">
       <p className="text-[0.9375rem] text-exam-ink">
         <strong className="mr-2">{part}</strong>
         {children}
@@ -366,9 +366,10 @@ export function QuestionNavigator({
   const currentPart = parts.find((p) => p.items.some((i) => i.id === current)) ?? parts[0];
   const flagId = useId();
   return (
-    <footer className="z-20 shrink-0 border-t border-exam-rule-strong bg-exam-bar pb-[env(safe-area-inset-bottom)]">
+    <footer data-tour-floor className="z-20 shrink-0 border-t border-exam-rule-strong bg-exam-bar pb-[env(safe-area-inset-bottom)]">
       <div className="grid grid-cols-[auto_1fr_auto] items-stretch gap-2 px-2 py-1.5 sm:px-3 md:flex">
         <label
+          data-tour="exam-flag"
           htmlFor={flagId}
           className="flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-[3px] border border-exam-rule-strong bg-exam-surface px-2.5 text-[0.8125rem] font-bold text-exam-ink has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-exam-accent"
         >
@@ -382,7 +383,7 @@ export function QuestionNavigator({
           />
           Review
         </label>
-        <nav aria-label="Questions" className="col-span-3 row-start-2 flex min-w-0 flex-1 items-center gap-1 overflow-x-auto md:row-start-auto">
+        <nav aria-label="Questions" data-tour="exam-nav" className="col-span-3 row-start-2 flex min-w-0 flex-1 items-center gap-1 overflow-x-auto md:row-start-auto">
           {parts.map((p) => {
             const answered = p.items.filter((i) => i.answered).length;
             if (p.key !== currentPart?.key)
@@ -458,6 +459,7 @@ export function QuestionNavigator({
 export function FinishButton({ children = "Submit", ...props }: React.ComponentProps<"button">) {
   return (
     <button
+      data-tour="exam-finish"
       type="button"
       className="inline-flex min-h-11 items-center gap-1.5 rounded-[3px] bg-exam-accent px-2.5 whitespace-nowrap max-[22rem]:[&>svg]:hidden sm:ml-1 sm:px-3.5 text-[0.875rem] font-bold text-exam-on-accent hover:brightness-110 disabled:opacity-50"
       {...props}

@@ -4,6 +4,7 @@
  *   AUDIT_OUT=/private/folder node --import tsx ui-audit/crawl.mts [desktop-light phone-dark …]
  *   ONLY=/writing limits the routes; WORKERS sets how many pages load at once (6).
  */
+import { knowsAtlas } from "../e2e/helpers.ts";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -116,6 +117,7 @@ async function session(base: string, who: string) {
   const c = await browser.newContext({ baseURL: base });
   const p = await c.newPage();
   const a = accounts.find((x) => x.who === who);
+  await knowsAtlas(p, a.email);
   await p.goto("/login");
   await p.getByLabel("Email").fill(a.email);
   await p.getByLabel("Password").fill(a.password);

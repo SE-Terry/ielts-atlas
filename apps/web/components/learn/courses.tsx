@@ -78,7 +78,7 @@ export function Courses() {
           {state.courses.map((course) => {
             const session = state.sessions.find((s) => courseFor(state, s) === course);
             return (
-              <li key={coursePath(course)}>
+              <li key={coursePath(course)} data-tour="course-row">
                 <Link
                   className="group grid grid-cols-1 items-center gap-3 rounded-md px-2 py-5 hover:bg-surface sm:grid-cols-[1fr_13rem_auto] sm:gap-6"
                   href={coursePath(course)}
@@ -171,7 +171,7 @@ export function Course({ id }: { id: string }) {
                   return {id:lesson.id,title:lesson.title, status:done?"completed":current?"in_progress":"not_started",skill:target?.practice, busy:change.isPending,open:session?.active && target ? ()=>open(target.id):undefined}
           })}))}/>
         </div>
-        <aside className="space-y-4 rounded-md border border-rule bg-surface p-5">
+        <aside data-tour="course-about" className="space-y-4 rounded-md border border-rule bg-surface p-5">
           <div>
             <h2 className="font-bold">
               {course.series} · {course.level}

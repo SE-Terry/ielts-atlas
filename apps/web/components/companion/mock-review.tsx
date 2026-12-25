@@ -26,7 +26,7 @@ export function MockReview({ exam }: { exam: string }) {
   const d = r.data;
   const weak = [...d.criteria].sort((a, b) => a.band - b.band).slice(0, 3);
   return (
-    <section className="mt-10" aria-labelledby="mock-review">
+    <section className="mt-10" aria-labelledby="mock-review" data-tour="exam-next">
       <SectionTitle id="mock-review">What to work on after this mock</SectionTitle>
       <p role="status" className={message ? "mb-3 text-sm text-ink-muted" : "sr-only"}>
         {message}

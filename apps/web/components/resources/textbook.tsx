@@ -109,7 +109,7 @@ const lessonState = {
 /** A course: units as stamped sections, lessons as rows with their real status. */
 export function CourseOutline({ units }: { units: CourseUnit[] }) {
   return (
-    <ol className="space-y-5">
+    <ol data-tour="course-outline" className="space-y-5">
       {units.map((u, ui) => {
         const done = u.lessons.filter((l) => l.status === "completed").length;
         return (

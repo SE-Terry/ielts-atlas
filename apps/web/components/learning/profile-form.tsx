@@ -74,14 +74,14 @@ export function ProfileForm({ profile, mode }: { profile: L.LearningProfile; mod
           Plan settings
         </h2>
         {sections.map((s, i) => (
-          <section key={STEPS[i]} aria-labelledby={`${headingId}-${i}`}>
+          <section key={STEPS[i]} aria-labelledby={`${headingId}-${i}`} data-tour={["plan-goal", undefined, "plan-hours"][i]}>
             <h3 id={`${headingId}-${i}`} className="mb-4 border-b border-rule pb-2.5 text-lg font-extrabold tracking-tight text-ink">
               {STEPS[i]}
             </h3>
             {s}
           </section>
         ))}
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-rule bg-surface-raised/95 px-4 py-3 shadow-2 backdrop-blur-sm lg:sticky lg:bottom-4 lg:z-10">
+        <div data-tour="plan-save" className="flex flex-wrap items-center gap-3 rounded-2xl border border-rule bg-surface-raised/95 px-4 py-3 shadow-2 backdrop-blur-sm lg:sticky lg:bottom-4 lg:z-10">
           <Button type="submit" variant="primary" busy={save.isPending}>
             Save settings
           </Button>
@@ -102,7 +102,7 @@ export function ProfileForm({ profile, mode }: { profile: L.LearningProfile; mod
   };
   return (
     <div className="max-w-3xl">
-      <ol aria-label="Setup steps" className="mb-8 flex flex-wrap gap-x-2 gap-y-2 text-sm">
+      <ol aria-label="Setup steps" data-tour="setup-steps" className="mb-8 flex flex-wrap gap-x-2 gap-y-2 text-sm">
         {STEPS.map((s, i) => (
           <li key={s} aria-current={i === step ? "step" : undefined} className={cx("inline-flex items-center gap-2 rounded-full border px-3 py-1", i === step ? "border-primary bg-primary-tint/60 font-bold text-primary-ink" : i < step ? "border-rule text-ink" : "border-rule text-ink-muted")}>
             <span className="tabular-nums">{i < step ? <Check aria-label="answered" className="size-3.5" /> : i + 1}</span>
@@ -110,7 +110,7 @@ export function ProfileForm({ profile, mode }: { profile: L.LearningProfile; mod
           </li>
         ))}
       </ol>
-      <section aria-labelledby={headingId}>
+      <section aria-labelledby={headingId} data-tour="setup-question">
         <h2 id={headingId} className="mb-1 text-xl font-extrabold tracking-tight text-ink">
           {STEPS[step]}
         </h2>
@@ -119,7 +119,7 @@ export function ProfileForm({ profile, mode }: { profile: L.LearningProfile; mod
         </p>
         {last ? <StartingPoint /> : sections[step]}
       </section>
-      <div className="mt-10 flex flex-wrap items-center gap-3 border-t border-rule pt-5">
+      <div data-tour="setup-buttons" className="mt-10 flex flex-wrap items-center gap-3 border-t border-rule pt-5">
         {step > 0 ? (
           <Button variant="quiet" onClick={() => setStep(step - 1)}>
             <ArrowLeft aria-hidden className="size-4" /> Back

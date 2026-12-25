@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { type Page, expect, request } from "@playwright/test";
+import { knowsAtlas } from "../e2e/helpers";
 
 const BASE = process.env.ATLAS_P7_BASE_URL ?? "http://127.0.0.1:3700";
 const SIGNUP = "http://127.0.0.1:3702";
@@ -39,6 +40,7 @@ export function seeded(name: "p7-new" | "p7-foundation" | "p7-experienced") {
  * cookie is handed to the browser. Cookies are not port-scoped, so it is valid on the preview.
  */
 export async function signIn(page: Page, who: { email: string; password: string }, ui = false) {
+  await knowsAtlas(page, who.email);
   if (ui) {
     await page.goto("/login");
     // Wait for hydration so typed values are not reset by the client render.

@@ -25,7 +25,7 @@ export function Review() {
       <PageHeader title="Weekly review" lede="What you did this week, taken from your own records. Missed days are not counted against you." />
       <LearningNav />
       {r.data ? (
-        <div className="mb-6 flex flex-wrap items-center gap-2">
+        <div data-tour="week-switch" className="mb-6 flex flex-wrap items-center gap-2">
           <Button size="sm" variant="quiet" onClick={() => setStart(shift(r.data.start, -7))}>
             <ChevronLeft aria-hidden className="size-4" /> Previous week
           </Button>
@@ -56,7 +56,7 @@ function Week({ w }: { w: L.WeeklyReview }) {
   const empty = !w.sessions.length && !w.vocabulary.reviews && !w.workbook.attempts;
   return (
     <div className="flex flex-col gap-12">
-      <section aria-labelledby="summary" className="max-w-3xl">
+      <section aria-labelledby="summary" data-tour="week-summary" className="max-w-3xl">
         <h2 id="summary" className="sr-only">
           Summary
         </h2>
@@ -72,7 +72,7 @@ function Week({ w }: { w: L.WeeklyReview }) {
         </Empty>
       ) : (
         <>
-          <dl className="grid grid-cols-2 gap-x-8 gap-y-6 rounded-2xl border border-rule bg-surface p-5 shadow-1 sm:grid-cols-4 sm:p-6">
+          <dl data-tour="week-figures" className="grid grid-cols-2 gap-x-8 gap-y-6 rounded-2xl border border-rule bg-surface p-5 shadow-1 sm:grid-cols-4 sm:p-6">
             <Figure value={w.days} label="Days with study" />
             <Figure value={w.planned.total ? `${w.planned.completed}/${w.planned.total}` : "–"} label="Planned activities done" sub={w.planned.skipped ? `${w.planned.skipped} skipped by choice` : undefined} />
             <Figure value={w.vocabulary.reviews} label="Vocabulary reviews" sub={w.vocabulary.reviews ? `${w.vocabulary.recalled} recalled · ${w.vocabulary.added} new` : undefined} />
@@ -119,7 +119,7 @@ function Week({ w }: { w: L.WeeklyReview }) {
                 </div>
               ) : null}
             </section>
-            <section aria-labelledby="patterns">
+            <section aria-labelledby="patterns" data-tour="week-patterns">
               <SectionTitle id="patterns">What stood out</SectionTitle>
               {w.mistakes.length || w.strengths.length ? (
                 <div className="flex flex-col gap-6">

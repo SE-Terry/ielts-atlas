@@ -21,7 +21,7 @@ export function ListeningList() {
       />
       <div className="mb-6">
         {!list.data?.some(s=>s.positions===40) && list.data && <Notice>This import has no complete four-part Listening test, so each exercise is practised on its own.</Notice>}
-        <FormatFilter sections={list.data??[]} value={format} set={setFormat}/>
+        <div data-tour="listening-filter"><FormatFilter sections={list.data??[]} value={format} set={setFormat}/></div>
       </div>
       {list.error ? (
         <Failure message={messageOf(list.error)} retry={() => list.refetch()} />

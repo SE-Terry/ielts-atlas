@@ -16,6 +16,7 @@
 | `/vocabulary`, `/vocabulary/[id]`, `/vocabulary/review`, `/vocabulary/deck`, `/vocabulary/dictionary` | Explorer, entry with dictionary senses and IPA, FSRS review, the learner's deck, sense search. |
 | `/library`, `/library/resources/[id]`, `/library/scripts/[id]`, `/library/documents/[id]` | Assessment resources, examiner-marked scripts, bilingual phrases (`lang="vi"`), guides. |
 | `/saved`, `/history`, `/progress`, `/settings` | Bookmarks, sessions, totals and charts, study plan and display settings. |
+| `/walkthrough`, `/walkthrough/example/[screen]` | The tours of every screen, in ten sections; practice, exam and report screens with invented content for them. |
 
 `proxy.ts` sends requests without a session cookie to `/login`; the `(learning)` and `(practice)` layouts confirm the session with the API on the server and handle expiry. Every client call goes to the same origin (`/api/v1/...`). On a 401 the client returns to sign-in with the current page as `next`.
 
@@ -36,6 +37,16 @@ Two modes, chosen on the detail page:
 Highlights, notes, flags and play-once progress are stored per session in `localStorage` (`atlas-marks:`, `atlas-flags:`, `atlas-heard:`); exam display settings in `atlas-exam-settings`.
 
 Answer controls: label choices (TRUE/FALSE/NOT GIVEN, YES/NO/NOT GIVEN) appear only when the source instructions name them; every other type is a typed answer, because option lists and question boundaries are not invented. The source text and the approved page images stay one click away.
+
+## Walkthrough
+
+**You → Walkthrough** lists about fifty short tours. A tour opens the real page, dims it and lights one element after the other, with a card that says what it is for. **First steps** opens by itself once, on the Overview of a learner without practice, words or a plan, and can be skipped at every step; every other tour starts only from the Walkthrough screen. Which tours were seen is kept per account on the device (`atlas-walkthrough:`). Nothing is sent to the server.
+
+- `lib/walkthrough/tours.ts` holds all texts and steps. A step names an element by its `data-tour="…"` mark; `or` gives another element (and words) for other sizes or an empty page, `press` a tab that must be opened first. A step whose element is not on the page is left out, and the count follows.
+- A page with an id in its address needs `find`: it asks the API for a page this learner can open, and says so when there is none.
+- Screens that would start or write something have an example instead (`components/walkthrough/examples`): the app's own components with invented content, `inert`, with their own query cache, and always marked "Example".
+- **A new page needs a tour, and a changed page a look at its tour.** `test/walkthrough.test.ts` fails when a learner page has none, when a mark is gone, or when a text is too long. `e2e/walkthrough.spec.ts` takes the tours on desktop, phone, small phone, sideways and tablet: something is lit, the card is whole and does not hide it, nothing is sent. By default it takes every tour on desktop and phone; `ATLAS_TOURS=all` takes every tour at every size, `ATLAS_TOUR_SHOTS=<folder>` keeps a picture of each step, and `--workers=4` makes it quick.
+- A bar that stays at the bottom of a screen has `data-tour-floor`, so that the light ends above it.
 
 ## Assets
 

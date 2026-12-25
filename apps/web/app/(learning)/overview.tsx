@@ -166,7 +166,7 @@ function DataPage({
   const week = sessions.filter((s) => s.status === "completed" && Date.now() - Date.parse(s.started) < WEEK);
   const weekSkills = [...new Set(week.map((s) => s.skill))];
   return (
-    <div className="relative flex min-h-[19rem] flex-col bg-[linear-gradient(160deg,var(--color-passport-data-start),var(--color-passport-data-end))] p-6 sm:p-8 lg:p-10">
+    <div data-tour="passport" className="relative flex min-h-[19rem] flex-col bg-[linear-gradient(160deg,var(--color-passport-data-start),var(--color-passport-data-end))] p-6 sm:p-8 lg:p-10">
       <div aria-hidden className="absolute inset-0 bg-[repeating-radial-gradient(circle_at_20%_120%,rgb(47_207_156/0.08)_0_1px,transparent_1px_9px)]" />
       <div className="relative flex flex-1 flex-col">
         <h1 id="passport-name" className="text-[2rem] leading-[1.1] font-extrabold tracking-[-0.03em] text-on-cover sm:text-[2.5rem] lg:text-[2.75rem]">
@@ -226,7 +226,7 @@ function EntryPage(props: {
   const plan = usePlan();
   const planned = plan.data?.exists && !plan.data.paused ? plan.data.next : null;
   return (
-    <div className="relative flex min-h-[19rem] flex-col border-t border-dashed border-white/15 bg-[linear-gradient(200deg,var(--color-passport-entry-start),var(--color-passport-entry-end))] p-6 sm:p-8 lg:border-t-0 lg:border-l lg:p-10">
+    <div data-tour="next-entry" className="relative flex min-h-[19rem] flex-col border-t border-dashed border-white/15 bg-[linear-gradient(200deg,var(--color-passport-entry-start),var(--color-passport-entry-end))] p-6 sm:p-8 lg:border-t-0 lg:border-l lg:p-10">
       <div aria-hidden className="absolute inset-0 bg-[repeating-radial-gradient(circle_at_90%_-20%,rgb(129_140_248/0.07)_0_1px,transparent_1px_9px)]" />
       <div className="relative flex flex-1 flex-col">
         <h2 className="sr-only">Next entry</h2>
@@ -451,7 +451,7 @@ function Stamps({ sessions, progress, due, cards }: { sessions: Practice[]; prog
     { key: "listening", ink: "listening", code: "LISTEN", label: "Listening", href: "/listening", count: exercises.data?.length, unit: "exercises with audio", done: done("listening"), last: lastDone("listening") },
   ];
   return (
-    <section aria-labelledby="stamps-title">
+    <section aria-labelledby="stamps-title" data-tour="stamps">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 id="stamps-title" className="text-xl font-extrabold tracking-tight text-ink">
           Visa pages
@@ -534,7 +534,7 @@ function QuestionBank() {
   const coverage = useCoverage();
   const overview = useOverview();
   return (
-    <section aria-labelledby="bank">
+    <section aria-labelledby="bank" data-tour="bank">
       <SectionTitle id="bank" aside={overview.data ? `${overview.data.individual_questions.toLocaleString()} individual questions` : undefined}>
         Question bank
       </SectionTitle>
@@ -616,7 +616,7 @@ function TodayPlan() {
   if (!p?.exists) {
     if (profile.data?.onboarding.status === "skipped" || profile.data?.onboarding.status === "completed") return null;
     return (
-      <section aria-labelledby="plan-invite">
+      <section aria-labelledby="plan-invite" data-tour="plan-invite">
         <SectionTitle id="plan-invite">Study plan</SectionTitle>
         <p className="text-sm text-ink-muted">Optional: answer a few questions and Atlas suggests what to study each day, with the reason for each suggestion.</p>
         <LinkButton href="/learning/setup" variant="secondary" className="mt-4">
@@ -668,7 +668,7 @@ function DuePanel({ due, cards, loading }: { due: number; cards: number; loading
     })),
   });
   return (
-    <section aria-labelledby="due">
+    <section aria-labelledby="due" data-tour="overview-due">
       <SectionTitle id="due" aside={cards ? `${cards.toLocaleString()} in your deck` : undefined}>
         Due for review
       </SectionTitle>
@@ -716,7 +716,7 @@ const statusLabel = { in_progress: "In progress", completed: "Completed", abando
 function Recently({ sessions, loading }: { sessions: Practice[]; loading: boolean }) {
   const recent = sessions.slice(0, 4);
   return (
-    <section aria-labelledby="recent">
+    <section aria-labelledby="recent" data-tour="overview-recent">
       <SectionTitle
         id="recent"
         aside={

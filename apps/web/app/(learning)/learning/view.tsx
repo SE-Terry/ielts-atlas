@@ -123,7 +123,7 @@ function NoPlan({ profile }: { profile?: L.LearningProfile }) {
         why. You can skip any question, change your answers later, or pause the plan. Nothing in Atlas is
         locked behind it.
       </Empty>
-      <div className="text-sm text-ink-muted">
+      <div data-tour="plan-uses" className="text-sm text-ink-muted">
         <h2 className="mb-2 text-base font-bold text-ink">What a plan uses</h2>
         <ul className="list-disc space-y-1.5 pl-5">
           <li>Your target, exam date and available time, if you give them.</li>
@@ -174,7 +174,7 @@ function PlanBody({ plan }: { plan: L.LearningPlan }) {
               </ul>
             </section>
           ) : null}
-          <section aria-labelledby="week" className="mt-12">
+          <section aria-labelledby="week" data-tour="plan-week" className="mt-12">
             <h2 id="week" className="mb-4 text-xl font-extrabold tracking-tight text-ink">
               The rest of the week
             </h2>
@@ -255,7 +255,7 @@ function Day({
     month: "long",
   });
   return (
-    <section aria-labelledby={id}>
+    <section aria-labelledby={id} data-tour={lead ? "plan-day" : undefined}>
       <div
         className={cx(
           "mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1",
@@ -306,7 +306,7 @@ function Focus({ plan }: { plan: L.LearningPlan }) {
   const top = plan.priorities.slice(0, 4);
   const max = Math.max(...top.map((p) => p.weight), 1);
   return (
-    <section aria-labelledby="focus">
+    <section aria-labelledby="focus" data-tour="plan-focus">
       <SectionTitle id="focus">What the plan leans on</SectionTitle>
       <ul className="flex flex-col gap-4">
         {top.map((p) => (
@@ -346,7 +346,7 @@ function AddActivity({ plan }: { plan: L.LearningPlan }) {
   const [done, setDone] = useState<string | null>(null);
   const days = plan.days.filter((d) => d.date >= plan.today);
   return (
-    <section aria-labelledby={`${id}-t`}>
+    <section aria-labelledby={`${id}-t`} data-tour="plan-add">
       <SectionTitle id={`${id}-t`}>Add something</SectionTitle>
       <form
         className="flex flex-col gap-3"

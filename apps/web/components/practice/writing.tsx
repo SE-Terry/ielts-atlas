@@ -137,6 +137,7 @@ export function WritingWorkspace({ session }: { session: PracticeDetail }) {
         {(["task", "essay"] as const).map((t) => (
           <button
             key={t}
+            data-tour={t === "task" ? "exam-tab-task" : "exam-tab-essay"}
             role="tab"
             type="button"
             aria-selected={tab === t} tabIndex={tab === t ? 0 : -1}
@@ -151,6 +152,7 @@ export function WritingWorkspace({ session }: { session: PracticeDetail }) {
       <div className="exam-content flex min-h-0 flex-1" style={{ "--split": `${split}%` } as React.CSSProperties}>
         <section
           id="pane-task"
+          data-tour="exam-task"
           aria-label="Task"
           className={cx("relative min-h-0 w-full overflow-y-auto px-4 py-5 sm:px-6 lg:block lg:w-[var(--split)] lg:shrink-0 lg:px-8", tab === "task" ? "block" : "hidden")}
         >
@@ -171,6 +173,7 @@ export function WritingWorkspace({ session }: { session: PracticeDetail }) {
           </label>
           <textarea
             id={editorId}
+            data-tour="exam-essay"
             value={draft.value}
             onChange={(e) => draft.update(e.target.value)}
             spellCheck={false}
@@ -178,14 +181,14 @@ export function WritingWorkspace({ session }: { session: PracticeDetail }) {
             autoCapitalize="sentences"
             className="min-h-[50dvh] w-full flex-1 resize-none border border-exam-rule-strong bg-exam-surface px-3 py-3 text-[1rem] leading-[1.7] text-exam-ink outline-none focus-visible:border-exam-accent lg:min-h-0"
           />
-          <p className="mt-2 text-sm tabular-nums text-exam-ink" aria-live="polite">
+          <p data-tour="exam-words" className="mt-2 text-sm tabular-nums text-exam-ink" aria-live="polite">
             Word count: <strong>{words}</strong>
             <span className="text-exam-muted">{words < target ? ` · ${target - words} below the ${target} minimum` : ` · minimum of ${target} reached`}</span>
           </p>
           <p className="mt-1 text-xs text-exam-muted">Spell checking is off, as in the computer-delivered test.</p>
         </section>
       </div>
-      <footer className="z-20 shrink-0 border-t border-exam-rule-strong bg-exam-bar pb-[env(safe-area-inset-bottom)]">
+      <footer data-tour-floor className="z-20 shrink-0 border-t border-exam-rule-strong bg-exam-bar pb-[env(safe-area-inset-bottom)]">
         <div className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 px-3 py-1.5">
           <span className="rounded-[3px] bg-exam-surface px-3 py-2 text-[0.8125rem] font-bold text-exam-ink shadow-[inset_0_0_0_1px_var(--exam-rule)]">
             Part {task} <span className="font-normal tabular-nums text-exam-muted">· {words} words</span>

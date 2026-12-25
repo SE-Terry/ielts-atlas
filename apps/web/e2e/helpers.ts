@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { type Page, expect } from "@playwright/test";
+import { markKey } from "../lib/walkthrough/marks";
 
 /** The designated test learner. Credentials live in a git-ignored file, never in the repo. */
 export function credentials(): { email: string; password: string } {
@@ -8,8 +9,17 @@ export function credentials(): { email: string; password: string } {
   return JSON.parse(readFileSync(new URL("./.auth/credentials.json", import.meta.url), "utf8"));
 }
 
+/** These checks are not a learner's first visit, so First steps stay closed. */
+export const knowsAtlas = (page: Page, email: string) =>
+  page.addInitScript((key) => {
+    try {
+      if (!localStorage.getItem(key)) localStorage.setItem(key, '{"first-steps":true}');
+    } catch {} // about:blank has no storage
+  }, markKey(email));
+
 export async function signIn(page: Page) {
   const { email, password } = credentials();
+  await knowsAtlas(page, email);
   await page.goto("/login");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);

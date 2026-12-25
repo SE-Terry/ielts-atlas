@@ -10,7 +10,7 @@ const speeds = [0.75, 1, 1.25];
 /**
  * Audio for Listening practice. The browser streams the file through the
  * authenticated, same-origin asset route with byte ranges, so seeking works
- * on localhost and over the tailnet alike.
+ * on localhost and over the tailnet alike. The example of the walkthrough names a file of the app instead of an asset.
  */
 export function AudioPlayer({ asset, label, compact, volume = 1 }: { asset: string; label: string; compact?: boolean; volume?: number }) {
   const audio = useRef<HTMLAudioElement>(null);
@@ -85,7 +85,7 @@ export function AudioPlayer({ asset, label, compact, volume = 1 }: { asset: stri
       }}
     >
       {/* biome-ignore lint/a11y/useMediaCaption: the transcript is offered after submission */}
-      <audio ref={audio} src={assetUrl(asset)} preload="metadata" />
+      <audio ref={audio} src={asset.startsWith("/") ? asset : assetUrl(asset)} preload="metadata" />
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"

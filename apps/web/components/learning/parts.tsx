@@ -155,7 +155,7 @@ export function ActivityRow({
           : "Start"
         : (startLabel[a.kind] ?? "Open");
   return (
-    <li className={cx("@container border-b border-rule last:border-b-0", closed && "bg-surface-sunk/40")}>
+    <li data-tour="activity" className={cx("@container border-b border-rule last:border-b-0", closed && "bg-surface-sunk/40")}>
       <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-2 px-4 py-3.5 @xl:grid-cols-[auto_minmax(0,1fr)_auto] @xl:px-5">
         {mark ? <ShelfMark mark={mark} className="mt-0.5" /> : <NeutralMark text="CHK" />}
         <div className="min-w-0">
@@ -374,7 +374,7 @@ const tabs = [
 export function LearningNav() {
   const path = usePathname();
   return (
-    <nav aria-label="Study plan" ref={showCurrent} className="scroll-fade-x -mx-3 mb-6 px-3 sm:mx-0 sm:px-0">
+    <nav aria-label="Study plan" data-tour="plan-nav" ref={showCurrent} className="scroll-fade-x -mx-3 mb-6 px-3 sm:mx-0 sm:px-0">
       <ul className="flex min-w-max gap-1 border-b border-rule">
         {tabs.map((t) => {
           const active = t.href === "/learning" ? path === "/learning" : path.startsWith(t.href);

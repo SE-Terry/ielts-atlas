@@ -16,6 +16,7 @@ export function SaveButton({ id, label, compact, saved: known }: { id: string; l
   const Icon = saved ? BookmarkCheck : Bookmark;
   return (
     <button
+      data-tour="save"
       type="button"
       aria-busy={all.isPending || toggle.isPending}
       aria-pressed={all.isPending ? undefined : saved}

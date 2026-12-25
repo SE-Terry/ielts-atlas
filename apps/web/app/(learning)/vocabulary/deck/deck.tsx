@@ -54,7 +54,7 @@ function Row({ card }: { card: Card }) {
   const learn = useLearn();
   const word = entry.data?.word ?? "…";
   return (
-    <tr className="border-b border-rule">
+    <tr data-tour="deck-row" className="border-b border-rule">
       <td className="py-2 pr-3">
         <Link href={`/vocabulary/${card.id}`} className={card.suspended ? "text-ink-muted line-through" : "font-bold hover:text-primary-ink"}>
           {word}
@@ -63,7 +63,7 @@ function Row({ card }: { card: Card }) {
       </td>
       <td className="py-2 pr-3 tabular-nums">{card.suspended ? "—" : when(card.due)}</td>
       <td className="hidden py-2 pr-3 text-right tabular-nums sm:table-cell">{card.state.reps}</td>
-      <td className="py-2 text-right">
+      <td data-tour="deck-pause" className="py-2 text-right">
         {card.suspended ? (
           <Button size="sm" busy={learn.isPending} onClick={() => learn.mutate({ id: card.id })} aria-label={`Resume reviewing ${word}`}>
             Resume

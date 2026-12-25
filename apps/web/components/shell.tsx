@@ -18,6 +18,7 @@ import {
   NotebookPen,
   Route,
   Settings,
+  Signpost,
   Timer,
   X,
 } from "lucide-react";
@@ -54,6 +55,7 @@ const you: Item[] = [
   { href: "/history", label: "History", icon: History, hint: "Every practice session" },
   { href: "/progress", label: "Progress", icon: BarChart3, hint: "Scores and activity over time" },
   { href: "/settings", label: "Settings", icon: Settings, hint: "Exam date, target, theme, AI" },
+  { href: "/walkthrough", label: "Walkthrough", icon: Signpost, hint: "A short tour of every screen" },
 ];
 const home: Item = { href: "/", label: "Overview", icon: Home };
 const mobileTabs: Item[] = [home, ...study.slice(0, 5)];
@@ -102,7 +104,7 @@ export function Shell({ name, children }: { name: string; children: React.ReactN
           <Logo />
           {/* Desktop: Study links, then the Resources and You menus */}
           <nav aria-label="Main" className="hidden min-w-0 flex-1 items-center gap-1 @min-[66rem]:flex">
-            <ul className="flex items-center gap-0.5">
+            <ul data-tour="nav-study" className="flex items-center gap-0.5">
               {[home, ...study].map((item) => (
                 <li key={item.href}>
                   <TopLink item={item} active={isActive(path, item.href)} due={due} />
@@ -110,8 +112,8 @@ export function Shell({ name, children }: { name: string; children: React.ReactN
               ))}
             </ul>
             <span aria-hidden className="mx-1 h-5 w-px bg-cover-line" />
-            <NavMenu label="Resources" items={resources} path={path} />
-            <NavMenu label="You" items={mine} path={path} />
+            <NavMenu tour="nav-resources" label="Resources" items={resources} path={path} />
+            <NavMenu tour="nav-you" label="You" items={mine} path={path} />
           </nav>
           <div className="ml-auto flex items-center gap-1">
             <NotificationBell />
@@ -123,6 +125,7 @@ export function Shell({ name, children }: { name: string; children: React.ReactN
               type="button"
               onClick={() => setOpen(true)}
               aria-label="Open menu"
+              data-tour="nav-menu"
               aria-haspopup="dialog"
               className="inline-flex size-11 items-center justify-center rounded-full text-on-cover hover:bg-white/10 @min-[66rem]:hidden"
             >
@@ -177,9 +180,10 @@ export function Shell({ name, children }: { name: string; children: React.ReactN
       {/* Phone: six destinations on the cover colour, at thumb height */}
       <nav
         aria-label="Quick"
+        data-tour-floor
         className="cover fixed inset-x-0 bottom-0 z-30 border-t border-cover-line pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
-        <ul className="mx-auto grid max-w-xl grid-cols-6 px-0.5">
+        <ul data-tour="nav-tabs" className="mx-auto grid max-w-xl grid-cols-6 px-0.5">
           {mobileTabs.map((item) => {
             const Icon = item.icon;
             const active = isActive(path, item.href);
@@ -283,7 +287,7 @@ function useDisclosure() {
   return { open, setOpen, root, button };
 }
 
-function NavMenu({ label, items, path }: { label: string; items: Item[]; path: string }) {
+function NavMenu({ label, items, path, tour }: { label: string; items: Item[]; path: string; tour: string }) {
   const id = useId();
   const { open, setOpen, root, button } = useDisclosure();
   // biome-ignore lint/correctness/useExhaustiveDependencies: close on navigation
@@ -296,6 +300,7 @@ function NavMenu({ label, items, path }: { label: string; items: Item[]; path: s
         type="button"
         aria-expanded={open}
         aria-controls={id}
+        data-tour={tour}
         onClick={() => setOpen(!open)}
         className={cx(
           "inline-flex min-h-10 items-center gap-1 rounded-full px-3 text-[0.875rem] font-semibold transition-colors duration-150",
@@ -349,6 +354,7 @@ function AccountMenu({ name }: { name: string }) {
         aria-expanded={open}
         aria-controls={id}
         aria-label={`Account: ${name}`}
+        data-tour="nav-account"
         onClick={() => setOpen(!open)}
         className="inline-flex size-11 items-center justify-center rounded-full hover:bg-white/10"
       >
@@ -437,6 +443,7 @@ function NotificationBell() {
   return (
     <Link
       href="/notifications"
+      data-tour="nav-bell"
       aria-label={n ? `Notifications, ${n} unread` : "Notifications"}
       className="relative inline-flex size-11 items-center justify-center rounded-full text-on-cover hover:bg-white/10"
     >

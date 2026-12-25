@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { credentials } from "./helpers";
+import { credentials, knowsAtlas } from "./helpers";
 
 test.describe("signed out", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
@@ -117,6 +117,7 @@ test.describe("signed out", () => {
 
   test("signing out ends the session on the server, not only in this browser", async ({ page, context, playwright, baseURL }) => {
     const { email, password } = credentials();
+    await knowsAtlas(page, email);
     await page.goto("/login");
     await page.getByLabel("Email").fill(email);
     await page.getByLabel("Password").fill(password);

@@ -154,7 +154,7 @@ export function Textbooks({ id, reader }: { id?: string; reader?: boolean }) {
         lede="Open shared study pages, listen to recordings or keep a log for your own copy."
       />
       {guide && (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-textbook-ink/30 bg-textbook-tint px-5 py-4">
+        <div data-tour="book-guide" className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-textbook-ink/30 bg-textbook-tint px-5 py-4">
           <div>
             <Link href={path(guide)} className="text-xl font-extrabold tracking-tight hover:underline">
               {guide.title}
@@ -168,7 +168,7 @@ export function Textbooks({ id, reader }: { id?: string; reader?: boolean }) {
       )}
       {!books.length && <p>No titles are available yet.</p>}
       {Array.from(new Set(books.filter((b) => b !== guide).map((b) => b.series))).map((series) => (
-        <div key={series} className="mt-8">
+        <div key={series} data-tour="book-shelf" className="mt-8">
           <TextbookShelf title={series} hrefFor={book=>"/textbooks/"+book.id} books={books.filter(b=>b.series===series).map(b=>{
             const doc=b.resources.find(r=>r.category==="student-book")
             const tracks=b.resources.filter(r=>r.mime.startsWith("audio/")).length
@@ -269,7 +269,7 @@ function Study({ book: b, reader }: { book: Book; reader?: boolean }) {
             </>
           ) : (
             <>
-              <div className="space-y-2 border-y border-rule py-4 text-sm">
+              <div data-tour="book-facts" className="space-y-2 border-y border-rule py-4 text-sm">
                 <p className="font-bold">
                   {b.publisher} · {selected?.editionIsbn ? "Library ISBN " + selected.editionIsbn : b.edition}
                 </p>
@@ -314,7 +314,7 @@ function Study({ book: b, reader }: { book: Book; reader?: boolean }) {
                     {intel.data.units.map((u) => {
                       const unitExs = intel.data.exercises.filter((e) => e.unitKey === u.unitKey);
                       return (
-                        <li key={u.unitKey} className="overflow-hidden rounded-2xl border border-rule bg-surface shadow-1">
+                        <li key={u.unitKey} data-tour="book-units" className="overflow-hidden rounded-2xl border border-rule bg-surface shadow-1">
                           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule bg-surface-sunk/60 px-4 py-3">
                             <div className="min-w-0">
                               <div className="flex flex-wrap items-center gap-2">
@@ -394,7 +394,7 @@ function Study({ book: b, reader }: { book: Book; reader?: boolean }) {
         <aside className="min-w-0 space-y-6 [overflow-wrap:anywhere]">
           {reading && page ? <AskTutor key={page} about={{ type: "textbook", id: b.id, page }} label="Ask about this page" size="sm" /> : null}
           {reading && page && (
-            <section className="space-y-3 rounded-2xl border border-rule bg-surface p-4 shadow-1">
+            <section data-tour="reader-exercises" className="space-y-3 rounded-2xl border border-rule bg-surface p-4 shadow-1">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="flex items-center gap-1.5 text-sm font-extrabold text-ink">
                   <Sparkles aria-hidden className="size-4 text-textbook-ink" />
@@ -475,7 +475,7 @@ function Study({ book: b, reader }: { book: Book; reader?: boolean }) {
             [activeTrack].map((r) => {
               const transcript = r.transcript ?? activeAlignment?.transcriptText ?? null;
               return (
-                <div key={r.id}>
+                <div key={r.id} data-tour="reader-audio">
                   <p className="mb-2 font-bold [overflow-wrap:anywhere]">{trackName(r.title)}</p>
                   <AudioPlayer asset={r.id} label={trackName(r.title)} />
                   {!transcript && activeAlignment?.transcriptHiddenUntilSubmit && (
@@ -551,6 +551,7 @@ function Companion({ book: b }: { book: Book }) {
   const p = b.position;
   return (
     <form
+      data-tour="study-log"
       className="space-y-4"
       onChange={() => save.reset()}
       onSubmit={(e) => {
@@ -693,7 +694,7 @@ function Reader({ book: b, file, page }: { book: Book; file: Book["resources"][n
   const sections = Object.entries(file.sections ?? {});
   return (
     <ReaderFrame title={file.title} page={page}>
-      <div ref={top} className="grid scroll-mt-20 grid-cols-1 gap-3 sm:grid-cols-2">
+      <div ref={top} data-tour="reader-find" className="grid scroll-mt-20 grid-cols-1 gap-3 sm:grid-cols-2">
         {sections.length > 0 ? (
           <div className="min-w-0">
             <Label htmlFor="unit-jump">Go to unit or lesson</Label>
@@ -759,7 +760,7 @@ function Reader({ book: b, file, page }: { book: Book; file: Book["resources"][n
           </ul>
         </div>
       )}
-      <div className="flex flex-wrap items-center gap-2 border-t border-rule pt-3">
+      <div data-tour="reader-tools" className="flex flex-wrap items-center gap-2 border-t border-rule pt-3">
         <div className="flex items-center gap-1">
           <Button aria-label="Previous page" className="px-3" disabled={!previous} onClick={() => go(previous)}>
             <ChevronLeft aria-hidden className="size-4" />
@@ -820,7 +821,7 @@ function Reader({ book: b, file, page }: { book: Book; file: Book["resources"][n
         Page {page}
       </p>
       {textMode ? (
-        <div className="max-w-prose whitespace-pre-wrap font-serif text-lg leading-8 [overflow-wrap:anywhere]">
+        <div data-tour="reader-page" className="max-w-prose whitespace-pre-wrap font-serif text-lg leading-8 [overflow-wrap:anywhere]">
           {text.error
             ? "Text unavailable"
             : text.data
@@ -829,6 +830,7 @@ function Reader({ book: b, file, page }: { book: Book; file: Book["resources"][n
         </div>
       ) : (
         <Plate
+          tour="reader-page"
           key={page}
           priority
           asset={file.id}

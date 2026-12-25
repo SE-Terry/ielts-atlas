@@ -84,7 +84,7 @@ export function AssessmentReport({ assessment }: { assessment: AssessmentDetail 
     <div className="space-y-8">
       <AIDisclosure skill={assessment.skill} />
       <ReviewEvidence disclosure={assessment.disclosure} skill={assessment.skill} area={assessment.area} />
-      <div role="tablist" onKeyDown={tabKeys} aria-label="Assessment views" ref={showCurrent} className={segments.track}>
+      <div data-tour="report-tabs" role="tablist" onKeyDown={tabKeys} aria-label="Assessment views" ref={showCurrent} className={segments.track}>
         {tabs.map((t) => (
           <button
             key={t.key}
@@ -148,7 +148,7 @@ function BandScale({ band, marks, label }: { band: number | null; marks?: { name
 
 function BandHeader({ band, average, task, note, label = "Estimated task band" }: { band: number; average: number; task: Report["task"]; note: string; label?: string }) {
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-ai-ink/25 bg-ai-tint/60 p-5 sm:p-6">
+    <div data-tour="report-band" className="relative overflow-hidden rounded-2xl border border-ai-ink/25 bg-ai-tint/60 p-5 sm:p-6">
       <div className="relative flex flex-wrap items-center gap-x-8 gap-y-4">
         <div className="grid size-28 shrink-0 place-items-center rounded-full border-[3px] border-double border-ai-ink/60 bg-surface-raised text-center shadow-1">
           <span>
@@ -188,7 +188,7 @@ function ReportBody({ report, response, mode }: { report: Report; response: stri
         <SectionTitle id="summary">Summary</SectionTitle>
         <p className="prose-reading max-w-prose">{report.summary}</p>
       </section>
-      <section aria-labelledby="priorities">
+      <section aria-labelledby="priorities" data-tour="report-priorities">
         <SectionTitle id="priorities">Improve these first</SectionTitle>
         <ol className="max-w-prose list-decimal space-y-2 pl-5">
           {report.priorities.map((p) => (
@@ -196,7 +196,7 @@ function ReportBody({ report, response, mode }: { report: Report; response: stri
           ))}
         </ol>
       </section>
-      <section aria-labelledby="criteria">
+      <section aria-labelledby="criteria" data-tour="report-criteria">
         <SectionTitle id="criteria">By criterion</SectionTitle>
         <WideTable label="Estimates by criterion">
           <table className="w-full border-collapse text-sm sm:min-w-[40rem]">
@@ -305,7 +305,7 @@ function Annotated({ response, annotations }: { response: string; annotations: A
   });
   segments.push({ text: response.slice(at) });
   return (
-    <section aria-labelledby="annotated">
+    <section aria-labelledby="annotated" data-tour="report-text">
       <SectionTitle id="annotated">Your response, annotated</SectionTitle>
       {annotations.length ? (
         <fieldset className="mb-4 flex flex-wrap gap-2">
@@ -469,7 +469,7 @@ const SCOPE: Record<string, string> = { single_answer: "a single answer", part_p
 
 function SpeakingBand({ band, scope, note, label = "Estimated practice band" }: { band: number | null; scope: string; note: string; label?: string }) {
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-ai-ink/25 bg-ai-tint/60 p-5 sm:p-6">
+    <div data-tour="report-band" className="relative overflow-hidden rounded-2xl border border-ai-ink/25 bg-ai-tint/60 p-5 sm:p-6">
       <div className="relative flex flex-wrap items-center gap-x-8 gap-y-4">
         <div className="grid size-28 shrink-0 place-items-center rounded-full border-[3px] border-double border-ai-ink/60 bg-surface-raised text-center shadow-1">
           <span>
@@ -517,7 +517,7 @@ function SpeakingBody({ report, audio }: { report: SpeakingReport; audio: string
           <audio ref={player} controls src={`/api/v1/recordings/${audio}`} className="w-full max-w-xl" />
         </section>
       ) : null}
-      <section aria-labelledby="sp-summary">
+      <section aria-labelledby="sp-summary" data-tour="report-priorities">
         <SectionTitle id="sp-summary">Summary</SectionTitle>
         <p className="prose-reading max-w-prose">{report.summary}</p>
         <ol className="mt-4 max-w-prose list-decimal space-y-2 pl-5">
@@ -526,7 +526,7 @@ function SpeakingBody({ report, audio }: { report: SpeakingReport; audio: string
           ))}
         </ol>
       </section>
-      <section aria-labelledby="sp-criteria">
+      <section aria-labelledby="sp-criteria" data-tour="report-criteria">
         <SectionTitle id="sp-criteria">By criterion</SectionTitle>
         <WideTable label="Estimates by criterion">
           <table className="w-full border-collapse text-sm sm:min-w-[40rem]">
