@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { consolidateSpeaking, evidenceHolds, SPEAKING_CALIBRATION_NOTICE, type SpeakingContext, type SpeakingReview, speakingMessages, timeOf, validateSpeaking } from "../assessment/speaking";
+import { criterionId } from "../assessment/criterion";
+import { CRITERION_NAMES } from "../assessment/rubric";
+import { consolidation, crossReview, writingReview } from "../assessment/writing";
+import { jsonSchemaOf } from "../structured";
+import { consolidateSpeaking, evidenceHolds, SPEAKING_CALIBRATION_NOTICE, type SpeakingContext, type SpeakingReview, speakingMessages, speakingReview, timeOf, validateSpeaking } from "../assessment/speaking";
 
 const ctx: SpeakingContext = {
   rubricVersion: "r",
@@ -20,6 +24,26 @@ const review = (b: [number | null, number | null, number | null, number | null],
   priorities: ["p"],
   summary: "s",
   limitations: [],
+});
+
+describe("the names a model gives the criteria", () => {
+  // Qwen is asked for the ids and in some replies writes the names (2026-12-26). Its whole review was refused.
+  const names = ["Fluency and Coherence", "Lexical Resource", "Grammatical Range & Accuracy", "pronunciation"];
+  it("takes a review that uses the official names", () => {
+    const r = review([6, 6, 5.5, null]);
+    const v = validateSpeaking(ctx, speakingReview.parse({ ...r, criteria: r.criteria.map((c, i) => ({ ...c, criterion: names[i] })) }), false);
+    expect(v.criteria.map((c) => [c.criterion, c.band])).toEqual([["fluency_coherence", 6], ["lexical_resource", 6], ["grammatical_range_accuracy", 5.5], ["pronunciation", null]]);
+  });
+  it("still refuses a review without one of the four", () => {
+    const r = review([6, 6, 6, null]);
+    r.criteria[0].criterion = "Task Response";
+    expect(() => validateSpeaking(ctx, speakingReview.parse(r), false)).toThrow(/criteria must be/);
+  });
+  it("reads every reply that way, and asks the models for the same as before", () => {
+    for (const [id, name] of Object.entries(CRITERION_NAMES)) for (const said of [id, name, name.toUpperCase(), name.replace(" and ", " & ")]) expect(criterionId(said)).toBe(id);
+    expect(criterionId("Vocabulary")).toBe("Vocabulary");
+    for (const schema of [speakingReview, writingReview, crossReview, consolidation]) expect(JSON.stringify(jsonSchemaOf(schema))).toContain('"criterion":{"type":"string"}');
+  });
 });
 
 describe("speaking validation", () => {

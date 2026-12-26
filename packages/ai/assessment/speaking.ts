@@ -2,6 +2,7 @@ import { z } from "zod";
 import { fence, MARKS } from "../fence";
 import type { Hit } from "../retrieval";
 import type { Message } from "../types";
+import { criterion } from "./criterion";
 import { CRITERION_NAMES, isBand, SPEAKING_CRITERIA, taskBand } from "./rubric";
 import type { RubricBlock } from "./writing";
 
@@ -14,7 +15,7 @@ export const speakingReview = z.object({
   criteria: z
     .array(
       z.object({
-        criterion: z.string(),
+        criterion,
         band: band.nullable(),
         rationale: z.string().max(900),
         evidence: z.array(z.string().max(300)).max(3),

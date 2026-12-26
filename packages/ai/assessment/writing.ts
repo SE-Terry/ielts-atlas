@@ -2,6 +2,7 @@ import { z } from "zod";
 import { fence, MARKS } from "../fence";
 import type { Hit } from "../retrieval";
 import type { Message } from "../types";
+import { criterion } from "./criterion";
 import { CRITERION_NAMES, isBand, RUBRIC_VERSION, taskBand, taskFocus, WRITING_CRITERIA, type WritingTask } from "./rubric";
 
 export const WRITING_PROMPT_VERSION = "writing-review-8";
@@ -14,7 +15,7 @@ export const writingReview = z.object({
   criteria: z
     .array(
       z.object({
-        criterion: z.string(),
+        criterion,
         band,
         rationale: z.string().max(900),
         evidence: z.array(quote).max(3),
@@ -53,7 +54,7 @@ export const writingReviewConcise = z.object({
   criteria: z
     .array(
       z.object({
-        criterion: z.string(),
+        criterion,
         band,
         rationale: z.string().max(500),
         evidence: z.array(shortQuote).max(3),
@@ -88,7 +89,7 @@ export const crossReview = z.object({
   criteria: z
     .array(
       z.object({
-        criterion: z.string(),
+        criterion,
         band,
         changed: z.boolean(),
         justification: z.string().max(700),
@@ -104,7 +105,7 @@ export const consolidation = z.object({
   criteria: z
     .array(
       z.object({
-        criterion: z.string(),
+        criterion,
         band,
         agreement: z.enum(["agreed", "resolved", "unresolved"]),
         basis: z.string().max(700),
