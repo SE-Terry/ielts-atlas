@@ -18,6 +18,13 @@
   details, passwords, sessions, other learners' data, unrelated history, private files, Legacy MsG
   content or other local-only sources (default-deny source policy, enforced in SQL, in the
   vector filter and after fusion).
+- **Pictures of Writing Task 1 (2026-12-26).** With the learner's consent Gemini gets the picture of the
+  task for the 1,057 charts, maps and processes Atlas drew and for six official sample pages. They
+  say nothing about a learner. The owner allowed it on 2026-12-26 (`AI_ATLAS_VISUAL_CLOUD_ENABLED`);
+  the notice names it, and who had agreed before was not asked again. The 15 private pictures
+  (`legacy-msg`) are read by the model on this server only: no switch and no row in the policy table
+  opens them (`pictureMayLeave` in `packages/ai/assessment/evidence.ts`), and a review written from
+  one is never shown to Gemini either.
 - **Word look-up (Google Cloud Translation, not Gemini).** Selecting a word sends that word alone to
   Google, and only if a dictionary or the word list has it, in the dictionary's spelling. Never the
   sentence, the page, a learner's writing or who asked. The answer is kept without a learner and used

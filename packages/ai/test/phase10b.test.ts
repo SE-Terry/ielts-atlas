@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { expect, it } from "vitest";
 import { syntheticVisualV1, visualV1, disclosureV1 } from "../../contracts/ai";
-import { selectEvidence, disclosure } from "../assessment/evidence";
+import { selectEvidence, disclosure, pictureMayLeave } from "../assessment/evidence";
 import { decide, tutorEvents } from "../routing";
 import { evaluate, exclusions, type CalibrationCase } from "../calibration";
 import { aiConfigSchema } from "../config";
@@ -29,14 +29,13 @@ const source = {
   metadata: { ...syntheticVisualV1, sha256: digest },
 };
 
-it("requires consent, reviewed bytes, source policy, owner approval and explicit enablement", () => {
+it("requires consent, reviewed bytes, source policy and the owner's switch before a picture goes to the cloud", () => {
   expect(aiConfigSchema.parse({}).AI_ATLAS_VISUAL_CLOUD_ENABLED).toBe(false);
   expect(selectEvidence(source, image, cloud, true, true).original).toBe(image);
   for (const e of [
     selectEvidence(source, image, cloud, false, true),
     selectEvidence(source, image, cloud, true, false),
     ...[
-      { approved: false },
       { policy: false },
       { digest: null },
       ...["private", "teacher", "calibration", "commercial-textbook-intel", "unknown"].map((origin) => ({
@@ -47,6 +46,34 @@ it("requires consent, reviewed bytes, source policy, owner approval and explicit
     expect(e.original).toBeNull();
     expect(e.structured).toBeNull();
   }
+});
+it("sends Atlas's description of a picture to the cloud only after an owner approved it, also when the picture goes", () => {
+  const e = selectEvidence({ ...source, approved: false }, image, cloud, true, true);
+  expect([e.original, e.structured]).toEqual([image, null]);
+  expect(e.audit).toMatchObject({ image: true, structured: false, cloudEligible: true, withheld: false });
+  expect(selectEvidence(source, image, cloud, true, true).structured).toEqual(syntheticVisualV1.data);
+});
+it("lets the picture of a question leave this server by its source, the policy table and the owner's switch", () => {
+  const of = (origin: string) => ([[true, true], [true, false], [null, true], [null, false], [false, true]] as const).map(([policy, on]) => pictureMayLeave(origin, policy, on));
+  for (const origin of ["ielts", "idp"]) expect([origin, of(origin)]).toEqual([origin, [true, true, false, false, false]]);
+  for (const origin of ["atlas-academic", "atlas-practice"]) expect([origin, of(origin)]).toEqual([origin, [true, false, true, false, false]]);
+  for (const origin of ["legacy-msg", "cambridge", "commercial-textbook-intel", "unknown", ""]) expect([origin, of(origin)]).toEqual([origin, [false, false, false, false, false]]);
+});
+it("gives a private picture to a reviewer on this server that reads pictures, and to nobody else", () => {
+  const secret = { ...source, origin: "legacy-msg", policy: false, digest: null, metadata: null };
+  const sees = { ...local, image: true };
+  expect(selectEvidence(secret, image, sees, false, false, true)).toMatchObject({ original: image, structured: null, audit: { image: true, cloudEligible: false, localOnly: true, withheld: false } });
+  // Every permission there is, for a source somebody opened by mistake: still not to the cloud.
+  for (const policy of [false, null, true]) {
+    const e = selectEvidence({ ...secret, policy, approved: true, digest, metadata: source.metadata }, image, cloud, true, true, true);
+    expect([policy, e.original, e.structured, e.audit.cloudEligible, e.audit.withheld]).toEqual([policy, null, null, false, true]);
+  }
+  // Not without the owner's switch, and a model that reads no pictures is not said to have one.
+  expect(selectEvidence(secret, image, sees, true, true, false).original).toBeNull();
+  const text = selectEvidence(secret, image, local, true, true, true);
+  expect([text.original, text.audit.image, text.audit.withheld]).toEqual([null, false, false]);
+  const run = { role: "review:local", provider: "local", status: "completed", usage: { evidence: text.audit } };
+  expect(disclosure("writing", "Academic Writing Task 1", "completed", [run]).reviewers[0]).toMatchObject({ received: ["text"], visual: "unavailable", canVerifyVisual: false });
 });
 it("sends exact reviewed data to a text reviewer and preserves a limitation on mismatch", () => {
   const e = selectEvidence(source, image, local, false, false, true);

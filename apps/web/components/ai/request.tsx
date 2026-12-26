@@ -26,8 +26,8 @@ export function CloudDisclosure() {
     <div className="space-y-2 text-sm text-ink">
       <p>
         With two reviewers, your answer is reviewed by a local AI model on this server <strong>and</strong> by Google Gemini. For Gemini, we
-        send: your answer, the question, and official IELTS criteria with public reference material. For a few official Academic Task 1
-        samples we also send the task&apos;s chart or diagram.
+        send: your answer, the question, and official IELTS criteria with public reference material. For Academic Task 1 we also send the
+        task&apos;s picture (its chart, map or diagram), if Atlas drew it or it is one of a few official samples.
       </p>
       <p>We never send your name, email address, password, or private study material.</p>
       <p className="text-ink-muted">

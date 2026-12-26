@@ -14,6 +14,26 @@ export type Source = {
   digest: string | null;
   metadata: unknown;
 };
+/**
+ * Whether the picture of a question from this source may leave this server, given its row in ai_source_policy and the
+ * owner's switch for the pictures Atlas drew. The one rule for the review itself and for what may be written into a
+ * report with the help of an external model afterwards. The learner's consent comes on top.
+ */
+export const pictureMayLeave = (origin: string, policy: boolean | null | undefined, atlasEnabled: boolean) =>
+  ["ielts", "idp"].includes(origin) ? policy === true : ["atlas-academic", "atlas-practice"].includes(origin) && atlasEnabled && policy !== false;
+
+/**
+ * What one reviewer gets of a Task 1 visual: the picture, Atlas's description of it as text, both, or nothing.
+ *
+ * - Pictures Atlas drew (atlas-academic, atlas-practice): to an external reviewer when the owner's switch
+ *   AI_ATLAS_VISUAL_CLOUD_ENABLED is on and the learner agreed; to the reviewer on this server when
+ *   AI_PRACTICE_VISUAL_LOCAL_ENABLED is on (`practiceEnabled`).
+ * - The six official sample pages (approvedPage): to both, the external one only with the learner's consent.
+ * - Private pictures (legacy-msg): to the reviewer on this server only. No switch opens them to anybody else.
+ * - Everything else: to nobody.
+ *
+ * A description still needs its reviewed row, and an owner's approval of that row before it leaves this server.
+ */
 export function selectEvidence(
   source: Source | undefined,
   image: { data: Buffer; mime: string } | null,
@@ -23,16 +43,15 @@ export function selectEvidence(
   practiceEnabled = false,
 ) {
   const sha256 = image ? createHash("sha256").update(image.data).digest("hex") : null;
-  if (source?.origin === "atlas-practice") return practiceEvidence(source, sha256, caps, consent, practiceEnabled, atlasEnabled);
+  if (source?.origin === "atlas-practice") return practiceEvidence(source, image, sha256, caps, consent, practiceEnabled, atlasEnabled);
   const authored = source?.origin === "atlas-academic";
   const official = !!source && ["ielts", "idp"].includes(source.origin) && approvedPage(source);
+  const kept = source?.origin === "legacy-msg";
   const exact = !!sha256 && sha256 === source?.digest;
-  const cloudEligible =
-    (official && source.policy === true) ||
-    (authored && source.policy !== false && atlasEnabled && exact && source.approved);
-  // On this server the owner's switch decides for every description Atlas holds, its own pictures included.
+  const cloudEligible = !!source && (official || (authored && exact)) && pictureMayLeave(source.origin, source.policy, atlasEnabled);
+  // On this server the owner's switch decides for every picture and description Atlas holds, its own included.
   // The official sample pages were allowed one by one (approvedPage) and do not depend on it.
-  const permitted = caps.external ? cloudEligible && consent : official || (authored && practiceEnabled);
+  const permitted = caps.external ? cloudEligible && consent : official || ((authored || kept) && practiceEnabled);
   const parsed = visualV1.safeParse(source?.metadata);
   const verified =
     authored &&
@@ -43,8 +62,9 @@ export function selectEvidence(
     parsed.data.sha256 === sha256
       ? parsed.data
       : null;
+  const described = permitted && (!caps.external || !!source?.approved);
   const structured: VisualEvidence["data"] | null =
-    permitted && verified && JSON.stringify(verified.data).length <= 6000 ? verified.data : null;
+    described && verified && JSON.stringify(verified.data).length <= 6000 ? verified.data : null;
   const original = permitted && caps.image ? image : null;
   return {
     original,
@@ -61,7 +81,7 @@ export function selectEvidence(
       localOnly: !cloudEligible,
       cloudEligible,
       consent,
-      originalAvailable: authored || official ? !!image : null,
+      originalAvailable: authored || official || (kept && image) ? !!image : null,
       withheld: !permitted,
       structured: !!structured,
       image: !!original,
@@ -75,27 +95,30 @@ export function selectEvidence(
 }
 
 /**
- * Recovered chart data (VisualV2): the figures only, never the picture. For the reviewer on this server when the
- * owner's switch is on and this one chart has a reviewed row. The package itself is delivered as "staged", which is
- * refused here; the contract keeps the disputed indicator staged for good. An external reviewer may get the data of
- * one kind of chart, the illustrations Atlas made up itself (never World Bank or Gapminder figures), and only with
- * the switch for Atlas pictures, an owner's approval of this chart and the learner's consent.
- * See docs/phase10e-activation-plan.md.
+ * The charts of the practice bank. The picture follows the owner's two switches, like every picture Atlas drew.
+ *
+ * Their figures as data (VisualV2) have rules of their own: for the reviewer on this server when this one chart has
+ * a reviewed row. The package itself is delivered as "staged", which is refused here; the contract keeps the disputed
+ * indicator staged for good. An external reviewer may get the data of one kind of chart, the illustrations Atlas made
+ * up itself, with an owner's approval of this chart and the learner's consent. World Bank and Gapminder figures reach
+ * it only as far as the picture shows them. See docs/phase10e-activation-plan.md.
  */
-function practiceEvidence(source: Source, sha256: string | null, caps: Capabilities, consent: boolean, localEnabled: boolean, atlasEnabled: boolean) {
+function practiceEvidence(source: Source, image: { data: Buffer; mime: string } | null, sha256: string | null, caps: Capabilities, consent: boolean, localEnabled: boolean, atlasEnabled: boolean) {
+  const cloudEligible = !!image && pictureMayLeave(source.origin, source.policy, atlasEnabled);
+  const permitted = caps.external ? cloudEligible && consent : localEnabled;
+  const original = permitted && caps.image ? image : null;
   const parsed = visualV2.safeParse(source.metadata);
   const r = parsed.success ? parsed.data : null;
   const verified =
     r && r.promptId === source.promptId && r.version === source.version && r.sha256 === sha256 && source.digest === sha256 ? r : null;
-  // The two reviewed forms. Anything else, a picture for the cloud included, is nobody's.
+  // The two reviewed forms. Anything else, data that also claims a permission for its picture included, is nobody's.
   const here = verified?.policy.processing === "local" && verified.policy.localOnly;
   const both = verified?.policy.processing === "approved" && verified.source.dataset === "atlas_illustrative" && verified.policy.cloudStructured && !verified.policy.cloudImage;
-  const cloudEligible = !!both && atlasEnabled && source.approved && source.policy !== false;
-  const permitted = caps.external ? cloudEligible && consent : localEnabled && (here || both);
+  const described = permitted && (caps.external ? both && source.approved : here || both);
   const structured: VisualEvidence["data"] | null =
-    permitted && verified && JSON.stringify(verified.data).length <= 6000 ? verified.data : null;
+    described && verified && JSON.stringify(verified.data).length <= 6000 ? verified.data : null;
   return {
-    original: null as { data: Buffer; mime: string } | null,
+    original,
     structured,
     audit: {
       promptId: source.promptId as string | null,
@@ -112,7 +135,7 @@ function practiceEvidence(source: Source, sha256: string | null, caps: Capabilit
       originalAvailable: sha256 ? true : null,
       withheld: !permitted,
       structured: !!structured,
-      image: false,
+      image: !!original,
       structuredSha256: structured ? createHash("sha256").update(JSON.stringify(structured)).digest("hex") : null,
       verifiedBy: structured ? (verified?.verifiedBy ?? null) : null,
       kind: structured ? structured.kind : null,

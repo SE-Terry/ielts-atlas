@@ -20,7 +20,9 @@ hides entry points. The controlled beta of Phase 5.1 is over.
 | `AI_DUAL_REVIEW_ENABLED` | New assessments use one reviewer (local when available) instead of two. |
 | `AI_BETA_USERS` | **`*` in production: everyone, later accounts too.** Empty = nobody. Account ids would limit AI to those accounts and leave out every new one. |
 | `COMPANION_ENABLED`, `COMPANION_USERS` (`.env`) | Tutor workspace, coaching, examiner and guided Speaking. `true` and `*` in production. |
-| `AI_PRACTICE_VISUAL_LOCAL_ENABLED` | The local reviewer no longer gets descriptions of Atlas maps and processes. |
+| `AI_PRACTICE_VISUAL_LOCAL_ENABLED` | The local reviewer no longer gets Task 1 pictures (except the six official samples) or descriptions of Atlas maps and processes. |
+| `AI_ATLAS_VISUAL_CLOUD_ENABLED` | Pictures Atlas drew no longer go to Google; the six official samples still do. |
+| `LOCAL_AI_IMAGE_MODELS` | Empty: the local model is sent no pictures at all. Do this first if the picture reader of the model server is taken away, or its Task 1 reviews fail. |
 | `GEMINI_ENABLED` | No cloud processing: new jobs get the local reviewer only. Gemini runs queued before the change wait until Gemini is back (or cancel those jobs). |
 | `LOCAL_AI_ENABLED` | No local model: Gemini only (for learners with consent). |
 | `LOCAL_AI_MODEL`, `LOCAL_AI_CONTEXT_TOKENS` | Which llama-swap model the worker uses and its context window (see `reports/phase5.1-context-optimization.md`). |

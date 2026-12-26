@@ -9,6 +9,9 @@ import {
   ProviderError,
 } from "../types";
 
+/** Room for one picture in a local prompt. The model server scales every picture down to 1,024 tokens (its `vision.max_tokens`). */
+export const IMAGE_TOKENS = 1_100;
+
 /**
  * Local inference through an OpenAI-compatible server (llama-swap in front of llama.cpp).
  * The base URL is server configuration, restricted to loopback by the config schema.
@@ -22,6 +25,7 @@ export class OpenAICompatibleProvider implements AIProvider {
       baseUrl: string;
       defaultModel: string;
       timeoutMs: number;
+      /** Models whose server can read pictures. */
       imageModels?: string[];
       extraBody?: Record<string, unknown>;
       /** Deadline for a token count, which may include a cold model load (measured 339 s). */
@@ -83,12 +87,19 @@ export class OpenAICompatibleProvider implements AIProvider {
    * Exact prompt size: the model's own chat template (/apply-template) and tokenizer
    * (/tokenize), reached through llama-swap's /upstream/<model>/ path. Loads the model if it
    * is not loaded (it is about to be needed anyway), so the timeout covers a cold start.
+   * The tokenizer knows text only: a picture counts as the most it can take.
    */
   async countTokens(system: string, messages: GenerateRequest["messages"], model = this.defaultModel): Promise<number> {
     const base = `${this.root()}/upstream/${encodeURIComponent(model)}`;
+    const { image } = this.capabilities(model);
+    let pictures = 0;
     const text = (parts: GenerateRequest["messages"][number]["parts"]) =>
       parts.map((p) => {
         if (p.kind === "text") return p.text;
+        if (p.kind === "image" && image) {
+          pictures++;
+          return "";
+        }
         throw new ProviderError(this.id, "unsupported", `${model} cannot take ${p.kind} input`);
       }).join("");
     const signal = AbortSignal.timeout(this.options.countTimeoutMs ?? 900_000);
@@ -111,7 +122,7 @@ export class OpenAICompatibleProvider implements AIProvider {
       ...(kwargs ? { chat_template_kwargs: kwargs } : {}),
     })) as { prompt: string };
     const { tokens } = (await post("/tokenize", { content: prompt, add_special: false, parse_special: true })) as { tokens: unknown[] };
-    return tokens.length;
+    return tokens.length + pictures * IMAGE_TOKENS;
   }
 
   /** Whether llama-swap reports the model as loaded; unknown counts as not loaded. */

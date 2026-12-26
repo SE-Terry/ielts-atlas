@@ -7,7 +7,7 @@ import { estimateUsd } from "../gateway";
 import { costUsd, priceFor } from "../pricing";
 import { GeminiProvider } from "../providers/gemini";
 import { MockAIProvider } from "../providers/mock";
-import { OpenAICompatibleProvider } from "../providers/openai-compatible";
+import { IMAGE_TOKENS, OpenAICompatibleProvider } from "../providers/openai-compatible";
 import { extractJson, generateStructured, jsonSchemaOf } from "../structured";
 import { ProviderError } from "../types";
 
@@ -328,6 +328,12 @@ describe("local token counting (Phase 5.2: cold model loads)", () => {
       const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
       const p = new OpenAICompatibleProvider({ baseUrl: `${url}/v1`, defaultModel: "qwen", timeoutMs: 5000 });
       expect(await p.countTokens("s", [{ role: "user", parts: [{ kind: "text", text: "hi" }] }])).toBe(4);
+      // A picture counts as the most it can take, for a model that reads pictures; another model is not sent one.
+      const withPicture = [{ role: "user" as const, parts: [{ kind: "text" as const, text: "hi" }, { kind: "image" as const, mime: "image/png", data: Buffer.from("png") }] }];
+      const sees = new OpenAICompatibleProvider({ baseUrl: `${url}/v1`, defaultModel: "qwen", timeoutMs: 5000, imageModels: ["qwen"] });
+      expect(await sees.countTokens("s", withPicture)).toBe(4 + IMAGE_TOKENS);
+      expect([sees.capabilities().image, sees.capabilities("other").image, p.capabilities().image]).toEqual([true, false, false]);
+      await expect(p.countTokens("s", withPicture)).rejects.toMatchObject({ kind: "unsupported" });
     } finally {
       server.close();
     }

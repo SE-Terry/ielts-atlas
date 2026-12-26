@@ -14,7 +14,7 @@
 
 ## Settings
 
-In `.env` of both APIs `COMPANION_ENABLED=true`, `COMPANION_USERS=*`; in `.env.ai` `AI_BETA_USERS=*`, `AI_TUTOR_ENABLED=true`, `AI_PRACTICE_VISUAL_LOCAL_ENABLED=true`. `AI_ATLAS_VISUAL_CLOUD_ENABLED` stays `false`.
+In `.env` of both APIs `COMPANION_ENABLED=true`, `COMPANION_USERS=*`; in `.env.ai` `AI_BETA_USERS=*`, `AI_TUTOR_ENABLED=true`, `AI_PRACTICE_VISUAL_LOCAL_ENABLED=true`. `AI_ATLAS_VISUAL_CLOUD_ENABLED` stayed `false` until 2026-12-26 (see "Pictures" below).
 With `*` in both lists a new account needs no change here and no restart. Do not put account ids into them again: a list of ids would leave out every later account.
 
 ## Off again
@@ -46,6 +46,19 @@ until the learner agrees again there.
 | the notice of 2026-12-23 | yes | yes, except private material and conversations that began on this server |
 
 Recordings have their own agreement. Settings shows all of it and takes it back.
+
+## Pictures (2026-12-26)
+
+The owner decided that both reviewers see the picture of a Task 1 question.
+
+| Picture | Reviewer on this server | Google Gemini |
+|---|---|---|
+| charts, maps and processes Atlas drew (1,057) | yes | yes, with the learner's consent |
+| official sample pages (6) | yes | yes, with the learner's consent |
+| private material (`legacy-msg`, 15) | yes | never |
+
+Settings: `AI_ATLAS_VISUAL_CLOUD_ENABLED=true` for Gemini; `AI_PRACTICE_VISUAL_LOCAL_ENABLED=true` and `LOCAL_AI_IMAGE_MODELS` for this server. The model server needs its picture reader
+([provider configuration](ai-provider-configuration.md)). The table below is about the figures as text, which stay as they were.
 
 ## Chart data, per source
 

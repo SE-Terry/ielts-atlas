@@ -1,6 +1,6 @@
 import { localSlot } from "../workload";
 import { decide } from "../routing";
-import { approvedPage, selectEvidence, type Source } from "./evidence";
+import { approvedPage, pictureMayLeave, selectEvidence, type Source } from "./evidence";
 
 import { execFile } from "node:child_process";
 import { readFile as readStored, realpath as realStored } from "node:fs/promises";
@@ -20,6 +20,7 @@ import type { Handlers, Job, ReviewProvider } from "../orchestrator";
 import { importOf, onPublishedImport } from "../edition";
 import { currentChunk, type Hit, searchProfile } from "../retrieval";
 import { officialRubric, rubricRef, rubricText } from "./registry";
+import { IMAGE_TOKENS } from "../providers/openai-compatible";
 import { generateStructured, jsonSchemaOf } from "../structured";
 import type { Executor } from "../worker";
 import type { WritingTask } from "./rubric";
@@ -99,14 +100,14 @@ export async function reviewerEvidence(job: Job, ctx: Ctx, which: ReviewProvider
     throw new ProviderError(which, "unsupported", "Inconsistent provider capabilities");
   const here = localVisuals(ctx.config, job.owner);
   const practice = caps.external ? ctx.config.AI_ATLAS_VISUAL_CLOUD_ENABLED : here;
-  // The bytes of a practice picture are read only to check that the data belongs to it.
-  const trusted = source && (source.origin === "atlas-academic" || approvedPage(source) || (practice && source.origin === "atlas-practice"));
+  // The bytes are read only for a reviewer who may get the picture; a private one is never read for Gemini.
+  const trusted = source && (source.origin === "atlas-academic" || approvedPage(source) || (practice && source.origin === "atlas-practice") || (!caps.external && here && source.origin === "legacy-msg"));
   const image = trusted ? await visualBytes(source.asset, source.page) : null;
   return selectEvidence(source, image, caps, !!source?.consent, ctx.config.AI_ATLAS_VISUAL_CLOUD_ENABLED, here);
 }
 
 /** Assessment context, computed once per job and shared by both independent reviews. */
-export async function prepareWriting(job: Job, excluded: string[] = []): Promise<WritingContext> {
+export async function prepareWriting(job: Job, excluded: string[] = [], atlasPictures = false): Promise<WritingContext> {
   const rev = await revisionOf(job);
   // Calibration jobs list the examiner-marked records they must not see (their own published
   // score, and other scored scripts for the same question); learners never set this.
@@ -155,7 +156,8 @@ export async function prepareWriting(job: Job, excluded: string[] = []): Promise
       ? {
           asset: rev.prompt.asset,
           mime: "image/png",
-          cloudEligible: ["ielts", "idp"].includes(rev.prompt.source) && !!policy?.cloud_eligible,
+          // Also whether Gemini may read what the local reviewer wrote after seeing it (privateReview).
+          cloudEligible: pictureMayLeave(rev.prompt.source, policy?.cloud_eligible, atlasPictures),
         }
       : null,
     references: { cloud, local },
@@ -289,7 +291,9 @@ export async function fitLocal<T extends { references: { local: Hit[] } }>(
     // The JSON schema is enforced as a grammar by llama.cpp, not added to the prompt; the
     // estimate includes it anyway to stay on the safe side.
     if (counter) return { tokens: await counter(m.system, m.messages), exact: true };
-    return { tokens: estimateTokens(m.system + JSON.stringify(m.messages) + JSON.stringify(schema)), exact: false };
+    const parts = m.messages.flatMap((x) => x.parts);
+    const text = JSON.stringify(parts.filter((p) => p.kind === "text"));
+    return { tokens: estimateTokens(m.system + text + JSON.stringify(schema)) + parts.filter((p) => p.kind === "image").length * IMAGE_TOKENS, exact: false };
   };
   // 1. Duplicates (same record and text) never help.
   const seen = new Set<string>();
@@ -536,7 +540,7 @@ export function writingHandlers(ctx: Ctx): Handlers {
         },
       ).providers;
     },
-    prepare: (job) => prepareWriting(job),
+    prepare: (job) => prepareWriting(job, [], ctx.config.AI_ATLAS_VISUAL_CLOUD_ENABLED),
     disagreement: (_job, reviews) => {
       const d = writingDisagreement(
         reviews as Record<ReviewProvider, ValidatedReview>,

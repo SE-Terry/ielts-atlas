@@ -20,11 +20,17 @@ export const aiConfigSchema = z.object({
   AI_ENABLED: flag,
   /** Per-feature switches, each subordinate to AI_ENABLED and to the beta allowlist. */
   AI_WRITING_ENABLED: flag,
+  /**
+   * The owner's decision that the Task 1 pictures Atlas drew (atlas-academic, atlas-practice) may go to Google Gemini
+   * for a learner who agreed to the cloud reviewer. Private pictures never do, whatever this says. The notice to
+   * learners names it (CloudDisclosure), so it may be on only where that notice is live.
+   */
   AI_ATLAS_VISUAL_CLOUD_ENABLED: flag,
   /**
-   * Descriptions of Writing Task 1 visuals for the reviewer on this server: the maps and processes Atlas drew
-   * (VisualV1) and the recovered charts of the practice bank (VisualV2). Off by default: nothing is used.
-   * On, it serves the learners who have the companion (COMPANION_USERS), and each visual still needs its reviewed row. World Bank and Gapminder figures never go to Google.
+   * Writing Task 1 visuals for the reviewer on this server: the pictures, private ones included, if its model reads
+   * pictures (LOCAL_AI_IMAGE_MODELS), and Atlas's descriptions of them: maps and processes (VisualV1), recovered
+   * charts of the practice bank (VisualV2). Off by default: only the official samples are used.
+   * On, it serves the learners who have the companion (COMPANION_USERS), and each description still needs its reviewed row.
    */
   AI_PRACTICE_VISUAL_LOCAL_ENABLED: flag,
   AI_SPEAKING_ENABLED: flag,
@@ -73,6 +79,11 @@ export const aiConfigSchema = z.object({
   LOCAL_AI_BASE_URL: loopbackUrl.default("http://127.0.0.1:11434/v1"),
   LOCAL_AI_MODEL: z.string().default("qwen4-ielts-64k"),
   LOCAL_AI_FAST_MODEL: z.string().optional(),
+  /** Models of the local server that can read pictures, separated by commas. Empty: text only. The server must have its picture reader on. */
+  LOCAL_AI_IMAGE_MODELS: z
+    .string()
+    .default("")
+    .transform((v) => v.split(",").map((s) => s.trim()).filter(Boolean)),
   /** Extra JSON merged into local chat requests, e.g. {"chat_template_kwargs":{"enable_thinking":false}}. */
   /** Context window of the local model as configured in llama-swap (prompt + answer must fit). */
   LOCAL_AI_CONTEXT_TOKENS: count(65536),

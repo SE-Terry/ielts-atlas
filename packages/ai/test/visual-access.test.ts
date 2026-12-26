@@ -122,3 +122,56 @@ it("keeps the description when the owner publishes a revision, also for work beg
     await rows(sql`update publication set v='demo-v1'`);
   }
 });
+
+it("sends an Atlas picture to the cloud behind the owner's switch, and a private one to nobody but this server", async () => {
+  const { reviewerEvidence } = await import("../assessment/service");
+  const { aiConfigSchema } = await import("../config");
+  const { MockAIProvider } = await import("../providers/mock");
+  const { rows, sql } = store;
+  const agreed = "cloud-2026-12-23";
+  const begin = async (source: string, consent: string | null, prompt = `${source}-1`) => {
+    await rows(sql`insert into sources(v, id) values('demo-v1', ${source}) on conflict do nothing`);
+    await rows(sql`insert into canonical(v, id, body) values('demo-v1', ${prompt}, 'Q') on conflict do nothing`);
+    await rows(sql`insert into identities(id, kind) values(${prompt}, 'prompt') on conflict do nothing`);
+    await rows(sql`insert into prompts(v, id, canonical_id, source, original_id, origin, area, skill, ready, asset)
+      values('demo-v1', ${prompt}, ${prompt}, ${source}, ${prompt}, 'a file', 'Academic Writing Task 1', 'writing', true, ${id}) on conflict do nothing`);
+    const [p] = await rows<{ id: string }>(sql`insert into practices(owner, v, skill, mode, status) values('pilot', 'demo-v1', 'writing', 'individual', 'completed') returning id`);
+    const [r] = await rows<{ id: string }>(sql`insert into submission_revisions(owner, session_id, ordinal, skill, prompt_id, prompt, response, words, checksum)
+      values('pilot', ${p.id}, 0, 'writing', ${prompt}, ${JSON.stringify({ question: "Q", asset: id, source, page: null })}::jsonb, 'An essay.', 2, ${randomUUID()}) returning id`);
+    const [j] = await rows<{ id: string }>(sql`insert into assessment_jobs(owner, revision_id, skill, mode, status, rubric_version, prompt_version, consent_version)
+      values('pilot', ${r.id}, 'writing', 'dual', 'queued', 'r1', 'p1', ${consent}) returning id`);
+    return { id: j.id, owner: "pilot" };
+  };
+  await rows(sql`insert into learner_ai_preferences(owner, mode, cloud_consent_version) values('pilot', 'dual', ${agreed})
+    on conflict (owner) do update set mode='dual', cloud_consent_version=${agreed}`);
+  const base = { AI_ENABLED: "true", AI_BETA_USERS: "*", AI_WRITING_ENABLED: "true", COMPANION_ENABLED: "true", COMPANION_USERS: "*", AI_PRACTICE_VISUAL_LOCAL_ENABLED: "true", AI_ATLAS_VISUAL_CLOUD_ENABLED: "true" };
+  const providers = {
+    local: { provider: new MockAIProvider("local", [], { image: true }) },
+    gemini: { provider: new MockAIProvider("gemini", [], { external: true, image: true }) },
+  };
+  const sees = async (job: object, which: "local" | "gemini", more: Record<string, string> = {}) => {
+    // biome-ignore lint/suspicious/noExplicitAny: only the fields this step reads
+    const e = await reviewerEvidence(job as any, { config: aiConfigSchema.parse({ ...base, ...more }), providers } as any, which, "demo");
+    return [e.original?.data.equals(picture) ?? false, !!e.structured, e.audit.withheld];
+  };
+  const none = [false, false, true];
+  try {
+    // A map or process Atlas drew: the picture goes to both, its description stays here while no owner approved it.
+    const drawn = await begin("atlas-academic", agreed, "demo");
+    expect([await sees(drawn, "local"), await sees(drawn, "gemini")]).toEqual([[true, true, false], [true, false, false]]);
+    // A chart of the practice bank: the picture, without a reviewed row.
+    const chart = await begin("atlas-practice", agreed);
+    expect([await sees(chart, "local"), await sees(chart, "gemini")]).toEqual([[true, false, false], [true, false, false]]);
+    for (const job of [drawn, chart]) expect(await sees(job, "gemini", { AI_ATLAS_VISUAL_CLOUD_ENABLED: "false" })).toEqual(none);
+    expect(await sees(await begin("atlas-practice", null), "gemini")).toEqual(none);
+    // A private one: here only, and a mistake in the policy table does not open it.
+    const secret = await begin("legacy-msg", agreed);
+    expect([await sees(secret, "local"), await sees(secret, "gemini")]).toEqual([[true, false, false], none]);
+    expect(await sees(secret, "local", { AI_PRACTICE_VISUAL_LOCAL_ENABLED: "false" })).toEqual(none);
+    await rows(sql`update ai_source_policy set cloud_eligible=true where source='legacy-msg'`);
+    expect(await sees(secret, "gemini")).toEqual(none);
+  } finally {
+    await rows(sql`update ai_source_policy set cloud_eligible=false where source='legacy-msg'`);
+    await rows(sql`delete from learner_ai_preferences where owner='pilot'`);
+  }
+});

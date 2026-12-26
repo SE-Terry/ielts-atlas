@@ -50,15 +50,16 @@ Implemented, deployed, switched on and allowed for every active learner, unless 
 | Practice examiner and guided Speaking | yes, in the browser | the feedback, yes | voices differ between devices |
 | Next step, weekly review | yes | no model involved | whether the advice helps |
 | Map and process descriptions (43) | yes | yes, a few | – |
+| Task 1 pictures Atlas drew (1,057) | both reviewers (`AI_ATLAS_VISUAL_CLOUD_ENABLED`, `LOCAL_AI_IMAGE_MODELS`) | yes | how well a model reads a crowded chart |
+| Task 1 pictures from private material (15) | the reviewer on this server only | yes | the same |
 
 ## Off, and why
 
 | | State | Reason |
 |---|---|---|
 | AI notes on vocabulary (`AI_VOCABULARY_ENRICHMENT_ENABLED`) | off | there are no stored notes to show, and writing thousands of them is a separate decision. Asking the tutor about a word works |
-| Chart data for Task 1 (1,005) | stored, withheld | each source needs its own approval |
+| Chart data for Task 1 as text (1,005) | stored, withheld | each source needs its own approval; the pictures are read instead |
 | Nine disputed charts | quarantined | cannot be approved |
-| Atlas pictures and descriptions to Gemini (`AI_ATLAS_VISUAL_CLOUD_ENABLED`) | off | not approved |
 | Strict exams | closed | no exam paper has been approved; practice exams are open |
 
 ## How long it takes

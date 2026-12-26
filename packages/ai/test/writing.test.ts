@@ -255,6 +255,17 @@ describe("local context fitting", () => {
     await expect(fitLocalModel(ctxOf(undefined), { references: { local: [] } }, 3000, build, {})).rejects.toThrow(/context_overflow/);
   });
 
+  it("keeps room for a picture in the estimate, not for its bytes", async () => {
+    const { fitLocal } = await import("../assessment/service");
+    const { IMAGE_TOKENS } = await import("../providers/openai-compatible");
+    const picture = { kind: "image" as const, mime: "image/png", data: Buffer.alloc(100_000) };
+    const withPicture = (c: Parameters<typeof build>[0]) => ({ system: "s", messages: [{ role: "user" as const, parts: [...build(c).messages[0].parts, picture] }] });
+    const plain = await fitLocal(config(40000), { references: { local: [] } }, 3000, build, {});
+    const r = await fitLocal(config(40000), { references: { local: [] } }, 3000, withPicture, {});
+    expect(r.promptTokens - plain.promptTokens).toBe(IMAGE_TOKENS);
+    expect(r.messages[0].parts).toHaveLength(2);
+  });
+
   it("falls back to a pessimistic estimate when the server cannot count", async () => {
     const { fitLocal } = await import("../assessment/service");
     const r = await fitLocal(config(40000), { references: { local: [hit("examiner_script", 1)] } }, 3000, build, {});
@@ -356,6 +367,19 @@ describe("reviews written from private material", () => {
 
 describe("the format line names what the check accepts", () => {
   // A server that does not enforce the JSON schema (Strata) only knows the format from this text.
+  it("says how many claims about the picture there may be and how long, when there is a picture or data", () => {
+    const of = (structured: unknown, picture: boolean) => {
+      const c = { ...ctx, task: { module: "Academic", task: 1 }, structured } as unknown as WritingContext;
+      return (reviewMessages(c, "local", picture ? { mime: "image/png", data: Buffer.from("x") } : undefined, "concise").messages[0].parts[0] as { text: string }).text;
+    };
+    const { claims } = writingReview.shape;
+    const claim = { claim: "c".repeat(200), verdict: "verified", basis: "b".repeat(240) };
+    expect([claims.safeParse(Array(6).fill(claim)).success, claims.safeParse(Array(7).fill(claim)).success, claims.safeParse([{ ...claim, claim: `${claim.claim}c` }]).success, claims.safeParse([{ ...claim, basis: `${claim.basis}b` }]).success]).toEqual([true, false, false, false]);
+    for (const text of [of(null, true), of({ kind: "process", stages: ["a", "b"] }, false), of({ kind: "process", stages: ["a", "b"] }, true)])
+      for (const said of ["claims (max 6", "at most 200 characters", '"verified", "contradicted", "unverifiable"', "at most 240 characters", "visualUncertain [true"]) expect(text).toContain(said);
+    expect(of({ kind: "process", stages: ["a", "b"] }, true)).toContain("against the attached visual and verified data");
+    expect(of(null, false)).toContain("You cannot see the task's visual");
+  });
   it("lists every annotation category and severity, and says which lists hold plain strings", () => {
     for (const provider of ["gemini", "local"] as const) {
       const { system, messages } = reviewMessages(ctx, provider);

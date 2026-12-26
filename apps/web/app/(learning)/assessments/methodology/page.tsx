@@ -112,10 +112,11 @@ export default function Page() {
           <ul className="list-disc space-y-1 pl-5">
             <li>One task is not your Writing band, and one answer is not your Speaking band.</li>
             <li>
-              For Academic Task 1, do not rely on the reviewers to check your facts against the chart, map or process. The local model never
-              receives the picture. Gemini receives it only for a few official sample tasks. Each report says what each reviewer was given: the original picture, Atlas&apos;s data about it as text, or neither. Being given it does not mean it was read
-              correctly, and data as text is not the same as seeing the picture. Older reports do not record this. Compare your figures and details
-              with the picture yourself.
+              For Academic Task 1, do not rely on the reviewers to check your facts against the chart, map or process. Both reviewers get the
+              picture if Atlas drew it or it is one of a few official samples. A picture from private material goes to the local model only, never
+              to Gemini. Each report says what each reviewer was given: the original picture, Atlas&apos;s data about it as text, or neither. Being
+              given it does not mean it was read correctly, and data as text is not the same as seeing the picture. The oldest reports do not
+              record this. Compare your figures and details with the picture yourself.
             </li>
             <li>AI can miss mistakes or flag correct language. Use the feedback to practise, and check doubtful points with a teacher.</li>
           </ul>

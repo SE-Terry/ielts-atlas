@@ -55,6 +55,7 @@ export function createProviders(config: AIConfig = aiConfig()): Providers {
             timeoutMs: config.LOCAL_AI_TIMEOUT_MS,
             extraBody: config.LOCAL_AI_EXTRA_BODY,
             grammar: config.LOCAL_AI_GRAMMAR,
+            imageModels: config.LOCAL_AI_IMAGE_MODELS,
           }),
           limiter: new Semaphore(Math.max(1, config.LOCAL_AI_MAX_CONCURRENT_REQUESTS)),
         }

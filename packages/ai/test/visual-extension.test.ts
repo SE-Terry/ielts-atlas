@@ -24,8 +24,8 @@ it("preserves strict V1 and rejects origin swaps", () => {
     expect(visualEvidence.safeParse({ ...x, origin: "atlas-practice" }).success).toBe(false);
   }
 });
-it("keeps practice withheld even with permissive switches", () => {
-  const result = selectEvidence(
+it("keeps a practice chart here while the owner's switch is off, and its figures as long as nobody reviewed them", () => {
+  const ask = (atlasEnabled: boolean) => selectEvidence(
     {
       promptId: "x",
       version,
@@ -40,10 +40,10 @@ it("keeps practice withheld even with permissive switches", () => {
     { data: Buffer.from("x"), mime: "image/png" },
     { external: true, image: true, text: true, audio: true, structuredOutput: true },
     true,
-    true,
+    atlasEnabled,
   );
-  expect(result.original).toBeNull();
-  expect(result.structured).toBeNull();
+  expect([ask(false).original, ask(false).structured, ask(false).audit.withheld]).toEqual([null, null, true]);
+  expect([ask(true).original?.mime, ask(true).structured]).toEqual(["image/png", null]);
 });
 const grant: EducationalGrant = {
   fingerprint,
@@ -189,11 +189,23 @@ const localModel = { external: false, image: true, text: true as const, audio: f
 const select = (metadata: unknown, o: { enabled?: boolean; external?: boolean; bytes?: Buffer } = {}) =>
   selectEvidence(practiceSource(metadata), { data: o.bytes ?? png, mime: "image/png" }, { ...localModel, external: o.external ?? false }, true, true, o.enabled ?? true);
 
-it("gives a reviewed practice chart to the local reviewer only, as data and never as a picture", () => {
+it("gives the picture of a practice chart to both reviewers, each behind its own switch", () => {
+  const ask = (o: { external: boolean; image?: boolean; consent?: boolean; cloud?: boolean; here?: boolean; policy?: boolean | null; bytes?: null }) => {
+    const e = selectEvidence({ ...practiceSource(null), policy: o.policy ?? null }, o.bytes === null ? null : { data: png, mime: "image/png" }, { ...localModel, external: o.external, image: o.image ?? true }, o.consent ?? true, o.cloud ?? true, o.here ?? true);
+    return [e.original?.data ?? null, e.audit.image, e.audit.withheld, e.structured];
+  };
+  // No chart needs a reviewed row for its picture: 1,014 of them have none.
+  expect(ask({ external: true, here: false })).toEqual([png, true, false, null]);
+  expect(ask({ external: false, cloud: false, consent: false })).toEqual([png, true, false, null]);
+  for (const o of [{ consent: false }, { cloud: false }, { policy: false }, { bytes: null }]) expect([o, ...ask({ external: true, ...o })]).toEqual([o, null, false, true, null]);
+  expect(ask({ external: false, here: false })).toEqual([null, false, true, null]);
+  expect(ask({ external: false, image: false })).toEqual([null, false, false, null]);
+});
+
+it("gives the figures of a reviewed practice chart as data to the local reviewer only", () => {
   const ok = select(dual);
   expect(ok.structured).toEqual(dual.data);
-  expect(ok.original).toBeNull();
-  expect(ok.audit).toMatchObject({ image: false, structured: true, cloudEligible: false, withheld: false, kind: "mixed" });
+  expect(ok.audit).toMatchObject({ structured: true, withheld: false, kind: "mixed" });
   const refused = {
     switch: select(dual, { enabled: false }),
     cloud: select(dual, { external: true }),
@@ -204,7 +216,7 @@ it("gives a reviewed practice chart to the local reviewer only, as data and neve
     "another edition": select({ ...dual, version: "c".repeat(64) }),
     missing: select(null),
   };
-  for (const [why, r] of Object.entries(refused)) expect([why, r.structured, r.original, r.audit.withheld]).toEqual([why, null, null, true]);
+  for (const [why, r] of Object.entries(refused)) expect([why, r.structured, r.audit.structured]).toEqual([why, null, false]);
   // The disputed indicator cannot be given a processing permission at all.
   const disputed = JSON.parse(JSON.stringify(dual).replaceAll("SY.RATE", "EG.CFT.ACCS.ZS"));
   expect(select(disputed).structured).toBeNull();
@@ -220,13 +232,13 @@ it("lets an external reviewer read only the figures Atlas made up, with every pe
   const ask = (metadata: unknown, o: { consent?: boolean; on?: boolean; approved?: boolean; external?: boolean; policy?: boolean | null } = {}) =>
     selectEvidence({ ...practiceSource(metadata), approved: o.approved ?? true, policy: o.policy ?? null }, { data: png, mime: "image/png" }, { ...localModel, external: o.external ?? true }, o.consent ?? true, o.on ?? true, true);
   const ok = ask(own);
-  expect([ok.structured, ok.original, ok.audit.cloudEligible, ok.audit.localOnly]).toEqual([own.data, null, true, false]);
+  expect([ok.structured, ok.audit.cloudEligible, ok.audit.localOnly]).toEqual([own.data, true, false]);
   expect(ask(own, { external: false }).structured).toEqual(own.data);
   const refused = {
     "no consent": ask(own, { consent: false }), "switched off": ask(own, { on: false }), "no owner approved it": ask(own, { approved: false }), "the source was closed": ask(own, { policy: false }),
     "approved for this server only": ask({ ...own, policy: dual.policy }), "with its picture": ask({ ...own, policy: { ...cloud, cloudImage: true } }), "World Bank figures": ask({ ...dual, policy: cloud }),
   };
-  for (const [why, r] of Object.entries(refused)) expect([why, r.structured, r.original, r.audit.withheld]).toEqual([why, null, null, true]);
+  for (const [why, r] of Object.entries(refused)) expect([why, r.structured, r.audit.structured]).toEqual([why, null, false]);
 });
 
 it("gives the companion to the chosen learners, and nobody else a tutor meanwhile", () => {
