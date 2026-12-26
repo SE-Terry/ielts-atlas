@@ -271,6 +271,19 @@ it("protects objective answers, serves authorized pages and byte ranges", async 
       expect((await audio.arrayBuffer()).byteLength).toBe(8);
     }
   }
+  // A PDF that learners may open whole is also drawn page by page, for the Library's viewer.
+  const [guide] = await call("supplements?limit=1");
+  const whole = await call(`assets/${guide.asset}`);
+  expect(whole).toMatchObject({ delivery: "file", mime: "application/pdf" });
+  expect(whole.pages.length).toBeGreaterThan(1);
+  expect(whole.pages).toEqual(whole.pages.map((_: number, i: number) => i + 1));
+  const drawn = (page: string) => fetch(`${base}/api/v1/assets/${guide.asset}/content${page}`, { headers: { cookie } });
+  const last = await drawn(`?page=${whole.pages.length}`);
+  expect([last.status, last.headers.get("content-type")]).toEqual([200, "image/png"]);
+  expect((await last.arrayBuffer()).byteLength).toBeGreaterThan(1000);
+  expect((await drawn(`?page=${whole.pages.length + 1}`)).status).toBe(404);
+  expect((await drawn("")).headers.get("content-type")).toContain("application/pdf");
+  expect((await fetch(`${base}/api/v1/assets/${guide.asset}/content?page=1`)).status).toBe(401);
   await call("assets/missing", undefined, "GET", 404);
   await call("assets/..%2Fsecret", undefined, "GET", 400);
   const blocked = data.tables.assets.find((x) => x.delivery === "blocked");

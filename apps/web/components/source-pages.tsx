@@ -1,6 +1,6 @@
 "use client";
 import { Expand, Minus, Plus, X } from "lucide-react";
-import { type ReactNode, type RefObject, useCallback, useEffect, useRef, useState } from "react";
+import { memo, type ReactNode, type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { assetUrl } from "@/lib/api";
 import { useAsset } from "@/lib/queries";
 import { Plate } from "./plate";
@@ -14,7 +14,7 @@ const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3];
 type Place = { page: number; down: number; across: number };
 
 /**
- * The printed pages of a test as one sheet to scroll, as in a PDF viewer. It fills a pane of the test screen, and is a
+ * The printed pages of a test or a document as one sheet to scroll, as in a PDF viewer. It fills a pane of the test screen, and is a
  * window of its own height on an ordinary page. The server draws each page when it is asked for: only those near are asked for.
  */
 export function SourcePages({ asset, pages, label }: { asset: string; pages: number[]; label: string }) {
@@ -24,7 +24,7 @@ export function SourcePages({ asset, pages, label }: { asset: string; pages: num
   if (meta.isPending) return <Skeleton className="h-96" />;
   const allowed = pages.filter((p) => meta.data?.pages.includes(p));
   // A picture, or nothing that may be shown: the plate says which.
-  if (meta.data?.delivery !== "pages" || !allowed.length) return <Plate asset={asset} page={pages[0]} alt={label} caption={label} />;
+  if (!allowed.length) return <Plate asset={asset} page={pages[0]} alt={label} caption={label} />;
   const sheet = { asset, pages: allowed, label, place };
   return (
     <>
@@ -76,7 +76,8 @@ function Sheet({ asset, pages, label, place, resting, button, className }: Sheet
   const [zoom, setZoom] = useState(1);
   const [at, setAt] = useState(place.current.page);
   // Until a page is there it keeps the room of one: A4 first, then as the first page that came.
-  const [ratio, setRatio] = useState(Math.SQRT2);
+  const [ratio, setRatio] = useState<number>();
+  const sized = useCallback((r: number) => setRatio((first) => first ?? r), []);
   const step = ZOOMS.indexOf(zoom);
 
   /** The sizes `place` was read at. */
@@ -115,7 +116,8 @@ function Sheet({ asset, pages, label, place, resting, button, className }: Sheet
     <div className={cx("flex flex-col overflow-hidden bg-surface-sunk", className)}>
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-rule bg-surface py-1 pr-1 pl-3">
         <p className="text-sm font-bold whitespace-nowrap tabular-nums">
-          Page {at + 1} of {pages.length}
+          <span className="max-[22rem]:sr-only">Page </span>
+          {at + 1} of {pages.length}
         </p>
         <div className="flex items-center">
           <fieldset className="flex items-center">
@@ -123,7 +125,7 @@ function Sheet({ asset, pages, label, place, resting, button, className }: Sheet
             <Button size="sm" variant="quiet" className={tool} aria-label="Smaller" disabled={step === 0} onClick={() => setZoom(ZOOMS[step - 1])}>
               <Minus aria-hidden className="size-4" />
             </Button>
-            <output className="w-12 text-center text-sm tabular-nums">{zoom * 100}%</output>
+            <output className="w-12 text-center text-sm tabular-nums max-[22rem]:w-10">{zoom * 100}%</output>
             <Button size="sm" variant="quiet" className={tool} aria-label="Larger" disabled={step === ZOOMS.length - 1} onClick={() => setZoom(ZOOMS[step + 1])}>
               <Plus aria-hidden className="size-4" />
             </Button>
@@ -141,7 +143,7 @@ function Sheet({ asset, pages, label, place, resting, button, className }: Sheet
       >
         <div ref={content} className="mx-auto space-y-2" style={{ width: `calc(min(100%, 56rem) * ${zoom})` }}>
           {pages.map((p, i) => (
-            <Page key={p} src={assetUrl(asset, p)} alt={`${label}, page ${i + 1} of ${pages.length}`} near={Math.abs(i - at) < 2} ratio={ratio} onSize={setRatio} />
+            <Page key={p} src={assetUrl(asset, p)} alt={`${label}, page ${i + 1} of ${pages.length}`} near={Math.abs(i - at) < 2} ratio={ratio ?? Math.SQRT2} onSize={sized} />
           ))}
         </div>
       </section>
@@ -149,9 +151,15 @@ function Sheet({ asset, pages, label, place, resting, button, className }: Sheet
   );
 }
 
-function Page({ src, alt, near, ratio, onSize }: { src: string; alt: string; near: boolean; ratio: number; onSize: (ratio: number) => void }) {
+/** One of up to several hundred: only those whose nearness changed are drawn anew. */
+const Page = memo(function Page({ src, alt, near, ratio, onSize }: { src: string; alt: string; near: boolean; ratio: number; onSize: (ratio: number) => void }) {
   const [wanted, setWanted] = useState(near);
-  if (near && !wanted) setWanted(true);
+  // Those that only rush by on the way to a later page are not asked for.
+  useEffect(() => {
+    if (!near || wanted) return;
+    const settled = setTimeout(() => setWanted(true), 150);
+    return () => clearTimeout(settled);
+  }, [near, wanted]);
   const [state, setState] = useState<"waiting" | "shown" | "failed">("waiting");
   const shown = state === "shown";
   return (
@@ -165,7 +173,7 @@ function Page({ src, alt, near, ratio, onSize }: { src: string; alt: string; nea
         </div>
       ) : (
         <>
-          {shown ? null : <Skeleton className="absolute inset-0" />}
+          {near && !shown ? <Skeleton className="absolute inset-0" /> : null}
           {wanted ? (
             // biome-ignore lint/performance/noImgElement: authenticated, drawn by the server at its size
             <img
@@ -184,4 +192,4 @@ function Page({ src, alt, near, ratio, onSize }: { src: string; alt: string; nea
       )}
     </div>
   );
-}
+});

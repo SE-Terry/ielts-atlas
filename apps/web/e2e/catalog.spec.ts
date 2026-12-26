@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { type Locator, expect, test } from "@playwright/test";
 import { first } from "./helpers";
 
 test("overview shows live catalogue counts that match the API", async ({ page }) => {
@@ -74,6 +75,7 @@ test("library tabs show official resources and Vietnamese phrases", async ({ pag
 test("an official PDF opens through the authenticated asset route", async ({ page }) => {
   const [resource] = await (await page.request.get("/api/v1/assessment/resources?limit=1")).json();
   await page.goto(`/library/resources/${resource.id}`);
+  await expect(page.getByText(/^Page 1 of \d+$/)).toBeVisible();
   const open = page.getByRole("link", { name: /Open the PDF/ });
   await expect(open).toBeVisible();
   const res = await page.request.get((await open.getAttribute("href")) as string);
@@ -88,4 +90,56 @@ test("blocked assets are not delivered", async ({ request }) => {
 test("unknown pages show the not-found screen", async ({ page }) => {
   await page.goto("/writing/does-not-exist");
   await expect(page.getByText("Question not found")).toBeVisible();
+});
+
+test("library: a long document is one sheet to scroll, and a quick look at its end asks only for the pages there", async ({ page }) => {
+  const get = async <T,>(path: string) => (await (await page.request.get(`/api/v1/${path}`)).json()) as T;
+  const files = await get<{ id: string; asset: string }[]>("supplements?limit=100");
+  const long = (await Promise.all(files.map(async (f) => ({ ...f, pages: (await get<{ pages?: number[] }>(`assets/${f.asset}`)).pages?.length ?? 0 })))).sort((a, b) => b.pages - a.pages)[0];
+  expect(long.pages).toBeGreaterThan(9);
+  const asked = new Set<string>();
+  page.on("request", (r) => /\/content\?page=/.test(r.url()) && asked.add(r.url()));
+  await page.goto(`/library/documents/${long.id}`);
+  const sheet = page.locator("section:has(> div > [data-page])");
+  const drawn = (which: "first" | "last") => sheet.locator("[data-page]")[which]().locator("img").evaluate((i: HTMLImageElement) => i.naturalWidth);
+  await expect(page.getByText(`Page 1 of ${long.pages}`)).toBeVisible();
+  await expect.poll(() => drawn("first"), { timeout: 20_000 }).toBeGreaterThan(100);
+
+  // Each page is drawn by the server: those that only rush by must not be.
+  await sheet.evaluate(async (e) => {
+    for (let i = 1; i <= 30; i++) {
+      e.scrollTop = ((e.scrollHeight - e.clientHeight) * i) / 30;
+      await new Promise((r) => setTimeout(r, 30));
+    }
+  });
+  await expect(page.getByText(`Page ${long.pages} of ${long.pages}`)).toBeVisible();
+  await expect.poll(() => drawn("last"), { timeout: 20_000 }).toBeGreaterThan(100);
+  expect(asked.size).toBeLessThanOrEqual(5);
+
+  for (const [width, height] of [[1440, 900], [820, 1180], [390, 844], [740, 360], [320, 568]]) {
+    await page.setViewportSize({ width, height });
+    await expect(height < 480 ? page.getByRole("button", { name: `Open the ${long.pages} pages` }) : sheet).toBeVisible();
+    if (height >= 480) {
+      const edge = async (l: Locator) => l.evaluate((e) => e.getBoundingClientRect().right);
+      expect(await edge(page.getByRole("button", { name: "Full screen" })), `${width}×${height} full screen button is cut off`).toBeLessThanOrEqual(await edge(sheet));
+    }
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(over, `${width}×${height} scrolls sideways`).toBeLessThanOrEqual(0);
+    const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+    expect(violations.map((v) => `${width}×${height} ${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
+    await page.screenshot({ path: test.info().outputPath(`library-${width}.png`) });
+  }
+});
+
+test("library: a sample script shows its own pages in the same sheet", async ({ page }) => {
+  type Script = { id: string; page: number; end_page: number };
+  const script = await first<Script>(page, "assessment/exemplars?limit=100", (all) => all.find((s) => s.end_page > s.page) ?? all[0]);
+  await page.goto(`/library/scripts/${script.id}`);
+  const sheet = page.getByRole("region", { name: "Sample script" });
+  await expect(sheet.locator("[data-page]")).toHaveCount(script.end_page - script.page + 1);
+  await expect.poll(() => sheet.locator("img").first().evaluate((i: HTMLImageElement) => i.naturalWidth), { timeout: 20_000 }).toBeGreaterThan(100);
+  await page.getByRole("button", { name: "Full screen" }).click();
+  await expect(page.getByRole("dialog", { name: "Sample script" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Sample script" })).toHaveCount(0);
 });

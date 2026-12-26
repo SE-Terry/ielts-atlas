@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { z } from "zod";
 import { rows, sql } from "../../../packages/database";
-import { checkedAsset } from "../../../packages/database/assets";
+import { checkedAsset, checkedFile } from "../../../packages/database/assets";
 import { route, limit, one, Problem } from "./routes";
 import * as c from "../../../packages/contracts";
 const { empty, page, byId } = c;
@@ -51,13 +51,31 @@ for (const [path, audio] of [
   });
 }
 const metadata = sql`select a.id,a.mime,a.duration,a.size::int,a.delivery,a.pages,a.path,d.source,d.filename from assets a join documents d on d.asset=a.id and d.v=a.v where a.delivery!='blocked'`;
+type Stored = { id: string; path: string; delivery: string; mime: string; pages: number[] };
+const run = promisify(execFile);
+/** A file's id is the checksum of its content, so its number of pages never changes. */
+const counted = new Map<string, number>();
+/** The pages that may be drawn: the approved ones, or all of a PDF that learners may open whole. None if it cannot be read. */
+async function drawable(a: Stored) {
+  if (a.delivery === "pages") return a.pages;
+  if (a.mime !== "application/pdf") return [];
+  if (!counted.has(a.id))
+    try {
+      const { stdout } = await run("pdfinfo", [await checkedFile(a.id, a.path)], { timeout: 15000 });
+      counted.set(a.id, Number(/^Pages:\s+(\d+)/m.exec(stdout)?.[1] ?? 0));
+    } catch {
+      return [];
+    }
+  return Array.from({ length: counted.get(a.id) ?? 0 }, (_, i) => i + 1);
+}
 /** An exam keeps the catalogue version it was created on, so its pages and recordings stay readable to its owner. */
 const pinned = (owner: string) => sql`a.v in (select e.v from exams e where e.owner=${owner})`;
-route("GET", "assets/:id", byId, empty, c.asset, ({ v, p, owner }) =>
-  one(sql`${metadata} and a.id=${p.id} and (a.v=${v} or exists (
+route("GET", "assets/:id", byId, empty, c.asset, async ({ v, p, owner }) => {
+  const asset = await one<Stored>(sql`${metadata} and a.id=${p.id} and (a.v=${v} or exists (
     select 1 from wb_resources wr where wr.asset=a.id and wr.v=a.v and wr.published
-  ) or ${pinned(owner)}) order by (a.v=${v}) desc limit 1`),
-);
+  ) or ${pinned(owner)}) order by (a.v=${v}) desc limit 1`);
+  return { ...asset, pages: await drawable(asset) };
+});
 route(
   "GET",
   "assets/:id/content",
@@ -65,32 +83,36 @@ route(
   z.strictObject({ page: z.coerce.number().int().positive().optional() }),
   null,
   async ({ v, p, q, res, req, owner }) => {
-    const asset = await one<{ path: string; delivery: string; mime: string; pages: number[] }>(
+    const asset = await one<Stored>(
       sql`${metadata} and a.id=${p.id} and (a.v=${v} or exists (
     select 1 from wb_resources wr where wr.asset=a.id and wr.v=a.v and wr.published
   ) or ${pinned(owner)}) order by (a.v=${v}) desc limit 1`,
     );
-    const rendering = asset.delivery === "pages";
-    if (rendering ? !q.page || !asset.pages.includes(q.page) : q.page !== undefined)
+    if (q.page === undefined ? asset.delivery === "pages" : !(await drawable(asset)).includes(q.page))
       throw new Problem(404, "Page unavailable");
-    let checked: ReturnType<typeof checkedAsset>;
-    try {
-      checked = checkedAsset(p.id, asset.path);
-    } catch {
-      throw new Problem(404, "Asset unavailable");
-    }
-    res.set({ "Cache-Control": rendering || asset.path.startsWith("textbooks/")?"private, no-store":"private, max-age=300", "X-Content-Type-Options": "nosniff" });
-    if (rendering) {
+    const found = async <T>(open: () => T | Promise<T>) => {
+      try {
+        return await open();
+      } catch {
+        throw new Problem(404, "Asset unavailable");
+      }
+    };
+    const headers = () => res.set({ "Cache-Control": asset.delivery === "pages" || asset.path.startsWith("textbooks/")?"private, no-store":"private, max-age=300", "X-Content-Type-Options": "nosniff" });
+    if (q.page !== undefined) {
       const n = String(q.page);
-      const { stdout } = await promisify(execFile)(
+      const file = await found(() => checkedFile(p.id, asset.path));
+      if (res.destroyed) return;
+      const { stdout } = await run(
         "pdftoppm",
-        ["-png", "-scale-to", "1600", "-singlefile", "-f", n, "-l", n, checked.file],
+        ["-png", "-scale-to", "1600", "-singlefile", "-f", n, "-l", n, file],
         { encoding: "buffer", maxBuffer: 12e6, timeout: 15000 },
       );
       if (res.destroyed) return; // the reader turned the page while this one was being drawn
+      headers();
       return res.type("png").send(stdout);
     }
-    const data = checked.data;
+    const { data } = await found(() => checkedAsset(p.id, asset.path));
+    headers();
     res.type(asset.mime).set("Accept-Ranges", "bytes");
     if (!req.headers.range) return res.send(data);
     const ranges = req.range(data.length);
