@@ -58,6 +58,7 @@ export async function compose(args: { authority: AuthorityV1; v: string; message
   const sources: Source[] = evidence.map((e, i) => ({ ...e, ref: `R${i + 1}` }));
   const questions = /question|topic|practi[cs]e|similar|exercise/i.test(args.message) ? await similarQuestions(args.message, skill && ["writing", "speaking"].includes(skill) ? skill : null, undefined, args.external) : [];
   const messages = tutorTurns({
+    local: !args.external,
     learner: args.external ? learner.text.split("\n")[0] : learner.text.slice(0, 1800),
     sources: sources.map((s) => ({ ref: s.ref, text: `${LABEL[s.standing]}. ${s.title} (${s.locator})\n${s.content}` })),
     questions,
