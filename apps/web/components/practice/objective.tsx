@@ -9,7 +9,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { api, messageOf } from "@/lib/api";
 import { type Answers, type Control, controlFor, fromSubmission, groupLabel, inOrder, suggestedMinutes, toSubmission } from "@/lib/practice";
 import { useDraft } from "@/lib/use-draft";
-import { Plate } from "@/components/plate";
+import { SourcePages } from "@/components/source-pages";
 import { Button, Notice, Tag, cx, WideTable } from "@/components/ui";
 import { ExamClock, type ExamMode, ExamHeader, Divider, ExamScreen, FinishButton, PartBanner, QuestionNavigator, VolumeControl } from "@/components/exam/frame";
 import { Markable, MarksProvider, NotesButton } from "@/components/exam/highlight";
@@ -58,9 +58,10 @@ export function Passage({ section }: { section: PracticeSection }) {
     return list;
   }, [section.page, section.end_page, section.allowed_pages]);
   return (
-    <div>
+    // The pages fill the pane and scroll inside it; a text scrolls with the pane.
+    <div className={view === "pages" ? "flex h-full min-h-88 flex-col [@media(max-height:30rem)]:h-auto [@media(max-height:30rem)]:min-h-0 [@media(max-height:30rem)]:flex-row [@media(max-height:30rem)]:flex-wrap [@media(max-height:30rem)]:items-start [@media(max-height:30rem)]:gap-x-3" : undefined}>
       {section.passage ? (
-      <fieldset className="mb-4 flex w-fit max-w-full flex-wrap rounded-md border border-rule-strong/60 bg-surface p-0.5 text-sm">
+      <fieldset className="mb-4 flex shrink-0 w-fit max-w-full flex-wrap rounded-md border border-rule-strong/60 bg-surface p-0.5 text-sm">
         <legend className="sr-only">Passage view</legend>
         {section.passage ? (
           <>
@@ -91,11 +92,7 @@ export function Passage({ section }: { section: PracticeSection }) {
       ) : null}
       {view === "layout" && section.passage ? <pre className="source-text text-ink">{section.passage}</pre> : null}
       {view === "pages" ? (
-        <div className="space-y-4">
-          {pages.map((p) => (
-            <Plate key={p} asset={section.asset} page={p} alt={`Source page ${p}`} caption={`Source page ${p}`} />
-          ))}
-        </div>
+        <SourcePages asset={section.asset} pages={pages} label="Source pages" />
       ) : null}
     </div>
   );

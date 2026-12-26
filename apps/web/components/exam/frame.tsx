@@ -371,7 +371,7 @@ export function QuestionNavigator({
         <label
           data-tour="exam-flag"
           htmlFor={flagId}
-          className="flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-[3px] border border-exam-rule-strong bg-exam-surface px-2.5 text-[0.8125rem] font-bold text-exam-ink has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-exam-accent"
+          className="flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-[3px] border border-exam-rule-strong bg-exam-surface px-2.5 max-[22rem]:gap-1.5 max-[22rem]:px-1.5 text-[0.8125rem] font-bold text-exam-ink has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-exam-accent"
         >
           <input
             id={flagId}
@@ -461,7 +461,7 @@ export function FinishButton({ children = "Submit", ...props }: React.ComponentP
     <button
       data-tour="exam-finish"
       type="button"
-      className="inline-flex min-h-11 items-center gap-1.5 rounded-[3px] bg-exam-accent px-2.5 whitespace-nowrap max-[22rem]:[&>svg]:hidden sm:ml-1 sm:px-3.5 text-[0.875rem] font-bold text-exam-on-accent hover:brightness-110 disabled:opacity-50"
+      className="inline-flex min-h-11 items-center gap-1.5 rounded-[3px] bg-exam-accent px-2.5 whitespace-nowrap max-[22rem]:px-1.5 max-[22rem]:text-[0.8125rem] max-[22rem]:[&>svg]:hidden sm:ml-1 sm:px-3.5 text-[0.875rem] font-bold text-exam-on-accent hover:brightness-110 disabled:opacity-50"
       {...props}
     >
       <Check aria-hidden className="size-4" />

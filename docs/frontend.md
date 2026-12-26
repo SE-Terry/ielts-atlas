@@ -29,6 +29,8 @@
 
 Every workspace uses the **exam frame** (`components/exam`), which copies the computer-delivered IELTS test: a header with time left (hide, help, text size and contrast settings, volume, notes), grey part banners, the passage and questions side by side with a draggable divider, a bottom question navigator (answered numbers underlined, a Review flag that turns a number into a circle, previous and next), right-click or select-to-highlight and notes, and "Word count" under the essay.
 
+**Source pages** (`components/source-pages.tsx`): the printed pages of a Reading or Listening test are one sheet to scroll, as in a PDF viewer, with the page number, sizes from 50% to 300% and a full screen. It fills the pane of the test screen; on the results page it is a window of its own height. The server draws a page each time it is asked for, so only the pages near the one in sight are asked for. On a phone held sideways a button opens them over the whole screen.
+
 Two modes, chosen on the detail page:
 
 - **Practice mode** (default): the timer counts down and then shows time over; nothing locks. Listening allows pausing, replay and seeking.

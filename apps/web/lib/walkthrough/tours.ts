@@ -486,7 +486,7 @@ export const SECTIONS: Section[] = [
             at: "exam-passage",
             press: "exam-tab-source",
             title: "The text",
-            text: "Select words with the mouse or your finger to highlight them or to add a note, as in the real test.",
+            text: "Select words with the mouse or your finger to highlight them or to add a note, as in the real test. Printed pages, where a test has them, are one sheet to scroll.",
           },
           {
             at: "exam-questions",
