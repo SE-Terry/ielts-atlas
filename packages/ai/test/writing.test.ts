@@ -376,8 +376,11 @@ describe("the format line names what the check accepts", () => {
     const claim = { claim: "c".repeat(200), verdict: "verified", basis: "b".repeat(240) };
     expect([claims.safeParse(Array(6).fill(claim)).success, claims.safeParse(Array(7).fill(claim)).success, claims.safeParse([{ ...claim, claim: `${claim.claim}c` }]).success, claims.safeParse([{ ...claim, basis: `${claim.basis}b` }]).success]).toEqual([true, false, false, false]);
     for (const text of [of(null, true), of({ kind: "process", stages: ["a", "b"] }, false), of({ kind: "process", stages: ["a", "b"] }, true)])
-      for (const said of ["claims (max 6", "at most 200 characters", '"verified", "contradicted", "unverifiable"', "at most 240 characters", "visualUncertain [true"]) expect(text).toContain(said);
+      for (const said of ["claims (max 6", "at most 200 characters", '"verified", "contradicted", "unverifiable"', "at most 240 characters", "visualUncertain [true", "find the chart or panel, the legend entry", '"contradicted" is only for what the source clearly shows otherwise']) expect(text).toContain(said);
     expect(of({ kind: "process", stages: ["a", "b"] }, true)).toContain("against the attached visual and verified data");
+    // First in the list of what to return: a model without the schema leaves out what is not in it, and the bands come after the facts.
+    expect(of(null, true)).toContain("Return JSON: claims (max 6");
+    expect(of(null, false)).toContain("Return JSON: criteria (exactly 4");
     expect(of(null, false)).toContain("You cannot see the task's visual");
   });
   it("lists every annotation category and severity, and says which lists hold plain strings", () => {
