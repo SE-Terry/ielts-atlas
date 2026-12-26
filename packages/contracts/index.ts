@@ -1,5 +1,6 @@
 import { disclosureV1, geminiPause } from "./ai";
 import { z } from "zod";
+import { ownWord } from "./words";
 export const id = z.string().regex(/^[\w.-]{1,160}$/),
   text = z.string(),
   integer = z.number().int(),
@@ -221,6 +222,8 @@ export const card = z.object({
   due: text,
   suspended: z.boolean(),
   state: z.looseObject({ reps: integer, difficulty: z.number() }),
+  /** In the lists of cards: the word, when the learner added it. Otherwise the card is of an entry of the word list. */
+  own: ownWord.nullish(),
 });
 export const learn = z.strictObject({ sense: id.optional(), notes: text.max(5000).optional() });
 export const review = z.strictObject({

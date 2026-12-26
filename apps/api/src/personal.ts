@@ -1,7 +1,8 @@
-import { createEmptyCard, fsrs, type Grade, type CardInput } from "ts-fsrs";
+import { fsrs, type Grade, type CardInput } from "ts-fsrs";
 import { db, sql, rows } from "../../../packages/database";
 import * as c from "../../../packages/contracts";
 import { route, one, Problem, limit } from "./routes";
+import { cards, learnEntry, learnOwn } from "./words/own";
 const { empty, id, byId, page, card } = c;
 const { profile, bookmark } = c;
 route("GET", "me", empty, empty, profile, ({ owner }) =>
@@ -36,12 +37,7 @@ route("DELETE", "bookmarks/:id", byId, empty, byId, ({ owner, p }) =>
   one(sql`delete from bookmarks where owner=${owner} and id=${p.id} returning id`),
 );
 const scheduler = fsrs({ enable_fuzz: false });
-route("POST", "vocabulary/:id/learn", byId, c.learn, card, ({ owner, v, p, q }) =>
-  one(sql`
- insert into cards(owner,id,v,notes,sense,state,due) select ${owner},id,v,${q.notes ?? null},${q.sense ?? null},${JSON.stringify(createEmptyCard())},now() from vocabulary
- where v=${v} and id=${p.id} ${q.sense ? sql`and sense_id=${q.sense}` : sql``}
- on conflict(owner,id) do update set notes=coalesce(excluded.notes,cards.notes),sense=coalesce(excluded.sense,cards.sense),v=case when excluded.sense is null then cards.v else excluded.v end,suspended=false returning *`),
-);
+route("POST", "vocabulary/:id/learn", byId, c.learn, card, async ({ owner, v, p, q }) => (await learnOwn(owner, p.id)) ?? learnEntry(owner, v, p.id, q));
 route("POST", "vocabulary/:id/suspend", byId, empty, card, ({ owner, p }) =>
   one(sql`update cards set suspended=true where owner=${owner} and id=${p.id} returning *`),
 );
@@ -66,7 +62,7 @@ route("POST", "vocabulary/:id/review", byId, c.review, card, ({ owner, p, q }) =
 for (const path of ["due", "collection"])
   route("GET", `vocabulary/reviews/${path}`, empty, page, card.array(), ({ owner, q }) =>
     rows(
-      sql`select * from cards where owner=${owner} ${path === "due" ? sql`and due<=now() and not suspended` : sql``} order by due,id ${limit(q)}`,
+      sql`select * from ${cards} where owner=${owner} ${path === "due" ? sql`and due<=now() and not suspended` : sql``} order by due,id ${limit(q)}`,
     ),
   );
 route(

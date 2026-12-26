@@ -333,6 +333,7 @@ it("isolates every kind of learner data between accounts", async () => {
   const [entry] = await call("vocabulary?status=exact_match&limit=1&offset=5");
   await call(`vocabulary/${entry.id}/learn`, {});
   await call(`vocabulary/${entry.id}/review`, { grade: 3, expectedReviews: 0 });
+  const mine = await call("vocabulary/own", { word: "gig economy", meaning: "Alice's private note" });
   await call("bookmarks", { id: w.id });
   await call("me/preferences", { target: 8, exam: "2027-03-01" }, "PUT");
 
@@ -348,7 +349,10 @@ it("isolates every kind of learner data between accounts", async () => {
   await call(`vocabulary/${entry.id}/review`, { grade: 1, expectedReviews: 1 }, "POST", 404, other);
   await call(`vocabulary/${entry.id}/suspend`, {}, "POST", 404, other);
   const bobCards = await call("vocabulary/reviews/collection?limit=100", undefined, "GET", 200, other);
-  expect(bobCards.some((c: { id: string }) => c.id === entry.id)).toBe(false);
+  expect(bobCards.some((c: { id: string }) => c.id === entry.id || c.id === mine.id)).toBe(false);
+  await call(`vocabulary/own/${mine.id}`, { word: "gig economy", meaning: "Bob's" }, "PUT", 404, other);
+  await call(`vocabulary/own/${mine.id}`, {}, "DELETE", 404, other);
+  for (const does of ["learn", "suspend"]) await call(`vocabulary/${mine.id}/${does}`, {}, "POST", 404, other);
   const bobReviews = await call("vocabulary/reviews/history?limit=100", undefined, "GET", 200, other);
   expect(bobReviews.some((r: { entry: string }) => r.entry === entry.id)).toBe(false);
   await call(`bookmarks/${w.id}`, undefined, "DELETE", 404, other);
@@ -362,6 +366,7 @@ it("isolates every kind of learner data between accounts", async () => {
   // Alice's data is intact after Bob's attempts.
   expect((await call(`practice/${draft.id}`)).submission.payload.responses[0]).toBe("Alice's private draft");
   expect((await call("vocabulary/reviews/collection?limit=100")).find((c: { id: string }) => c.id === entry.id).suspended).toBe(false);
+  expect((await call("vocabulary/reviews/collection?limit=100")).find((c: { id: string }) => c.id === mine.id).own.meaning).toBe("Alice's private note");
 }, 60000);
 
 it("requires a session on every learner and catalogue route", async () => {

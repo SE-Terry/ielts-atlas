@@ -228,6 +228,8 @@ handle(
     await db.transaction(async (tx) => {
       await tx.execute(sql`delete from reviews where owner=${p.id}`);
       await tx.execute(sql`delete from cards where owner=${p.id}`);
+      const words = await rows<{ id: string }>(sql`delete from own_words where owner=${p.id} returning id`, tx);
+      if (words.length) await tx.execute(sql`delete from identities where id in ${words.map((w) => w.id)}`);
       await tx.execute(sql`delete from submissions where session_id in (select id from practices where owner=${p.id})`);
       await tx.execute(sql`delete from selections where session_id in (select id from practices where owner=${p.id})`);
       // Before practices: an attempt can name a practice, and attempts may only be deleted, not changed.

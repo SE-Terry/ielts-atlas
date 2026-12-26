@@ -188,9 +188,14 @@ describe("user management", () => {
       select ${exercise},v,asset,book,'u1','1','Test','1','Invented exercise',1,1,'reading','shared_ielts','short_answer','Answer.','{}'::jsonb,'{}'::jsonb,'Test',5,'verified','objective' from wb_resources where book is not null limit 1`);
     const [practice] = await rows<{ id: string }>(sql`insert into practices(owner,v,skill,mode,status) select ${id},v,'reading','practice','completed' from publication returning id`);
     await rows(sql`insert into wb_exercise_attempts(owner,exercise_id,response,practice_id) values(${id},${exercise},'{}'::jsonb,${practice.id})`);
+    // A word of their own, with its card.
+    await rows(sql`insert into identities(id,kind) values('own-delete-test','own_word')`);
+    await rows(sql`insert into own_words(id,owner,word,meaning) values('own-delete-test',${id},'upskill','To learn new skills.')`);
+    await rows(sql`insert into cards(owner,id,state,due) values(${id},'own-delete-test','{}'::jsonb,now())`);
     expect((await owner.req("DELETE", `/users/${id}`, { confirmEmail: "wrong@atlas.test", acknowledgeHistory: true })).status).toBe(400);
     expect((await owner.req("DELETE", `/users/${id}`, { confirmEmail: email, acknowledgeHistory: true })).status).toBe(200);
     expect((await rows(sql`select 1 from "user" where id=${id}`)).length).toBe(0);
+    expect((await rows(sql`select 1 from own_words where owner=${id} union all select 1 from identities where id='own-delete-test'`)).length).toBe(0);
     await rows(sql`delete from wb_textbook_exercises where id=${exercise}`);
   });
 });

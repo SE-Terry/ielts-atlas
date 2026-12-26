@@ -198,6 +198,20 @@ export function useLearn() {
     },
   });
 }
+/** Words of the learner's own. A card or a word that changed is in the lists of cards. */
+function useOwnWord<In, Out>(send: (input: In) => Promise<Out>) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: send,
+    onSuccess: () => {
+      client.invalidateQueries({ queryKey: ["cards"] });
+      client.invalidateQueries({ queryKey: ["progress"] });
+    },
+  });
+}
+export const useAddWord = () => useOwnWord((body: c.OwnWordInput) => api<c.Card>("vocabulary/own", { method: "POST", body, schema: c.card }));
+export const useChangeWord = () => useOwnWord(({ id, ...body }: c.OwnWordInput & { id: string }) => api<c.OwnWord>(`vocabulary/own/${id}`, { method: "PUT", body, schema: c.ownWord }));
+export const useDeleteWord = () => useOwnWord((id: string) => api(`vocabulary/own/${id}`, { method: "DELETE", schema: c.byId }));
 export function useSuspend() {
   const client = useQueryClient();
   return useMutation({
@@ -343,22 +357,24 @@ export const useVocabularyEnrichment = (id: string) =>
 // Word look-up ---------------------------------------------------------------
 export type WordQuery = { text: string } | { entry: string };
 const once = { retry: false, refetchOnWindowFocus: false } as const;
-/** A word's meaning at once, and its Vietnamese when it comes. Each answer is kept under its own word, so a late one never shows for another. */
-export function useWord(query: WordQuery) {
-  const method = "POST";
-  const look = useQuery({
+/** What the dictionaries have. Asks only this server. */
+export const useLookUp = (query: WordQuery) =>
+  useQuery({
     ...once,
     queryKey: ["words", "look-up", query],
-    queryFn: () => api<c.WordLookUp>("words/look-up", { method, body: query, schema: c.wordLookUp }),
+    queryFn: () => api<c.WordLookUp>("words/look-up", { method: "POST", body: query, schema: c.wordLookUp }),
     // "Paused" ends with the exam.
     staleTime: (q) => (q.state.data?.state === "paused" ? 0 : 5 * 60_000),
   });
+/** A word's meaning at once, and its Vietnamese when it comes. Each answer is kept under its own word, so a late one never shows for another. */
+export function useWord(query: WordQuery) {
+  const look = useLookUp(query);
   const found = look.data?.state === "found" ? look.data : null;
   const answer = useQuery({
     ...once,
     queryKey: ["words", "vietnamese", query],
     enabled: found?.vietnamese.state === "ask",
-    queryFn: () => api<c.WordTranslation>("words/translate", { method, body: query, schema: c.wordTranslation }),
+    queryFn: () => api<c.WordTranslation>("words/translate", { method: "POST", body: query, schema: c.wordTranslation }),
     staleTime: (q) => (q.state.data?.state === "ready" ? Infinity : 30_000),
   });
   return { look, vietnamese: found ? vietnameseOf(found, answer.data, answer.isError) : null };

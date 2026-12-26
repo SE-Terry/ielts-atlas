@@ -665,6 +665,7 @@ function DuePanel({ due, cards, loading }: { due: number; cards: number; loading
       queryKey: ["entry", card.id],
       queryFn: () => api<c.VocabularyDetail>(`vocabulary/${card.id}`, { schema: c.vocabularyDetail }),
       staleTime: 10 * 60_000,
+      enabled: !card.own,
     })),
   });
   return (
@@ -682,13 +683,14 @@ function DuePanel({ due, cards, loading }: { due: number; cards: number; loading
           {due > 0 ? (
             <>
               <ul aria-label="Some of the words due" className="mt-4 mb-5 flex flex-wrap gap-1.5">
-                {words.map((w, i) =>
-                  w.data ? (
-                    <li key={first[i].id} className="rounded-md bg-vocabulary-tint px-2 py-0.5 text-sm font-semibold text-vocabulary-ink">
-                      {w.data.word}
+                {first.map((card, i) => {
+                  const word = card.own?.word ?? words[i].data?.word;
+                  return word ? (
+                    <li key={card.id} className="max-w-full rounded-md bg-vocabulary-tint px-2 py-0.5 text-sm font-semibold break-words text-vocabulary-ink">
+                      {word}
                     </li>
-                  ) : null,
-                )}
+                  ) : null;
+                })}
                 {due > first.length ? <li className="px-1 py-0.5 text-sm text-ink-muted tabular-nums">and {due - first.length} more</li> : null}
               </ul>
               <LinkButton href="/vocabulary/review" variant="secondary">

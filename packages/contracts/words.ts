@@ -21,6 +21,18 @@ export const wordLookUp = z.object({
 export const wordTranslation = z.object({ state: z.enum(["ready", "unavailable", "unknown", "hidden"]), text: z.string().nullable(), corrected });
 export const wordSettings = z.strictObject({ vietnamese: z.boolean() });
 export type WordMeaning = z.infer<typeof wordMeaning>;
+/** A word a learner added. What they left empty is null: a dictionary may still have it. */
+export const ownWord = z.object({ word: z.string(), meaning: z.string().nullable(), example: z.string().nullable(), vietnamese: z.string().nullable() });
+export const OWN_WORD_LIMITS = { word: 80, meaning: 500, example: 300, vietnamese: 200 } as const;
+const written = (max: number) => z.string().trim().max(max).optional();
+export const ownWordInput = z.strictObject({
+  word: z.string().trim().min(1).max(OWN_WORD_LIMITS.word).regex(/\p{L}/u),
+  meaning: written(OWN_WORD_LIMITS.meaning),
+  example: written(OWN_WORD_LIMITS.example),
+  vietnamese: written(OWN_WORD_LIMITS.vietnamese),
+});
+export type OwnWord = z.infer<typeof ownWord>;
+export type OwnWordInput = z.infer<typeof ownWordInput>;
 export type WordLookUp = z.infer<typeof wordLookUp>;
 export type WordTranslation = z.infer<typeof wordTranslation>;
 export type WordSettings = z.infer<typeof wordSettings>;

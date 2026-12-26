@@ -45,8 +45,16 @@ up. The API refuses as well while a full mock exam is open.
 - Google wants its badge beside every translation, unchanged and linked, its notice on the site (Settings) and `lang="vi-x-mtfrom-en"` on the text.
 - Cambridge is an ordinary link to its free search. None of its text, audio or marks may be copied into Atlas.
 
+## Words of the learner's own
+
+**Add to my words** (`apps/web/components/words/own.tsx`) is on the look-up card, in the Dictionary, and in the Vocabulary
+search when the list does not have the word; **Your deck** has a form without a search. A word a dictionary knows takes one
+press: the page asks the look-up for its meaning each time, so the credits and Google's mark stay right. For any other word
+the learner writes the meaning. That word and everything else they write stay on this server: the look-up does not know the
+word, so it never asks Google, and neither the tutor nor a reviewer is given it. Design: `docs/superpowers/specs/2026-12-26-own-words-design.md`.
+
 ## Tests
 
 `COMPANION_TESTS=apps/api/test/word- scripts/phase10a-test.sh` (server), `apps/web/test/words.test.ts`, and
-`apps/web/e2e-phase10a/words.spec.ts` on the preview (`SIMPLE_DICTIONARY=<file.jsonl> scripts/phase10a-preview.sh db`).
+`apps/web/e2e-phase10a/words.spec.ts` and `own-words.spec.ts` on the preview (`SIMPLE_DICTIONARY=<file.jsonl> scripts/phase10a-preview.sh db`).
 None of them calls Google or Cambridge.

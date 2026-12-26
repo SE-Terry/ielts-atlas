@@ -25,6 +25,9 @@
   daily limit, and whether they switched the Vietnamese off (Settings). This is separate from the
   consents above. The Cambridge button opens Cambridge's own site with the word in the address;
   nothing goes there before it is pressed. See `docs/word-look-up.md`.
+- **Words learners add themselves** stay on this server: the word, meaning, example and Vietnamese they write go to no
+  model and not to Google. Only a word a dictionary already knows is translated, as in any look-up. They are deleted with
+  the account.
 - **Google's terms (paid tier):** not used to improve products; limited logging for abuse
   detection; requests are sent with `store: false`.
 - **Storage:** recordings mode 600 outside any web root, owner-only streaming and deletion,

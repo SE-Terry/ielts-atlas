@@ -8,6 +8,8 @@ import { useDeck, useLearn, useList, useVocabulary } from "@/lib/queries";
 import { useUrlState } from "@/lib/url";
 import { MoreFilters } from "@/components/filters";
 import { VocabNav, matchLabel } from "@/components/vocab-nav";
+import { WordBlock } from "@/components/words/block";
+import { AddWord } from "@/components/words/own";
 import { Button, Empty, Failure, Input, Label, PageHeader, Pager, RowsSkeleton, Select, Tag } from "@/components/ui";
 
 const LIMIT = 50;
@@ -33,6 +35,8 @@ export function Explorer() {
     limit: LIMIT,
     offset,
   });
+  // Everything that matches is on the screen, and the word itself is not among it.
+  const missing = !!values.q && !offset && !!list.data && !list.isPlaceholderData && list.data.length < LIMIT && !list.data.some((v) => v.word.toLowerCase() === values.q.toLowerCase());
   const [q, setQ] = useState(values.q);
   useEffect(() => setQ(values.q), [values.q]);
   useEffect(() => {
@@ -111,7 +115,12 @@ export function Explorer() {
       ) : list.error ? (
         <Failure message={messageOf(list.error)} retry={() => list.refetch()} />
       ) : list.data.length === 0 ? (
-        <Empty title="No words match">Try a shorter search or fewer filters.</Empty>
+        <>
+          <Empty title="No words match" action={values.q ? <AddWord key={values.q} text={values.q} variant="primary" /> : undefined}>
+            {values.q ? `“${values.q}” is not in this list. Try a shorter search or fewer filters, or add it as a word of your own.` : "Try fewer filters."}
+          </Empty>
+          {values.q ? <WordBlock key={values.q} query={{ text: values.q }} className="mt-6 max-w-3xl" /> : null}
+        </>
       ) : (
         <div className={list.isPlaceholderData ? "opacity-60 transition-opacity" : undefined}>
           <table className="w-full border-collapse text-sm">
@@ -134,6 +143,12 @@ export function Explorer() {
             </tbody>
           </table>
           <Pager offset={offset} limit={LIMIT} count={list.data.length} onChange={(o) => set({ offset: o })} noun="Words" />
+          {missing ? (
+            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+              <p className="text-ink-muted">“{values.q}” itself is not in this list.</p>
+              <AddWord key={values.q} text={values.q} />
+            </div>
+          ) : null}
         </div>
       )}
     </>

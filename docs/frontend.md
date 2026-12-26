@@ -13,7 +13,7 @@
 | `/reading`, `/reading/[id]` | Papers and passages; a paper or passage outline without answers. |
 | `/listening`, `/listening/[id]` | Listening exercises and outline. |
 | `/practice/[sessionId]` | The focused workspace while in progress; the review once submitted, withdrawn or expired. |
-| `/vocabulary`, `/vocabulary/[id]`, `/vocabulary/review`, `/vocabulary/deck`, `/vocabulary/dictionary` | Explorer, entry with dictionary senses and IPA, FSRS review, the learner's deck, sense search. |
+| `/vocabulary`, `/vocabulary/[id]`, `/vocabulary/review`, `/vocabulary/deck`, `/vocabulary/dictionary` | Explorer, entry with dictionary senses and IPA, FSRS review, the learner's deck, sense search. Words of the learner's own have the same page (`own-…`), where they are changed and deleted. |
 | `/library`, `/library/resources/[id]`, `/library/scripts/[id]`, `/library/documents/[id]` | Assessment resources, examiner-marked scripts, bilingual phrases (`lang="vi"`), guides. |
 | `/saved`, `/history`, `/progress`, `/settings` | Bookmarks, sessions, totals and charts, study plan and display settings. |
 | `/walkthrough`, `/walkthrough/example/[screen]` | The tours of every screen, in ten sections; practice, exam and report screens with invented content for them. |

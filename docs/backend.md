@@ -99,6 +99,8 @@ Use IDs from the exercise groups. Submit at least one position. Blanks count aga
 
 Add a card via `POST /vocabulary/{id}/learn` with optional notes and sense. Retrieve `/vocabulary/reviews/due` or `/vocabulary/reviews/collection`. Submit `{"grade":3,"expectedReviews":0}` to `POST /vocabulary/{id}/review` using the current state.reps value. Grades 1 through 4 mean Again, Hard, Good and Easy. FSRS runs with fuzz disabled. Reviews retain the previous and next states, grade, time and exact scheduler version. Reject stale submissions with 409. Suspend by posting to `/suspend` under the entry and resume with learn. Preserve old review rows across any future scheduler migration.
 
+A word of the learner's own: `POST /vocabulary/own` with `{"word":"gig economy","meaning":"…"}`; `example` and `vietnamese` are optional. A word a dictionary knows needs no meaning, and one from the word list becomes its ordinary card. The answer is 422 when nobody knows the word and there is no meaning. `PUT` and `DELETE /vocabulary/own/{id}` change and delete it; deleting takes its reviews too. The card (`own-…`) is reviewed, paused and taken back with the routes above, and the lists of cards carry the word in `own`. One learner has at most 2,000.
+
 ## Storage and refresh
 
 The Python pipeline retains SQLite, raw sources and JSONL. Use `uv run ielts-kb rebuild` for an offline rebuild of already acquired data, then validate. Acquisition via `uv run ielts-kb run --phase 2` is separate and may access the network. Never run it on API startup. Stop writers during export. Review changed source eligibility, answer formats and page boundaries before publication. The importer trusts the operator's local validated exports. It does not verify a publisher signature.

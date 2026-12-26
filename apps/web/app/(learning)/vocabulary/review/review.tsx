@@ -5,6 +5,7 @@ import { ApiError, messageOf } from "@/lib/api";
 import { useDue, useEntry, useEntrySenses, useReview, useSense } from "@/lib/queries";
 import { VocabNav } from "@/components/vocab-nav";
 import { WordBlock } from "@/components/words/block";
+import { OwnMeaning } from "@/components/words/own";
 import { Button, Empty, Failure, LinkButton, PageHeader, Skeleton, cx } from "@/components/ui";
 import { Sense } from "../[id]/entry";
 
@@ -109,7 +110,8 @@ export function Review() {
 }
 
 function Flashcard({ card, onDone }: { card: Card; onDone: (grade: number | null) => void }) {
-  const entry = useEntry(card.id);
+  const { own } = card;
+  const entry = useEntry(own ? undefined : card.id);
   const [shown, setShown] = useState(false);
   const review = useReview();
   const reveal = useRef<HTMLButtonElement>(null);
@@ -151,7 +153,12 @@ function Flashcard({ card, onDone }: { card: Card; onDone: (grade: number | null
     <section aria-label="Flashcard" data-tour="flashcard" className="mx-auto max-w-xl" data-no-look-up={shown ? undefined : ""}>
       <div className="rounded-lg border border-rule-strong/60 bg-surface shadow-[0_2px_6px_rgb(0_0_0/0.06)]">
         <div className="flex min-h-44 flex-col items-center justify-center gap-1 border-b border-dashed border-rule px-6 py-8 text-center">
-          {entry.data ? (
+          {own ? (
+            <>
+              <p className="max-w-full text-4xl font-extrabold tracking-tight break-words">{own.word}</p>
+              <p className="text-ink-muted">Your own word</p>
+            </>
+          ) : entry.data ? (
             <>
               <p className=" text-4xl font-extrabold tracking-tight">{entry.data.word}</p>
               <p className="text-ink-muted">
@@ -165,7 +172,12 @@ function Flashcard({ card, onDone }: { card: Card; onDone: (grade: number | null
           )}
         </div>
         <div className={cx("px-5 py-5", !shown && "flex justify-center")}>
-          {shown ? (
+          {shown && own ? (
+            <>
+              <OwnMeaning own={own} className="mb-4" />
+              <WordBlock query={{ text: own.word }} title={false} />
+            </>
+          ) : shown ? (
             <>
               <WordBlock query={{ entry: card.id }} className="mb-4" />
               <Answer card={card} />

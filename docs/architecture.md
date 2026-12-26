@@ -26,7 +26,7 @@ Packages: `packages/contracts` (Zod schemas shared by API and web), `packages/da
 
 ## Learner data isolation
 
-Every learner-owned row (practice sessions and their submissions, drafts, word cards, reviews, bookmarks, profiles) carries the owner's account id, and every query filters on the session's account. Another learner's id returns 404, never 403, so ids cannot be probed. `apps/api/test/http.test.ts` checks this across all kinds of learner data and checks that every route except health requires a session. Any new learner-owned table, including future AI assessment records, must follow the same rule and be added to that test and to the learner table list in `scripts/e2e-db.sh`.
+Every learner-owned row (practice sessions and their submissions, drafts, word cards, words of their own, reviews, bookmarks, profiles) carries the owner's account id, and every query filters on the session's account. Another learner's id returns 404, never 403, so ids cannot be probed. `apps/api/test/http.test.ts` checks this across all kinds of learner data and checks that every route except health requires a session. Any new learner-owned table, including future AI assessment records, must follow the same rule and be added to that test.
 
 ## AI assessment (Phases 5–5.2)
 

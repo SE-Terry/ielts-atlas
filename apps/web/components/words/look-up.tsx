@@ -5,6 +5,7 @@ import { type ReactNode, createContext, useCallback, useContext, useEffect, useL
 import { LinkButton, cx } from "@/components/ui";
 import { useWord } from "@/lib/queries";
 import { type Box, place, selectable, selectedForm } from "@/lib/words";
+import { AddWord } from "./own";
 import { CambridgeLink, Meanings, VietnameseLine } from "./parts";
 
 /*
@@ -199,6 +200,7 @@ function Card({ box, area, text, at, pressed, practice, onClose }: { box: React.
       </div>
       {/* Always in sight, however long the entry is. */}
       <div className="mt-3 flex shrink-0 flex-wrap gap-2 border-t border-rule pt-3">
+        <AddWord text={text} link={!page} newTab={practice} />
         <CambridgeLink word={found.word} />
         {page && page !== path ? (
           // A practice stays open in its own tab.

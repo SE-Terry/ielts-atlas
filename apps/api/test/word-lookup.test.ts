@@ -12,7 +12,7 @@ import { join } from "node:path";
 import type { INestApplication } from "@nestjs/common";
 import { Pool } from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { WordLookUp, WordTranslation } from "../../../packages/contracts";
+import type { Card, OwnWord, WordLookUp, WordTranslation } from "../../../packages/contracts";
 import { phase10Target } from "./phase10-target";
 import { entry, synset, wordnet } from "./wordnet-file";
 
@@ -376,6 +376,84 @@ describe.skipIf(!enabled)("word look-up", () => {
       expect(sent.map((s) => s.body.q)).toEqual([["leaf", "leave"], ["saw"]]);
       translate.translation.monthlyCharacters = 25;
       expect(await translate.translateList(["policy", "see", "seen", "learner"], 2)).toEqual({ translated: 2, saved: 1, left: 1 });
+    });
+  });
+
+  describe("words of one's own", () => {
+    type Deck = (Card & { own?: OwnWord | null })[];
+    const deck = (who: string, path = "collection") => call<Deck>(who, `vocabulary/reviews/${path}?limit=100`);
+    const add = (who: string, body: object, status = 200) => call<Card>(who, "vocabulary/own", body, "POST", status);
+    beforeEach(async () => {
+      await q("delete from reviews");
+      await q("delete from cards");
+      await q("delete from own_words");
+      sent.length = 0;
+    });
+
+    it("saves a word that a dictionary knows with one press, and leaves the meaning to the look-up", async () => {
+      const c = await add("ann", { word: "forsaken" });
+      expect(c.id).toMatch(/^own-[0-9a-f-]{36}$/);
+      expect((await deck("ann")).map((x) => [x.id, x.own])).toEqual([[c.id, { word: "forsake", meaning: null, example: null, vietnamese: null }]]);
+      expect((await deck("ann", "due")).map((x) => x.own?.word)).toEqual(["forsake"]);
+    });
+    it("uses the entry of the list where there is one", async () => {
+      const [{ word: listed }] = await q("select word from vocabulary v join publication p on p.v=v.v where word ~ '^[a-z]{6,}$' order by id limit 1");
+      const c = await add("ann", { word: listed });
+      expect((await q("select word from vocabulary where id=$1 limit 1", [c.id]))[0].word).toBe(listed);
+      expect(await q("select 1 from own_words")).toEqual([]);
+    });
+    it("asks for a meaning when no dictionary knows the word, and sends nothing of it to Google", async () => {
+      const no = await add("ann", { word: "gig economy" }, 422);
+      expect(JSON.stringify(no)).toContain("Write what it means");
+      await add("ann", { word: " gig  economy ", meaning: "Short jobs instead of one employer.", example: "", vietnamese: "kinh tế việc làm tự do" });
+      expect((await deck("ann"))[0].own).toEqual({ word: "gig economy", meaning: "Short jobs instead of one employer.", example: null, vietnamese: "kinh tế việc làm tự do" });
+      expect(await lookUp("ann", "gig economy")).toMatchObject({ state: "unknown" });
+      expect(await inVietnamese("ann", "gig economy")).toMatchObject({ state: "unknown" });
+      expect(sent).toEqual([]);
+    });
+    it("has a word once, however often and however it is written", async () => {
+      const first = await add("ann", { word: "Gig economy", meaning: "One." });
+      const all = await Promise.all([1, 2, 3].map(() => add("ann", { word: "gig economy", vietnamese: "x" })));
+      expect(new Set([first, ...all].map((c) => c.id)).size).toBe(1);
+      expect((await deck("ann")).map((c) => c.own)).toEqual([{ word: "Gig economy", meaning: "One.", example: null, vietnamese: "x" }]);
+    });
+    it("is reviewed, paused and taken back like every other card", async () => {
+      const { id } = await add("ann", { word: "upskill", meaning: "To learn new skills." });
+      const after = await call<Card>("ann", `vocabulary/${id}/review`, { grade: 3, expectedReviews: 0 });
+      expect(after.state.reps).toBe(1);
+      await call("ann", `vocabulary/${id}/suspend`, {});
+      expect(await deck("ann", "due")).toEqual([]);
+      expect(await call<Card>("ann", `vocabulary/${id}/learn`, {})).toMatchObject({ id, suspended: false, state: { reps: 1 } });
+    });
+    it("can be changed and deleted", async () => {
+      const { id } = await add("ann", { word: "upskil", meaning: "To learn." });
+      await add("ann", { word: "gig economy", meaning: "Jobs." });
+      expect(await call("ann", `vocabulary/own/${id}`, { word: "upskill", meaning: "To learn new skills.", example: "They upskill." }, "PUT")).toEqual({ word: "upskill", meaning: "To learn new skills.", example: "They upskill.", vietnamese: null });
+      await call("ann", `vocabulary/own/${id}`, { word: "upskill", meaning: "" }, "PUT", 422);
+      await call("ann", `vocabulary/own/${id}`, { word: "GIG economy", meaning: "Same." }, "PUT", 409);
+      await call("ann", `vocabulary/${id}/review`, { grade: 3, expectedReviews: 0 });
+      await call("ann", `vocabulary/own/${id}`, {}, "DELETE");
+      expect((await deck("ann")).map((c) => c.own?.word)).toEqual(["gig economy"]);
+      expect(await q("select 1 from identities where id=$1", [id])).toEqual([]);
+      await call("ann", `vocabulary/own/${id}`, {}, "DELETE", 404);
+    });
+    it("belongs to one learner", async () => {
+      const { id } = await add("ann", { word: "upskill", meaning: "Secret of Ann." });
+      expect(await deck("ben")).toEqual([]);
+      await call("ben", `vocabulary/own/${id}`, { word: "mine", meaning: "x" }, "PUT", 404);
+      await call("ben", `vocabulary/own/${id}`, {}, "DELETE", 404);
+      await call("ben", `vocabulary/${id}/learn`, {}, "POST", 404);
+      await call("ben", `vocabulary/${id}/review`, { grade: 1, expectedReviews: 0 }, "POST", 404);
+      const other = await add("ben", { word: "upskill", meaning: "Ben's." });
+      expect(other.id).not.toBe(id);
+      expect((await deck("ann"))[0].own?.meaning).toBe("Secret of Ann.");
+    });
+    it("refuses what is no word, too long, or too many", async () => {
+      for (const body of [{ word: "" }, { word: "123", meaning: "x" }, { word: "x".repeat(81), meaning: "x" }, { word: "ok", meaning: "x".repeat(501) }, { word: "ok", meaning: "x", owner: "someone" }]) await add("ann", body, 400);
+      const ann = await ownerOf("ann");
+      await q("insert into identities select 'own-t'||n,'own_word' from generate_series(1,2000) n");
+      await q("insert into own_words(id,owner,word,meaning) select 'own-t'||n,$1,'word'||n,'x' from generate_series(1,2000) n", [ann]);
+      expect(JSON.stringify(await add("ann", { word: "one more", meaning: "x" }, 409))).toContain("2,000");
     });
   });
 });

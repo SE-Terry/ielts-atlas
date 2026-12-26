@@ -790,7 +790,7 @@ export const SECTIONS: Section[] = [
           {
             at: "filters",
             title: "Find words",
-            text: "Search, or choose a level from B1 to C2, a topic or a part of speech.",
+            text: "Search, or choose a level from B1 to C2, a topic or a part of speech. If a word is not in the list, you can add it yourself.",
           },
           {
             at: "word-row",
@@ -814,7 +814,7 @@ export const SECTIONS: Section[] = [
           {
             at: "page-actions",
             title: "Learn it or keep it",
-            text: "Add the word to your review deck, or save it. When the tutor is on, you can ask about the word too.",
+            text: "Add the word to your review deck, or take it out again. A word you added yourself can also be changed or deleted here.",
           },
           {
             at: "word-block",
@@ -892,6 +892,11 @@ export const SECTIONS: Section[] = [
             text: "You know it well, or do not need it? Pause it. You can take it back at any time.",
           },
           {
+            at: "page-actions",
+            title: "Words of your own",
+            text: "Add any word you want to learn, also one that Atlas does not have. Only you can see it.",
+          },
+          {
             at: "vocab-nav",
             title: "Add more",
             text: "Go to Explorer to find words, or to Review when some are due.",
@@ -912,7 +917,7 @@ export const SECTIONS: Section[] = [
           {
             at: "dictionary-results",
             title: "The answer",
-            text: "Meanings and examples appear here. For one word you also see the Vietnamese.",
+            text: "Meanings and examples appear here. For one word you also see the Vietnamese, and you can add it to your words.",
           },
           {
             at: "vocab-nav",
