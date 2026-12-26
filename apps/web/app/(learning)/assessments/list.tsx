@@ -2,11 +2,12 @@
 import { messageOf } from "@/lib/api";
 import { useFeedback } from "@/lib/exams";
 import { isOpenAssessment } from "@/lib/queries";
+import type { AssessmentSummary } from "@atlas/contracts";
 import { shorten } from "@/lib/titles";
 import { FiledRow, markFor } from "@/components/shelf";
 import { Empty, Failure, LinkButton, PageHeader, RowsSkeleton, Tag } from "@/components/ui";
 
-export const STATUS: Record<string, { label: string; tone: "plain" | "ready" | "warn" | "accent" | "wrong" }> = {
+const STATUS: Record<string, { label: string; tone: "plain" | "ready" | "warn" | "accent" | "wrong" }> = {
   queued: { label: "Queued", tone: "plain" },
   preparing: { label: "Preparing", tone: "plain" },
   evaluating: { label: "Being reviewed", tone: "accent" },
@@ -19,6 +20,12 @@ export const STATUS: Record<string, { label: string; tone: "plain" | "ready" | "
   failed: { label: "Could not finish", tone: "wrong" },
   cancelled: { label: "Cancelled", tone: "plain" },
 };
+
+/** A Writing report without a band was never put together: its reviews are there, each on its own. */
+export const statusOf = (a: Pick<AssessmentSummary, "status" | "skill" | "estimatedTaskBand">) =>
+  a.status === "partially_completed" && a.skill === "writing" && a.estimatedTaskBand === null
+    ? { label: "Reviews not combined", tone: "warn" as const }
+    : (STATUS[a.status] ?? { label: a.status, tone: "plain" as const });
 
 export function AssessmentList() {
   const list = useFeedback();
@@ -49,7 +56,7 @@ export function AssessmentList() {
             />
           ))}
           {list.data.sent.map((a) => {
-            const s = STATUS[a.status] ?? { label: a.status, tone: "plain" as const };
+            const s = statusOf(a);
             return (
               <FiledRow
                 key={a.id}

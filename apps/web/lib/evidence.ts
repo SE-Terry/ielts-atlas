@@ -34,7 +34,7 @@ export function evidenceOf(d: DisclosureV1 | undefined, skill: string, area: str
   // Reports from before this was recorded. It matters where a picture was part of the task; a Speaking report says itself who heard it.
   if (!d) return skill === "writing" && area === "Academic Writing Task 1" ? { reviewers: [], notes: [], unknown: true } : null;
   const notes = [
-    d.partial ? "Not every review was finished, so this report is incomplete." : "",
+    !d.partial ? "" : d.reviewers.length > 1 ? "Both reviews were finished, but they could not be combined into one report. You can read each of them." : "Not every review was finished, so this report is incomplete.",
     d.disagreement ? "The reviewers gave different bands for at least one criterion." : "",
     d.pronunciationLimited ? "Pronunciation is the least certain part of this report, even where a reviewer heard you." : "",
   ].filter(Boolean);

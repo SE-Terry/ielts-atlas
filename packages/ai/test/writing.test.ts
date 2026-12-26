@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { taskBand } from "../assessment/rubric";
-import { buildReport, consolidationMessages, type Consolidation, locate, reviewMessages, validateReview, writingReview, type WritingContext, type WritingReview, writingDisagreement } from "../assessment/writing";
+import { buildReport, consolidation, consolidationMessages, type Consolidation, locate, reviewMessages, validateReview, writingReview, type WritingContext, type WritingReview, writingDisagreement } from "../assessment/writing";
 
 const response = `Governments should invest in public transport. Rural areas often has few passengers, so buses are rarely used.
 
@@ -34,6 +35,31 @@ function review(bands: [number, number, number, number], extra: Partial<WritingR
     ...extra,
   };
 }
+
+describe("the combined report of a model without a sampling grammar", () => {
+  const combined = (o: object) => consolidation.safeParse({
+    criteria: ["task_response", "coherence_cohesion", "lexical_resource", "grammatical_range_accuracy"].map((criterion) => ({ criterion, band: 6, agreement: "agreed", basis: "b" })),
+    summary: "s", priorities: ["p"], annotationQuotes: [], disagreements: [], limitations: [], ...o,
+  });
+  // The forms Qwen really used on 2026-12-26, with invented content.
+  it("takes the quote out of an annotation", () => {
+    expect(combined({ annotationQuotes: [{ quote: "outweight", category: "spelling", suggestion: "outweigh" }, "often has few"] }).data?.annotationQuotes).toEqual(["outweight", "often has few"]);
+  });
+  it("takes one text, or small objects, for the list of disagreements", () => {
+    expect(combined({ disagreements: "One examiner was half a band higher." }).data?.disagreements).toEqual(["One examiner was half a band higher."]);
+    expect(combined({ disagreements: "" }).data?.disagreements).toEqual([]);
+    expect(combined({ disagreements: [{ criterion: "lexical_resource", gemini: 6, local: 5, issue: "Range is seen differently." }] }).data?.disagreements).toEqual(["Lexical Resource: Range is seen differently."]);
+  });
+  it("still refuses what has no text, is too long or is missing", () => {
+    for (const bad of [{ annotationQuotes: [{ suggestion: "x" }] }, { annotationQuotes: "outweight" }, { disagreements: [{ gemini: 6 }] }, { disagreements: undefined }, { disagreements: "x".repeat(601) }, { summary: "x".repeat(901) }])
+      expect(combined(bad).success, JSON.stringify(bad).slice(0, 60)).toBe(false);
+  });
+  it("tells every model the plain form, in the schema and in words", () => {
+    const { properties } = z.toJSONSchema(consolidation) as { properties: Record<string, object> };
+    for (const field of ["annotationQuotes", "disagreements"]) expect(properties[field]).toMatchObject({ type: "array", items: { type: "string" } });
+    expect(JSON.stringify(consolidationMessages(ctx, { local: review([6, 6, 6, 6]) }, {}))).toMatch(/disagreements \(a list of at most 4 strings, not objects/);
+  });
+});
 
 describe("a visual only one reviewer knew", () => {
   const text = "Latvia's rate fell from 10 to 7. Hungary had 17 deaths per 1,000. Japan was the only country with a decline. This figure rise later. It went down a lot.";

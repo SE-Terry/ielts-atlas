@@ -8,7 +8,7 @@ import { AssessmentProgress } from "@/components/ai/progress";
 import { AssessmentReport, clockOf } from "@/components/ai/report";
 import { AskTutor } from "@/components/companion/ask";
 import { Button, Empty, Failure, LinkButton, Notice, PageHeader, Skeleton, Tag } from "@/components/ui";
-import { STATUS } from "../list";
+import { statusOf } from "../list";
 
 const valid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -28,7 +28,7 @@ export function AssessmentView({ id }: { id: string }) {
   if (a.error || !a.data) return <Failure page message={messageOf(a.error)} retry={() => a.refetch()} />;
   const d = a.data;
   const open = isOpenAssessment(d.status);
-  const s = STATUS[d.status] ?? { label: d.status, tone: "plain" as const };
+  const s = statusOf(d);
   return (
     <>
       <PageHeader

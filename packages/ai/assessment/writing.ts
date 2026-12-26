@@ -2,10 +2,10 @@ import { z } from "zod";
 import { fence, MARKS } from "../fence";
 import type { Hit } from "../retrieval";
 import type { Message } from "../types";
-import { criterion } from "./criterion";
+import { criterion, criterionId } from "./criterion";
 import { CRITERION_NAMES, isBand, RUBRIC_VERSION, taskBand, taskFocus, WRITING_CRITERIA, type WritingTask } from "./rubric";
 
-export const WRITING_PROMPT_VERSION = "writing-review-8";
+export const WRITING_PROMPT_VERSION = "writing-review-9";
 
 const band = z.number().refine(isBand, "must be a whole or half band from 0 to 9");
 const quote = z.string().min(2).max(400);
@@ -101,6 +101,18 @@ export const crossReview = z.object({
 });
 export type CrossReview = z.infer<typeof crossReview>;
 
+/**
+ * The model on this server gets no sampling grammar, so its lists come in forms of their own: an annotation where its quote was
+ * asked for, one text or a small object where a sentence was. The content is the same; anything else is still refused.
+ */
+const quotesOf = (v: unknown) => (Array.isArray(v) ? v.map((x) => (x && typeof x === "object" && "quote" in x ? x.quote : x)) : v);
+const sentencesOf = (v: unknown) =>
+  (typeof v === "string" ? (v.trim() ? [v] : []) : Array.isArray(v) ? v : [v]).map((x: unknown) => {
+    if (!x || typeof x !== "object" || Array.isArray(x)) return x;
+    const said = Object.values(x).filter((t) => typeof t === "string" && t.trim());
+    return said.length ? said.map((t) => CRITERION_NAMES[criterionId(t)] ?? t).join(": ") : x;
+  });
+
 export const consolidation = z.object({
   criteria: z
     .array(
@@ -114,8 +126,8 @@ export const consolidation = z.object({
     .length(4),
   summary: z.string().max(900),
   priorities: z.array(z.string().max(300)).min(1).max(3),
-  annotationQuotes: z.array(quote).max(12),
-  disagreements: z.array(z.string().max(400)).max(4),
+  annotationQuotes: z.preprocess(quotesOf, z.array(quote).max(12)),
+  disagreements: z.preprocess(sentencesOf, z.array(z.string().max(600)).max(4)),
   limitations: z.array(z.string().max(300)).max(4),
 });
 export type Consolidation = z.infer<typeof consolidation>;
@@ -260,7 +272,7 @@ ${JSON.stringify(Object.fromEntries(Object.entries(reviews).map(([k, r]) => [k, 
 SECOND LOOKS:
 ${JSON.stringify(crosses)}
 
-Return JSON: criteria (exactly 4: criterion, band, agreement, basis); summary; priorities (1-3); annotationQuotes; disagreements; limitations.`;
+Return JSON: criteria (exactly 4: criterion, band, agreement, basis [at most 600 characters]); summary (at most 800 characters); priorities (a list of 1-3 sentences, each at most 280 characters); annotationQuotes (a list of at most 12 strings: the exact quotes only, without category or correction); disagreements (a list of at most 4 strings, not objects: one or two sentences each, at most 500 characters; empty when there are none); limitations (a list of at most 4 sentences, each at most 280 characters).`;
   return { system: SYSTEM, messages: [{ role: "user", parts: [{ kind: "text", text }] }] };
 }
 

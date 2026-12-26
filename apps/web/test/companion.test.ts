@@ -5,6 +5,7 @@ import { applyEvent, blocks, exchanges, NO_EVENTS, readEvents, refFrom, tutorHre
 import { claimsOf, evidenceOf, oneReviewer, PLACE } from "@/lib/evidence";
 import { patience, pickVoice } from "@/lib/speech";
 import { cueLines, lineOf } from "@/components/speaking/script";
+import { statusOf } from "../app/(learning)/assessments/list";
 
 describe("links to the tutor", () => {
   it("carries a record there and back, and nothing malformed", () => {
@@ -91,6 +92,18 @@ describe("what is said about evidence", () => {
   it("says who heard a recording", () => {
     expect(text(reviewer({ received: ["text", "audio"], visual: "not_applicable" }), "speaking")).toBe("Heard your recording.");
     expect(text(reviewer({ visual: "not_applicable" }), "speaking")).toContain("did not hear you");
+  });
+  it("names a Writing report that was never combined as such, and one reviewer as one", () => {
+    const a = (skill: "writing" | "speaking", estimatedTaskBand: number | null) => statusOf({ status: "partially_completed", skill, estimatedTaskBand }).label;
+    expect(a("writing", null)).toBe("Reviews not combined");
+    expect([a("writing", 6), a("speaking", null)]).toEqual(["One reviewer only", "One reviewer only"]);
+    expect(statusOf({ status: "completed", skill: "writing", estimatedTaskBand: 6 }).label).toBe("Ready");
+  });
+  it("does not call a review unfinished when only the combined report is missing", () => {
+    const notes = (n: number) => evidenceOf(report([reviewer(), reviewer({ provider: "gemini" })].slice(0, n), { partial: true }), "writing", T1)?.notes.join(" ");
+    expect(notes(2)).toContain("Both reviews were finished, but they could not be combined");
+    expect(notes(2)).not.toContain("Not every review");
+    expect(notes(1)).toContain("Not every review was finished");
   });
   it("warns about a missing second review only when one was asked for", () => {
     expect(oneReviewer("dual")).toMatchObject({ tone: "warn", text: expect.stringContaining("only one finished") });
