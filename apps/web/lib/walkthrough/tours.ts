@@ -1535,12 +1535,12 @@ export const SECTIONS: Section[] = [
           {
             at: "row",
             title: "One assessment",
-            text: "The question, the day, and an estimated band when it is ready. Select it to read the report.",
+            text: "The question, the day, and an estimated band when it is ready. Select it to read the report. An answer of a mock exam can be marked Waiting to be sent: Atlas sends it by itself.",
             or: [
               {
                 at: "empty",
                 title: "No feedback yet",
-                text: "Finish a Writing task and choose Get AI feedback on its result page. The report then appears here.",
+                text: "Finish a Writing or Speaking task and choose Get AI feedback on its result page. The report then appears here.",
               },
             ],
           },

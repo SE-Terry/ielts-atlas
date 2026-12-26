@@ -151,6 +151,16 @@ export const assessmentLink = z.object({
   recording: z.uuid().nullable(),
   seconds: z.number().nullable(),
 });
+/** An answer whose estimate was asked for and that the server has still to send: there is no assessment of it yet. */
+export const waitingAnswer = z.object({
+  exam: z.uuid(),
+  title: z.string(),
+  session: z.uuid(),
+  skill: z.enum(["writing", "speaking"]),
+  /** Named as its assessment will be, "Speaking Part 2". */
+  area: z.string(),
+  question: z.string().nullable(),
+});
 export const criterionEstimate = z.object({ criterion: z.string(), name: z.string(), band: z.number().nullable() });
 export const typeResult = z.object({ type: z.string(), name: z.string(), correct: z.number().int(), total: z.number().int() });
 export const componentResult = z.object({
@@ -224,5 +234,6 @@ export type ComponentProgress = z.infer<typeof componentProgress>;
 export type SpeakingPart = z.infer<typeof speakingPart>;
 export type RecordingClip = z.infer<typeof recordingClip>;
 export type AssessmentLink = z.infer<typeof assessmentLink>;
+export type WaitingAnswer = z.infer<typeof waitingAnswer>;
 export type Provenance = z.infer<typeof provenance>;
 export type QuestionTypeId = z.infer<typeof questionTypeId>;

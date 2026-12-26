@@ -12,7 +12,7 @@ import { Problem } from "../routes";
 import { questionType } from "../learning/evidence";
 import { capacity } from "./capacity";
 import { MIN_WORDS, nearestHalf, overallBand, type Range, rawToBand, writingBand } from "./format";
-import type { Component } from "./generate";
+import { type Component, TITLES } from "./generate";
 import { type ComponentRow, content, entityIds, type ExamRow, loadExam, type Summary, withdrawnIds } from "./service";
 
 const NAME: Record<E.ExamSkill, string> = { listening: "Listening", reading: "Reading", writing: "Writing", speaking: "Speaking" };
@@ -227,6 +227,25 @@ export async function requestAssessment(owner: string, id: string, partly = fals
     await rows(sql`update exams set assess_requested=null where id=${id} and owner=${owner}`);
     throw stopped;
   }
+}
+
+/** What examTick has still to send for a learner, so that their list of assessments can show it too. The same week applies. */
+export async function waitingAnswers(owner: string): Promise<E.WaitingAnswer[]> {
+  const asked = await rows<{ id: string }>(sql`select id from exams where owner=${owner} and status='completed' and assess_requested>now()-interval '7 days' order by assess_requested desc limit 50`);
+  const waiting = (await Promise.all(asked.map(async ({ id }) => {
+    const { exam, components } = await loadExam(owner, id);
+    return (await link(exam, components)).flatMap((l) => l.links.filter((k) => k.state === "waiting").map((k) => ({ exam, row: l.row, session: l.row.practice_id as string, ordinal: k.ordinal, label: k.label })));
+  }))).flat();
+  if (!waiting.length) return [];
+  const questions = await rows<{ session: string; ordinal: number; question: string }>(sql`
+    select s.session_id session, s.ordinal, case when p.skill='speaking' then coalesce(p.cue, array_to_string(p.questions, E'\n'), b.body) else concat_ws(E'\n\n', nullif(p.cue, ''), b.body) end question
+    from selections s join prompts p on p.v=(select v from publication) and p.id=s.entity and p.ready join canonical b on b.v=p.v and b.id=p.canonical_id
+    where s.session_id=any(${`{${[...new Set(waiting.map((w) => w.session))].join(",")}}`}::uuid[])`);
+  return waiting.map((w) => ({
+    exam: w.exam.id, title: w.exam.composition.title ?? TITLES[w.exam.kind], session: w.session, skill: w.row.skill as "writing" | "speaking",
+    area: w.row.skill === "writing" ? `${w.exam.module} Writing ${w.label}` : `Speaking ${w.label}`,
+    question: questions.find((x) => x.session === w.session && x.ordinal === w.ordinal)?.question ?? null,
+  }));
 }
 
 /** Every 20 seconds: close sections that ran out of time, and send the next waiting answers. */

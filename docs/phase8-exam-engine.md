@@ -44,7 +44,7 @@ section closes with an explanation; nothing is swapped in. Work already done sta
 
 ## Routes
 
-`GET exams/modes` · `GET|POST exams` · `GET exams/:id` · `POST exams/:id/sections/:n/start` ·
+`GET exams/modes` · `GET exams/waiting` · `GET|POST exams` · `GET exams/:id` · `POST exams/:id/sections/:n/start` ·
 `PUT …/draft` · `POST …/submit` · `POST exams/:id/end` · `POST exams/:id/assess`.
 All need a session and are limited to the owner.
 

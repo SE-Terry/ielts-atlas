@@ -1,6 +1,7 @@
 "use client";
 import { messageOf } from "@/lib/api";
-import { isOpenAssessment, useAssessments } from "@/lib/queries";
+import { useFeedback } from "@/lib/exams";
+import { isOpenAssessment } from "@/lib/queries";
 import { shorten } from "@/lib/titles";
 import { FiledRow, markFor } from "@/components/shelf";
 import { Empty, Failure, LinkButton, PageHeader, RowsSkeleton, Tag } from "@/components/ui";
@@ -20,24 +21,34 @@ export const STATUS: Record<string, { label: string; tone: "plain" | "ready" | "
 };
 
 export function AssessmentList() {
-  const list = useAssessments();
+  const list = useFeedback();
   return (
     <>
       <PageHeader
         title="Assessments"
-        lede="AI feedback on your Writing: estimated bands, corrections and next steps. Estimates are for practice, not official scores."
+        lede="AI feedback on your Writing and Speaking: estimated bands, corrections and next steps. Estimates are for practice, not official scores."
       />
       {list.isPending ? (
         <RowsSkeleton label="Loading assessments" />
       ) : list.error ? (
         <Failure message={messageOf(list.error)} retry={() => list.refetch()} />
-      ) : list.data.length === 0 ? (
+      ) : list.data.sent.length + list.data.waiting.length === 0 ? (
         <Empty title="No assessments yet" action={<LinkButton href="/writing">Practise Writing</LinkButton>}>
-          Submit a Writing practice, then choose “Get AI feedback” on its review page.
+          Submit a Writing or Speaking practice, then choose “Get AI feedback” on its review page.
         </Empty>
       ) : (
         <ul className="divide-y divide-rule rounded-2xl border border-rule bg-surface px-4 shadow-1 sm:px-5">
-          {list.data.map((a) => {
+          {list.data.waiting.map((w) => (
+            <FiledRow
+              key={w.session + w.area}
+              mark={markFor(w.area)}
+              href={`/exams/${w.exam}`}
+              title={shorten((w.question ?? w.title).split("\n")[0], 110)}
+              detail={`${w.area} · ${w.title} · sent automatically`}
+              state={<Tag>Waiting to be sent</Tag>}
+            />
+          ))}
+          {list.data.sent.map((a) => {
             const s = STATUS[a.status] ?? { label: a.status, tone: "plain" as const };
             return (
               <FiledRow

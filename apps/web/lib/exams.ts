@@ -1,11 +1,12 @@
 "use client";
-import type { Submission } from "@atlas/contracts";
+import { type AssessmentSummary, assessmentSummary, type Submission } from "@atlas/contracts";
 import * as E from "@atlas/contracts/exams";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { SaveState } from "@/components/practice/chrome";
 import { ApiError, api, messageOf, qs } from "./api";
 import { backup } from "./practice";
+import { isOpenAssessment } from "./queries";
 
 /** Exam conflicts carry a specific reason ("This section is closed…"), so show the server's own words. */
 export const examMessage = (e: unknown) => (e instanceof ApiError && e.status >= 400 && e.status < 500 && e.message ? e.message : messageOf(e));
@@ -23,6 +24,21 @@ export const useExam = (id: string) =>
       const a = q.state.data?.results?.assess;
       return a?.requested && a.running + a.waiting > 0 ? 20_000 : false;
     },
+  });
+
+/** All AI feedback of a learner: the assessments, and the answers of a mock exam that are still to be sent and have none yet. */
+export const useFeedback = () =>
+  useQuery({
+    queryKey: ["assessments", "with-waiting"],
+    queryFn: async () => {
+      const [waiting, sent] = await Promise.all([
+        api<E.WaitingAnswer[]>("exams/waiting", { schema: E.waitingAnswer.array() }),
+        api<AssessmentSummary[]>(`assessments${qs({ limit: 50 })}`, { schema: assessmentSummary.array() }),
+      ]);
+      // One may be sent between the two replies.
+      return { sent, waiting: waiting.filter((w) => !sent.some((a) => a.session === w.session && a.area === w.area)) };
+    },
+    refetchInterval: (q) => (q.state.data && (q.state.data.waiting.length || q.state.data.sent.some((a) => isOpenAssessment(a.status))) ? 15_000 : false),
   });
 
 export function useCreateExam() {
@@ -53,7 +69,7 @@ export function useExamAction(id: string) {
     onSuccess: (exam) => {
       client.setQueryData(examKeys.one(id), exam);
       client.invalidateQueries({ queryKey: examKeys.list });
-      if (exam.status === "completed") for (const k of ["history", "progress", "learning"]) client.invalidateQueries({ queryKey: [k] });
+      if (exam.status === "completed") for (const k of ["history", "progress", "learning", "assessments"]) client.invalidateQueries({ queryKey: [k] });
     },
   });
 }

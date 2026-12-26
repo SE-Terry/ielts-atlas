@@ -4,7 +4,7 @@ import * as c from "../../../../packages/contracts";
 import * as E from "../../../../packages/contracts/exams";
 import { route } from "../routes";
 import { capacity } from "./capacity";
-import { requestAssessment } from "./results";
+import { requestAssessment, waitingAnswers } from "./results";
 import { modes } from "./modes";
 import { createExam, detail, endExam, listExams, saveDraft, startComponent, submitComponent } from "./service";
 
@@ -12,6 +12,7 @@ const { empty, sessionId } = c;
 const component = sessionId.extend({ position: z.coerce.number().int().min(0).max(3) });
 
 route("GET", "exams/modes", empty, empty, E.examCatalogue, async ({ owner, v }) => ({ ...(await modes(v)), capacity: await capacity(owner) }));
+route("GET", "exams/waiting", empty, empty, E.waitingAnswer.array(), ({ owner }) => waitingAnswers(owner));
 route("GET", "exams", empty, c.page, E.examSummary.array(), ({ owner, q }) => listExams(owner, q.limit, q.offset));
 route("POST", "exams", empty, E.examCreate, E.examDetail, async ({ owner, v, q }) => detail(owner, await createExam(owner, v, q)));
 route("GET", "exams/:id", sessionId, empty, E.examDetail, ({ owner, p }) => detail(owner, p.id));

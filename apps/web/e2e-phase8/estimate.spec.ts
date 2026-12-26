@@ -34,10 +34,20 @@ test("the queue drains by itself and the overall estimate appears", async ({ pag
   await page.getByRole("button", { name: "Assess all 5 answers" }).click();
   await expect(page.getByRole("heading", { name: "Overall estimate on its way" })).toBeVisible();
   const from = Date.now();
+  // Two are sent at a time. The others have no assessment yet, but the list of assessments shows all five.
+  const list = await page.context().newPage();
+  await list.goto("/assessments");
+  await expect(list.locator("main li")).toHaveCount(5);
+  await expect(list.getByText("Waiting to be sent").first()).toBeVisible();
+  await expect(list.locator("main li", { hasText: "Waiting to be sent" }).first().getByRole("link")).toHaveAttribute("href", `/exams/${id}`);
+  await list.screenshot({ path: `${SHOTS}assessments-waiting.png`, fullPage: true });
   // Nobody presses anything again: the page asks, and the server sends the next waiting answers.
   await expect(page.getByRole("heading", { name: /^Estimated overall band/ })).toBeVisible({ timeout: 100_000 });
   console.log(`five scripted assessments: ${Math.round((Date.now() - from) / 1000)} s`);
   await expect(page.getByText(/not official IELTS results/)).toBeVisible();
   expect(await api<unknown[]>(page, "GET", "assessments?limit=50")).toHaveLength(5);
   await page.screenshot({ path: `${SHOTS}results-complete.png`, fullPage: true });
+  await list.bringToFront();
+  await expect(list.getByText("Waiting to be sent")).toHaveCount(0, { timeout: 20_000 }); // without a reload
+  await expect(list.locator("main li")).toHaveCount(5);
 });

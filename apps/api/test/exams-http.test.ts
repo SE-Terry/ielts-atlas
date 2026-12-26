@@ -11,7 +11,8 @@ import { join } from "node:path";
 import type { INestApplication } from "@nestjs/common";
 import { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { ExamDetail, ExamModes } from "../../../packages/contracts/exams";
+import type { AssessmentSummary } from "../../../packages/contracts";
+import type { ExamDetail, ExamModes, WaitingAnswer } from "../../../packages/contracts/exams";
 import type { Fixtures } from "../../../scripts/exam-fixtures";
 import { phase8Target } from "./phase8-target";
 
@@ -244,6 +245,12 @@ describe.skipIf(!enabled)("Phase 8 exams API", () => {
     r = await call("gil", `exams/${e.id}`);
     expect(r.results).toMatchObject({ overall: null, overallState: "pending", assess: { running: 2, waiting: 3 } });
     expect(r.results?.assess.minutes?.[0]).toBeGreaterThan(0);
+    // The three that wait have no assessment yet, so the list of assessments alone would not know them.
+    expect(await call("gil", "assessments")).toHaveLength(2);
+    const waiting = await call<WaitingAnswer[]>("gil", "exams/waiting");
+    expect(waiting.map((x) => [x.exam, x.session, x.area])).toEqual([1, 2, 3].map((n) => [e.id, practice, `Speaking Part ${n}`]));
+    expect(waiting.every((x) => x.question && x.title === e.title)).toBe(true);
+    expect(await call("ben", "exams/waiting")).toEqual([]);
     for (const expected of [4, 5, 5]) {
       await finishJobs(me, 6);
       await results.examTick();
@@ -251,6 +258,10 @@ describe.skipIf(!enabled)("Phase 8 exams API", () => {
     }
     r = await call("gil", `exams/${e.id}`);
     expect(r.results?.assess).toMatchObject({ done: 5, waiting: 0, running: 0 });
+    expect(await call("gil", "exams/waiting")).toEqual([]);
+    // Once sent, an answer has the same session, area and question, so the page never shows it twice.
+    const sent = await call<AssessmentSummary[]>("gil", "assessments");
+    for (const x of waiting) expect(sent.find((a) => a.session === x.session && a.area === x.area)?.question).toBe(x.question);
     // Writing (5 + 2x6)/3 = 5.67 -> 5.5; Speaking 6; Listening and Reading 7 to 7.5.
     expect(r.results?.components.map((x) => x.band)).toEqual([{ low: 7, high: 7.5 }, { low: 7, high: 7.5 }, { low: 5.5, high: 5.5 }, { low: 6, high: 6 }]);
     expect(r.results).toMatchObject({ overallState: "estimated", overall: { low: 6.5, high: 6.5 } });
@@ -293,6 +304,12 @@ describe.skipIf(!enabled)("Phase 8 exams API", () => {
     await finishJobs(me, 6);
     await results.examTick();
     expect(await jobs()).toBe(7); // the allowance still holds for the automatic part
+    const waiting = async () => (await call<WaitingAnswer[]>("hal", "exams/waiting")).map((x) => [x.exam, x.area]);
+    expect(await waiting()).toEqual([[last.id, "Academic Writing Task 2"]]);
+    // After a week the server no longer sends it, so nothing may say that it will.
+    await q("update exams set assess_requested=assess_requested-interval '8 days' where id=$1", [last.id]);
+    expect(await waiting()).toEqual([]);
+    await q("update exams set assess_requested=assess_requested+interval '8 days' where id=$1", [last.id]);
     await q("update assessment_jobs set created=now()-interval '2 days' where owner=$1", [me]);
     await results.examTick();
     await results.examTick();
